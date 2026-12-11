@@ -4,7 +4,7 @@
 
 **Goal:** Ship M1 steps 1 and 3 (spec section 5): a no-login VDOT calculator on the Pace screen, backed by a tested `packages/core`, on a monorepo with CI. The roadmap below lists the later plans; each is written in detail when its milestone week starts.
 
-**Architecture:** npm workspaces monorepo. `packages/core` is pure TypeScript, consumed as source (no build step) by `apps/mobile` (Expo Router). Every threshold lives in `packages/core/src/rules.ts` with a source label. All UI strings live in `apps/mobile/src/strings.ts`; all visual tokens in `apps/mobile/src/theme.ts`, built from `docs/design-system/pace-plan/MASTER.md`.
+**Architecture:** npm workspaces monorepo. `packages/core` is pure TypeScript, consumed as source (no build step) by `apps/mobile` (Expo Router). Every threshold lives in `packages/core/src/rules.ts` with a source label. All UI strings live in `apps/mobile/src/i18n/vi.ts`, read through i18next (`t(key)`, keys and `{{params}}` type-checked; Vietnamese only); visual tokens in `apps/mobile/src/theme/themes.ts` (Unistyles 3, adaptive light/dark), built from `docs/design-system/pace-plan/MASTER.md`.
 
 **Tech Stack:** Node 22 LTS, npm workspaces, TypeScript (strict), Vitest (core), Expo SDK latest at setup time + Expo Router + jest-expo + React Native Testing Library (app), ESLint flat config + typescript-eslint, GitHub Actions.
 
@@ -21,7 +21,7 @@
 - Before a task is done: `npm test`, `npm run typecheck`, `npm run lint` all pass. Never disable a test or lint rule.
 - No secrets or `.env` in git; Supabase keys from env vars. No schema/RLS change without the user's approval.
 - Do not commit without the user's review (the user commits, or says "commit").
-- Styling: plain `StyleSheet` + `theme.ts`; SF Pro with `tabular-nums` for numbers; light/dark follow iOS; zone letter always shown next to its color.
+- Styling: Unistyles 3 `StyleSheet` in `*.styles.ts` + theme tokens; screen = UI + hook + styles (CLAUDE.md "UI code structure"); SF Pro with `tabular-nums` for numbers; light/dark follow iOS; zone letter always shown next to its color.
 
 ## Review Focus
 
@@ -88,14 +88,17 @@ packages/core/
   test/fixtures/vdoto2.json      # captured reference data
   test/*.test.ts
 apps/mobile/                     # create-expo-app (tabs template trimmed)
-  app/_layout.tsx                # Expo Router root, theme provider
-  app/(tabs)/_layout.tsx         # tab bar: only "Pace" in Plan 1
-  app/(tabs)/index.tsx           # Pace screen (calculator)
-  src/strings.ts                 # all Vietnamese strings
-  src/theme.ts                   # tokens from MASTER.md, light + dark
-  src/components/ZoneTable.tsx
-  src/components/ResultForm.tsx
-  src/__tests__/*.test.tsx
+  src/app/_layout.tsx            # Expo Router root: theme provider + NativeTabs (only "Pace" in Plan 1)
+  index.ts                       # entry: theme/unistyles, then expo-router/entry
+  metro.config.js                # withUnistylesConfig
+  src/app/index.tsx              # route: re-exports screens/pace/PaceScreen
+  src/screens/pace/              # PaceScreen.tsx (UI), usePaceScreen.ts (logic), PaceScreen.styles.ts, __tests__/
+  src/components/<Name>/         # core components: <Name>.tsx + <Name>.styles.ts (+ use<Name>.ts if logic)
+  src/theme/themes.ts            # light/dark tokens from MASTER.md
+  src/theme/unistyles.ts         # StyleSheet.configure, adaptive themes, type augmentation
+  src/i18n/vi.ts                 # all Vietnamese strings (only locale)
+  src/i18n/index.ts              # i18next init, lng vi
+  src/i18n/i18next.d.ts          # key + param typing from vi.ts
 ```
 
 ### Task 1: Monorepo, core skeleton, CI
@@ -115,16 +118,16 @@ apps/mobile/                     # create-expo-app (tabs template trimmed)
 
 ### Task 2: Expo app scaffold
 
-**Files:** Create `apps/mobile/` via `npx create-expo-app@latest apps/mobile` (default template, then delete demo screens), `apps/mobile/src/strings.ts`, `apps/mobile/src/__tests__/smoke.test.tsx`.
+**Files:** Create `apps/mobile/` via `npx create-expo-app@latest apps/mobile` (default template, then delete demo screens), `apps/mobile/src/i18n/{vi.ts,index.ts,i18next.d.ts}`, `apps/mobile/src/screens/pace/__tests__/{usePaceScreen.test.ts,PaceScreen.test.tsx}`, `apps/mobile/src/i18n/__tests__/i18n.test.ts`.
 
 **Interfaces:**
 - Consumes: `@paceplan/core` as a workspace dependency (`"@paceplan/core": "*"`).
-- Produces: `strings.ts` exports `const vi = { tabs: { pace: 'Pace' }, pace: { title: 'Pace' }, … } as const` (Task 8 adds `errors.*`, `warnings.*`, zone sentences); components read only from `vi`.
+- Produces: `vi.ts` keys `tabs.pace`, `pace.title`, `pace.resultRange` (Task 8 adds `errors.*`, `warnings.*`, `zones.*`); components read text only via `useTranslation().t(key)`; unknown keys and missing/wrong `{{params}}` fail typecheck.
 
-- [ ] **Step 1: Write the failing test** `smoke.test.tsx`: render the Pace tab with RNTL; `expect(screen.getByText(vi.pace.title)).toBeOnTheScreen()`; a second test imports `RESULT_LIMITS` from `@paceplan/core` and expects `1500`.
+- [ ] **Step 1: Write the failing test** `PaceScreen.test.tsx`: render the Pace tab with RNTL; `expect(screen.getByText('Pace')).toBeOnTheScreen()` (literal text, proves the key resolves); a second test imports `RESULT_LIMITS` from `@paceplan/core` and expects `1500`.
 - [ ] **Step 2: Run** `npm test` → FAIL.
-- [ ] **Step 3: Implement** Expo Router tabs with one tab (Pace), jest-expo preset, workspace scripts `test`, `typecheck` (`tsc --noEmit`), lint covered by root config. Metro resolves the workspace package without extra config (SDK ≥ 52); add `metro.config.js` only if it does not.
-- [ ] **Step 4: Run** all three commands → pass. `npx expo start --ios` opens the tab in the simulator.
+- [ ] **Step 3: Implement** Expo Router tabs with one tab (Pace), jest-expo preset, workspace scripts `test`, `typecheck` (`tsc --noEmit`), lint covered by root config. Metro resolves the workspace package without extra config (SDK ≥ 52). Unistyles 3 (Metro integration, adaptive light/dark, placeholder tokens) and the UI code structure rules (CLAUDE.md, ESLint) land here too; the Pace placeholder already follows screen + hook + styles.
+- [ ] **Step 4: Run** all three commands → pass. `npx expo run:ios` (development build; Unistyles has native code, no Expo Go) opens the tab in the simulator.
 - [ ] **Step 5: Hand off for commit** — `chore: Expo app scaffold with core import`.
 
 User actions in the same week (spec 11, not code): create the Supabase project (keys stay out of git; add `apps/mobile/.env.example` with `EXPO_PUBLIC_SUPABASE_URL=` and `EXPO_PUBLIC_SUPABASE_ANON_KEY=` only), and check the ⚠ numbers in the book.
@@ -203,30 +206,31 @@ User actions in the same week (spec 11, not code): create the Supabase project (
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
 - [ ] **Step 5: Hand off for commit** — `feat(core): result input parsing and validation`.
 
-### Task 7: Design system and theme
+### Task 7: Design system, theme and core components
 
-Requires PR #2 (ui-ux-pro-max skill) merged.
+**Order: run right after Task 2, before Task 3** (core components early for UI consistency; Tasks 3–6 do not depend on it). Requires PR #2 (ui-ux-pro-max skill) merged.
 
-**Files:** Create `docs/design-system/pace-plan/MASTER.md` (generated), `apps/mobile/src/theme.ts`, `apps/mobile/src/__tests__/theme.test.ts`.
+**Files:** Create `docs/design-system/pace-plan/MASTER.md` (generated); replace the placeholder tokens in `apps/mobile/src/theme/themes.ts`; `apps/mobile/src/theme/__tests__/themes.test.ts`; core components in `apps/mobile/src/components/<Name>/`: `AppText` (variants title/body/number/muted), `Button` (variants primary/secondary, pressed/disabled), `TextField` (label, hint, error), `SegmentedControl`, `ZoneBadge` (variant per zone E/M/T/I/R), each with a render test.
 
 **Interfaces:**
-- Produces: `theme.ts` exports `light` and `dark` objects with the same keys: `color.{bg,surface,text,textMuted,border,accent}`, `zone.{E,M,T,I,R}` (each `{ fg, bg }`), `space.{xs,sm,md,lg,xl}`, `radius.{sm,md}`, `font.{body,title,number}` (number sets `fontVariant: ['tabular-nums']`); `useTheme()` picks by `useColorScheme()`.
+- Produces: `themes.ts` exports `light` and `dark` with the same keys: `color.{bg,surface,text,textMuted,border,accent,danger,warning}`, `zone.{E,M,T,I,R}` (each `{ fg, bg }`), `space.{xs,sm,md,lg,xl}`, `radius.{sm,md}`, `font.{body,title,number}` (number sets `fontVariant: ['tabular-nums']`). Components read tokens only through Unistyles `StyleSheet.create((theme, rt) => …)`; no `useTheme()` hook.
+- Produces: component props are the contract Task 8 and later plans use; screens never style raw `Text`/`Pressable`/`TextInput` directly.
 - [ ] **Step 1:** Run `python3 .claude/skills/ui-ux-pro-max/scripts/search.py "running training pace calculator fitness data-first calm" --design-system --stack react-native --persist -p "PacePlan" --output-dir docs`. Check the result fits the spec 10 UI rules; adjust the query once if it does not.
-- [ ] **Step 2: Write failing test** `theme.test.ts`: `light` and `dark` have identical key sets; every `zone.*` and `color.text` pair against its background has contrast ≥ 4.5 (small WCAG contrast helper in the test file).
-- [ ] **Step 3: Implement** `theme.ts` from MASTER. **Step 4: Run** → PASS.
-- [ ] **Step 5: Hand off for commit** — `feat(mobile): design system and theme tokens`.
+- [ ] **Step 2: Write failing test** `themes.test.ts`: `light` and `dark` have identical key sets; every `zone.*` and `color.text` pair against its background has contrast ≥ 4.5 (small WCAG contrast helper in the test file).
+- [ ] **Step 3: Implement** `themes.ts` from MASTER, then the core components (test first for each: renders label, `accessibilityRole`, disabled/error state visible to the user). **Step 4: Run** → PASS; check light and dark on the simulator.
+- [ ] **Step 5: Hand off for commit** — `feat(mobile): design system, theme tokens and core components`.
 
 ### Task 8: Pace screen calculator
 
-**Files:** Create `apps/mobile/src/components/ResultForm.tsx`, `ZoneTable.tsx`, modify `app/(tabs)/index.tsx`, `src/strings.ts`; tests `src/__tests__/PaceScreen.test.tsx`.
+**Files:** Create `apps/mobile/src/components/ResultForm/` and `ZoneTable/` (component + styles, `useResultForm.ts` for form state), modify `src/screens/pace/{PaceScreen.tsx,usePaceScreen.ts,PaceScreen.styles.ts}`, `src/i18n/vi.ts`; pure helpers in `*.logic.ts` if core does not cover them; tests in `src/screens/pace/__tests__/` and each component's `__tests__/`.
 
 **Interfaces:**
-- Consumes: `vdotFromResult`, `pacesForVdot`, `parseDuration`, `parseKm`, `validateResult`, `formatPace`, `speedKmh` from `@paceplan/core`; `useTheme`, `vi`.
+- Consumes: `vdotFromResult`, `pacesForVdot`, `parseDuration`, `parseKm`, `validateResult`, `formatPace`, `speedKmh` from `@paceplan/core` (called only from hooks/logic, never from `*Screen.tsx`); Task 7 core components; `useTranslation`.
 - Produces: `ResultForm` props `{ onSubmit(r: { distanceM: number; durationS: number; date: string }): void }`; `ZoneTable` props `{ paces: ZonePaces }`. Plan 3 reuses both for "Enter new result".
 
 Screen content: distance segmented control `5K | 10K | HM | FM | Khác` (custom shows a km field), time field (`mm:ss` / `h:mm:ss` hint), result date (default today), "Tính" button. Result: VDOT (one decimal), then a row per zone: letter badge + color, pace `min/km`, `km/h`, one sentence on its purpose. Footer: estimate note and "based on the Jack Daniels method". No login.
 
-Zone sentences (Vietnamese copy in `strings.ts`; the user reviews the wording):
+Zone sentences (Vietnamese copy in `vi.ts` under `zones.*`; the user reviews the wording):
 - E: chạy nhẹ, xây nền aerobic và hồi phục.
 - M: pace thi đấu marathon.
 - T: ngưỡng lactate, "khó mà thoải mái".
@@ -235,9 +239,9 @@ Zone sentences (Vietnamese copy in `strings.ts`; the user reviews the wording):
 
 - [ ] **Step 1: Write failing tests** (RNTL):
   - enter 5K + `20:00` → shows the VDOT of the matching fixture to one decimal and five rows `E M T I R`; T row shows `formatPace(pacesForVdot(v).T)`.
-  - `1:45` with HM → error text `vi.errors.durationOutOfRange` near the field (Review Focus 1); no table.
+  - `1:45` with HM → error text `t('errors.durationOutOfRange')` near the field (Review Focus 1); no table.
   - custom `21,0975` km + `1:45:00` → table shown (Review Focus 3).
-  - date 50 days ago → warning `vi.warnings.resultAging` and table still shown.
+  - date 50 days ago → warning `t('warnings.resultAging')` and table still shown.
   - every zone row has `accessibilityLabel` containing the zone letter and pace.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
 - [ ] **Step 5:** Run the ui-ux-pro-max pre-delivery checklist on the screen in light and dark (simulator screenshots); fix findings.
