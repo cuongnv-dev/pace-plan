@@ -14,6 +14,7 @@ Training rules and their sources: docs/research/daniels-rules.md. Every threshol
 - packages/core: pure Typescript, no UI or Supabase import. VDOT, pace, plan generation, run evaluation, plan feasibility, agent proposal validation live here.
 - supabase/: migration and RLS policies
 - docs/: spec and other docs for agents; docs/research/: training-rule research
+- docs/design-system/: UI design system from skill ui-ux-pro-max (rules in docs/spec.md section 10, "UI design")
 
 ## Commands
 

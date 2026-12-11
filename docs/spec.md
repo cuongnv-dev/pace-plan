@@ -312,6 +312,14 @@ Computed over the last 3 weeks (week 0 excluded). [CHOSEN unless noted]
 - **Tests:** core unit tests, component tests, Maestro E2E.
 - **Release:** EAS Build, EAS Update (OTA), TestFlight.
 - **Monitoring:** Sentry for errors, PostHog for events. PostHog events never carry health data.
+- **UI design:**
+  - Skill `ui-ux-pro-max` (CLI 2.15.0, `.claude/skills/ui-ux-pro-max`) is the only source for visual tokens and style. Other UI skills run only when asked.
+  - Design system is generated right before the Pace screen with `--design-system --stack react-native --persist --output-dir docs`, into `docs/design-system/pace-plan/MASTER.md`. Page override files only where a screen differs from MASTER (likely Coach).
+  - Every screen passes the skill's pre-delivery checklist before it is done.
+  - Styling: plain `StyleSheet` plus one `theme.ts` token file built from MASTER. No UI kit.
+  - Light and dark mode follow iOS. Font: SF Pro, numbers use `tabular-nums`.
+  - Tone: compact, data-first, calm. Color is mainly for zones.
+  - Zone colors: the letter E/M/T/I/R always shows next to its color. Contrast 4.5:1 or better in both modes; zones are told apart without color vision.
 
 ## 11. Milestones
 
