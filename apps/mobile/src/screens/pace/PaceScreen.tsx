@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+
+import { AppText } from '@/components';
 
 import { styles } from './PaceScreen.styles';
 import { usePaceScreen } from './usePaceScreen';
@@ -9,10 +11,10 @@ export default function PaceScreen() {
   const { resultRange } = usePaceScreen();
   return (
     <View style={styles.container}>
-      <Text accessibilityRole="header" style={styles.title}>
+      <AppText variant="title" accessibilityRole="header">
         {t('pace.title')}
-      </Text>
-      <Text style={styles.body}>{resultRange}</Text>
+      </AppText>
+      <AppText>{resultRange}</AppText>
     </View>
   );
 }

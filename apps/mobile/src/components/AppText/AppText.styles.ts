@@ -1,0 +1,26 @@
+import { StyleSheet } from 'react-native-unistyles';
+
+export const styles = StyleSheet.create((theme) => ({
+  text: {
+    variants: {
+      variant: {
+        title: theme.font.title,
+        headline: theme.font.headline,
+        body: theme.font.body,
+        caption: theme.font.caption,
+        number: theme.font.number,
+        display: theme.font.display,
+        unit: theme.font.unit,
+        default: theme.font.body,
+      },
+      tone: {
+        muted: { color: theme.color.textMuted },
+        accent: { color: theme.color.accent },
+        danger: { color: theme.color.danger },
+        warning: { color: theme.color.warning },
+        onAccent: { color: theme.color.onAccent },
+        default: { color: theme.color.text },
+      },
+    },
+  },
+}));

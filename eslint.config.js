@@ -9,6 +9,12 @@ const mobileUi = ['apps/mobile/src/{app,screens,components}/**/*.tsx'];
 const rnStyleSheet = { name: 'react-native', importNames: ['StyleSheet'], message: 'Use StyleSheet from react-native-unistyles in a *.styles.ts file.' };
 const screenHooks = ['useState', 'useReducer', 'useEffect', 'useLayoutEffect', 'useMemo', 'useCallback', 'useRef', 'useTransition', 'useOptimistic', 'useActionState', 'useSyncExternalStore', 'useDeferredValue'];
 const screenHookMessage = 'Move state and effects into the screen hook (use<Name>Screen).';
+// Unistyles Metro integration: useVariants returns the styles to use; the original object is not changed.
+// A later block that sets no-restricted-syntax replaces earlier options: every such block must include unusedVariants.
+const unusedVariants = {
+  selector: "ExpressionStatement > CallExpression[callee.property.name='useVariants']",
+  message: 'Use the styles returned by useVariants: const s = styles.useVariants(...).',
+};
 
 export default tseslint.config(
   {
@@ -35,7 +41,7 @@ export default tseslint.config(
   { files: [mobileSrc], ...reactHooks.configs.flat['recommended-latest'] },
 
   // Styles: Unistyles only, no inline style objects or raw colors (UI code structure rules, CLAUDE.md)
-  { files: [mobileSrc], rules: { 'no-restricted-imports': ['error', { paths: [rnStyleSheet] }] } },
+  { files: [mobileSrc], rules: { 'no-restricted-imports': ['error', { paths: [rnStyleSheet] }], 'no-restricted-syntax': ['error', unusedVariants] } },
   {
     files: mobileUi,
     plugins: { 'react-native': reactNative },
@@ -48,7 +54,7 @@ export default tseslint.config(
     // no-color-literals only sees react-native's StyleSheet, so catch color strings in Unistyles style files directly
     files: ['apps/mobile/src/**/*.styles.ts'],
     rules: {
-      'no-restricted-syntax': ['error', { selector: 'Literal[value=/^(#|rgba?\\(|hsla?\\()/i]', message: 'Use a theme color token.' }],
+      'no-restricted-syntax': ['error', unusedVariants, { selector: 'Literal[value=/^(#|rgba?\\(|hsla?\\()/i]', message: 'Use a theme color token.' }],
     },
   },
 
@@ -66,6 +72,7 @@ export default tseslint.config(
       ],
       'no-restricted-syntax': [
         'error',
+        unusedVariants,
         { selector: `CallExpression[callee.property.name=/^(${screenHooks.join('|')})$/]`, message: screenHookMessage },
       ],
     },
