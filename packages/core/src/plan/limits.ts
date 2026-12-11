@@ -1,6 +1,7 @@
 import { LONG_RUN, QUALITY_LIMITS } from '../rules';
 
-const floorTo = (km: number, step: number) => Math.floor(km / step + 1e-9) * step;
+/** Round `km` down to a multiple of `step` (tolerates float error). */
+export const floorTo = (km: number, step: number) => Math.floor(km / step + 1e-9) * step;
 
 /** Longest allowed long run of a week (spec 7.3), rounded down to 0.5 km (D2h). */
 export const longRunKm = ({ weekKm, eSlowSecPerKm, longestRecentKm }: { weekKm: number; eSlowSecPerKm: number; longestRecentKm: number }): number => {

@@ -155,7 +155,7 @@ export const SESSION_TEMPLATES = {
   I: { repM: 1000, jogM: 400 },
   T: { continuousBelowKm: 4, repM: 2000, jogM: 400 },
   fmLongM: { III: 0.25, IV: 0.4, splitAboveKm: 8, gapM: 1000, startShare: 0.3 },
-  hmLongT: { reps: 2, durationS: 600, jogS: 120 },
+  hmLongT: { reps: 2, durationS: 600, jogM: 400 },
   taperQShare: 0.5,
   hmPhaseIVIShare: 0.5,
   testLightQShare: 0.5,

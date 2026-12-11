@@ -42,7 +42,7 @@ The spec leaves these points open. Each becomes a `[CHOSEN]` constant (or, for t
 | l | I session | Reps of 1000 m I with 400 m jog. Count = floor(I km / 1). |
 | m | T session | T km < 4: one continuous run (rounded down to 0.5 km). Otherwise reps of 2 km with 400 m jog; total T ≤ 30 min ⚠ at creation pace. |
 | n | M in the FM long run | Phase III: 25% of the long run. Phase IV (before taper): 40%. Capped by the M limit, rounded down to the whole km. Above 8 km, split into 2 equal segments with 1 km E between. Placed after the first 30% of the long run, the rest is E. |
-| o | HM long run in Phase IV | Ends with 2 × 10 min T and 2 min jog, if the week's T limit allows 20 min at creation pace; otherwise all E. |
+| o | HM long run in Phase IV | Ends with 2 T reps of 10 min each at creation T pace, stored as distance (rounded to 100 m), with 400 m jog, if the week's T limit allows them; otherwise all E. (Ruling in Task 6: a 2 min jog as duration would count 0 km.) |
 | p | Taper "short" Q | That phase's session at 50% of its fast km, floors still apply. With 5–6 runs: 2 short Q in a 2–3 week taper except in race week, which has 1. |
 | q | Phase → Q type | II: R (Q2 also R). III: I (Q2 T). IV: T (Q2 = FM long run with M, HM: I at 50% of the I limit). Taper: T. Test week light Q: T at 50%. |
 | r | Weekly day pattern (offset from the long-run day L, wrapping within the week) | Long run L. Q1 = L+2, Q2 = L+4 (= L−3). With one Q: L+3. Rest days are taken from L+1, then L+5, L+3, L+6, L+2, L+4, skipping Q days, until runs/week is met. |
