@@ -34,11 +34,17 @@ src/
     usePaceScreen.ts        # state, effects, core calls, formatted values, onX handlers
     PaceScreen.styles.ts    # StyleSheet.create((theme, rt) => ...) from react-native-unistyles
     __tests__/              # usePaceScreen.test.ts (renderHook), PaceScreen.test.tsx (real hook)
-  components/<Name>/        # core components: <Name>.tsx + <Name>.styles.ts, variants for states
-  theme/                    # themes.ts (light/dark tokens), unistyles.ts (StyleSheet.configure)
+  components/<Name>/        # core components: <Name>.tsx + <Name>.styles.ts + __tests__/, variants for states;
+                            # import siblings by relative path (not '..' / '@/components') to avoid barrel cycles
+  components/index.ts       # barrel used by screens
+  theme/                    # themes.ts (dark tokens, the only theme), unistyles.ts (StyleSheet.configure)
   i18n/                     # vi.ts (all strings), index.ts (init), i18next.d.ts (typing)
 ```
 
 - `index.ts` imports `src/theme/unistyles`, then `src/i18n`, then `expo-router/entry`: `StyleSheet.configure` must run before any `StyleSheet.create`.
+- Fonts: Bai Jamjuree is embedded by the `expo-font` plugin in `app.json` (native rebuild after changing it); use the PostScript names in `themes.ts`, never `fontWeight` with them.
 - Metro uses `withUnistylesConfig` (`metro.config.js`); do not add the Unistyles Babel plugin as well.
-- Jest: `react-native-unistyles/mocks` then `src/theme/unistyles.ts` in `setupFiles`. In tests styles resolve with the first theme, insets are 0 and variants are stripped: test style behavior with Maestro, not Jest.
+- Variants: use the styles `useVariants` returns (`const s = styles.useVariants({...})`, then `s.x`); the original `styles` object is not changed (ESLint).
+- Dark only. Theme tokens: `src/theme/themes.ts`; look, decisions and checklist: `docs/design-system/pace-plan/UI-RULES.md`. Build UI from `src/components` (`AppText`, `Button`, `ChipGroup`, `TextField`, `ZoneBadge`, `ScreenHeader`, `Section`, `ListRow`, `StatValue`); never style raw `Text`/`Pressable`/`TextInput` in a screen.
+- After switching git branches, restart Metro with `npx expo start --clear`: its watcher can keep serving old code.
+- Jest: `react-native-unistyles/mocks` then `src/theme/unistyles.ts` in `setupFiles`. In tests styles resolve with the first theme, insets are 0 and variants are stripped: check variants and colors on the simulator or with Maestro, not Jest.

@@ -1,8 +1,8 @@
 import { StyleSheet } from 'react-native-unistyles';
 
-import { dark, light } from './themes';
+import { dark } from './themes';
 
-const themes = { light, dark };
+const themes = { dark };
 
 type AppThemes = typeof themes;
 
@@ -13,5 +13,5 @@ declare module 'react-native-unistyles' {
 // Must run before any StyleSheet.create: imported first in index.ts and in jest setupFiles.
 StyleSheet.configure({
   themes,
-  settings: { adaptiveThemes: true }, // follow iOS light/dark (spec 10)
+  settings: { initialTheme: 'dark' }, // dark only (spec 10); app.json sets userInterfaceStyle "dark"
 });

@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
+    "@expo-google-fonts/bai-jamjuree": "^0.4.1",
     "@expo/ui": "~58.1.1",
     "@paceplan/core": "*",
     "expo": "~58.1.2",

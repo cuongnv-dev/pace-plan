@@ -1,0 +1,53 @@
+import { render, screen, userEvent } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
+import { useState } from 'react';
+
+import { TextField } from '@/components';
+
+// Controlled like a screen would use it.
+function Harness({ onChangeText }: { onChangeText: (v: string) => void }) {
+  const [value, setValue] = useState('');
+  return (
+    <TextField
+      label="Thời gian"
+      hint="mm:ss hoặc h:mm:ss"
+      value={value}
+      onChangeText={(v) => {
+        setValue(v);
+        onChangeText(v);
+      }}
+    />
+  );
+}
+
+describe('TextField', () => {
+  it('is labelled, shows its hint and reports typed text', async () => {
+    const onChangeText = jest.fn();
+    await render(<Harness onChangeText={onChangeText} />);
+    expect(screen.getByText('mm:ss hoặc h:mm:ss')).toBeOnTheScreen();
+    await userEvent.type(screen.getByLabelText('Thời gian'), '20:00');
+    expect(onChangeText).toHaveBeenLastCalledWith('20:00');
+  });
+
+  it('shows the error in place of the hint', async () => {
+    await render(
+      <TextField label="Thời gian" hint="mm:ss" error="Thời gian không hợp lệ" value="1" onChangeText={jest.fn()} />,
+    );
+    expect(screen.getByText('Thời gian không hợp lệ')).toBeOnTheScreen();
+    expect(screen.queryByText('mm:ss')).toBeNull();
+  });
+
+  it('puts the error in the field label so VoiceOver reads it with the field', async () => {
+    await render(<TextField label="Thời gian" error="Thời gian không hợp lệ" value="1" onChangeText={jest.fn()} />);
+    expect(screen.getByLabelText('Thời gian, Thời gian không hợp lệ')).toBeOnTheScreen();
+  });
+
+  it('announces a new error to VoiceOver', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    announce.mockClear(); // earlier tests in this file also render errors
+    const { rerender } = await render(<TextField label="Thời gian" value="1" onChangeText={jest.fn()} />);
+    expect(announce).not.toHaveBeenCalled();
+    await rerender(<TextField label="Thời gian" error="Thời gian không hợp lệ" value="1" onChangeText={jest.fn()} />);
+    expect(announce).toHaveBeenCalledWith('Thời gian không hợp lệ');
+  });
+});
