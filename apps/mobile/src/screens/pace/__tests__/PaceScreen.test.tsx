@@ -1,12 +1,87 @@
-import { render, screen } from '@testing-library/react-native';
+import { formatPace, pacesForVdot, vdotFromResult } from '@paceplan/core';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import PaceScreen from '../PaceScreen';
 
 // Renders the real hook (no mock): asserts only what the runner sees.
+const DURATION = 'Thời gian';
+
+async function calculate({ distance, km, time }: { distance: string; km?: string; time: string }) {
+  await render(<PaceScreen />);
+  await fireEvent.press(screen.getByRole('radio', { name: distance }));
+  if (km !== undefined) await fireEvent.changeText(screen.getByLabelText('Quãng đường (km)'), km);
+  await fireEvent.changeText(screen.getByLabelText(DURATION), time);
+}
+const pressCalculate = () => fireEvent.press(screen.getByRole('button', { name: 'Tính' }));
+
 describe('PaceScreen', () => {
   it('shows the title as a header and the result range', async () => {
     await render(<PaceScreen />);
     expect(screen.getByRole('header', { name: 'Pace' })).toBeOnTheScreen();
     expect(screen.getByText('Nhập kết quả từ 1,5 km đến 42,195 km')).toBeOnTheScreen();
+    expect(screen.queryByText('E')).toBeNull();
+  });
+
+  it('5K in 19:17 shows VDOT 52,0 (vdoto2 fixture) and the five zone rows', async () => {
+    await calculate({ distance: '5K', time: '19:17' });
+    await pressCalculate();
+    expect(screen.getByText('52,0')).toBeOnTheScreen();
+    for (const z of ['E', 'M', 'T', 'I', 'R']) expect(screen.getByText(z)).toBeOnTheScreen();
+    expect(screen.getByText(formatPace(pacesForVdot(vdotFromResult(5000, 1157)).T))).toBeOnTheScreen();
+    expect(screen.getByText(/pace là ước tính/)).toBeOnTheScreen();
+    expect(screen.getByText(/Jack Daniels/)).toBeOnTheScreen();
+  });
+
+  it('1:45 for an HM is an error near the time field, with no table (Review Focus 1)', async () => {
+    await calculate({ distance: 'HM', time: '1:45' });
+    await pressCalculate();
+    expect(screen.getByLabelText(/^Thời gian, Thời gian phải từ 3:30 đến 6:00:00.*1:45:00/)).toBeOnTheScreen();
+    expect(screen.queryByText('T')).toBeNull();
+  });
+
+  it('a custom 21,0975 km in 1:45:00 shows the table (Review Focus 3)', async () => {
+    await calculate({ distance: 'Khác', km: '21,0975', time: '1:45:00' });
+    await pressCalculate();
+    expect(screen.getByText('T')).toBeOnTheScreen();
+  });
+
+  it('5K in 26:00 (VDOT below the minimum) shows only a message: no table, no 5K guide', async () => {
+    await calculate({ distance: '5K', time: '26:00' });
+    await pressCalculate();
+    expect(screen.getByText(/chưa hỗ trợ/)).toBeOnTheScreen();
+    expect(screen.queryByText('T')).toBeNull();
+    expect(screen.queryByText(/chạy thử 5K/)).toBeNull();
+  });
+
+  it('a result 50 days old shows the aging warning and still the table', async () => {
+    await calculate({ distance: '5K', time: '19:17' });
+    const date = new Date();
+    date.setDate(date.getDate() - 50);
+    await fireEvent(screen.getByTestId('result-date'), 'dateChange', { nativeEvent: { date: date.toISOString() } }); // native event shape
+    await pressCalculate();
+    expect(screen.getByText(/hơn 6 tuần/)).toBeOnTheScreen();
+    expect(screen.getByText('T')).toBeOnTheScreen();
+  });
+
+  it('a failed calculation clears the previous table', async () => {
+    await calculate({ distance: '5K', time: '19:17' });
+    await pressCalculate();
+    await fireEvent.changeText(screen.getByLabelText(DURATION), 'abc');
+    await pressCalculate();
+    expect(screen.queryByText('T')).toBeNull();
+  });
+
+  it('hides the result as soon as the form changes, so it never sits next to other inputs', async () => {
+    await calculate({ distance: '5K', time: '19:17' });
+    await pressCalculate();
+    await fireEvent.press(screen.getByRole('radio', { name: 'HM' }));
+    expect(screen.queryByText('52,0')).toBeNull();
+  });
+
+  it('formats the time while typing digits only: 14500 for an HM is 1:45:00', async () => {
+    await calculate({ distance: 'HM', time: '14500' });
+    expect(screen.getByDisplayValue('1:45:00')).toBeOnTheScreen();
+    await pressCalculate();
+    expect(screen.getByText('T')).toBeOnTheScreen();
   });
 });

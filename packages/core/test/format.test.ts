@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatKm, formatPace, speedKmh } from '../src/index';
+import { formatKm, formatOneDecimal, formatPace, speedKmh } from '../src/index';
 
 describe('formatKm', () => {
   it('writes km with a decimal comma, up to 3 decimals', () => {
@@ -39,5 +39,13 @@ describe('speedKmh', () => {
   it('gives km/h to one decimal', () => {
     expect(speedKmh(300)).toBe(12);
     expect(speedKmh(312)).toBe(11.5);
+  });
+});
+
+describe('formatOneDecimal', () => {
+  it('writes one decimal with a comma', () => {
+    expect(formatOneDecimal(52)).toBe('52,0');
+    expect(formatOneDecimal(11.538)).toBe('11,5');
+    expect(formatOneDecimal(39.96)).toBe('40,0');
   });
 });

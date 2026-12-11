@@ -1,20 +1,38 @@
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppText } from '@/components';
+import { AppText, Button, ResultForm, ScreenHeader, StatValue, ZoneTable } from '@/components';
 
 import { styles } from './PaceScreen.styles';
 import { usePaceScreen } from './usePaceScreen';
 
 export default function PaceScreen() {
   const { t } = useTranslation();
-  const { resultRange } = usePaceScreen();
+  const { resultRange, form, onCalculate, result } = usePaceScreen();
   return (
-    <View style={styles.container}>
-      <AppText variant="title" accessibilityRole="header">
-        {t('pace.title')}
-      </AppText>
-      <AppText>{resultRange}</AppText>
-    </View>
+    <KeyboardAvoidingView behavior="padding" style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+        <ScreenHeader title={t('pace.title')} description={resultRange} />
+        <ResultForm form={form} />
+        {result ? (
+          <View style={styles.result}>
+            <StatValue value={result.vdot} label={t('pace.vdotLabel')} />
+            {result.warning ? <AppText tone="warning">{result.warning}</AppText> : null}
+            <ZoneTable paces={result.paces} />
+            <AppText variant="caption" tone="muted">
+              {t('pace.estimateNote')}
+            </AppText>
+          </View>
+        ) : null}
+      </ScrollView>
+      {/* Pinned outside the scroll view (UI-RULES "Action buttons"); the keyboard pushes it up.
+          SafeAreaView reads this screen's native safe area, which includes the floating tab bar. */}
+      <SafeAreaView edges={['bottom']}>
+        <View style={styles.footer}>
+          <Button label={t('pace.calculate')} onPress={onCalculate} />
+        </View>
+      </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
