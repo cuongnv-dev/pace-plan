@@ -1,0 +1,19 @@
+{
+  "capturedAt": "2026-12-11",
+  "source": "https://vdoto2.com/calculator",
+  "results": [
+    {"distanceM": 5000, "durationS": 1840, "vdot": 30.0, "paces": {"E": {"fast": 425, "slow": 466}, "M": 411, "T": 369, "I": 328, "R": 313}},
+    {"distanceM": 5000, "durationS": 1470, "vdot": 39.2, "paces": {"E": {"fast": 372, "slow": 409}, "M": 332, "T": 311, "I": 286, "R": 271}},
+    {"distanceM": 5000, "durationS": 1157, "vdot": 52.0, "paces": {"E": {"fast": 298, "slow": 328}, "M": 263, "T": 247, "I": 228, "R": 213}},
+    {"distanceM": 5000, "durationS": 780, "vdot": 82.1, "paces": {"E": {"fast": 205, "slow": 227}, "M": 177, "T": 171, "I": 157, "R": 142}},
+    {"distanceM": 10000, "durationS": 3600, "vdot": 32.3, "paces": {"E": {"fast": 411, "slow": 451}, "M": 388, "T": 353, "I": 317, "R": 302}},
+    {"distanceM": 10000, "durationS": 2700, "vdot": 45.3, "paces": {"E": {"fast": 333, "slow": 366}, "M": 295, "T": 277, "I": 255, "R": 240}},
+    {"distanceM": 10000, "durationS": 1860, "vdot": 70.0, "paces": {"E": {"fast": 234, "slow": 258}, "M": 203, "T": 194, "I": 179, "R": 164}},
+    {"distanceM": 21097.5, "durationS": 7800, "vdot": 33.2, "paces": {"E": {"fast": 406, "slow": 445}, "M": 380, "T": 347, "I": 313, "R": 298}},
+    {"distanceM": 21097.5, "durationS": 6000, "vdot": 45.1, "paces": {"E": {"fast": 333, "slow": 367}, "M": 296, "T": 278, "I": 255, "R": 240}},
+    {"distanceM": 21097.5, "durationS": 4200, "vdot": 68.1, "paces": {"E": {"fast": 239, "slow": 264}, "M": 208, "T": 199, "I": 183, "R": 168}},
+    {"distanceM": 42195, "durationS": 16200, "vdot": 32.8, "paces": {"E": {"fast": 408, "slow": 447}, "M": 384, "T": 349, "I": 315, "R": 300}},
+    {"distanceM": 42195, "durationS": 12600, "vdot": 44.6, "paces": {"E": {"fast": 337, "slow": 371}, "M": 299, "T": 280, "I": 258, "R": 243}},
+    {"distanceM": 42195, "durationS": 9000, "vdot": 66.3, "paces": {"E": {"fast": 244, "slow": 270}, "M": 213, "T": 203, "I": 187, "R": 172}}
+  ]
+}
