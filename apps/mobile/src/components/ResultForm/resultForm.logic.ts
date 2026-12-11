@@ -66,3 +66,10 @@ export function formatDurationInput(next: string, prev: string): string {
   const rest = digits.slice(0, -2);
   return rest.length <= 2 ? `${rest}:${ss}` : `${rest.slice(0, -2)}:${rest.slice(-2)}:${ss}`;
 }
+
+/** True when applying `patch` would not change `values` (dates compared by time). */
+export const isUnchanged = (values: FormValues, patch: Partial<FormValues>): boolean =>
+  Object.entries(patch).every(([key, next]) => {
+    const prev = values[key as keyof FormValues];
+    return next instanceof Date && prev instanceof Date ? next.getTime() === prev.getTime() : next === prev;
+  });

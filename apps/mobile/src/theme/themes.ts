@@ -3,6 +3,10 @@
 
 const space = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 } as const;
 const radius = { sm: 8, md: 12, lg: 16, pill: 999 } as const;
+// Dynamic Type: all text grows at most 1.5x (owner 2026-12-11), so layouts are checked up to 1.5x only.
+export const maxFontScale = 1.5;
+// From this scale (iOS xxxLarge = 1.35) side-by-side rows stack: label above, value below.
+const stackFontScale = 1.3;
 // Bai Jamjuree for text, embedded at build time (app.json expo-font plugin), one PostScript name per weight
 // so iOS never synthesizes bold. DIN Condensed (ships with iOS) only for big numbers and their units.
 const bai = { regular: 'BaiJamjuree-Regular', semibold: 'BaiJamjuree-SemiBold', bold: 'BaiJamjuree-Bold' } as const;
@@ -42,4 +46,5 @@ export const dark = {
   space,
   radius,
   font,
+  stackFontScale,
 } as const;

@@ -1,5 +1,12 @@
 import { DatePicker, Host } from '@expo/ui/swift-ui';
-import { accessibilityLabel, datePickerStyle, environment, labelsHidden, tint } from '@expo/ui/swift-ui/modifiers';
+import {
+  accessibilityLabel,
+  datePickerStyle,
+  dynamicTypeSize,
+  environment,
+  labelsHidden,
+  tint,
+} from '@expo/ui/swift-ui/modifiers';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
@@ -55,6 +62,8 @@ export function ResultForm({ form }: ResultFormProps) {
               tint(theme.color.accent),
               environment({ key: 'locale', value: 'vi_VN' }), // Vietnamese date format, whatever the device language
               accessibilityLabel(t('form.date')),
+              // Native text ignores maxFontSizeMultiplier: xxxLarge (1.35x) is the largest SwiftUI size under the app's 1.5x cap.
+              dynamicTypeSize({ max: 'xxxLarge' }),
             ]}
           />
         </Host>

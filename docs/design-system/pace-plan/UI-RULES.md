@@ -25,6 +25,7 @@ The owner's reference screens decide the look. `MASTER.md` (ui-ux-pro-max) is ke
 | Warning | Yellow, same family as zone T, always with its text and never inside a zone row | No free hue left; accepted overlap |
 | Selection | Lime pill with black text | Not shown by weight alone |
 | Action buttons | Every screen action button (primary, and secondary when present) is full width and pinned at the bottom, above the home indicator / tab bar, outside the scroll view; content scrolls behind it and the keyboard pushes it up | Owner rule, as in the reference screens; reachable with the thumb, always visible |
+| Dynamic Type | All text grows at most 1.5x (`maxFontScale` in `themes.ts`, applied in `AppText`/`TextField`/`ZoneBadge`); native SwiftUI views use `dynamicTypeSize({ max: 'xxxLarge' })`. From 1.3x, side-by-side rows (`ListRow`, date row) stack: label above, value below | Owner 2026-12-11: layouts are checked up to one size only; a lower cap would take larger text from users who only raised it a little |
 
 ## 3. Components (`apps/mobile/src/components`)
 
@@ -47,7 +48,7 @@ Backlog until a screen needs them: iOS-style segmented control (km / miles), lin
 - [ ] Action buttons pinned at the bottom, outside the scroll view, still visible with the keyboard open.
 - [ ] Zone letter shown next to every zone color.
 - [ ] Loading, empty and error states.
-- [ ] Larger Dynamic Type (~130%, and AX3) does not clip; big numbers are capped at 1.5x; Vietnamese marks not cut.
+- [ ] Dynamic Type at ~130% (xxxLarge) and at the 1.5x cap (any AX size) does not clip; Vietnamese marks not cut.
 - [ ] VoiceOver reads each row and stat as one phrase; errors are announced.
 
 ## 6. Lookups done for this design

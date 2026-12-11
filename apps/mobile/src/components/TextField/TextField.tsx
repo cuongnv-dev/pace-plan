@@ -2,6 +2,8 @@ import { useEffect, useState, type ComponentProps } from 'react';
 import { AccessibilityInfo, TextInput, View, type TextInputProps } from 'react-native';
 import { withUnistyles } from 'react-native-unistyles';
 
+import { maxFontScale } from '@/theme/themes';
+
 import { AppText } from '../AppText/AppText';
 import { styles } from './TextField.styles';
 
@@ -46,6 +48,7 @@ export function TextField({ label, hint, error, ref, ...inputProps }: TextFieldP
       <ThemedTextInput
         {...inputProps}
         ref={ref}
+        maxFontSizeMultiplier={maxFontScale}
         accessibilityLabel={error ? `${label}, ${error}` : label}
         accessibilityHint={error ? undefined : hint}
         onFocus={() => setFocused(true)}

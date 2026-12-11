@@ -1,10 +1,18 @@
 import { formatKm, RESULT_LIMITS } from '@paceplan/core';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo } from 'react-native';
 
 import type { ChipOption } from '../ChipGroup/ChipGroup';
-import { formatDuration, formatDurationInput, readForm, type DistanceChoice, type FormErrors, type FormValues } from './resultForm.logic';
+import {
+  formatDuration,
+  formatDurationInput,
+  isUnchanged,
+  readForm,
+  type DistanceChoice,
+  type FormErrors,
+  type FormValues,
+} from './resultForm.logic';
 
 /**
  * Race result form state: what ResultForm shows, plus submit() for the screen's pinned button.
@@ -15,9 +23,14 @@ export function useResultForm({ onEdit }: { onEdit?: () => void } = {}) {
   const [values, setValues] = useState<FormValues>(() => ({ distance: '5K', customKm: '', duration: '', date: new Date() }));
   const [errors, setErrors] = useState<FormErrors>({});
 
-  // Updaters read the latest values: fast typing fires several changes before a re-render.
+  // Latest written values: fast typing fires several changes before a re-render, so `values` can be stale.
+  const latest = useRef(values);
   const edit = (update: (v: FormValues) => Partial<FormValues>) => {
-    setValues((v) => ({ ...v, ...update(v) }));
+    const patch = update(latest.current);
+    // iOS re-sends the unchanged text on blur (the Tính tap): not an edit, keep the result and errors.
+    if (isUnchanged(latest.current, patch)) return;
+    latest.current = { ...latest.current, ...patch };
+    setValues(latest.current);
     setErrors({});
     onEdit?.();
   };

@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native-unistyles';
 
-export const styles = StyleSheet.create((theme) => ({
+export const styles = StyleSheet.create((theme, rt) => ({
   row: {
     minHeight: 52,
     flexDirection: 'row',
@@ -9,5 +9,12 @@ export const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.space.md,
     paddingVertical: theme.space.sm,
   },
-  text: { flex: 1, gap: 2 },
+  // Large text: the value goes under the label instead of beside it, so neither is cut.
+  body: {
+    flex: 1,
+    flexDirection: rt.fontScale >= theme.stackFontScale ? 'column' : 'row',
+    alignItems: rt.fontScale >= theme.stackFontScale ? 'flex-start' : 'center',
+    gap: rt.fontScale >= theme.stackFontScale ? theme.space.xs : theme.space.md,
+  },
+  text: { flexShrink: 1, flexGrow: 1, gap: 2 },
 }));

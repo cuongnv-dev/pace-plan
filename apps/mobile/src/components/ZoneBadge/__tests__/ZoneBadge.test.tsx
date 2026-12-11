@@ -7,4 +7,9 @@ describe('ZoneBadge', () => {
     await render(<ZoneBadge zone={zone} />);
     expect(screen.getByText(zone)).toBeOnTheScreen();
   });
+
+  it('caps the letter at 1.5x Dynamic Type like all text', async () => {
+    await render(<ZoneBadge zone="E" />);
+    expect(screen.getByText('E')).toHaveProp('maxFontSizeMultiplier', 1.5);
+  });
 });
