@@ -155,7 +155,7 @@ export const SESSION_TEMPLATES = {
   I: { repM: 1000, jogM: 400 },
   T: { continuousBelowKm: 4, repM: 2000, jogM: 400 },
   fmLongM: { III: 0.25, IV: 0.4, splitAboveKm: 8, gapM: 1000, startShare: 0.3 },
-  hmLongT: { reps: 2, durationS: 600, jogS: 120 },
+  hmLongT: { reps: 2, durationS: 600, jogM: 400 },
   taperQShare: 0.5,
   hmPhaseIVIShare: 0.5,
   testLightQShare: 0.5,
@@ -191,8 +191,11 @@ export const MINIMUMS = {
   FM: { blockKm: 20, shortPlanWeeks: 12, shortPlanBlockKm: 40, warnKm: 40, warnPeakKm: 50, warnLongRunKm: 26, warnRuns: 3 },
 } as const;
 
-/** Create-plan input bounds (D2v). [CHOSEN] */
+/**
+ * Create-plan input bounds (D2v). [CHOSEN] Longest run ≥ 5 km: the runner can run 5K without stopping (spec 7.2),
+ * and below 5 km the 110% long-run cap never grows past the 0.5 km rounding.
+ */
 export const PLAN_INPUT_LIMITS = {
   kmPerWeek: { min: 0, max: 200 },
-  longestRunKm: { min: 0, max: 50 },
+  longestRunKm: { min: 5, max: 50 },
 } as const;
