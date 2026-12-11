@@ -1,4 +1,4 @@
-import { formatDuration, formatDurationInput, readForm, toIsoDate, type FormValues } from '../resultForm.logic';
+import { formatDuration, formatDurationInput, isUnchanged, readForm, toIsoDate, type FormValues } from '../resultForm.logic';
 
 const today = new Date(2026, 11, 11, 9, 30); // local time
 const base: FormValues = { distance: '5K', customKm: '', duration: '19:17', date: today };
@@ -94,5 +94,20 @@ describe('formatDurationInput', () => {
     expect(formatDurationInput('1:4500', '1:45:00')).toBe('14:50');
     expect(formatDurationInput('19:1', '19:17')).toBe('1:91');
     expect(formatDurationInput('', '1')).toBe('');
+  });
+});
+
+describe('isUnchanged', () => {
+  const values: FormValues = { distance: '5K', customKm: '', duration: '19:17', date: new Date(2026, 11, 11) };
+
+  it('is true for the same text and for an equal date in a new Date object', () => {
+    expect(isUnchanged(values, { duration: '19:17' })).toBe(true);
+    expect(isUnchanged(values, { date: new Date(2026, 11, 11) })).toBe(true);
+  });
+
+  it('is false when any field differs', () => {
+    expect(isUnchanged(values, { duration: '19:18' })).toBe(false);
+    expect(isUnchanged(values, { distance: '10K' })).toBe(false);
+    expect(isUnchanged(values, { date: new Date(2026, 11, 10) })).toBe(false);
   });
 });

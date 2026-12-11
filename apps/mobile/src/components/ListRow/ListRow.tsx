@@ -21,15 +21,17 @@ export function ListRow({ label, detail, value, leading, accessibilityLabel }: L
   return (
     <View accessible accessibilityLabel={accessibilityLabel} style={styles.row}>
       {leading}
-      <View style={styles.text}>
-        <AppText>{label}</AppText>
-        {detail ? (
-          <AppText variant="caption" tone="muted">
-            {detail}
-          </AppText>
-        ) : null}
+      <View style={styles.body}>
+        <View style={styles.text}>
+          <AppText>{label}</AppText>
+          {detail ? (
+            <AppText variant="caption" tone="muted">
+              {detail}
+            </AppText>
+          ) : null}
+        </View>
+        {value ? <AppText variant="number">{value}</AppText> : null}
       </View>
-      {value ? <AppText variant="number">{value}</AppText> : null}
     </View>
   );
 }

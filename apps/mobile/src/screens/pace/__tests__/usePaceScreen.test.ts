@@ -55,4 +55,22 @@ describe('usePaceScreen', () => {
     });
     expect(result.current.form.duration).toBe('1');
   });
+
+  it('keeps the result when the field reports its unchanged text again (iOS does on blur)', async () => {
+    const { result } = await renderHook(() => usePaceScreen());
+    await act(() => result.current.form.onDurationChange('19:17'));
+    await act(() => result.current.onCalculate());
+    await act(() => result.current.form.onDurationChange('19:17'));
+    expect(result.current.result?.vdot).toBe('52,0');
+  });
+
+  it('applies a type-then-undo burst that fires before a re-render', async () => {
+    const { result } = await renderHook(() => usePaceScreen());
+    await act(() => result.current.form.onDurationChange('19:17'));
+    await act(() => {
+      result.current.form.onDurationChange('19:175');
+      result.current.form.onDurationChange('1:91:7');
+    });
+    expect(result.current.form.duration).toBe('19:17');
+  });
 });

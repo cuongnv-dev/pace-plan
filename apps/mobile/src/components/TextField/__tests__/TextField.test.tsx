@@ -50,4 +50,9 @@ describe('TextField', () => {
     await rerender(<TextField label="Thời gian" error="Thời gian không hợp lệ" value="1" onChangeText={jest.fn()} />);
     expect(announce).toHaveBeenCalledWith('Thời gian không hợp lệ');
   });
+
+  it('caps typed text at 1.5x Dynamic Type like all text', async () => {
+    await render(<TextField label="Thời gian" value="19:17" onChangeText={() => {}} />);
+    expect(screen.getByLabelText('Thời gian')).toHaveProp('maxFontSizeMultiplier', 1.5);
+  });
 });
