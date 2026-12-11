@@ -164,7 +164,7 @@ User actions in the same week (spec 11, not code): create the Supabase project (
 - [ ] **Step 1: Write failing tests:**
   - `it.each(fixtures.results)` → `expect(vdotFromResult(r.distanceM, r.durationS)).toBeCloseTo(r.vdot, 1)` (±0.05; widen to ±0.1 only if vdoto2 rounds differently, and note it).
   - round trip: for VDOT 30, 45, 60, 75 and each of 5000/10000/21097.5/42195 m, `vdotFromResult(d, raceTimeForVdot(d, v))` is within 0.01 of `v`.
-  - grid: distances {1500, 42195} × durations {210, 21600} give finite, positive results.
+  - grid: distances {1500, 42195} × durations {210, 21600} give finite results; positive except 1500 m in 6 h (walking speed, the formula gives a negative VDOT). `raceTimeForVdot` returns NaN when no time in 60 s – 24 h gives the VDOT.
 - [ ] **Step 2: Run** → FAIL.
 - [ ] **Step 3: Implement** the spec 7.1 formulas (v in m/min, t in min).
 - [ ] **Step 4: Run** → PASS.
@@ -189,20 +189,20 @@ User actions in the same week (spec 11, not code): create the Supabase project (
 **Files:** Create `packages/core/src/input.ts`, `packages/core/src/format.ts`, tests `input.test.ts`, `format.test.ts`.
 
 **Interfaces:**
-- Consumes: `RESULT_LIMITS`, `RESULT_AGE` (Task 1).
+- Consumes: `RESULT_LIMITS`, `RESULT_AGE` (Task 1); `VDOT_LIMITS = { min: 25, max: 85 }` `[CHOSEN]` (added in Task 4, owner 2026-12-11); `vdotFromResult` (Task 4).
 - Produces:
   - `parseDuration(text: string): number | null` — `mm:ss` or `h:mm:ss`, seconds; `null` on bad syntax.
   - `parseKm(text: string): number | null` — accepts `.` or `,`; returns meters.
   - `formatPace(secPerKm: number): string` — rounds to whole seconds first, returns `"5:12/km"`.
   - `speedKmh(secPerKm: number): number` — one decimal.
-  - `type ResultCheck = { ok: true; warnings: Array<'resultAging' | 'resultStale'> } | { ok: false; error: 'distanceOutOfRange' | 'durationOutOfRange' | 'dateInFuture' }`
+  - `type ResultCheck = { ok: true; warnings: Array<'resultAging' | 'resultStale'> } | { ok: false; error: 'distanceOutOfRange' | 'durationOutOfRange' | 'vdotOutOfRange' | 'dateInFuture' }`
   - `validateResult(input: { distanceM: number; durationS: number; date: string }, today: string): ResultCheck` — dates are `YYYY-MM-DD`; `resultAging` when age > 42 days, `resultStale` when > 84 days (stale also means "show the 5K time-trial hint" in Plan 3).
 - [ ] **Step 1: Write failing tests:**
   - `parseDuration('20:00') === 1200`, `parseDuration('1:45:30') === 6330`, `parseDuration('1:45') === 105`, `parseDuration('20:75') === null`, `parseDuration('abc') === null`.
   - `parseKm('21,0975') === 21097.5`, `parseKm('10') === 10000`, `parseKm('') === null`.
   - `formatPace(312) === '5:12/km'`, `formatPace(299.6) === '5:00/km'`, `formatPace(299.4) === '4:59/km'`.
   - `speedKmh(300) === 12`.
-  - `validateResult` at exact bounds 1500 m / 42195 m / 210 s / 21600 s → ok; 1499 m → `distanceOutOfRange`; 209 s → `durationOutOfRange`; date tomorrow → `dateInFuture`; 43 days old → warning `resultAging`; 85 days → `resultStale`.
+  - `validateResult` at exact bounds 1500 m / 42195 m / 210 s / 21600 s → ok; 1499 m → `distanceOutOfRange`; 209 s → `durationOutOfRange`; VDOT below 25 or above 85 (e.g. 1500 m in 6 h, 42195 m in 210 s) → `vdotOutOfRange`, exactly 25 and 85 → ok; date tomorrow → `dateInFuture`; 43 days old → warning `resultAging`; 85 days → `resultStale`.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
 - [ ] **Step 5: Hand off for commit** — `feat(core): result input parsing and validation`.
 
