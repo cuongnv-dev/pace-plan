@@ -20,7 +20,7 @@ export const VDOT_LIMITS = {
 } as const;
 
 /**
- * Zone paces from VDOT (decision D1, provisional until checked in the book).
+ * Zone paces from VDOT (decision D1, provisional until checked in the book). [DANIELS Ch.4 / CHOSEN, label per value]
  * T, I and the E ends are fractions of VDOT: the pace whose VO2 cost is fraction × VDOT.
  * M is the predicted marathon race pace, R is I minus R_FASTER_THAN_I_S_PER_KM.
  */
@@ -40,4 +40,159 @@ export const R_FASTER_THAN_I_S_PER_KM = 15;
 export const RESULT_AGE = {
   warnAfterDays: 42,
   staleAfterDays: 84,
+} as const;
+
+// ---- Plan generation (spec 7.3, 7.4; Plan 2a). D2x = decision D2 row x in the Plan 2a file, approved 2026-12-11, provisional. ----
+
+/** Race date 8–20 weeks out; fewer than 4 leftover days before the first Monday form week 0. [DANIELS Ch.10 base only; rest CHOSEN] spec 7.2, 7.3 */
+export const PLAN_WEEKS = {
+  minDaysOut: 56,
+  maxDaysOut: 140,
+  /** Leftover days below this become week 0; from this they are week 1. */
+  partialWeekMinDays: 4,
+} as const;
+
+/** Priority number of each of the 24 weeks of an ideal season, per phase. [DANIELS Ch.10, Fig. 10.2] */
+export const PHASE_PRIORITY = {
+  I: [1, 2, 3, 13, 21, 23],
+  II: [10, 11, 12, 18, 19, 20],
+  III: [7, 8, 9, 14, 15, 16],
+  IV: [4, 5, 6, 17, 22, 24],
+} as const;
+
+/**
+ * Taper length and km as % of the peak week, race excluded. [CHOSEN] spec 7.3
+ * weeks: [minN, weeks] checked in order (D2a, fits the spec table and covers odd N).
+ * percent: from the first taper week to race week; a shorter taper uses the last entries.
+ */
+export const TAPER = {
+  weeks: {
+    HM: [
+      [20, 2],
+      [0, 1],
+    ],
+    FM: [
+      [20, 3],
+      [10, 2],
+      [0, 1],
+    ],
+  },
+  percent: { HM: [0.85, 0.6], FM: [0.85, 0.75, 0.5] },
+} as const;
+
+/** Weekly volume. [DANIELS Ch.2/4 staircase; Ch.16 recovery week; rest CHOSEN] spec 7.3 */
+export const VOLUME = {
+  stepEveryWeeks: 3,
+  stepKmPerRun: 1.6,
+  stepMaxKm: 16,
+  stepMaxFraction: 0.1,
+  /** A week ≤ 110% of the highest of the previous 3 weeks. */
+  maxRise: 1.1,
+  riseLookbackWeeks: 3,
+  peakCapKm: { 3: 45, 4: 65, 5: 85, 6: 110 },
+  /** Every 4th week has no Q, km unchanged (D2e, D2y). */
+  recoveryEvery: 4,
+  /** Test week km = 80% of the week before (D2f; spec 80–85%). */
+  testWeekFraction: 0.8,
+  /** Low base: current km < 50% of peak → move weeks into Phase I. */
+  lowBaseFraction: 0.5,
+  lowBaseMinPhaseI: { HM: 4, FM: 6 },
+  minPhaseIII: 2,
+} as const;
+
+/** Long-run caps. [DANIELS Ch.4; OTHER Frandsen et al. BJSM 2025 for the 110% / 30 days rule] spec 7.3 */
+export const LONG_RUN = {
+  splitWeekKm: 64,
+  maxShareBelowSplit: 0.3,
+  maxShareFromSplit: 0.25,
+  /** Time cap at the slow end of E. */
+  maxMinutes: 150,
+  maxOfRecentLongest: 1.1,
+  recentDays: 30,
+  /** Round down to 0.5 km (D2h). */
+  roundKm: 0.5,
+} as const;
+
+/**
+ * Fast portion of one quality session, and the easy share of a week. [DANIELS Ch.4; floors CHOSEN] spec 7.3
+ * ⚠ check in book (spec 15): M 110 min / 29 km (old edition 90 min / 26 km), split T 30 min, easy ≥ 80%.
+ */
+export const QUALITY_LIMITS = {
+  M: { share: 0.2, maxKm: 29, maxMinutes: 110 },
+  T: { share: 0.1, maxSplitMinutes: 30 },
+  I: { share: 0.08, maxKm: 10 },
+  R: { share: 0.05, maxKm: 8 },
+  floorKm: { T: 3, I: 2.4, R: 1.6 },
+  minEasyShare: 0.8,
+} as const;
+
+/** Quality sessions per week by runs/week and phase (taper 5–6 runs: 2, race week 1; D2p). [DANIELS Ch.10/16 max 2; split CHOSEN] spec 7.3 */
+export const Q_PER_WEEK = {
+  3: { I: 0, II: 1, III: 1, IV: 1, taper: 1 },
+  4: { I: 0, II: 1, III: 2, IV: 2, taper: 1 },
+  5: { I: 0, II: 2, III: 2, IV: 2, taper: 2 },
+  6: { I: 0, II: 2, III: 2, IV: 2, taper: 2 },
+} as const;
+
+/** Mid-plan test race. [DANIELS Ch.10/15 races in Phases I–III, 1 E day per 3 km; rest CHOSEN] spec 7.3, D2w, D2x */
+export const MID_TEST = {
+  weekFraction: 0.5,
+  minWeek: 4,
+  /** Latest week = N − 5 (the minimum week wins when N − 5 < 4). */
+  weeksBeforeRace: 5,
+  fmWeeksBeforeRace: 6,
+  fmHalfTestMinN: 14,
+  distanceM: { HM: 10000, fmLong: 21097.5, fmShort: 10000 },
+  kmPerRecoveryDay: 3,
+} as const;
+
+/** Our own session templates (D2d, i–t). [CHOSEN; R/I/T shapes follow DANIELS Ch.4 rep lengths, to check in the book] spec 7.3 */
+export const SESSION_TEMPLATES = {
+  warmupM: 2000,
+  cooldownM: 2000,
+  strides: { count: 6, durationS: 20 },
+  R: { repM: 400, jogM: 400 },
+  I: { repM: 1000, jogM: 400 },
+  T: { continuousBelowKm: 4, repM: 2000, jogM: 400 },
+  fmLongM: { III: 0.25, IV: 0.4, splitAboveKm: 8, gapM: 1000, startShare: 0.3 },
+  hmLongT: { reps: 2, durationS: 600, jogS: 120 },
+  taperQShare: 0.5,
+  hmPhaseIVIShare: 0.5,
+  testLightQShare: 0.5,
+  lightQDaysBeforeTest: 3,
+  raceWeekQDaysBefore: 4,
+  minEasyRunKm: 3,
+  easyRoundKm: 0.5,
+  /** Week 0: strides from the 3rd E run on. */
+  week0StridesFromRun: 3,
+  /** Phase I longer than 3 weeks: strides on 3 E runs a week. */
+  phaseIStrides: { runs: 3, minPhaseIWeeks: 4 },
+} as const;
+
+/** Day layout as offsets from the long-run day, wrapping within the week (D2r). [CHOSEN] spec 7.3 scheduling rules */
+export const DAY_PATTERN = {
+  twoQ: [2, 4],
+  oneQ: [3],
+  restOrder: [1, 5, 3, 6, 2, 4],
+} as const;
+
+/** Goal label thresholds: gap = VDOT_goal − VDOT_now. [CHOSEN] spec 7.4 */
+export const GOAL_GAP = {
+  achievableDivisor: 6,
+  ambitiousDivisor: 4,
+  lowVdot: 40,
+  lowVdotFactor: 1.5,
+  fmOverPredictPeakKm: 60,
+} as const;
+
+/** Block / warn minimums. [CHOSEN] spec 7.4 */
+export const MINIMUMS = {
+  HM: { blockKm: 10, warnKm: 20, warnPeakKm: 30, warnLongRunKm: 14 },
+  FM: { blockKm: 20, shortPlanWeeks: 12, shortPlanBlockKm: 40, warnKm: 40, warnPeakKm: 50, warnLongRunKm: 26, warnRuns: 3 },
+} as const;
+
+/** Create-plan input bounds (D2v). [CHOSEN] */
+export const PLAN_INPUT_LIMITS = {
+  kmPerWeek: { min: 0, max: 200 },
+  longestRunKm: { min: 0, max: 50 },
 } as const;
