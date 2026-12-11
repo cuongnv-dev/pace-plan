@@ -1,0 +1,62 @@
+import { GOAL_GAP, MINIMUMS } from '../rules';
+import { raceTimeForVdot, vdotFromResult } from '../vdot';
+import { planCalendar } from './calendar';
+import { RACE_M } from './generate';
+import type { Plan, PlanInput } from './types';
+
+export type GoalLabel = 'conservative' | 'achievable' | 'ambitious' | 'unrealistic';
+
+/**
+ * Noise of the VDOT ↔ time round trip (raceTimeForVdot bisects to 0.1 s ≈ 4e-4 VDOT for an HM); a goal on a
+ * threshold keeps the lower label. 1 s of goal time is ≥ 1e-3 VDOT, so whole-second inputs are not affected.
+ */
+const EPS = 1e-3;
+
+/**
+ * Goal label from `gap = VDOT_goal − VDOT_now` against N/6 and N/4 (× 1.5 below VDOT 40). An unrealistic goal
+ * gets the time at VDOT_now + the achievable threshold (spec 7.4).
+ */
+export const goalCheck = (input: PlanInput, n: number): { label: GoalLabel; suggestedTimeS?: number } => {
+  const distanceM = RACE_M[input.goal];
+  const gap = vdotFromResult(distanceM, input.goalTimeS) - input.vdot;
+  const factor = input.vdot < GOAL_GAP.lowVdot ? GOAL_GAP.lowVdotFactor : 1;
+  const achievable = (n / GOAL_GAP.achievableDivisor) * factor;
+  const ambitious = (n / GOAL_GAP.ambitiousDivisor) * factor;
+  if (gap <= EPS) return { label: 'conservative' };
+  if (gap <= achievable + EPS) return { label: 'achievable' };
+  if (gap <= ambitious + EPS) return { label: 'ambitious' };
+  return { label: 'unrealistic', suggestedTimeS: raceTimeForVdot(distanceM, input.vdot + achievable) };
+};
+
+export type MinimumCheck = {
+  block: ('hmKmTooLow' | 'fmKmTooLow' | 'fmShortPlanLowKm')[];
+  warn: ('lowKm' | 'lowPeak' | 'shortLongRun' | 'threeRuns')[];
+  /** FM below the warn line: a "finish" goal, not a "time" goal. */
+  finishGoal: boolean;
+  /** FM with peak < 60 km: VDOT from shorter races often over-predicts the marathon. */
+  fmOverPredicts: boolean;
+};
+
+/** Block and warn minimums (spec 7.4). With `plan = null` only the input rules run (the form blocks before generating). */
+export const checkMinimums = (input: PlanInput, plan: Plan | null): MinimumCheck => {
+  const km = input.currentKmPerWeek;
+  const block: MinimumCheck['block'] = [];
+  const warn: MinimumCheck['warn'] = [];
+  if (input.goal === 'HM') {
+    const m = MINIMUMS.HM;
+    if (km < m.blockKm) block.push('hmKmTooLow');
+    if (km < m.warnKm) warn.push('lowKm');
+    if (plan && plan.peakKm < m.warnPeakKm) warn.push('lowPeak');
+    if (plan && plan.maxLongRunKm < m.warnLongRunKm) warn.push('shortLongRun');
+    return { block, warn, finishGoal: false, fmOverPredicts: false };
+  }
+  const m = MINIMUMS.FM;
+  const n = planCalendar(input.today, input.raceDate).weeks.length;
+  if (km < m.blockKm) block.push('fmKmTooLow');
+  if (n < m.shortPlanWeeks && km < m.shortPlanBlockKm) block.push('fmShortPlanLowKm');
+  if (km < m.warnKm) warn.push('lowKm');
+  if (plan && plan.peakKm < m.warnPeakKm) warn.push('lowPeak');
+  if (plan && plan.maxLongRunKm < m.warnLongRunKm) warn.push('shortLongRun');
+  if (input.runsPerWeek <= m.warnRuns) warn.push('threeRuns');
+  return { block, warn, finishGoal: warn.length > 0, fmOverPredicts: plan !== null && plan.peakKm < GOAL_GAP.fmOverPredictPeakKm };
+};

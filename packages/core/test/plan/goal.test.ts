@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { checkMinimums, generatePlan, goalCheck, raceTimeForVdot, type Plan, type PlanInput } from '../../src/index';
+
+const HM = 21097.5;
+const input: PlanInput = {
+  goal: 'HM',
+  today: '2026-12-14',
+  raceDate: '2027-03-07',
+  goalTimeS: raceTimeForVdot(HM, 45),
+  runsPerWeek: 4,
+  longRunDay: 6,
+  currentKmPerWeek: 30,
+  longestRunKm: 10,
+  canRun5k: true,
+  vdot: 45,
+};
+const withGap = (gap: number, vdot = 45): PlanInput => ({ ...input, vdot, goalTimeS: raceTimeForVdot(HM, vdot + gap) });
+const plan = (peakKm: number, maxLongRunKm: number): Plan => ({ goal: 'FM', raceDate: input.raceDate, weeks: [], peakKm, maxLongRunKm });
+
+describe('goalCheck (N = 12: N/6 = 2, N/4 = 3)', () => {
+  it('labels the gap between the goal VDOT and the current VDOT', () => {
+    expect(goalCheck(withGap(0), 12)).toEqual({ label: 'conservative' });
+    expect(goalCheck(withGap(-1), 12)).toEqual({ label: 'conservative' });
+    expect(goalCheck(withGap(2), 12)).toEqual({ label: 'achievable' });
+    expect(goalCheck(withGap(2.5), 12)).toEqual({ label: 'ambitious' });
+    expect(goalCheck(withGap(3), 12)).toEqual({ label: 'ambitious' });
+  });
+
+  it('suggests the time at VDOT_now + N/6 when unrealistic', () => {
+    expect(goalCheck(withGap(3.5), 12)).toEqual({ label: 'unrealistic', suggestedTimeS: raceTimeForVdot(HM, 47) });
+  });
+
+  it('widens both thresholds × 1.5 below VDOT 40 (VDOT 39.5: 3 and 4.5)', () => {
+    expect(goalCheck(withGap(2.5, 39.5), 12).label).toBe('achievable');
+    expect(goalCheck(withGap(4, 39.5), 12).label).toBe('ambitious');
+    expect(goalCheck(withGap(5, 39.5), 12)).toEqual({ label: 'unrealistic', suggestedTimeS: raceTimeForVdot(HM, 42.5) });
+  });
+
+  it('uses the marathon distance for FM', () => {
+    expect(goalCheck({ ...input, goal: 'FM', goalTimeS: raceTimeForVdot(42195, 46) }, 12).label).toBe('achievable');
+  });
+});
+
+describe('checkMinimums', () => {
+  it('blocks HM below 10 km/week, from the input alone', () => {
+    expect(checkMinimums({ ...input, currentKmPerWeek: 9, longestRunKm: 5 }, null).block).toEqual(['hmKmTooLow']);
+    expect(checkMinimums({ ...input, currentKmPerWeek: 10, longestRunKm: 5 }, null).block).toEqual([]);
+  });
+
+  it('warns HM below 20 km/week, peak < 30 or max long run < 14 km', () => {
+    expect(checkMinimums({ ...input, currentKmPerWeek: 15 }, null).warn).toEqual(['lowKm']);
+    expect(checkMinimums(input, { ...plan(29, 13), goal: 'HM' }).warn).toEqual(['lowPeak', 'shortLongRun']);
+    expect(checkMinimums(input, { ...plan(30, 14), goal: 'HM' })).toEqual({ block: [], warn: [], finishGoal: false, fmOverPredicts: false });
+  });
+
+  it('blocks FM below 20 km/week, and below 40 km/week when N < 12', () => {
+    const fm = { ...input, goal: 'FM' as const };
+    expect(checkMinimums({ ...fm, currentKmPerWeek: 19 }, null).block).toEqual(['fmKmTooLow']);
+    // N = 10: Monday 2026-12-14 → Sunday 2027-02-21.
+    expect(checkMinimums({ ...fm, currentKmPerWeek: 35, raceDate: '2027-02-21' }, null).block).toEqual(['fmShortPlanLowKm']);
+    expect(checkMinimums({ ...fm, currentKmPerWeek: 35 }, null).block).toEqual([]);
+  });
+
+  it('labels an FM below the warn line a finish goal (3 runs/week)', () => {
+    const result = checkMinimums({ ...input, goal: 'FM', currentKmPerWeek: 50, runsPerWeek: 3 }, plan(60, 26));
+    expect(result).toEqual({ block: [], warn: ['threeRuns'], finishGoal: true, fmOverPredicts: false });
+  });
+
+  it('flags FM over-prediction when the peak is under 60 km', () => {
+    expect(checkMinimums({ ...input, goal: 'FM', currentKmPerWeek: 50 }, plan(55, 26)).fmOverPredicts).toBe(true);
+    expect(checkMinimums({ ...input, goal: 'FM', currentKmPerWeek: 50 }, plan(60, 26)).fmOverPredicts).toBe(false);
+  });
+
+  it('works on a generated plan', () => {
+    expect(checkMinimums(input, generatePlan(input)).block).toEqual([]);
+  });
+});
