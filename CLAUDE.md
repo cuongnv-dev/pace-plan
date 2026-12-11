@@ -38,4 +38,18 @@ Training rules and their sources: docs/research/daniels-rules.md. Every threshol
 - Never change database schema or RLS policies without asking me
 - Never disable a test or lint rule to make CI pass.
 
+## UI code structure (apps/mobile)
+
+Details and examples: apps/mobile/AGENTS.md. Rules marked (ESLint) are enforced by lint.
+
+- Each screen is three files in `src/screens/<name>/`: `<Name>Screen.tsx` (UI only), `use<Name>Screen.ts` (state, effects, calls to core, formatted values, `onX` handlers), `<Name>Screen.styles.ts`. Route files in `src/app/` only re-export the screen.
+- A screen file never imports `@paceplan/core` and never calls `useState`, `useEffect`, `useMemo`, `useCallback`, `useRef`, `useReducer`. (ESLint)
+- UI may call `t()` for static labels; any text built from data comes from the hook, already formatted.
+- Pure logic (calculations, validation, formatting) lives in `packages/core` or a `*.logic.ts` file of pure functions. The hook only glues state to those functions.
+- Styles use `StyleSheet` from `react-native-unistyles` in a `*.styles.ts` file, with theme tokens only. No inline style objects, no color literals in UI files. (ESLint)
+- Build UI from the core components in `src/components/` (one folder each: component + `.styles.ts`, variants for its states). Core components may hold UI-only state (pressed, focus).
+- Do not write `useMemo`/`useCallback` by hand: the React Compiler is on. Only add one when a measurement shows the need.
+- Split into three files only for screens and components with logic; a small static component is one file plus its styles.
+- Tests: hook logic with `renderHook`; screens rendered with their real hook (never mock the screen hook), asserting what the user sees.
+
 ## Know agent mistakes

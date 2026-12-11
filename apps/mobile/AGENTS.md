@@ -1,0 +1,44 @@
+# apps/mobile (Expo)
+
+Root `CLAUDE.md` and `docs/spec.md` rule here. This app is iPhone only.
+
+## Expo has changed: do not trust your training data
+
+Expo ships breaking changes every SDK release. Before writing code that touches an Expo, EAS or React Native API:
+
+1. Read the major version of `expo` in `package.json`.
+2. Read the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`.
+3. For anything else, start from https://docs.expo.dev/llms.txt and follow its links; never answer from memory.
+
+## Commands
+
+- Add a package: `npx expo install <package>` (resolves SDK-compatible versions). Dev-only packages: move them to `devDependencies` after install.
+- Checks: run `npm test`, `npm run typecheck` and `npm run lint` from the repo root. Do not use `npx expo lint`; lint is the root ESLint config.
+- Diagnose: `npx expo-doctor`, `npx expo install --check`.
+
+## Rules
+
+- Routes live in `src/app/`; every file there is a screen, `_layout.tsx` files are navigators. Non-route code stays outside `src/app/`.
+- `ios/` and `android/` are generated (Continuous Native Generation). Never create or edit them; configure native behavior in `app.json` and config plugins.
+- The app uses native modules (Unistyles, later HealthKit), so it does not run in Expo Go. Use a development build: `npx expo run:ios` (simulator, no Apple account needed), then `npx expo start` for later JS changes.
+
+## Code structure
+
+Rules: root `CLAUDE.md`, "UI code structure". Layout:
+
+```
+src/
+  app/                      # Expo Router routes only: re-export screens
+  screens/pace/
+    PaceScreen.tsx          # UI only: reads usePaceScreen(), t() for static labels
+    usePaceScreen.ts        # state, effects, core calls, formatted values, onX handlers
+    PaceScreen.styles.ts    # StyleSheet.create((theme, rt) => ...) from react-native-unistyles
+    __tests__/              # usePaceScreen.test.ts (renderHook), PaceScreen.test.tsx (real hook)
+  components/<Name>/        # core components: <Name>.tsx + <Name>.styles.ts, variants for states
+  theme/                    # themes.ts (light/dark tokens), unistyles.ts (StyleSheet.configure)
+  i18n/                     # vi.ts (all strings), index.ts (init), i18next.d.ts (typing)
+```
+
+- `index.ts` imports `src/theme/unistyles`, then `src/i18n`, then `expo-router/entry`: `StyleSheet.configure` must run before any `StyleSheet.create`.
+- Metro uses `withUnistylesConfig` (`metro.config.js`); do not add the Unistyles Babel plugin as well.
+- Jest: `react-native-unistyles/mocks` then `src/theme/unistyles.ts` in `setupFiles`. In tests styles resolve with the first theme, insets are 0 and variants are stripped: test style behavior with Maestro, not Jest.

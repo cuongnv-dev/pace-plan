@@ -316,7 +316,9 @@ Computed over the last 3 weeks (week 0 excluded). [CHOSEN unless noted]
   - Skill `ui-ux-pro-max` (CLI 2.15.0, `.claude/skills/ui-ux-pro-max`) is the only source for visual tokens and style. Other UI skills run only when asked.
   - Design system is generated right before the Pace screen with `--design-system --stack react-native --persist --output-dir docs`, into `docs/design-system/pace-plan/MASTER.md`. Page override files only where a screen differs from MASTER (likely Coach).
   - Every screen passes the skill's pre-delivery checklist before it is done.
-  - Styling: plain `StyleSheet` plus one `theme.ts` token file built from MASTER. No UI kit.
+  - Styling: Unistyles 3 (`react-native-unistyles`): typed light/dark themes built from MASTER, adaptive to iOS, variants for core components. No UI kit. Needs a development build (no Expo Go).
+  - Code structure: screen = UI + `use<Name>Screen` hook + `.styles.ts`; shared core components in `apps/mobile/src/components/`. Rules in CLAUDE.md, "UI code structure".
+  - Strings: i18next + react-i18next with one locale, `vi` (`apps/mobile/src/i18n/vi.ts`), keys and `{{params}}` type-checked (`as const`). Other languages stay in the backlog.
   - Light and dark mode follow iOS. Font: SF Pro, numbers use `tabular-nums`.
   - Tone: compact, data-first, calm. Color is mainly for zones.
   - Zone colors: the letter E/M/T/I/R always shows next to its color. Contrast 4.5:1 or better in both modes; zones are told apart without color vision.
