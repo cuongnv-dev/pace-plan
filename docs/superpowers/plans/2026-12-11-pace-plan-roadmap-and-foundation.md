@@ -1,0 +1,248 @@
+# PacePlan: Roadmap + Plan 1 (Foundation, VDOT, Pace screen) Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Ship M1 steps 1 and 3 (spec section 5): a no-login VDOT calculator on the Pace screen, backed by a tested `packages/core`, on a monorepo with CI. The roadmap below lists the later plans; each is written in detail when its milestone week starts.
+
+**Architecture:** npm workspaces monorepo. `packages/core` is pure TypeScript, consumed as source (no build step) by `apps/mobile` (Expo Router). Every threshold lives in `packages/core/src/rules.ts` with a source label. All UI strings live in `apps/mobile/src/strings.ts`; all visual tokens in `apps/mobile/src/theme.ts`, built from `docs/design-system/pace-plan/MASTER.md`.
+
+**Tech Stack:** Node 22 LTS, npm workspaces, TypeScript (strict), Vitest (core), Expo SDK latest at setup time + Expo Router + jest-expo + React Native Testing Library (app), ESLint flat config + typescript-eslint, GitHub Actions.
+
+**Spec:** `docs/spec.md` (v0.2) and `docs/research/daniels-rules.md`. Read both. UI rules: spec section 10, "UI design" (lands with PR #2).
+
+## Global Constraints
+
+- iPhone only. Km only. UI in Vietnamese; every string in one file. Zone letters stay `E/M/T/I/R`. Pace is written `5:12/km`.
+- `packages/core` never imports React, React Native, Expo or Supabase.
+- Every rule constant in `rules.ts` carries a `[DANIELS Ch.x]`, `[OTHER]` or `[CHOSEN]` comment. No other file holds a threshold.
+- Paces differ by at most 2 s/km from vdoto2.com (spec 7.1). Never trade pace accuracy for schedule (spec 11).
+- The app states that VDOT and paces are estimates, and says "based on the Jack Daniels method"; "VDOT" is never used as branding (spec 7.10).
+- Custom distance 1500 m to 42.195 km; duration 3.5 min to 6 h (spec 7.2).
+- Before a task is done: `npm test`, `npm run typecheck`, `npm run lint` all pass. Never disable a test or lint rule.
+- No secrets or `.env` in git; Supabase keys from env vars. No schema/RLS change without the user's approval.
+- Do not commit without the user's review (the user commits, or says "commit").
+- Styling: plain `StyleSheet` + `theme.ts`; SF Pro with `tabular-nums` for numbers; light/dark follow iOS; zone letter always shown next to its color.
+
+## Review Focus
+
+1. **Time typed as `1:45`** for an HM. Two parts always mean `mm:ss`, three mean `h:mm:ss`; `1:45` is 1 min 45 s, out of bounds, and the error says to type `1:45:00`. → Task 6 test `parseDuration`.
+2. **Pace rounding at a minute boundary:** 299.6 s/km shows `5:00/km`, never `4:60/km`. → Task 6 test `formatPace`.
+3. **Decimal comma** in a custom distance (`21,0975`) is read as 21.0975 km, the way Vietnamese users type it. → Task 6 test `parseKm`.
+4. **Result date in the future** is rejected; a result older than 12 weeks still computes paces, with the 5K time-trial hint flag set. → Task 6 test `validateResult`.
+5. **Extreme but in-bounds inputs** (42.195 km in 3.5 min, 1500 m in 6 h) never produce `NaN`, `Infinity` or a negative pace. → Task 4 and Task 5 grid tests.
+
+---
+
+## Roadmap (all of M1 and M2)
+
+Each plan below is written as its own file under `docs/superpowers/plans/` when its week starts, after the previous plan is merged. Gates are hard stops that need the user.
+
+| Plan | Spec scope | Weeks (spec 11) | Gates before start |
+| --- | --- | --- | --- |
+| **1. Foundation + VDOT + Pace screen** (this file) | 5.1, 5.3; 7.1; 7.2 input bounds and result age | 12–19/12 | Decision D1 below |
+| 2. Plan generator + data + login | 7.3, 7.4; 5.2; schema + RLS for profile, result/VDOT history, plan, sessions, logs, disclaimer acceptance | 22–26/12 | ⚠ numbers checked in the book (spec 15); schema + RLS approved by the user; Supabase project + Apple Developer account exist |
+| 3. M1 screens and flows | 5.4–5.6; 7.5 (M1 rows); 7.6; 7.10; Today, Plan, Profile, Pace history + "Enter new result" | 29/12–02/01 | Plan 2 merged |
+| 4. M1 release | EAS Build/Update, TestFlight, Maestro E2E for the main flow, Sentry, PostHog events (spec 12) | 05–09/01 | Apple Developer account; Sentry/PostHog projects |
+| 5. M2 sync + evaluation | Section 8 HealthKit config plugin + matching; 7.7, 7.8, 7.9; 7.5 (M2 rows) | 12–23/01 | Schema for HR/age/HRmax/workout IDs approved; Ch.9 table verified or dropped |
+| 6. M2 AI coach | Section 9: 9a → 9b → 9c (cut 9c then 9b if late) | 26/01–06/02 | App Review 5.1.3 read; agent tools + eval scenarios designed |
+
+If M1 runs late, Plan 3 reduces the Plan screen to a simple list (spec 11).
+
+---
+
+## Plan 1
+
+### Decision D1 (accepted 2026-12-11 as provisional)
+
+The user ordered the book; these constants are used until they are checked there, then `rules.ts` labels are updated.
+
+The spec gives the VDOT formula but not how zone paces come from VDOT. Method from the D1 research (2026-12-11; all sources are excerpts or third-party calculators, to check in the book). Every constant goes in `rules.ts` and is accepted only if all fixtures pass at 2 s/km:
+
+- Velocity at a fraction `p` of VDOT: solve `0.000104 v² + 0.182258 v − 4.60 = p × VDOT` for `v` (m/min).
+- **M:** pace of the predicted race time at 42195 m: solve `vdotFromResult(42195, t) = VDOT`. `[DANIELS Ch.4: M = predicted marathon race pace]`
+- **R:** pace of the predicted race time at 1609.344 m (1 mile), same solver. `[DANIELS Ch.4 summary: R ≈ mile race pace]`. "I − 6 s/400 m" is forum-only; not used.
+- **T:** `p = 0.88`. `[DANIELS Ch.4, 83–88% or 85–88% depending on the source; single table value]`. Third-party check at VDOT 49.8: 4:16/km, matches.
+- **I:** `p = 0.975`. `[DANIELS Ch.4, 95–100%; 0.975 fits the third-party check at VDOT 49.8 (3:55/km); 1.00 is off ~5 s]`.
+- **E:** two constants (fast, slow), **fitted to the fixtures**, labeled `[CHOSEN, fitted to vdoto2.com <date>; Daniels range 59–74% Ch.4]`. Third-party range at VDOT 49.8 is ~65–70.5%, much narrower than 59–74%.
+- **Risk:** VDOT < 40 (Daniels has a separate Table 5.3 for very low VDOT); I is the most sensitive zone (4–7 s/km between 97.5% and 100%).
+- **Fallback:** if any zone misses 2 s/km, stop and show the user the worst errors by VDOT band. A per-band correction or any lookup table needs the user's approval first (copyright risk for a copied table).
+- No lookup table ships in the app. Fixture values are typed by hand, test-only.
+
+### File structure
+
+```
+package.json                     # workspaces, root scripts
+.nvmrc                           # 22
+eslint.config.js                 # flat config, typescript-eslint, all workspaces
+tsconfig.base.json               # strict
+.github/workflows/ci.yml         # npm ci, test, typecheck, lint
+packages/core/
+  package.json                   # "main": "src/index.ts", scripts test/typecheck
+  tsconfig.json
+  src/index.ts                   # public exports only
+  src/rules.ts                   # every threshold, labeled
+  src/vdot.ts                    # vdotFromResult, velocityAtVo2, raceTimeForVdot
+  src/paces.ts                   # pacesForVdot, ZonePaces
+  src/input.ts                   # parseDuration, parseKm, validateResult
+  src/format.ts                  # formatPace, speedKmh
+  test/fixtures/vdoto2.json      # captured reference data
+  test/*.test.ts
+apps/mobile/                     # create-expo-app (tabs template trimmed)
+  app/_layout.tsx                # Expo Router root, theme provider
+  app/(tabs)/_layout.tsx         # tab bar: only "Pace" in Plan 1
+  app/(tabs)/index.tsx           # Pace screen (calculator)
+  src/strings.ts                 # all Vietnamese strings
+  src/theme.ts                   # tokens from MASTER.md, light + dark
+  src/components/ZoneTable.tsx
+  src/components/ResultForm.tsx
+  src/__tests__/*.test.tsx
+```
+
+### Task 1: Monorepo, core skeleton, CI
+
+**Files:** Create `package.json`, `.nvmrc`, `tsconfig.base.json`, `eslint.config.js`, `.github/workflows/ci.yml`, `packages/core/{package.json,tsconfig.json,src/index.ts,src/rules.ts}`, `packages/core/test/rules.test.ts`.
+
+**Interfaces:**
+- Produces: workspace name `@paceplan/core`; root scripts `test` = `npm run test --workspaces --if-present`, `typecheck` = `npm run typecheck --workspaces --if-present`, `lint` = `eslint .`.
+- Produces: `rules.ts` exports `RESULT_LIMITS = { minDistanceM: 1500, maxDistanceM: 42195, minDurationS: 210, maxDurationS: 21600 }` `[CHOSEN]` and `RESULT_AGE = { warnAfterDays: 42, staleAfterDays: 84 }` `[CHOSEN]`.
+
+- [ ] **Step 1: Write the failing test** `packages/core/test/rules.test.ts`: `expect(RESULT_LIMITS.maxDistanceM).toBe(42195)`; `expect(RESULT_AGE.staleAfterDays).toBe(84)`.
+- [ ] **Step 2: Run** `npm test` → FAIL (module not found).
+- [ ] **Step 3: Implement** workspaces, configs, `rules.ts` (each constant with its label comment), `index.ts` re-export.
+- [ ] **Step 4: Run** `npm test && npm run typecheck && npm run lint` → all pass.
+- [ ] **Step 5: CI** `ci.yml` on `pull_request` and push to `develop`: Node from `.nvmrc`, `npm ci`, then the three commands. Push the branch; the check is green.
+- [ ] **Step 6: Hand off for commit** — `chore: monorepo, core skeleton, CI`.
+
+### Task 2: Expo app scaffold
+
+**Files:** Create `apps/mobile/` via `npx create-expo-app@latest apps/mobile` (default template, then delete demo screens), `apps/mobile/src/strings.ts`, `apps/mobile/src/__tests__/smoke.test.tsx`.
+
+**Interfaces:**
+- Consumes: `@paceplan/core` as a workspace dependency (`"@paceplan/core": "*"`).
+- Produces: `strings.ts` exports `const vi = { tabs: { pace: 'Pace' }, pace: { title: 'Pace' }, … } as const` (Task 8 adds `errors.*`, `warnings.*`, zone sentences); components read only from `vi`.
+
+- [ ] **Step 1: Write the failing test** `smoke.test.tsx`: render the Pace tab with RNTL; `expect(screen.getByText(vi.pace.title)).toBeOnTheScreen()`; a second test imports `RESULT_LIMITS` from `@paceplan/core` and expects `1500`.
+- [ ] **Step 2: Run** `npm test` → FAIL.
+- [ ] **Step 3: Implement** Expo Router tabs with one tab (Pace), jest-expo preset, workspace scripts `test`, `typecheck` (`tsc --noEmit`), lint covered by root config. Metro resolves the workspace package without extra config (SDK ≥ 52); add `metro.config.js` only if it does not.
+- [ ] **Step 4: Run** all three commands → pass. `npx expo start --ios` opens the tab in the simulator.
+- [ ] **Step 5: Hand off for commit** — `chore: Expo app scaffold with core import`.
+
+User actions in the same week (spec 11, not code): create the Supabase project (keys stay out of git; add `apps/mobile/.env.example` with `EXPO_PUBLIC_SUPABASE_URL=` and `EXPO_PUBLIC_SUPABASE_ANON_KEY=` only), and check the ⚠ numbers in the book.
+
+### Task 3: Reference fixtures from vdoto2.com
+
+**Files:** Create `packages/core/test/fixtures/vdoto2.json`.
+
+**Interfaces:**
+- Produces the shape (all paces in s/km; convert per-400 m values × 2.5):
+
+```json
+{
+  "capturedAt": "YYYY-MM-DD",
+  "source": "https://vdoto2.com/calculator",
+  "results": [
+    { "distanceM": 5000, "durationS": 1200, "vdot": 49.8,
+      "paces": { "E": { "fast": 0, "slow": 0 }, "M": 0, "T": 0, "I": 0, "R": 0 } }
+  ]
+}
+```
+
+- [ ] **Step 1:** The user reads the vdoto2.com terms and types the values by hand (no scraping): 13 results, 5K ×4, 10K ×3, HM ×3, FM ×3, spread so VDOT covers ~30 to ~85 with at least 3 below 40, plus one result giving VDOT ~52. Record VDOT and the training paces exactly as shown. Fixtures stay in `test/`, never bundled in the app.
+- [ ] **Step 2:** Record `capturedAt`. Add a test that the file parses and has ≥ 10 results and one with `vdot` in [51.5, 52.5].
+- [ ] **Step 3: Hand off for commit** — `test: vdoto2 reference fixtures`.
+
+### Task 4: `vdotFromResult`
+
+**Files:** Create `packages/core/src/vdot.ts`, `packages/core/test/vdot.test.ts`.
+
+**Interfaces:**
+- Produces: `vdotFromResult(distanceM: number, durationS: number): number`; `velocityAtVo2(vo2: number): number` (m/min, positive root); `raceTimeForVdot(distanceM: number, vdot: number): number` (seconds, bisection to 0.1 s).
+
+- [ ] **Step 1: Write failing tests:**
+  - `it.each(fixtures.results)` → `expect(vdotFromResult(r.distanceM, r.durationS)).toBeCloseTo(r.vdot, 1)` (±0.05; widen to ±0.1 only if vdoto2 rounds differently, and note it).
+  - round trip: for VDOT 30, 45, 60, 75 and each of 5000/10000/21097.5/42195 m, `vdotFromResult(d, raceTimeForVdot(d, v))` is within 0.01 of `v`.
+  - grid: distances {1500, 42195} × durations {210, 21600} give finite, positive results.
+- [ ] **Step 2: Run** → FAIL.
+- [ ] **Step 3: Implement** the spec 7.1 formulas (v in m/min, t in min).
+- [ ] **Step 4: Run** → PASS.
+- [ ] **Step 5: Hand off for commit** — `feat(core): VDOT from a race result`.
+
+### Task 5: `pacesForVdot` (blocked on D1)
+
+**Files:** Create `packages/core/src/paces.ts`, `packages/core/test/paces.test.ts`; modify `rules.ts` (zone constants with labels).
+
+**Interfaces:**
+- Consumes: `velocityAtVo2`, `raceTimeForVdot` (Task 4).
+- Produces: `type ZonePaces = { E: { fast: number; slow: number }; M: number; T: number; I: number; R: number }` (s/km, unrounded); `pacesForVdot(vdot: number): ZonePaces`.
+
+- [ ] **Step 1: Write failing tests:** `it.each(fixtures.results)` → for every zone (and both E ends) `Math.abs(actual − expected) ≤ 2`; ordering `E.slow > E.fast > M > T > I > R` for VDOT 30..85 step 1; all finite and positive.
+- [ ] **Step 2: Run** → FAIL.
+- [ ] **Step 3: Implement** method D1 with T = 0.88, I = 0.975; fit only the two E constants against the fixtures and write them into `rules.ts` with the fit date. Add a test for the third-party check: VDOT 49.8 → M 4:32, T 4:16, I 3:55 (±2 s).
+- [ ] **Step 4: Run** → PASS. If any zone misses 2 s/km: stop, report the worst errors to the user.
+- [ ] **Step 5: Hand off for commit** — `feat(core): zone paces from VDOT`.
+
+### Task 6: Input parsing, formatting, validation
+
+**Files:** Create `packages/core/src/input.ts`, `packages/core/src/format.ts`, tests `input.test.ts`, `format.test.ts`.
+
+**Interfaces:**
+- Consumes: `RESULT_LIMITS`, `RESULT_AGE` (Task 1).
+- Produces:
+  - `parseDuration(text: string): number | null` — `mm:ss` or `h:mm:ss`, seconds; `null` on bad syntax.
+  - `parseKm(text: string): number | null` — accepts `.` or `,`; returns meters.
+  - `formatPace(secPerKm: number): string` — rounds to whole seconds first, returns `"5:12/km"`.
+  - `speedKmh(secPerKm: number): number` — one decimal.
+  - `type ResultCheck = { ok: true; warnings: Array<'resultAging' | 'resultStale'> } | { ok: false; error: 'distanceOutOfRange' | 'durationOutOfRange' | 'dateInFuture' }`
+  - `validateResult(input: { distanceM: number; durationS: number; date: string }, today: string): ResultCheck` — dates are `YYYY-MM-DD`; `resultAging` when age > 42 days, `resultStale` when > 84 days (stale also means "show the 5K time-trial hint" in Plan 3).
+- [ ] **Step 1: Write failing tests:**
+  - `parseDuration('20:00') === 1200`, `parseDuration('1:45:30') === 6330`, `parseDuration('1:45') === 105`, `parseDuration('20:75') === null`, `parseDuration('abc') === null`.
+  - `parseKm('21,0975') === 21097.5`, `parseKm('10') === 10000`, `parseKm('') === null`.
+  - `formatPace(312) === '5:12/km'`, `formatPace(299.6) === '5:00/km'`, `formatPace(299.4) === '4:59/km'`.
+  - `speedKmh(300) === 12`.
+  - `validateResult` at exact bounds 1500 m / 42195 m / 210 s / 21600 s → ok; 1499 m → `distanceOutOfRange`; 209 s → `durationOutOfRange`; date tomorrow → `dateInFuture`; 43 days old → warning `resultAging`; 85 days → `resultStale`.
+- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [ ] **Step 5: Hand off for commit** — `feat(core): result input parsing and validation`.
+
+### Task 7: Design system and theme
+
+Requires PR #2 (ui-ux-pro-max skill) merged.
+
+**Files:** Create `docs/design-system/pace-plan/MASTER.md` (generated), `apps/mobile/src/theme.ts`, `apps/mobile/src/__tests__/theme.test.ts`.
+
+**Interfaces:**
+- Produces: `theme.ts` exports `light` and `dark` objects with the same keys: `color.{bg,surface,text,textMuted,border,accent}`, `zone.{E,M,T,I,R}` (each `{ fg, bg }`), `space.{xs,sm,md,lg,xl}`, `radius.{sm,md}`, `font.{body,title,number}` (number sets `fontVariant: ['tabular-nums']`); `useTheme()` picks by `useColorScheme()`.
+- [ ] **Step 1:** Run `python3 .claude/skills/ui-ux-pro-max/scripts/search.py "running training pace calculator fitness data-first calm" --design-system --stack react-native --persist -p "PacePlan" --output-dir docs`. Check the result fits the spec 10 UI rules; adjust the query once if it does not.
+- [ ] **Step 2: Write failing test** `theme.test.ts`: `light` and `dark` have identical key sets; every `zone.*` and `color.text` pair against its background has contrast ≥ 4.5 (small WCAG contrast helper in the test file).
+- [ ] **Step 3: Implement** `theme.ts` from MASTER. **Step 4: Run** → PASS.
+- [ ] **Step 5: Hand off for commit** — `feat(mobile): design system and theme tokens`.
+
+### Task 8: Pace screen calculator
+
+**Files:** Create `apps/mobile/src/components/ResultForm.tsx`, `ZoneTable.tsx`, modify `app/(tabs)/index.tsx`, `src/strings.ts`; tests `src/__tests__/PaceScreen.test.tsx`.
+
+**Interfaces:**
+- Consumes: `vdotFromResult`, `pacesForVdot`, `parseDuration`, `parseKm`, `validateResult`, `formatPace`, `speedKmh` from `@paceplan/core`; `useTheme`, `vi`.
+- Produces: `ResultForm` props `{ onSubmit(r: { distanceM: number; durationS: number; date: string }): void }`; `ZoneTable` props `{ paces: ZonePaces }`. Plan 3 reuses both for "Enter new result".
+
+Screen content: distance segmented control `5K | 10K | HM | FM | Khác` (custom shows a km field), time field (`mm:ss` / `h:mm:ss` hint), result date (default today), "Tính" button. Result: VDOT (one decimal), then a row per zone: letter badge + color, pace `min/km`, `km/h`, one sentence on its purpose. Footer: estimate note and "based on the Jack Daniels method". No login.
+
+Zone sentences (Vietnamese copy in `strings.ts`; the user reviews the wording):
+- E: chạy nhẹ, xây nền aerobic và hồi phục.
+- M: pace thi đấu marathon.
+- T: ngưỡng lactate, "khó mà thoải mái".
+- I: chạm VO2max, mỗi lần 3–5 phút.
+- R: tốc độ và kỹ thuật, lần ngắn, nghỉ đủ.
+
+- [ ] **Step 1: Write failing tests** (RNTL):
+  - enter 5K + `20:00` → shows the VDOT of the matching fixture to one decimal and five rows `E M T I R`; T row shows `formatPace(pacesForVdot(v).T)`.
+  - `1:45` with HM → error text `vi.errors.durationOutOfRange` near the field (Review Focus 1); no table.
+  - custom `21,0975` km + `1:45:00` → table shown (Review Focus 3).
+  - date 50 days ago → warning `vi.warnings.resultAging` and table still shown.
+  - every zone row has `accessibilityLabel` containing the zone letter and pace.
+- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
+- [ ] **Step 5:** Run the ui-ux-pro-max pre-delivery checklist on the screen in light and dark (simulator screenshots); fix findings.
+- [ ] **Step 6: Hand off for commit** — `feat(mobile): Pace screen calculator`.
+
+### Done for Plan 1
+
+All three commands pass in CI; the calculator matches vdoto2.com at 2 s/km on every fixture; the screen passes the skill checklist in light and dark.
