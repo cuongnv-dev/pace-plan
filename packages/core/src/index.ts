@@ -3,3 +3,4 @@ export * from './format';
 export * from './vdot';
 export * from './paces';
 export * from './input';
+export * from './plan';
