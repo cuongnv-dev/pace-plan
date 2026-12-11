@@ -1,5 +1,5 @@
 import { pacesForVdot } from '../paces';
-import { LONG_RUN, Q_PER_WEEK, QUALITY_LIMITS, SESSION_TEMPLATES as T, VOLUME } from '../rules';
+import { LONG_RUN, Q_PER_WEEK, QUALITY_LIMITS, SESSION_TEMPLATES as T, TAPER, VOLUME } from '../rules';
 import { planCalendar, type CalendarWeek } from './calendar';
 import { addDays, daysBetween, sessionKm, weekday } from './dates';
 import { validatePlanInput } from './input';
@@ -10,7 +10,8 @@ import { easyRun, longRun, qualitySession, testSession } from './templates';
 import type { Plan, PlanInput, Session, Week, Weekday } from './types';
 import { peakKm, weeklyKm } from './volume';
 
-const RACE_M = { HM: 21097.5, FM: 42195 } as const;
+/** Race distance of each goal. */
+export const RACE_M = { HM: 21097.5, FM: 42195 } as const;
 type QZone = 'T' | 'I' | 'R';
 type Slot = { zone: QZone; share: number };
 
@@ -188,9 +189,35 @@ export const generatePlan = (input: PlanInput): Plan => {
   }
   cal.weeks.forEach((cw, i) => weeks.push(buildWeek(cw, kms[i] ?? 0)));
 
-  // No hard session the day before the race (a race early in the week follows last week's long run).
-  const eve = addDays(input.raceDate, -1);
-  const guarded = weeks.map((w) => ({ ...w, sessions: w.sessions.filter((s) => s.date !== eve || s.kind === 'easy') }));
+  // A race before Sunday: the 7 days before it are race week too (owner 2026-12-11). Last week's long run and Qs
+  // there become E runs of race-week size; the short Q moves to race − 4 if that week has room for it.
+  const windowStart = addDays(input.raceDate, -6);
+  const raceWeekKm = Math.floor((TAPER.percent[goal].at(-1) ?? 1) * peak);
+  const easyKm = Math.max(T.minEasyRunKm, floorTo(raceWeekKm / runs, T.easyRoundKm));
+  const qDate = addDays(input.raceDate, -T.raceWeekQDaysBefore);
+  const guarded = weeks.map((w) => {
+    if (w.index !== n - 1 || weekday(input.raceDate) === 6) return w;
+    const sessions = w.sessions.map((s): Session =>
+      s.date >= windowStart && (s.kind === 'long' || s.kind === 'quality') ? { date: s.date, kind: 'easy', steps: easyRun(Math.min(easyKm, sessionKm(s)), false) } : s,
+    );
+    const fast = (qualityFastKm('T', raceWeekKm, paces.T) ?? 0) * T.taperQShare;
+    const target = sessions.findIndex((s) => s.date === qDate);
+    if (target >= 0 && fast >= QUALITY_LIMITS.floorKm.T && sessions.filter((s) => s.kind === 'quality').length < 2) {
+      sessions[target] = { date: qDate, kind: 'quality', steps: qualitySession('T', fast, paces.T) };
+    }
+    return { ...w, sessions };
+  });
+  // Across a week boundary the day pattern can change (1 Q at L+3, then 2 Q at L+4): a Q next to another hard day
+  // becomes an E run.
+  const HARD = new Set<Session['kind']>(['quality', 'long', 'test', 'race']);
+  const hardDates = new Set(guarded.flatMap((w) => w.sessions.filter((s) => HARD.has(s.kind)).map((s) => s.date)));
+  for (const w of guarded) {
+    w.sessions = w.sessions.map((s) => {
+      if (s.kind !== 'quality' || !(hardDates.has(addDays(s.date, -1)) || hardDates.has(addDays(s.date, 1)))) return s;
+      hardDates.delete(s.date);
+      return { date: s.date, kind: 'easy', steps: easyRun(sessionKm(s), false) };
+    });
+  }
   const testDate = guarded.find((w) => w.test)?.sessions.find((s) => s.kind === 'test')?.date;
   const final = testDate ? applyPostTestRecovery(guarded, testDate, test.distanceM) : guarded;
   const longKms = final.flatMap((w) => w.sessions.filter((s) => s.kind === 'long').map(sessionKm));

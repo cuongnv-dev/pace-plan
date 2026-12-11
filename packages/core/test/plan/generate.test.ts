@@ -107,4 +107,25 @@ describe('generatePlan', () => {
     expect(week5?.km).toBe(45);
     expect((week5?.sessions ?? []).reduce((sum, s) => sum + sessionKm(s), 0)).toBeLessThan(45);
   });
+
+  it('treats the last 7 days as race week for a race Monday–Saturday (owner 2026-12-11)', () => {
+    let checked = 0;
+    for (const goal of ['HM', 'FM'] as const)
+      for (const runsPerWeek of [3, 4, 5, 6] as const)
+        for (const currentKmPerWeek of [10, 30, 60, 90])
+          for (const longRunDay of [0, 3, 5, 6] as Weekday[])
+            for (let offset = 0; offset < 6; offset++) {
+              // Race Monday…Saturday of week 12 from Monday 2026-12-14.
+              const raceDate = addDays('2027-03-01', offset);
+              const input: PlanInput = { ...base, goal, runsPerWeek, currentKmPerWeek, longRunDay, raceDate, longestRunKm: Math.max(5, Math.round(currentKmPerWeek * 0.3)) };
+              const label = `${goal} runs=${runsPerWeek} km=${currentKmPerWeek} long=${longRunDay} race=${raceDate}`;
+              const plan = generatePlan(input);
+              expect(validatePlan(plan, input), label).toEqual([]);
+              const window = plan.weeks.flatMap((w) => w.sessions).filter((x) => x.date >= addDays(raceDate, -6) && x.date < raceDate);
+              expect(window.filter((x) => x.kind === 'long'), label).toEqual([]);
+              for (const q of window.filter((x) => x.kind === 'quality')) expect(q.date, label).toBe(addDays(raceDate, -4));
+              checked++;
+            }
+    expect(checked).toBe(768);
+  });
 });
