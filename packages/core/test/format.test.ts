@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatKm } from '../src/index';
+import { formatKm, formatPace, speedKmh } from '../src/index';
 
 describe('formatKm', () => {
   it('writes km with a decimal comma, up to 3 decimals', () => {
@@ -20,5 +20,24 @@ describe('formatKm', () => {
 
   it('writes zero as 0', () => {
     expect(formatKm(0)).toBe('0');
+  });
+});
+
+describe('formatPace', () => {
+  it('writes m:ss/km', () => {
+    expect(formatPace(312)).toBe('5:12/km');
+    expect(formatPace(245)).toBe('4:05/km');
+  });
+
+  it('rounds to whole seconds before splitting, never 4:60 (Review Focus 2)', () => {
+    expect(formatPace(299.6)).toBe('5:00/km');
+    expect(formatPace(299.4)).toBe('4:59/km');
+  });
+});
+
+describe('speedKmh', () => {
+  it('gives km/h to one decimal', () => {
+    expect(speedKmh(300)).toBe(12);
+    expect(speedKmh(312)).toBe(11.5);
   });
 });

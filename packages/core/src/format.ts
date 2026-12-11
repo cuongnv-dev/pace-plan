@@ -3,3 +3,12 @@
  * Built without Intl so Hermes and Node give the same string.
  */
 export const formatKm = (meters: number): string => String(Math.round(meters) / 1000).replace('.', ',');
+
+/** Seconds per km → "5:12/km". Rounds to whole seconds first so 299.6 gives 5:00, never 4:60. */
+export const formatPace = (secPerKm: number): string => {
+  const s = Math.round(secPerKm);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}/km`;
+};
+
+/** Seconds per km → km/h, one decimal. Callers pass computed paces, which are always positive and finite. */
+export const speedKmh = (secPerKm: number): number => Math.round(36000 / secPerKm) / 10;
