@@ -162,6 +162,8 @@ export const SESSION_TEMPLATES = {
   lightQDaysBeforeTest: 3,
   raceWeekQDaysBefore: 4,
   minEasyRunKm: 3,
+  /** An E run is never longer than that week's long run; the excess km are not run (Week.km stays the planned km). (owner 2026-12-11) */
+  easyMaxOfLongRun: 1,
   easyRoundKm: 0.5,
   /** Week 0: strides from the 3rd E run on. */
   week0StridesFromRun: 3,
