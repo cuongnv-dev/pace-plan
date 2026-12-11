@@ -1,19 +1,12 @@
-import { ThemeProvider } from 'expo-router';
-import { NativeTabs } from 'expo-router/native-tabs';
-import { useTranslation } from 'react-i18next';
+import { Stack, ThemeProvider } from 'expo-router';
 
 import { navigationTheme } from '@/theme/navigationTheme';
-import { dark } from '@/theme/themes';
 
+// No tab bar before the runner signs in or creates a plan (owner 2026-12-11); NativeTabs come back then.
 export default function RootLayout() {
-  const { t } = useTranslation();
   return (
     <ThemeProvider value={navigationTheme}>
-      <NativeTabs tintColor={dark.color.accent}>
-        <NativeTabs.Trigger name="index">
-          <NativeTabs.Trigger.Label>{t('tabs.pace')}</NativeTabs.Trigger.Label>
-        </NativeTabs.Trigger>
-      </NativeTabs>
+      <Stack screenOptions={{ headerShown: false }} />
     </ThemeProvider>
   );
 }

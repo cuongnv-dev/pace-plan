@@ -41,7 +41,7 @@ Each plan below is written as its own file under `docs/superpowers/plans/` when 
 | --- | --- | --- | --- |
 | **1. Foundation + VDOT + Pace screen** (this file) | 5.1, 5.3; 7.1; 7.2 input bounds and result age | 12–19/12 | Decision D1 below |
 | 2. Plan generator + data + login | 7.3, 7.4; 5.2; schema + RLS for profile, result/VDOT history, plan, sessions, logs, disclaimer acceptance | 22–26/12 | ⚠ numbers checked in the book (spec 15); schema + RLS approved by the user; Supabase project + Apple Developer account exist |
-| 3. M1 screens and flows | 5.4–5.6; 7.5 (M1 rows); 7.6; 7.10; Today, Plan, Profile, Pace history + "Enter new result" | 29/12–02/01 | Plan 2 merged |
+| 3. M1 screens and flows | 5.4–5.6; 7.5 (M1 rows); 7.6; 7.10; Today, Plan, Profile, Pace history + "Enter new result"; bottom tabs (NativeTabs) shown only after sign-in or plan creation (spec 10) | 29/12–02/01 | Plan 2 merged |
 | 4. M1 release | EAS Build/Update, TestFlight, Maestro E2E for the main flow, Sentry, PostHog events (spec 12) | 05–09/01 | Apple Developer account; Sentry/PostHog projects |
 | 5. M2 sync + evaluation | Section 8 HealthKit config plugin + matching; 7.7, 7.8, 7.9; 7.5 (M2 rows) | 12–23/01 | Schema for HR/age/HRmax/workout IDs approved; Ch.9 table verified or dropped |
 | 6. M2 AI coach | Section 9: 9a → 9b → 9c (cut 9c then 9b if late) | 26/01–06/02 | App Review 5.1.3 read; agent tools + eval scenarios designed |
@@ -89,7 +89,7 @@ packages/core/
   test/fixtures/vdoto2.json      # captured reference data
   test/*.test.ts
 apps/mobile/                     # create-expo-app (tabs template trimmed)
-  src/app/_layout.tsx            # Expo Router root: theme provider + NativeTabs (only "Pace" in Plan 1)
+  src/app/_layout.tsx            # Expo Router root: theme provider + Stack without header; no tab bar before sign-in or plan creation (spec 10, owner 2026-12-11)
   index.ts                       # entry: theme/unistyles, then expo-router/entry
   metro.config.js                # withUnistylesConfig
   src/app/index.tsx              # route: re-exports screens/pace/PaceScreen
@@ -223,11 +223,11 @@ User actions in the same week (spec 11, not code): create the Supabase project (
 
 ### Task 8: Pace screen calculator
 
-**Files:** Create `apps/mobile/src/components/ResultForm/` and `ZoneTable/` (component + styles, `useResultForm.ts` for form state), modify `src/screens/pace/{PaceScreen.tsx,usePaceScreen.ts,PaceScreen.styles.ts}`, `src/i18n/vi.ts`; pure helpers in `*.logic.ts` if core does not cover them; tests in `src/screens/pace/__tests__/` and each component's `__tests__/`.
+**Files:** Create `apps/mobile/src/components/ResultForm/` and `ZoneTable/` (shared from the start: Plan 3 reuses them for "Enter new result") (component + styles, `useResultForm.ts` for form state), modify `src/screens/pace/{PaceScreen.tsx,usePaceScreen.ts,PaceScreen.styles.ts}`, `src/i18n/vi.ts`; pure helpers in `*.logic.ts` if core does not cover them; tests in `src/screens/pace/__tests__/` and each component's `__tests__/`.
 
 **Interfaces:**
 - Consumes: `vdotFromResult`, `pacesForVdot`, `parseDuration`, `parseKm`, `validateResult`, `formatPace`, `speedKmh` from `@paceplan/core` (called only from hooks/logic, never from `*Screen.tsx`); Task 7 core components; `useTranslation`.
-- Produces: `ResultForm` props `{ onSubmit(r: { distanceM: number; durationS: number; date: string }): void }`; `ZoneTable` props `{ paces: ZonePaces }`. Plan 3 reuses both for "Enter new result".
+- Produces: `useResultForm({ onEdit?: () => void })` → `{ form, submit }`; `submit()` returns `{ ok: true; result: { distanceM: number; durationS: number; date: string }; warnings }` or `null` after showing the errors; `ResultForm` props `{ form: ResultFormModel }`. The screen owns the pinned "Tính" button and calls `submit()` (UI-RULES "Action buttons": the button sits outside the scroll view, so it cannot live inside the form). `ZoneTable` props `{ paces: ZonePaces }`. Plan 3 reuses all three for "Enter new result". Result date: native SwiftUI `DatePicker` from `@expo/ui` (no future dates, Vietnamese format).
 
 Screen content: distance `ChipGroup` `5K | 10K | HM | FM | Khác` (custom shows a km field), time field (`mm:ss` / `h:mm:ss` hint), result date (default today), "Tính" button pinned at the bottom outside the scroll view (UI-RULES "Action buttons"). Result: VDOT (one decimal), then a `ListRow` per zone in a `Section`: `ZoneBadge` as leading, pace `min/km` as value, `km/h` and one sentence on its purpose as detail, spoken `accessibilityLabel` from the hook. Footer: estimate note and "based on the Jack Daniels method". No login.
 

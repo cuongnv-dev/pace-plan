@@ -48,6 +48,7 @@ Details and examples: apps/mobile/AGENTS.md. Rules marked (ESLint) are enforced 
 - Pure logic (calculations, validation, formatting) lives in `packages/core` or a `*.logic.ts` file of pure functions. The hook only glues state to those functions.
 - Styles use `StyleSheet` from `react-native-unistyles` in a `*.styles.ts` file, with theme tokens only. No inline style objects, no color literals in UI files. (ESLint)
 - Build UI from the core components in `src/components/` (one folder each: component + `.styles.ts`, variants for its states). Core components may hold UI-only state (pressed, focus).
+- `src/components/` holds shared components: used by more than one screen, or planned to be (check the plan, e.g. ResultForm and ZoneTable are reused by Plan 3). A component only one screen will ever use lives in `src/screens/<name>/components/`; move it to `src/components/` if a second screen needs it later.
 - Do not write `useMemo`/`useCallback` by hand: the React Compiler is on. Only add one when a measurement shows the need.
 - Split into three files only for screens and components with logic; a small static component is one file plus its styles.
 - Tests: hook logic with `renderHook`; screens rendered with their real hook (never mock the screen hook), asserting what the user sees.

@@ -12,3 +12,6 @@ export const formatPace = (secPerKm: number): string => {
 
 /** Seconds per km → km/h, one decimal. Callers pass computed paces, which are always positive and finite. */
 export const speedKmh = (secPerKm: number): number => Math.round(36000 / secPerKm) / 10;
+
+/** One decimal with a comma, Vietnamese style ("52,0"). */
+export const formatOneDecimal = (n: number): string => n.toFixed(1).replace('.', ',');

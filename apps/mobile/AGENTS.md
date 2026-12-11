@@ -34,7 +34,9 @@ src/
     usePaceScreen.ts        # state, effects, core calls, formatted values, onX handlers
     PaceScreen.styles.ts    # StyleSheet.create((theme, rt) => ...) from react-native-unistyles
     __tests__/              # usePaceScreen.test.ts (renderHook), PaceScreen.test.tsx (real hook)
-  components/<Name>/        # core components: <Name>.tsx + <Name>.styles.ts + __tests__/, variants for states;
+    components/<Name>/      # only if no other screen uses it or is planned to: same layout as core components,
+                            # imports core ones from '@/components'; moves to src/components/ when a second screen uses it
+  components/<Name>/        # shared components (also ones the plan reuses later, e.g. ResultForm, ZoneTable): <Name>.tsx + <Name>.styles.ts + __tests__/, variants for states;
                             # import siblings by relative path (not '..' / '@/components') to avoid barrel cycles
   components/index.ts       # barrel used by screens
   theme/                    # themes.ts (dark tokens, the only theme), unistyles.ts (StyleSheet.configure)

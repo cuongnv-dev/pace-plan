@@ -322,6 +322,7 @@ Computed over the last 3 weeks (week 0 excluded). [CHOSEN unless noted]
   - Strings: i18next + react-i18next with one locale, `vi` (`apps/mobile/src/i18n/vi.ts`), keys and `{{params}}` type-checked (`as const`). Other languages stay in the backlog.
   - Dark mode only. Font: Bai Jamjuree for text (embedded at build time), numbers use `tabular-nums`; big numbers and their units use DIN Condensed (ships with iOS).
   - Action buttons are pinned at the bottom of the screen, outside the scrolling content (as in the reference screens).
+  - Navigation: no tab bar in the first flow, before the runner signs in or creates a plan (the Pace calculator is a single screen). The bottom tabs appear only after sign-in or plan creation (owner 2026-12-11).
   - Tone: compact, data-first. One brand color (lime) for the primary action and the current selection; otherwise color is for zones.
   - Zone colors: the letter E/M/T/I/R always shows next to its color. Contrast 4.5:1 or better; zones are told apart without color vision.
 

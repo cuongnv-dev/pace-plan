@@ -1,9 +1,9 @@
+import type { ZonePaces } from '@paceplan/core';
 import { Text, View } from 'react-native';
 
 import { styles } from './ZoneBadge.styles';
 
-// shortcut: local zone type until core exports one (Plan 1 Task 5, ZonePaces); switch to it then.
-export type Zone = 'E' | 'M' | 'T' | 'I' | 'R';
+export type Zone = keyof ZonePaces;
 
 /** Zone color with its letter always shown (spec 10: zones readable without color vision). */
 export function ZoneBadge({ zone }: { zone: Zone }) {
