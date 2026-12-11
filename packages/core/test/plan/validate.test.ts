@@ -25,7 +25,7 @@ const week = (i: number, km: number, days: Day[] = CLEAN): Week => {
   const sessions: Session[] = days.map(([o, kind, steps]) => ({ date: addDays(start, o), kind, steps }));
   return { index: i + 1, phase: 'III', start, days: 7, km, recovery: false, taper: false, test: false, sessions };
 };
-const plan = (weeks: Week[]): Plan => ({ goal: 'HM', raceDate: input.raceDate, weeks, peakKm: 44, maxLongRunKm: 9 });
+const plan = (weeks: Week[], goal: Plan['goal'] = 'HM'): Plan => ({ goal, raceDate: input.raceDate, weeks, peakKm: 44, maxLongRunKm: 9 });
 const rules = (p: Plan) => validatePlan(p, input).map((v) => v.rule);
 
 describe('validatePlan', () => {
@@ -76,6 +76,14 @@ describe('validatePlan', () => {
     const next: Day[] = [[1, 'quality', I2], ...CLEAN.slice(1)];
     expect(validatePlan(plan([week(0, 30, testWeek), week(1, 33, next)]), input)).toEqual([
       { week: 2, date: '2027-01-12', rule: 'postTestRecovery' },
+    ]);
+  });
+
+  it('counts an FM long run with M as a Q after the test', () => {
+    const testWeek: Day[] = [[1, 'easy', easyRun(6, false)], [6, 'test', testSession(21097.5)]];
+    const next: Day[] = [[2, 'easy', easyRun(8, false)], [4, 'easy', easyRun(8, false)], [6, 'long', longRun(9, { mKm: 2 })]];
+    expect(validatePlan(plan([week(0, 30, testWeek), week(1, 33, next)], 'FM'), { ...input, goal: 'FM' })).toEqual([
+      { week: 2, date: '2027-01-17', rule: 'postTestRecovery' },
     ]);
   });
 });

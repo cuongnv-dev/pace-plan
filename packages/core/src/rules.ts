@@ -191,8 +191,11 @@ export const MINIMUMS = {
   FM: { blockKm: 20, shortPlanWeeks: 12, shortPlanBlockKm: 40, warnKm: 40, warnPeakKm: 50, warnLongRunKm: 26, warnRuns: 3 },
 } as const;
 
-/** Create-plan input bounds (D2v). [CHOSEN] */
+/**
+ * Create-plan input bounds (D2v). [CHOSEN] Longest run ≥ 5 km: the runner can run 5K without stopping (spec 7.2),
+ * and below 5 km the 110% long-run cap never grows past the 0.5 km rounding.
+ */
 export const PLAN_INPUT_LIMITS = {
   kmPerWeek: { min: 0, max: 200 },
-  longestRunKm: { min: 0, max: 50 },
+  longestRunKm: { min: 5, max: 50 },
 } as const;

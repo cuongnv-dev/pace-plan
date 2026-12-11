@@ -2,14 +2,15 @@ import { TAPER, VOLUME } from '../rules';
 import type { PhaseLengths } from './phases';
 import type { Goal, RunsPerWeek } from './types';
 
-/** Staircase level of week `week` (1-based): one step every 3 weeks, capped by runs/week (spec 7.3). */
+/** Staircase level of week `week` (1-based): one step every 3 weeks, capped by runs/week, whole km (spec 7.3). */
 const levelAt = (currentKm: number, runs: RunsPerWeek, week: number): number => {
   const cap = VOLUME.peakCapKm[runs];
-  let level = Math.min(currentKm, cap);
+  let level = Math.floor(Math.min(currentKm, cap));
   const steps = Math.floor((week - 1) / VOLUME.stepEveryWeeks);
   for (let i = 0; i < steps; i++) {
     const step = Math.min(VOLUME.stepKmPerRun * runs, VOLUME.stepMaxKm, VOLUME.stepMaxFraction * level);
-    level = Math.min(level + step, cap);
+    // Whole km at every step (D2b), so the shown weeks also keep the 10% rule.
+    level = Math.floor(Math.min(level + step, cap));
   }
   return level;
 };
@@ -47,7 +48,8 @@ export const weeklyKm = ({ currentKm, runsPerWeek, goal, lengths, weekDays, test
     if (fromEnd < lengths.taper) value = (taperPct[taperPct.length - 1 - fromEnd] ?? 1) * peak;
     else if (week > beforeIV) value = peak;
     else value = levelAt(currentKm, runsPerWeek, week);
-    if (week === 1 && firstWeekDays < 7) value = (value * firstWeekDays) / 7;
+    const days = week === 1 ? firstWeekDays : week === n ? (weekDays[n - 1] ?? 7) : 7;
+    if (days < 7) value = (value * days) / 7; // partial week 1 or a race week ending before Sunday
     if (week === testWeek && week > 1) value = VOLUME.testWeekFraction * (km[week - 2] ?? value);
     km.push(Math.floor(value));
   }

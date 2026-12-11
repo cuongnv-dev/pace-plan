@@ -1,6 +1,6 @@
 import { DAY_PATTERN, MID_TEST } from '../rules';
 import { daysBetween, sessionKm } from './dates';
-import { easyRun } from './templates';
+import { easyRun, longRun } from './templates';
 import type { Goal, IsoDate, Week, Weekday } from './types';
 
 const shift = (day: Weekday, offset: number) => ((day + offset) % 7) as Weekday;
@@ -28,14 +28,20 @@ export const midPlanTest = (goal: Goal, n: number): { week: number; distanceM: n
   return { week, distanceM };
 };
 
-/** After the test, 1 E day per 3 km raced (rounded up) before the next Q: those Q become E runs of the same km. */
+/**
+ * After the test, 1 E day per 3 km raced (rounded up) before the next Q: those Q become E runs of the same km,
+ * and an FM long run with M (it counts as a Q) loses its M.
+ */
 export const applyPostTestRecovery = (weeks: Week[], testDate: IsoDate, distanceM: number): Week[] => {
   const recoveryDays = Math.ceil(distanceM / 1000 / MID_TEST.kmPerRecoveryDay);
   return weeks.map((w) => ({
     ...w,
     sessions: w.sessions.map((s) => {
       const after = daysBetween(testDate, s.date);
-      return s.kind === 'quality' && after >= 1 && after <= recoveryDays ? { date: s.date, kind: 'easy' as const, steps: easyRun(sessionKm(s), false) } : s;
+      if (after < 1 || after > recoveryDays) return s;
+      if (s.kind === 'quality') return { date: s.date, kind: 'easy' as const, steps: easyRun(sessionKm(s), false) };
+      if (s.kind === 'long' && s.steps.some((st) => st.zone === 'M')) return { ...s, steps: longRun(sessionKm(s), {}) };
+      return s;
     }),
   }));
 };

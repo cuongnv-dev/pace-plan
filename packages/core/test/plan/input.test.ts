@@ -36,7 +36,12 @@ describe('validatePlanInput', () => {
     expect(validatePlanInput({ ...valid, currentKmPerWeek: 201, longestRunKm: 12 })).toEqual(['kmOutOfRange']);
   });
 
-  it('bounds the longest run to 0–50 km and to the km/week', () => {
+  it('needs a longest run of at least 5 km (a 5K without stopping; 110% of less never grows past 0.5 rounding)', () => {
+    expect(validatePlanInput({ ...valid, longestRunKm: 4.5 })).toEqual(['longestRunOutOfRange']);
+    expect(validatePlanInput({ ...valid, longestRunKm: 5 })).toEqual([]);
+  });
+
+  it('bounds the longest run to 5–50 km and to the km/week', () => {
     expect(validatePlanInput({ ...valid, currentKmPerWeek: 20, longestRunKm: 30 })).toEqual(['longestRunOutOfRange']);
     expect(validatePlanInput({ ...valid, currentKmPerWeek: 120, longestRunKm: 51 })).toEqual(['longestRunOutOfRange']);
   });

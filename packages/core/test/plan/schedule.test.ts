@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyPostTestRecovery, easyRun, midPlanTest, qualitySession, weekPattern, type Session, type Week } from '../../src/index';
+import { applyPostTestRecovery, easyRun, longRun, midPlanTest, qualitySession, weekPattern, type Session, type Week } from '../../src/index';
 
 describe('weekPattern', () => {
   it('puts 2 Q at long+2 and long−3, rests the day after the long run first', () => {
@@ -65,5 +65,14 @@ describe('applyPostTestRecovery', () => {
     const weeks = [week(5, '2027-01-04', [{ date: '2027-01-10', kind: 'test', steps: [] }]), week(6, '2027-01-11', [q('2027-01-14'), q('2027-01-15')])];
     const out = applyPostTestRecovery(weeks, '2027-01-10', 10000);
     expect(out[1]?.sessions.map((s) => s.kind)).toEqual(['easy', 'quality']);
+  });
+
+  it('takes the M out of an FM long run inside the recovery window (it counts as a Q)', () => {
+    const weeks = [
+      week(8, '2027-01-18', [{ date: '2027-01-24', kind: 'test', steps: [] }]),
+      week(9, '2027-01-25', [{ date: '2027-01-31', kind: 'long', steps: longRun(20, { mKm: 5 }) }]),
+    ];
+    const out = applyPostTestRecovery(weeks, '2027-01-24', 21097.5);
+    expect(out[1]?.sessions[0]).toEqual({ date: '2027-01-31', kind: 'long', steps: longRun(20, {}) });
   });
 });

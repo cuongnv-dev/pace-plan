@@ -50,8 +50,25 @@ describe('weeklyKm', () => {
     expect(km[1]).toBe(35);
   });
 
-  it('does not scale a short race week (taper % only)', () => {
+  it('scales a short race week by its days (race on Wednesday: 3/7 of 60% of 36)', () => {
     const km = weeklyKm({ currentKm: 30, runsPerWeek: 5, goal: 'HM', lengths: hm12, weekDays: [...fullWeeks(11), 3], testWeek: null });
-    expect(km[11]).toBe(21);
+    expect(km[11]).toBe(Math.floor((0.6 * 36 * 3) / 7));
+  });
+
+  it('never rises more than 10% over the highest of the previous 3 weeks (rounding included)', () => {
+    for (const goal of ['HM', 'FM'] as const) {
+      for (let n = 8; n <= 20; n++) {
+        for (const runsPerWeek of [3, 4, 5, 6] as const) {
+          for (let currentKm = 10; currentKm <= 100; currentKm += 5) {
+            const km = weeklyKm({ currentKm, runsPerWeek, goal, lengths: phaseLengths(n, goal, false), weekDays: fullWeeks(n), testWeek: null });
+            km.forEach((w, i) => {
+              if (i === 0) return;
+              const prev = Math.max(...km.slice(Math.max(0, i - 3), i));
+              expect(w, `${goal} N=${n} runs=${runsPerWeek} km=${currentKm} week ${i + 1}`).toBeLessThanOrEqual(1.1 * prev + 1e-6);
+            });
+          }
+        }
+      }
+    }
   });
 });

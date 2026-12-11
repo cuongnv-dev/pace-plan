@@ -29,8 +29,8 @@ The spec leaves these points open. Each becomes a `[CHOSEN]` constant (or, for t
 | # | Point | Proposal |
 | --- | --- | --- |
 | a | Odd N taper length (the table only gives even N) | HM: 2 weeks if N ≥ 20, else 1. FM: 3 if N ≥ 20, 2 if N ≥ 10, else 1. This fits every row of the table. |
-| b | Week km rounding | Round down to the whole km. |
-| c | Partial first week (≥ 4 days, counted as week 1) | km = level × days / 7. Sessions that fall before today are dropped. |
+| b | Week km rounding | Round down to the whole km, at every staircase step (review fix: rounding only the shown week broke the 10% rule). |
+| c | Partial first week (≥ 4 days, counted as week 1), and a race week ending before Sunday | km = level × days / 7. Sessions that fall before today are dropped. |
 | d | Week 0 runs | `max(1, round(runsPerWeek × days / 7))` E runs on the last days of week 0. Strides on the 3rd and later E run (spec: "after 2 E days"). |
 | e | Recovery week | Every 4th week of the count (4, 8, 12, …), except taper and test weeks. |
 | f | Test week km | 80% of the previous week (spec range 80–85%; lower end). |
@@ -49,7 +49,7 @@ The spec leaves these points open. Each becomes a `[CHOSEN]` constant (or, for t
 | s | Race week | The long run is dropped. The race is the session on race day. Short Q at race−4 days. |
 | t | E km in a week | What remains after long run, Q and test km is split evenly over the E runs, rounded down to 0.5 km. If an E run would fall below 3 km, drop E runs (they become rest days) until each has ≥ 3 km or none is left. |
 | u | Step model | `{ zone, distanceM? , durationS?, repeat?, recoveryM? }`. `recoveryM` is an E jog between reps (repeat − 1 times). This adds one field to spec 7.3's model. |
-| v | Input bounds | current km/week 0–200, longest run 0–50 km and ≤ current km/week, goal time within `RESULT_LIMITS` duration bounds. |
+| v | Input bounds | current km/week 0–200, longest run 5–50 km (review fix: below 5 km the 110% cap never grows) and ≤ current km/week, goal time within `RESULT_LIMITS` duration bounds. |
 | w | HM test distance ("5K or 10K") | 10K. |
 | x | Test week when N − 5 < 4 (N = 8) | The lower bound wins: week 4. |
 | y | Recovery week km ("km stays the same") | It keeps its staircase km; only the Q sessions are removed (Daniels' way, research item 2). |

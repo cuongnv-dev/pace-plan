@@ -100,7 +100,7 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
     const days = Math.ceil(zoneKm(test, 'race') / MID_TEST.kmPerRecoveryDay);
     for (const { s, week } of all) {
       const after = daysBetween(test.date, s.date);
-      if (s.kind === 'quality' && after >= 1 && after <= days) out.push({ week, date: s.date, rule: 'postTestRecovery' });
+      if (isQ(s, plan.goal) && after >= 1 && after <= days) out.push({ week, date: s.date, rule: 'postTestRecovery' });
     }
   }
   return out;
