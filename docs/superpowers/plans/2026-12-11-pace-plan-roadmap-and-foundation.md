@@ -60,10 +60,11 @@ The spec gives the VDOT formula but not how zone paces come from VDOT. Method fr
 
 - Velocity at a fraction `p` of VDOT: solve `0.000104 v² + 0.182258 v − 4.60 = p × VDOT` for `v` (m/min).
 - **M:** pace of the predicted race time at 42195 m: solve `vdotFromResult(42195, t) = VDOT`. `[DANIELS Ch.4: M = predicted marathon race pace]`
-- **R:** pace of the predicted race time at 1609.344 m (1 mile), same solver. `[DANIELS Ch.4 summary: R ≈ mile race pace]`. "I − 6 s/400 m" is forum-only; not used.
+- **R:** ~~pace of the predicted race time at 1609.344 m (1 mile)~~ (missed vdoto2 by up to 3.1 s/km). **R = I − 15 s/km** (6 s/400 m): matches all 13 vdoto2 results; owner 2026-12-11, to check in the book.
 - **T:** `p = 0.88`. `[DANIELS Ch.4, 83–88% or 85–88% depending on the source; single table value]`. Third-party check at VDOT 49.8: 4:16/km, matches.
 - **I:** `p = 0.975`. `[DANIELS Ch.4, 95–100%; 0.975 fits the third-party check at VDOT 49.8 (3:55/km); 1.00 is off ~5 s]`.
 - **E:** two constants (fast, slow), **fitted to the fixtures**, labeled `[CHOSEN, fitted to vdoto2.com <date>; Daniels range 59–74% Ch.4]`. Third-party range at VDOT 49.8 is ~65–70.5%, much narrower than 59–74%.
+- **Low VDOT (2026-12-11):** at VDOT 30–33 vdoto2's T/I/R are 8–29 s/km faster than this method; no fixture between 34 and 39. Owner: block VDOT < 39 (`VDOT_LIMITS.min = 39`) until the book's low-VDOT rule is read, then lower to 25.
 - **Risk:** VDOT < 40 (Daniels has a separate Table 5.3 for very low VDOT); I is the most sensitive zone (4–7 s/km between 97.5% and 100%).
 - **Fallback:** if any zone misses 2 s/km, stop and show the user the worst errors by VDOT band. A per-band correction or any lookup table needs the user's approval first (copyright risk for a copied table).
 - No lookup table ships in the app. Fixture values are typed by hand, test-only.
@@ -170,7 +171,7 @@ User actions in the same week (spec 11, not code): create the Supabase project (
 - [ ] **Step 4: Run** → PASS.
 - [ ] **Step 5: Hand off for commit** — `feat(core): VDOT from a race result`.
 
-### Task 5: `pacesForVdot` (blocked on D1)
+### Task 5: `pacesForVdot`
 
 **Files:** Create `packages/core/src/paces.ts`, `packages/core/test/paces.test.ts`; modify `rules.ts` (zone constants with labels).
 
@@ -178,7 +179,7 @@ User actions in the same week (spec 11, not code): create the Supabase project (
 - Consumes: `velocityAtVo2`, `raceTimeForVdot` (Task 4).
 - Produces: `type ZonePaces = { E: { fast: number; slow: number }; M: number; T: number; I: number; R: number }` (s/km, unrounded); `pacesForVdot(vdot: number): ZonePaces`.
 
-- [ ] **Step 1: Write failing tests:** `it.each(fixtures.results)` → for every zone (and both E ends) `Math.abs(actual − expected) ≤ 2`; ordering `E.slow > E.fast > M > T > I > R` for VDOT 30..85 step 1; all finite and positive.
+- [ ] **Step 1: Write failing tests:** `it.each(fixtures.results)` → for every zone (and both E ends) `Math.abs(actual − expected) ≤ 2`; ordering `E.slow > E.fast > M > T > I > R` for VDOT `VDOT_LIMITS.min`..85 step 1 (fixture tolerance check only for fixtures with VDOT ≥ `VDOT_LIMITS.min`); all finite and positive.
 - [ ] **Step 2: Run** → FAIL.
 - [ ] **Step 3: Implement** method D1 with T = 0.88, I = 0.975; fit only the two E constants against the fixtures and write them into `rules.ts` with the fit date. Add a test for the third-party check: VDOT 49.8 → M 4:32, T 4:16, I 3:55 (±2 s).
 - [ ] **Step 4: Run** → PASS. If any zone misses 2 s/km: stop, report the worst errors to the user.
@@ -189,7 +190,7 @@ User actions in the same week (spec 11, not code): create the Supabase project (
 **Files:** Create `packages/core/src/input.ts`, `packages/core/src/format.ts`, tests `input.test.ts`, `format.test.ts`.
 
 **Interfaces:**
-- Consumes: `RESULT_LIMITS`, `RESULT_AGE` (Task 1); `VDOT_LIMITS = { min: 25, max: 85 }` `[CHOSEN]` (added in Task 4, owner 2026-12-11); `vdotFromResult` (Task 4).
+- Consumes: `RESULT_LIMITS`, `RESULT_AGE` (Task 1); `VDOT_LIMITS = { min: 39, max: 85 }` `[CHOSEN]` (added in Task 4, min raised from 25 in Task 5 until the book check, owner 2026-12-11); `vdotFromResult` (Task 4).
 - Produces:
   - `parseDuration(text: string): number | null` — `mm:ss` or `h:mm:ss`, seconds; `null` on bad syntax.
   - `parseKm(text: string): number | null` — accepts `.` or `,`; returns meters.
@@ -202,7 +203,7 @@ User actions in the same week (spec 11, not code): create the Supabase project (
   - `parseKm('21,0975') === 21097.5`, `parseKm('10') === 10000`, `parseKm('') === null`.
   - `formatPace(312) === '5:12/km'`, `formatPace(299.6) === '5:00/km'`, `formatPace(299.4) === '4:59/km'`.
   - `speedKmh(300) === 12`.
-  - `validateResult` at exact bounds 1500 m / 42195 m / 210 s / 21600 s → ok; 1499 m → `distanceOutOfRange`; 209 s → `durationOutOfRange`; VDOT below 25 or above 85 (e.g. 1500 m in 6 h, 42195 m in 210 s) → `vdotOutOfRange`, exactly 25 and 85 → ok; date tomorrow → `dateInFuture`; 43 days old → warning `resultAging`; 85 days → `resultStale`.
+  - `validateResult` at exact bounds 1500 m / 42195 m / 210 s / 21600 s → ok; 1499 m → `distanceOutOfRange`; 209 s → `durationOutOfRange`; VDOT below `VDOT_LIMITS.min` or above 85 (e.g. 5000 m in 25:40 ≈ VDOT 37, 1500 m in 6 h, 42195 m in 210 s) → `vdotOutOfRange`, exactly `VDOT_LIMITS.min` (39 until the book check) and 85 → ok; date tomorrow → `dateInFuture`; 43 days old → warning `resultAging`; 85 days → `resultStale`.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.
 - [ ] **Step 5: Hand off for commit** — `feat(core): result input parsing and validation`.
 
@@ -241,6 +242,7 @@ Zone sentences (Vietnamese copy in `vi.ts` under `zones.*`; the user reviews the
   - enter 5K + `20:00` → shows the VDOT of the matching fixture to one decimal and five rows `E M T I R`; T row shows `formatPace(pacesForVdot(v).T)`.
   - `1:45` with HM → error text `t('errors.durationOutOfRange')` near the field (Review Focus 1); no table.
   - custom `21,0975` km + `1:45:00` → table shown (Review Focus 3).
+  - 5K + `26:00` (VDOT below `VDOT_LIMITS.min`) → message `t('errors.vdotOutOfRange')` only: no table, no 5K time-trial guide (spec 7.2).
   - date 50 days ago → warning `t('warnings.resultAging')` and table still shown.
   - every zone row has `accessibilityLabel` containing the zone letter and pace.
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4: Run** → PASS.

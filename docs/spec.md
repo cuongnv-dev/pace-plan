@@ -88,13 +88,13 @@ VDOT     = VO2 / %VO2max
 ```
 
 - Reference: the official calculator at vdoto2.com. Test fixtures record the date they were captured.
-- Fixtures: 10–15 results (5K, 10K, HM, FM) plus a pace set at VDOT ~52. Max error 2 s/km.
+- Fixtures: 10–15 results (5K, 10K, HM, FM) plus a pace set at VDOT ~52. Max error 2 s/km, checked for fixtures inside the accepted VDOT range (7.2).
 - The app states that VDOT and paces are estimates.
 
 ### 7.2 Inputs and validation
 
 - Custom distance: 1500 m to 42.195 km. Duration: 3.5 min to 6 h.
-- The result's VDOT must be 25 to 85 (both included); otherwise the result is rejected.
+- The result's VDOT must be 39 to 85 (both included); otherwise the result is rejected. The minimum is 25 once the low-VDOT pace rule is checked in the book; until then results below 39 are blocked. A blocked result shows a message only (no 5K time-trial guide), saying the app does not support this result yet (owner 2026-12-11).
 - Result age: up to 6 weeks is normal. 6–12 weeks: accepted with a warning that paces may be off. Older or no result: show a 5K time-trial guide; the calculator still works.
 - "Can run 5K without stopping" = no → plan creation is blocked. A 1500 m result does not count as proof.
 - Race date: 8–20 weeks out.
