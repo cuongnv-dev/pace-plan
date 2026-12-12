@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, generatePlan, planCalendar, sessionKm, validatePlan, validatePlanInput, weekday, type PlanInput, type Weekday } from '../../src/index';
+import { addDays, generatePlan, planCalendar, sessionKm, validatePlan, validatePlanInput, weekday, type Plan, type PlanInput, type Weekday } from '../../src/index';
 
 const base: PlanInput = {
   goal: 'HM',
@@ -20,6 +20,16 @@ const sundayOfWeek = (today: string, n: number) => {
   const partial = leftover >= 4;
   return addDays(today, leftover - 1 + 7 * (partial ? n - 1 : n));
 };
+
+/** Race-week E size: floor(taper % × peak) / runs, rounded down to 0.5 km, at least 3 km. */
+const raceWeekEasyKm = (goal: 'HM' | 'FM', peakKm: number, runs: number) =>
+  Math.max(3, Math.floor((Math.floor((goal === 'HM' ? 0.6 : 0.5) * peakKm) / runs) * 2) / 2);
+
+/** E runs in the 7 days before the race above race-week size. */
+const bigEasyBeforeRace = (plan: Plan, input: PlanInput) =>
+  plan.weeks
+    .flatMap((w) => w.sessions)
+    .filter((x) => x.kind === 'easy' && x.date >= addDays(input.raceDate, -6) && sessionKm(x) > raceWeekEasyKm(input.goal, plan.peakKm, input.runsPerWeek));
 
 describe('generatePlan', () => {
   it('throws on an input validatePlanInput rejects', () => {
@@ -55,6 +65,7 @@ describe('generatePlan', () => {
                   const sessions = plan.weeks.flatMap((w) => w.sessions);
                   for (const s of sessions) expect(sessionKm(s), `${label} ${s.date}`).toBeGreaterThan(0);
                   expect(sessions.at(-1), label).toMatchObject({ date: input.raceDate, kind: 'race' });
+                  expect(bigEasyBeforeRace(plan, input), label).toEqual([]);
                   for (const w of plan.weeks) {
                     const long = w.sessions.find((x) => x.kind === 'long');
                     for (const e of w.sessions.filter((x) => x.kind === 'easy' && long)) {
@@ -112,20 +123,46 @@ describe('generatePlan', () => {
     let checked = 0;
     for (const goal of ['HM', 'FM'] as const)
       for (const runsPerWeek of [3, 4, 5, 6] as const)
-        for (const currentKmPerWeek of [10, 30, 60, 90])
-          for (const longRunDay of [0, 3, 5, 6] as Weekday[])
-            for (let offset = 0; offset < 6; offset++) {
-              // Race Monday…Saturday of week 12 from Monday 2026-12-14.
-              const raceDate = addDays('2027-03-01', offset);
-              const input: PlanInput = { ...base, goal, runsPerWeek, currentKmPerWeek, longRunDay, raceDate, longestRunKm: Math.max(5, Math.round(currentKmPerWeek * 0.3)) };
-              const label = `${goal} runs=${runsPerWeek} km=${currentKmPerWeek} long=${longRunDay} race=${raceDate}`;
-              const plan = generatePlan(input);
-              expect(validatePlan(plan, input), label).toEqual([]);
-              const window = plan.weeks.flatMap((w) => w.sessions).filter((x) => x.date >= addDays(raceDate, -6) && x.date < raceDate);
-              expect(window.filter((x) => x.kind === 'long'), label).toEqual([]);
-              for (const q of window.filter((x) => x.kind === 'quality')) expect(q.date, label).toBe(addDays(raceDate, -4));
-              checked++;
-            }
-    expect(checked).toBe(768);
+        for (const currentKmPerWeek of [10, 30, 70, 90])
+          for (const longestRunKm of [5, Math.max(5, Math.round(currentKmPerWeek * 0.3))])
+            for (const longRunDay of [0, 1, 2, 3, 4, 5, 6] as Weekday[])
+              for (const n of [9, 12, 13, 17])
+                for (let offset = 0; offset < 6; offset++) {
+                  // Race Monday…Saturday of week N from Monday 2026-12-14.
+                  const raceDate = addDays('2026-12-14', 7 * (n - 1) + offset);
+                  const input: PlanInput = { ...base, goal, runsPerWeek, currentKmPerWeek, longestRunKm, longRunDay, raceDate };
+                  const label = `${goal} runs=${runsPerWeek} km=${currentKmPerWeek} longest=${longestRunKm} long=${longRunDay} race=${raceDate}`;
+                  const plan = generatePlan(input);
+                  expect(validatePlan(plan, input), label).toEqual([]);
+                  const window = plan.weeks.flatMap((w) => w.sessions).filter((x) => x.date >= addDays(raceDate, -6) && x.date < raceDate);
+                  expect(window.filter((x) => x.kind === 'long'), label).toEqual([]);
+                  for (const q of window.filter((x) => x.kind === 'quality')) expect(q.date, label).toBe(addDays(raceDate, -4));
+                  expect(bigEasyBeforeRace(plan, input), label).toEqual([]);
+                  for (const w of plan.weeks) {
+                    const long = w.sessions.find((x) => x.kind === 'long');
+                    for (const e of w.sessions.filter((x) => x.kind === 'easy' && long)) {
+                      expect(sessionKm(e), `${label} ${e.date} E vs long`).toBeLessThanOrEqual(sessionKm(long ?? e));
+                    }
+                  }
+                  checked++;
+                }
+    expect(checked).toBe(2 * 4 * 4 * 2 * 7 * 4 * 6);
+  });
+
+  it('keeps the review cases valid (recovery week N−1, easy share after the window, E vs long run)', () => {
+    const cases: Partial<PlanInput>[] = [
+      { runsPerWeek: 6, currentKmPerWeek: 70, longRunDay: 0, raceDate: '2027-04-06', longestRunKm: 15 },
+      { runsPerWeek: 4, currentKmPerWeek: 70, longRunDay: 5, raceDate: '2027-03-17', longestRunKm: 5 },
+      { goal: 'FM', runsPerWeek: 5, currentKmPerWeek: 70, longRunDay: 3, raceDate: '2027-02-22', longestRunKm: 5 },
+    ];
+    for (const c of cases) {
+      const input = { ...base, ...c };
+      const plan = generatePlan(input);
+      expect(validatePlan(plan, input), JSON.stringify(c)).toEqual([]);
+      for (const w of plan.weeks) {
+        const long = w.sessions.find((x) => x.kind === 'long');
+        for (const e of w.sessions.filter((x) => x.kind === 'easy' && long)) expect(sessionKm(e)).toBeLessThanOrEqual(sessionKm(long ?? e));
+      }
+    }
   });
 });

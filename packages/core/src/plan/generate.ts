@@ -146,31 +146,9 @@ export const generatePlan = (input: PlanInput): Plan => {
     const used = sessions.filter((s) => s.kind !== 'race').reduce((sum, s) => sum + sessionKm(s), 0);
     // E ≤ the long run (this week's, else the last one, else the input's longest run). Week.km stays the planned
     // km every limit is computed from; the E cap only leaves the excess unrun.
-    const long = sessions.find((s) => s.kind === 'long');
-    const ref = long ?? longs.at(-1);
+    const ref = sessions.find((s) => s.kind === 'long') ?? longs.at(-1);
     sessions.push(...easyFill(km - used, eRuns, T.easyMaxOfLongRun * (ref ? sessionKm(ref) : input.longestRunKm)));
     sessions.sort((a, b) => a.date.localeCompare(b.date));
-    // Capped E can push T/I/R over 20% of what is run: drop the HM long-run T, then shrink the last Q one rep
-    // at a time (below its floor it becomes E + strides).
-    const tooHard = () => {
-      const counted = sessions.filter((s) => s.kind !== 'test' && s.kind !== 'race');
-      const total = counted.reduce((sum, s) => sum + sessionKm(s), 0);
-      const hardKm = counted.reduce((sum, s) => sum + s.steps.filter((st) => st.zone === 'T' || st.zone === 'I' || st.zone === 'R').reduce((k, st) => k + ((st.distanceM ?? 0) * (st.repeat ?? 1)) / 1000, 0), 0);
-      return hardKm > (1 - QUALITY_LIMITS.minEasyShare) * total + 1e-9;
-    };
-    while (tooHard()) {
-      if (long?.steps.some((st) => st.zone === 'T')) {
-        long.steps = longRun(sessionKm(long), {});
-        continue;
-      }
-      const q = sessions.filter((s) => s.kind === 'quality').at(-1);
-      const main = q?.steps[1];
-      if (!q || !main || main.zone === 'E' || main.zone === 'M' || main.zone === 'race') break;
-      const zone = main.zone;
-      const fast = ((main.distanceM ?? 0) * (main.repeat ?? 1)) / 1000 - (main.repeat ? (main.distanceM ?? 0) / 1000 : T.easyRoundKm);
-      if (fast >= QUALITY_LIMITS.floorKm[zone]) q.steps = qualitySession(zone, fast, paces.T);
-      else Object.assign(q, { kind: 'easy', steps: easyRun(sessionKm(q), true) });
-    }
     return { index: cw.index, phase, start: cw.start, days: cw.days, km, recovery, taper, test: isTest, sessions };
   };
 
@@ -202,7 +180,7 @@ export const generatePlan = (input: PlanInput): Plan => {
     );
     const fast = (qualityFastKm('T', raceWeekKm, paces.T) ?? 0) * T.taperQShare;
     const target = sessions.findIndex((s) => s.date === qDate);
-    if (target >= 0 && fast >= QUALITY_LIMITS.floorKm.T && sessions.filter((s) => s.kind === 'quality').length < 2) {
+    if (target >= 0 && !w.recovery && fast >= QUALITY_LIMITS.floorKm.T && sessions.filter((s) => s.kind === 'quality').length < 2) {
       sessions[target] = { date: qDate, kind: 'quality', steps: qualitySession('T', fast, paces.T) };
     }
     return { ...w, sessions };
@@ -219,7 +197,50 @@ export const generatePlan = (input: PlanInput): Plan => {
     });
   }
   const testDate = guarded.find((w) => w.test)?.sessions.find((s) => s.kind === 'test')?.date;
-  const final = testDate ? applyPostTestRecovery(guarded, testDate, test.distanceM) : guarded;
+  const recovered = testDate ? applyPostTestRecovery(guarded, testDate, test.distanceM) : guarded;
+
+  // Last pass on every week, after all conversions above: E ≤ the long run (this week's, else the last one, else
+  // the input's longest run) and ≤ race-week size in the 7 days before the race; under 3 km the run is dropped, then ≥ 80% easy of what is run: drop the HM
+  // long-run T, then shrink the last Q one rep at a time (below its floor it becomes E + strides).
+  let lastLong: Session | undefined;
+  const final = recovered.map((w) => {
+    const long = w.sessions.find((s) => s.kind === 'long');
+    const cap = T.easyMaxOfLongRun * sessionKm(long ?? lastLong ?? { date: '', kind: 'easy', steps: [{ zone: 'E', distanceM: input.longestRunKm * 1000 }] });
+    lastLong = long ?? lastLong;
+    // In the 7 days before the race, E runs are race-week size too (owner 2026-12-12).
+    const capOf = (s: Session) => (s.date >= windowStart && s.date < input.raceDate ? Math.min(cap, easyKm) : cap);
+    const toEasy = (s: Session, strides: boolean): Session | null => {
+      const km = floorTo(Math.min(sessionKm(s), capOf(s)), T.easyRoundKm);
+      return km < T.minEasyRunKm ? null : { date: s.date, kind: 'easy', steps: easyRun(km, strides) };
+    };
+    let sessions = w.sessions
+      .map((s) => (s.kind === 'easy' && sessionKm(s) > capOf(s) ? toEasy(s, s.steps.some((st) => st.durationS)) : { ...s }))
+      .filter((s): s is Session => s !== null);
+    const tooHard = () => {
+      const counted = sessions.filter((s) => s.kind !== 'test' && s.kind !== 'race');
+      const total = counted.reduce((sum, s) => sum + sessionKm(s), 0);
+      const hardKm = counted.reduce((sum, s) => sum + s.steps.filter((st) => st.zone === 'T' || st.zone === 'I' || st.zone === 'R').reduce((k, st) => k + ((st.distanceM ?? 0) * (st.repeat ?? 1)) / 1000, 0), 0);
+      return hardKm > (1 - QUALITY_LIMITS.minEasyShare) * total + 1e-9;
+    };
+    while (tooHard()) {
+      const longT = sessions.find((s) => s.kind === 'long' && s.steps.some((st) => st.zone === 'T'));
+      if (longT) {
+        longT.steps = longRun(sessionKm(longT), {});
+        continue;
+      }
+      const q = sessions.filter((s) => s.kind === 'quality').at(-1);
+      const main = q?.steps[1];
+      if (!q || !main || main.zone === 'E' || main.zone === 'M' || main.zone === 'race') break;
+      const zone = main.zone;
+      const fast = ((main.distanceM ?? 0) * (main.repeat ?? 1)) / 1000 - (main.repeat ? (main.distanceM ?? 0) / 1000 : T.easyRoundKm);
+      if (fast >= QUALITY_LIMITS.floorKm[zone]) q.steps = qualitySession(zone, fast, paces.T);
+      else {
+        const e = toEasy(q, true);
+        sessions = sessions.flatMap((s) => (s !== q ? [s] : e ? [e] : []));
+      }
+    }
+    return { ...w, sessions };
+  });
   const longKms = final.flatMap((w) => w.sessions.filter((s) => s.kind === 'long').map(sessionKm));
   return { goal, raceDate: input.raceDate, weeks: final, peakKm: peak, maxLongRunKm: longKms.length ? Math.max(...longKms) : 0 };
 };

@@ -176,7 +176,7 @@ Taper weeks are cut from the end of Phase IV. [CHOSEN]
 
 - FM from Phase III: the long run with M counts as one Q. With 3 runs/week, a long run with M is the only Q.
 - An E run is never longer than that week's long run (weeks without one: the last long run; week 0: the longest recent run). The excess km are not run; week km stays the planned km the limits use. If the shorter week pushes T/I/R over 20%, the HM long-run T goes first, then the last Q loses reps. [CHOSEN, owner 2026-12-11]
-- Race before Sunday: the 7 days before the race are race week too: no long run, Qs there become E runs of race-week size, the short Q sits at race − 4 days. [CHOSEN, owner 2026-12-11]
+- Race before Sunday: the 7 days before the race are race week too: no long run, Qs there become E runs of race-week size, the short Q sits at race − 4 days. [CHOSEN, owner 2026-12-11] Every E run in the 7 days before any race is at most race-week size (race-week km / runs per week, ≥ 3 km). [CHOSEN, owner 2026-12-12]
 - Scheduling [CHOSEN]: at least 1 E or rest day between two Qs, and between a Q and the long run. Q2 sits 2–3 days from the long run. No R or I the day before the long run. Max 1 session per day.
 
 **Mid-plan test.** [DANIELS Ch.10/15 for races in Phases I–III and recovery; rest CHOSEN]
