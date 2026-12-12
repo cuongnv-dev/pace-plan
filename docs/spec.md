@@ -127,7 +127,7 @@ A single Phase II week merges into Phase III. Results:
 
 Taper weeks are cut from the end of Phase IV. [CHOSEN]
 
-- Low base [CHOSEN]: if current km/week < 50% of peak, move weeks from II (then III, keeping III ≥ 2) into I until I ≥ 4 (HM) or ≥ 6 (FM).
+- Low base [CHOSEN]: if current km/week < 50% of the runs/week peak cap (45/65/85/110 km; owner 2026-12-12: the staircase peak is never 2× current km), move weeks from II (then III, keeping III ≥ 2) into I until I ≥ 4 (HM) or ≥ 6 (FM).
 - Phase content [DANIELS Ch.10]: I = E + long run, strides 3×/week if I > 3 weeks. II = mainly R. III = mainly I, plus T. IV = mainly T, plus M for FM, less I.
 
 **Weekly volume.** [DANIELS Ch.2/4 for the staircase; rest CHOSEN]
@@ -185,7 +185,7 @@ Taper weeks are cut from the end of Phase IV. [CHOSEN]
 | --- | --- | --- |
 | HM | 5K or 10K | `round(N × 0.5)`, clamped to [4, N − 5] |
 | FM, N ≥ 14 | HM (preferred) or 10K | same, ≥ 6 weeks before race |
-| FM, N < 14 | 10K | same |
+| FM, N < 14 | 10K | same as HM: `round(N × 0.5)`, clamped to [4, N − 5] (owner 2026-12-12) |
 
 - Test week: 80–85% of previous week's km, Q2 dropped, one light Q 3–4 days before the test, long run moved to the next day or dropped.
 - After the test: 1 E day per 3 km raced before the next Q.

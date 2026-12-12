@@ -17,7 +17,7 @@ export const easyRun = (km: number, strides: boolean): Step[] =>
 export const qualitySession = (zone: 'T' | 'I' | 'R', fastKm: number, tPaceSecPerKm: number): Step[] => {
   if (zone === 'R') return wrap(reps('R', T.R.repM, Math.floor((fastKm * 1000) / T.R.repM), T.R.jogM));
   if (zone === 'I') return wrap(reps('I', T.I.repM, Math.floor((fastKm * 1000) / T.I.repM), T.I.jogM));
-  if (fastKm < T.T.continuousBelowKm) return wrap({ zone: 'T', distanceM: floorTo(fastKm, 0.5) * 1000 });
+  if (fastKm < T.T.continuousBelowKm) return wrap({ zone: 'T', distanceM: floorTo(fastKm, T.T.continuousRoundKm) * 1000 });
   let count = Math.floor((fastKm * 1000) / T.T.repM);
   const maxS = QUALITY_LIMITS.T.maxSplitMinutes * 60;
   while (count > 1 && (count * T.T.repM * tPaceSecPerKm) / 1000 > maxS) count--;
@@ -31,7 +31,7 @@ export const qualitySession = (zone: 'T' | 'I' | 'R', fastKm: number, tPaceSecPe
 export const longRun = (km: number, extra: { mKm?: number; hmTRepM?: number }): Step[] => {
   const { fmLongM, hmLongT } = T;
   if (extra.mKm) {
-    const start = floorTo(km * fmLongM.startShare, 0.5);
+    const start = floorTo(km * fmLongM.startShare, fmLongM.startRoundKm);
     const split = extra.mKm > fmLongM.splitAboveKm;
     const m: Step = split
       ? reps('M', (extra.mKm * 1000) / 2, 2, fmLongM.gapM)

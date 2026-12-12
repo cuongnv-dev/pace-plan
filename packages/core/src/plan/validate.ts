@@ -1,8 +1,8 @@
-import { LONG_RUN, MID_TEST, QUALITY_LIMITS, VOLUME } from '../rules';
+import { LONG_RUN, MID_TEST, PHASE_Q, Q_PER_WEEK, QUALITY_LIMITS, VOLUME } from '../rules';
 import { pacesForVdot } from '../paces';
 import { daysBetween, sessionKm } from './dates';
 import { longRunKm } from './limits';
-import type { IsoDate, Plan, PlanInput, Session, StepZone } from './types';
+import type { IsoDate, Plan, PlanInput, Session, StepZone, Week } from './types';
 
 export type ViolationRule =
   | 'oneSessionPerDay'
@@ -13,7 +13,9 @@ export type ViolationRule =
   | 'longRunCap'
   | 'qSpacing'
   | 'noRIBeforeLong'
-  | 'postTestRecovery';
+  | 'postTestRecovery'
+  | 'q2Spacing'
+  | 'easyLongerThanLong';
 export type Violation = { week: number; date?: IsoDate; rule: ViolationRule };
 
 const EPS = 1e-6;
@@ -21,6 +23,11 @@ const HARD: Session['kind'][] = ['quality', 'long', 'test', 'race'];
 /** Km of `zone` reps in a session (jogs between reps are E). */
 const zoneKm = (s: Session, zone: StepZone) =>
   s.steps.filter((st) => st.zone === zone).reduce((sum, st) => sum + ((st.distanceM ?? 0) * (st.repeat ?? 1)) / 1000, 0);
+/** Most Q a week may hold (spec 7.3): none in Phase I, week 0 or a recovery week; else the runs/week table, ≤ 2. */
+export const maxQualityPerWeek = (w: Pick<Week, 'phase' | 'recovery' | 'taper'>, runsPerWeek: PlanInput['runsPerWeek']): number => {
+  if (w.phase === 'I' || w.phase === 'pre' || w.recovery) return 0;
+  return Math.min(PHASE_Q.maxPerWeek, Q_PER_WEEK[runsPerWeek][w.taper ? 'taper' : w.phase]);
+};
 const isQ = (s: Session, goal: Plan['goal']) => s.kind === 'quality' || (goal === 'FM' && s.kind === 'long' && zoneKm(s, 'M') > 0);
 
 /**
@@ -64,10 +71,21 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
       if (tooFast || tooLongT) out.push({ week: w.index, date: s.date, rule: 'qualityLimit' });
     }
 
-    // Q per week: none in Phase I, week 0 or a recovery week; at most 2 otherwise.
+    // Q per week by runs/week and phase.
     const q = w.sessions.filter((s) => isQ(s, plan.goal)).length;
-    const maxQ = w.phase === 'I' || w.phase === 'pre' || w.recovery ? 0 : 2;
-    if (q > maxQ) out.push({ week: w.index, rule: 'qualityPerWeek' });
+    if (q > maxQualityPerWeek(w, input.runsPerWeek)) out.push({ week: w.index, rule: 'qualityPerWeek' });
+
+    // A week with a long run and two Q sessions: one Q sits 2–3 days from a long run (before or after).
+    const long = w.sessions.find((s) => s.kind === 'long');
+    const qs = w.sessions.filter((s) => s.kind === 'quality');
+    const nearLong = (s: Session) =>
+      all.some(({ s: o }) => o.kind === 'long' && [2, 3].includes(Math.abs(daysBetween(s.date, o.date))));
+    if (long && qs.length === 2 && !qs.some(nearLong)) out.push({ week: w.index, rule: 'q2Spacing' });
+
+    // No E run longer than this week's long run (owner 2026-12-11).
+    for (const s of w.sessions.filter((x) => x.kind === 'easy' && long && sessionKm(x) > sessionKm(long) + EPS)) {
+      out.push({ week: w.index, date: s.date, rule: 'easyLongerThanLong' });
+    }
 
     // ≥ 80% easy (E + M), race and test sessions excluded.
     const total = counted.reduce((sum, s) => sum + sessionKm(s), 0);

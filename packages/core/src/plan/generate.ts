@@ -1,5 +1,5 @@
 import { pacesForVdot } from '../paces';
-import { LONG_RUN, Q_PER_WEEK, QUALITY_LIMITS, SESSION_TEMPLATES as T, TAPER, VOLUME } from '../rules';
+import { DAY_PATTERN, LONG_RUN, PHASE_Q, Q_PER_WEEK, QUALITY_LIMITS, SESSION_TEMPLATES as T, TAPER, VOLUME } from '../rules';
 import { planCalendar, type CalendarWeek } from './calendar';
 import { addDays, daysBetween, sessionKm, weekday } from './dates';
 import { validatePlanInput } from './input';
@@ -8,6 +8,7 @@ import { phaseLengths, phaseOfWeek } from './phases';
 import { applyPostTestRecovery, midPlanTest, weekPattern } from './schedule';
 import { easyRun, longRun, qualitySession, testSession } from './templates';
 import type { Plan, PlanInput, Session, Week, Weekday } from './types';
+import { maxQualityPerWeek } from './validate';
 import { peakKm, weeklyKm } from './volume';
 
 /** Race distance of each goal. */
@@ -48,7 +49,8 @@ export const generatePlan = (input: PlanInput): Plan => {
   // The peak only depends on weeks before Phase IV, which the low-base shift does not change.
   const plain = phaseLengths(n, goal, false);
   const peak = peakKm(currentKm, runs, plain.I + plain.II + plain.III);
-  const lengths = phaseLengths(n, goal, currentKm < VOLUME.lowBaseFraction * peak);
+  // Low base against the runs/week cap: the staircase peak grows from current km, so it can never be 2× it.
+  const lengths = phaseLengths(n, goal, currentKm < VOLUME.lowBaseFraction * VOLUME.peakCapKm[runs]);
   const test = midPlanTest(goal, n);
   const kms = weeklyKm({ currentKm, runsPerWeek: runs, goal, lengths, weekDays: cal.weeks.map((w) => w.days), testWeek: test.week });
   // HM long-run T rep: 10 min at the creation T pace, as distance rounded to 100 m (D2o).
@@ -98,9 +100,9 @@ export const generatePlan = (input: PlanInput): Plan => {
       if (inWeek(L)) sessions.push({ date: dateOf(L), kind: 'test', steps: testSession(test.distanceM) });
     } else {
       if (taper) slots = Array.from({ length: Q_PER_WEEK[runs].taper }, () => ({ zone: 'T' as const, share: T.taperQShare }));
-      else if (phase === 'II') slots = [{ zone: 'R', share: 1 }, { zone: 'R', share: 1 }];
-      else if (phase === 'III') slots = [{ zone: 'I', share: 1 }, { zone: 'T', share: 1 }];
-      else if (phase === 'IV') slots = [{ zone: 'T', share: 1 }, { zone: 'I', share: goal === 'HM' ? T.hmPhaseIVIShare : 1 }];
+      else if (phase === 'II' || phase === 'III' || phase === 'IV') {
+        slots = PHASE_Q.zones[phase].map((zone, i) => ({ zone, share: phase === 'IV' && i === 1 && goal === 'HM' ? T.hmPhaseIVIShare : 1 }));
+      }
       if (!taper && phase !== 'I' && phase !== 'pre') slots = slots.slice(0, Q_PER_WEEK[runs][phase]);
       if (recovery || phase === 'I') slots = [];
       // FM from Phase III: the long run with M is one of the Qs (spec 7.3, D2n).
@@ -112,7 +114,7 @@ export const generatePlan = (input: PlanInput): Plan => {
       if (cw.index === 1 && cw.days < 7) longKm = Math.min(longKm, input.longestRunKm);
       const mKm = mShare ? Math.floor(Math.min(mShare * longKm, qualityFastKm('M', km, paces.M) ?? 0)) : 0;
       if (mKm >= 1) slots = slots.slice(0, slots.length - 1);
-      qDays = slots.length === 2 ? [shift(L, 2), shift(L, 4)] : slots.length === 1 ? [shift(L, 3)] : [];
+      qDays = (slots.length === 2 ? DAY_PATTERN.twoQ : slots.length === 1 ? DAY_PATTERN.oneQ : []).map((o) => shift(L, o));
       easyDays = weekPattern(L, runs, slots.length as 0 | 1 | 2).easy;
       // HM Phase IV: 2 × T at the end if the T limit and the 80% easy share allow them.
       const plannedHard = slots.reduce((sum, s) => sum + (qualityFastKm(s.zone, km, paces[s.zone]) ?? 0) * s.share, 0);
@@ -180,7 +182,7 @@ export const generatePlan = (input: PlanInput): Plan => {
     );
     const fast = (qualityFastKm('T', raceWeekKm, paces.T) ?? 0) * T.taperQShare;
     const target = sessions.findIndex((s) => s.date === qDate);
-    if (target >= 0 && !w.recovery && fast >= QUALITY_LIMITS.floorKm.T && sessions.filter((s) => s.kind === 'quality').length < 2) {
+    if (target >= 0 && fast >= QUALITY_LIMITS.floorKm.T && sessions.filter((s) => s.kind === 'quality').length < maxQualityPerWeek(w, runs)) {
       sessions[target] = { date: qDate, kind: 'quality', steps: qualitySession('T', fast, paces.T) };
     }
     return { ...w, sessions };
