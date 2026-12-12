@@ -1,3 +1,4 @@
+import { assertIsoDate, daysBetween } from './plan/dates';
 import { RESULT_AGE, RESULT_LIMITS, VDOT_LIMITS } from './rules';
 import { vdotFromResult } from './vdot';
 
@@ -20,16 +21,6 @@ export type ResultWarning = 'resultAging' | 'resultStale';
 export type ResultError = 'distanceOutOfRange' | 'durationOutOfRange' | 'vdotOutOfRange' | 'dateInFuture';
 export type ResultCheck = { ok: true; warnings: ResultWarning[] } | { ok: false; error: ResultError };
 
-const DAY_MS = 86_400_000;
-/**
- * "YYYY-MM-DD" → whole days since epoch, in UTC so time zones and DST never shift the count.
- * Throws on a malformed or impossible date (2026-02-30): dates come from a picker, so this is a bug, not user input.
- */
-const dayNumber = (date: string): number => {
-  const ms = /^\d{4}-\d{2}-\d{2}$/.test(date) ? Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) : Number.NaN;
-  if (Number.isNaN(ms) || new Date(ms).toISOString().slice(0, 10) !== date) throw new RangeError(`Bad date: ${date}`);
-  return ms / DAY_MS;
-};
 
 /** Checks a race result against spec 7.2. Dates are "YYYY-MM-DD"; today comes from the caller. */
 export const validateResult = (
@@ -46,7 +37,7 @@ export const validateResult = (
   const vdot = vdotFromResult(distanceM, durationS);
   if (!(vdot >= VDOT_LIMITS.min && vdot <= VDOT_LIMITS.max)) return { ok: false, error: 'vdotOutOfRange' };
 
-  const ageDays = dayNumber(today) - dayNumber(date);
+  const ageDays = daysBetween(assertIsoDate(date), assertIsoDate(today));
   if (ageDays < 0) return { ok: false, error: 'dateInFuture' };
   if (ageDays > RESULT_AGE.staleAfterDays) return { ok: true, warnings: ['resultStale'] };
   if (ageDays > RESULT_AGE.warnAfterDays) return { ok: true, warnings: ['resultAging'] };

@@ -1,9 +1,7 @@
-import { parseDuration, parseKm, validateResult, type ResultWarning } from '@paceplan/core';
+import { formatKm, parseDuration, parseKm, RACE_DISTANCE_M, RESULT_LIMITS, validateResult, type ResultWarning } from '@paceplan/core';
 
 export type DistanceChoice = '5K' | '10K' | 'HM' | 'FM' | 'custom';
 
-/** Race distances in meters (HM and FM are the official 21.0975 / 42.195 km). */
-export const PRESET_DISTANCE_M = { '5K': 5000, '10K': 10000, HM: 21097.5, FM: 42195 } as const;
 
 export type FormValues = { distance: DistanceChoice; customKm: string; duration: string; date: Date };
 
@@ -20,6 +18,9 @@ export type FormRead = { ok: true; result: ValidResult; warnings: ResultWarning[
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
 /** Local calendar date as YYYY-MM-DD (the runner's day, not UTC). */
+/** Accepted result distances, formatted for the i18n {{minKm}}–{{maxKm}} strings. */
+export const resultKmRange = () => ({ minKm: formatKm(RESULT_LIMITS.minDistanceM), maxKm: formatKm(RESULT_LIMITS.maxDistanceM) });
+
 export const toIsoDate = (d: Date): string => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
 /** Seconds → "m:ss" under an hour, "h:mm:ss" from an hour (the way the field is typed). */
@@ -32,7 +33,7 @@ export const formatDuration = (s: number): string => {
 
 /** Reads the form: syntax errors per field first, then core validation, each error on the field it belongs to. */
 export function readForm(values: FormValues, today: Date): FormRead {
-  const distanceM = values.distance === 'custom' ? parseKm(values.customKm) : PRESET_DISTANCE_M[values.distance];
+  const distanceM = values.distance === 'custom' ? parseKm(values.customKm) : RACE_DISTANCE_M[values.distance];
   const durationS = parseDuration(values.duration);
   if (distanceM === null || durationS === null) {
     const errors: FormErrors = {};

@@ -1,7 +1,7 @@
+import { RACE_DISTANCE_M } from '../distances';
 import { GOAL_GAP, MINIMUMS } from '../rules';
 import { raceTimeForVdot, vdotFromResult } from '../vdot';
 import { planCalendar } from './calendar';
-import { RACE_M } from './generate';
 import type { Plan, PlanInput } from './types';
 
 export type GoalLabel = 'conservative' | 'achievable' | 'ambitious' | 'unrealistic';
@@ -17,7 +17,7 @@ const EPS = 1e-3;
  * gets the time at VDOT_now + the achievable threshold (spec 7.4).
  */
 export const goalCheck = (input: PlanInput, n: number): { label: GoalLabel; suggestedTimeS?: number } => {
-  const distanceM = RACE_M[input.goal];
+  const distanceM = RACE_DISTANCE_M[input.goal];
   const gap = vdotFromResult(distanceM, input.goalTimeS) - input.vdot;
   const factor = input.vdot < GOAL_GAP.lowVdot ? GOAL_GAP.lowVdotFactor : 1;
   const achievable = (n / GOAL_GAP.achievableDivisor) * factor;

@@ -1,9 +1,8 @@
 import { DAY_PATTERN, MID_TEST } from '../rules';
-import { daysBetween, sessionKm } from './dates';
+import { daysBetween, sessionKm, shiftWeekday } from './dates';
 import { easyRun, longRun } from './templates';
 import type { Goal, IsoDate, Week, Weekday } from './types';
 
-const shift = (day: Weekday, offset: number) => ((day + offset) % 7) as Weekday;
 
 /**
  * Days of a week as offsets from the long-run day (D2r): Q at long+2 and long+4 (one Q: long+3);
@@ -11,9 +10,9 @@ const shift = (day: Weekday, offset: number) => ((day + offset) % 7) as Weekday;
  */
 export const weekPattern = (longRunDay: Weekday, runsPerWeek: number, qCount: 0 | 1 | 2): { long: Weekday; q: Weekday[]; easy: Weekday[] } => {
   const offsets = qCount === 2 ? DAY_PATTERN.twoQ : qCount === 1 ? DAY_PATTERN.oneQ : [];
-  const q = offsets.map((o) => shift(longRunDay, o)).sort((a, b) => a - b);
+  const q = offsets.map((o) => shiftWeekday(longRunDay, o)).sort((a, b) => a - b);
   const rest = DAY_PATTERN.restOrder
-    .map((o) => shift(longRunDay, o))
+    .map((o) => shiftWeekday(longRunDay, o))
     .filter((d) => !q.includes(d))
     .slice(0, 7 - runsPerWeek);
   const easy = ([0, 1, 2, 3, 4, 5, 6] as Weekday[]).filter((d) => d !== longRunDay && !q.includes(d) && !rest.includes(d));
