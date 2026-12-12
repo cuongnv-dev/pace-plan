@@ -37,9 +37,14 @@ describe('midPlanTest', () => {
     expect(midPlanTest('HM', 8)).toEqual({ week: 4, distanceM: 10000 });
   });
 
-  it('tests an FM runner over a half from 14 weeks, else 10K, at least 6 weeks before the race', () => {
+  it('tests an FM runner over a half from 14 weeks, at least 6 weeks before the race', () => {
     expect(midPlanTest('FM', 16)).toEqual({ week: 8, distanceM: 21097.5 });
-    expect(midPlanTest('FM', 10)).toEqual({ week: 4, distanceM: 10000 });
+    expect(midPlanTest('FM', 14)).toEqual({ week: 7, distanceM: 21097.5 });
+  });
+
+  it('tests an FM runner under 14 weeks over 10K like HM, clamped to [4, N − 5] (owner 2026-12-12)', () => {
+    expect(midPlanTest('FM', 10)).toEqual({ week: 5, distanceM: 10000 });
+    expect(midPlanTest('FM', 8)).toEqual({ week: 4, distanceM: 10000 });
   });
 });
 

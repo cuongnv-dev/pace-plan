@@ -22,7 +22,8 @@ export const weekPattern = (longRunDay: Weekday, runsPerWeek: number, qCount: 0 
 
 /** Mid-plan test week and distance (spec 7.3, D2w, D2x). The minimum week wins over the latest-week bounds. */
 export const midPlanTest = (goal: Goal, n: number): { week: number; distanceM: number } => {
-  const latest = n - (goal === 'FM' ? MID_TEST.fmWeeksBeforeRace : MID_TEST.weeksBeforeRace);
+  // FM under 14 weeks follows the HM bound (owner 2026-12-12); only the half-marathon test needs 6 weeks.
+  const latest = n - (goal === 'FM' && n >= MID_TEST.fmHalfTestMinN ? MID_TEST.fmWeeksBeforeRace : MID_TEST.weeksBeforeRace);
   const week = Math.max(MID_TEST.minWeek, Math.min(Math.round(n * MID_TEST.weekFraction), latest));
   const distanceM = goal === 'HM' ? MID_TEST.distanceM.HM : n >= MID_TEST.fmHalfTestMinN ? MID_TEST.distanceM.fmLong : MID_TEST.distanceM.fmShort;
   return { week, distanceM };

@@ -94,7 +94,7 @@ export const VOLUME = {
   recoveryEvery: 4,
   /** Test week km = 80% of the week before (D2f; spec 80–85%). */
   testWeekFraction: 0.8,
-  /** Low base: current km < 50% of peak → move weeks into Phase I. */
+  /** Low base: current km < 50% of the runs/week peak cap → move weeks into Phase I (owner 2026-12-12). */
   lowBaseFraction: 0.5,
   lowBaseMinPhaseI: { HM: 4, FM: 6 },
   minPhaseIII: 2,
@@ -126,6 +126,15 @@ export const QUALITY_LIMITS = {
   minEasyShare: 0.8,
 } as const;
 
+/**
+ * Q types per phase, Q1 then Q2 (D2q); HM Phase IV Q2 is I at hmPhaseIVIShare, FM Q2 is the long run with M.
+ * At most 2 Q a week. [DANIELS Ch.10: II mainly R, III mainly I plus T, IV mainly T, less I; max 2 Q Ch.10/16; order CHOSEN] spec 7.3
+ */
+export const PHASE_Q = {
+  maxPerWeek: 2,
+  zones: { II: ['R', 'R'], III: ['I', 'T'], IV: ['T', 'I'] },
+} as const;
+
 /** Quality sessions per week by runs/week and phase (taper 5–6 runs: 2, race week 1; D2p). [DANIELS Ch.10/16 max 2; split CHOSEN] spec 7.3 */
 export const Q_PER_WEEK = {
   3: { I: 0, II: 1, III: 1, IV: 1, taper: 1 },
@@ -140,6 +149,7 @@ export const MID_TEST = {
   minWeek: 4,
   /** Latest week = N − 5 (the minimum week wins when N − 5 < 4). */
   weeksBeforeRace: 5,
+  /** FM from 14 weeks (half-marathon test): latest week = N − 6; FM under 14 weeks uses N − 5 (owner 2026-12-12). */
   fmWeeksBeforeRace: 6,
   fmHalfTestMinN: 14,
   distanceM: { HM: 10000, fmLong: 21097.5, fmShort: 10000 },
@@ -153,8 +163,8 @@ export const SESSION_TEMPLATES = {
   strides: { count: 6, durationS: 20 },
   R: { repM: 400, jogM: 400 },
   I: { repM: 1000, jogM: 400 },
-  T: { continuousBelowKm: 4, repM: 2000, jogM: 400 },
-  fmLongM: { III: 0.25, IV: 0.4, splitAboveKm: 8, gapM: 1000, startShare: 0.3 },
+  T: { continuousBelowKm: 4, continuousRoundKm: 0.5, repM: 2000, jogM: 400 },
+  fmLongM: { III: 0.25, IV: 0.4, splitAboveKm: 8, gapM: 1000, startShare: 0.3, startRoundKm: 0.5 },
   hmLongT: { reps: 2, durationS: 600, jogM: 400 },
   taperQShare: 0.5,
   hmPhaseIVIShare: 0.5,

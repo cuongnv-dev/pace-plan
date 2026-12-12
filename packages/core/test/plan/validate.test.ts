@@ -86,4 +86,20 @@ describe('validatePlan', () => {
       { week: 2, date: '2027-01-17', rule: 'postTestRecovery' },
     ]);
   });
+
+  it('limits Q per week by runs/week (3 runs, Phase III: 1 Q)', () => {
+    const twoQ: Day[] = [...CLEAN.slice(0, 2), [3, 'quality', qualitySession('T', 4, 255)], ...CLEAN.slice(3)];
+    expect(validatePlan(plan([week(0, 40, twoQ)]), input)).toEqual([]);
+    expect(validatePlan(plan([week(0, 40, twoQ)]), { ...input, runsPerWeek: 3 })).toEqual([{ week: 1, rule: 'qualityPerWeek' }]);
+  });
+
+  it('puts one of two Qs 2–3 days from a long run', () => {
+    const far: Day[] = [[0, 'quality', I2], [2, 'quality', qualitySession('T', 4, 255)], [4, 'easy', easyRun(8, false)], [5, 'easy', easyRun(6, false)], [6, 'long', longRun(9, {})]];
+    expect(validatePlan(plan([week(0, 40, far)]), input)).toEqual([{ week: 1, rule: 'q2Spacing' }]);
+  });
+
+  it('keeps every E run at most as long as the week\'s long run (owner 2026-12-11)', () => {
+    const longE: Day[] = [CLEAN[0] as Day, [2, 'easy', easyRun(10, false)], ...CLEAN.slice(2)];
+    expect(validatePlan(plan([week(0, 40, longE)]), input)).toEqual([{ week: 1, date: '2027-01-06', rule: 'easyLongerThanLong' }]);
+  });
 });

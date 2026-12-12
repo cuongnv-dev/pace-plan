@@ -170,4 +170,12 @@ describe('generatePlan', () => {
       }
     }
   });
+
+  it('moves weeks into Phase I on a low base: current km < 50% of the runs/week cap (owner 2026-12-12)', () => {
+    const phaseI = (currentKmPerWeek: number) =>
+      generatePlan({ ...base, currentKmPerWeek, longestRunKm: 5 }).weeks.filter((w) => w.phase === 'I').length;
+    // HM, N = 12, 4 runs: cap 65 km, so below 32.5 km Phase I grows from 3 to 4 weeks.
+    expect(phaseI(32)).toBe(4);
+    expect(phaseI(33)).toBe(3);
+  });
 });
