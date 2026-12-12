@@ -25,6 +25,9 @@ const sundayOfWeek = (today: string, n: number) => {
 const raceWeekEasyKm = (goal: 'HM' | 'FM', peakKm: number, runs: number) =>
   Math.max(3, Math.floor((Math.floor((goal === 'HM' ? 0.6 : 0.5) * peakKm) / runs) * 2) / 2);
 
+/** The grids generate thousands of plans: seconds on a CI runner, over Vitest's 5 s default. */
+const GRID_TIMEOUT_MS = 30_000;
+
 /** E runs in the 7 days before the race above race-week size. */
 const bigEasyBeforeRace = (plan: Plan, input: PlanInput) =>
   plan.weeks
@@ -83,7 +86,7 @@ describe('generatePlan', () => {
                 }
     // 1536 cases minus 384 the 56–140-day rule rejects: Mon N = 8 (55 days), Thu N = 8 (52), Fri N = 20 (141).
     expect(checked).toBe(1152);
-  });
+  }, GRID_TIMEOUT_MS);
 
   it('builds the HM 12-week spot case (Mon 2026-12-14, 4 runs, Sunday long run, 30 km)', () => {
     const plan = generatePlan(base);
@@ -120,6 +123,8 @@ describe('generatePlan', () => {
   });
 
   it('treats the last 7 days as race week for a race Monday–Saturday (owner 2026-12-11)', () => {
+    // Problems are collected and asserted once: one expect per session made this grid too slow for CI.
+    const problems: string[] = [];
     let checked = 0;
     for (const goal of ['HM', 'FM'] as const)
       for (const runsPerWeek of [3, 4, 5, 6] as const)
@@ -133,21 +138,21 @@ describe('generatePlan', () => {
                   const input: PlanInput = { ...base, goal, runsPerWeek, currentKmPerWeek, longestRunKm, longRunDay, raceDate };
                   const label = `${goal} runs=${runsPerWeek} km=${currentKmPerWeek} longest=${longestRunKm} long=${longRunDay} race=${raceDate}`;
                   const plan = generatePlan(input);
-                  expect(validatePlan(plan, input), label).toEqual([]);
+                  const violations = validatePlan(plan, input);
+                  if (violations.length) problems.push(`${label}: ${JSON.stringify(violations)}`);
                   const window = plan.weeks.flatMap((w) => w.sessions).filter((x) => x.date >= addDays(raceDate, -6) && x.date < raceDate);
-                  expect(window.filter((x) => x.kind === 'long'), label).toEqual([]);
-                  for (const q of window.filter((x) => x.kind === 'quality')) expect(q.date, label).toBe(addDays(raceDate, -4));
-                  expect(bigEasyBeforeRace(plan, input), label).toEqual([]);
+                  if (window.some((x) => x.kind === 'long')) problems.push(`${label}: long run in the race window`);
+                  if (window.some((x) => x.kind === 'quality' && x.date !== addDays(raceDate, -4))) problems.push(`${label}: Q in the race window`);
+                  if (bigEasyBeforeRace(plan, input).length) problems.push(`${label}: E above race-week size`);
                   for (const w of plan.weeks) {
                     const long = w.sessions.find((x) => x.kind === 'long');
-                    for (const e of w.sessions.filter((x) => x.kind === 'easy' && long)) {
-                      expect(sessionKm(e), `${label} ${e.date} E vs long`).toBeLessThanOrEqual(sessionKm(long ?? e));
-                    }
+                    if (long && w.sessions.some((x) => x.kind === 'easy' && sessionKm(x) > sessionKm(long))) problems.push(`${label} week ${w.index}: E longer than the long run`);
                   }
                   checked++;
                 }
+    expect(problems).toEqual([]);
     expect(checked).toBe(2 * 4 * 4 * 2 * 7 * 4 * 6);
-  });
+  }, GRID_TIMEOUT_MS);
 
   it('keeps the review cases valid (recovery week N−1, easy share after the window, E vs long run)', () => {
     const cases: Partial<PlanInput>[] = [
