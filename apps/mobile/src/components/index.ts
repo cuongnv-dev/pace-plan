@@ -2,6 +2,7 @@ export { AppText, type AppTextProps } from './AppText/AppText';
 export { Button, type ButtonProps } from './Button/Button';
 export { ChipGroup, type ChipGroupProps, type ChipOption } from './ChipGroup/ChipGroup';
 export { ResultForm, type ResultFormProps } from './ResultForm/ResultForm';
+export { resultKmRange } from './ResultForm/resultForm.logic';
 export { useResultForm, type ResultFormModel } from './ResultForm/useResultForm';
 export { ListRow, type ListRowProps } from './ListRow/ListRow';
 export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader/ScreenHeader';

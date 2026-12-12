@@ -1,9 +1,10 @@
 // Every training/product threshold lives here, each with its source label (spec section 7).
+import { RACE_DISTANCE_M } from './distances';
 
 /** Accepted race result for VDOT. [CHOSEN] spec 7.2 */
 export const RESULT_LIMITS = {
   minDistanceM: 1500,
-  maxDistanceM: 42195,
+  maxDistanceM: RACE_DISTANCE_M.FM,
   minDurationS: 210, // 3.5 min
   maxDurationS: 21600, // 6 h
 } as const;
@@ -152,7 +153,7 @@ export const MID_TEST = {
   /** FM from 14 weeks (half-marathon test): latest week = N − 6; FM under 14 weeks uses N − 5 (owner 2026-12-12). */
   fmWeeksBeforeRace: 6,
   fmHalfTestMinN: 14,
-  distanceM: { HM: 10000, fmLong: 21097.5, fmShort: 10000 },
+  distanceM: { HM: RACE_DISTANCE_M['10K'], fmLong: RACE_DISTANCE_M.HM, fmShort: RACE_DISTANCE_M['10K'] },
   kmPerRecoveryDay: 3,
 } as const;
 

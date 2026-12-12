@@ -1,4 +1,4 @@
-import { formatKm, RESULT_LIMITS } from '@paceplan/core';
+import { RESULT_LIMITS } from '@paceplan/core';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo } from 'react-native';
@@ -9,6 +9,7 @@ import {
   formatDurationInput,
   isUnchanged,
   readForm,
+  resultKmRange,
   type DistanceChoice,
   type FormErrors,
   type FormValues,
@@ -42,7 +43,7 @@ export function useResultForm({ onEdit }: { onEdit?: () => void } = {}) {
     { value: 'FM', label: 'FM' },
     { value: 'custom', label: t('form.custom') },
   ];
-  const kmRange = { minKm: formatKm(RESULT_LIMITS.minDistanceM), maxKm: formatKm(RESULT_LIMITS.maxDistanceM) };
+  const kmRange = resultKmRange();
   const durationRange = { min: formatDuration(RESULT_LIMITS.minDurationS), max: formatDuration(RESULT_LIMITS.maxDurationS) };
 
   /** Validates; returns the result to compute from, or null after showing the errors. */

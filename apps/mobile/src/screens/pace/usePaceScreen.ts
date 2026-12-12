@@ -1,11 +1,11 @@
-import { formatKm, formatOneDecimal, pacesForVdot, RESULT_LIMITS, vdotFromResult, type ZonePaces } from '@paceplan/core';
+import { formatOneDecimal, pacesForVdot, vdotFromResult, type ResultWarning, type ZonePaces } from '@paceplan/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Keyboard } from 'react-native';
 
-import { useResultForm } from '@/components';
+import { resultKmRange, useResultForm } from '@/components';
 
-type Outcome = { vdot: number; paces: ZonePaces; warning?: 'resultAging' | 'resultStale' };
+type Outcome = { vdot: number; paces: ZonePaces; warning?: ResultWarning };
 
 /** Pace screen logic: everything the screen shows that depends on data. */
 export function usePaceScreen() {
@@ -30,10 +30,7 @@ export function usePaceScreen() {
   };
 
   return {
-    resultRange: t('pace.resultRange', {
-      minKm: formatKm(RESULT_LIMITS.minDistanceM),
-      maxKm: formatKm(RESULT_LIMITS.maxDistanceM),
-    }),
+    resultRange: t('pace.resultRange', resultKmRange()),
     form,
     onCalculate,
     result: outcome && {
