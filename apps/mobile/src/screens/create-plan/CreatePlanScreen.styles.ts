@@ -1,0 +1,10 @@
+import { StyleSheet } from 'react-native-unistyles';
+
+export const styles = StyleSheet.create((theme, rt) => ({
+  screen: {
+    flex: 1,
+    backgroundColor: theme.color.bg,
+    paddingTop: rt.insets.top + theme.space.md,
+    paddingHorizontal: theme.space.md,
+  },
+}));

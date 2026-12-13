@@ -1,14 +1,31 @@
 import { Stack, ThemeProvider } from 'expo-router';
 
-import { SessionProvider } from '@/auth/SessionProvider';
+import { SessionProvider, useSession } from '@/auth/SessionProvider';
 import { navigationTheme } from '@/theme/navigationTheme';
 
-// No tab bar before the runner signs in or creates a plan (owner 2026-12-11); NativeTabs come back then.
+// Tabs only after sign-in (spec 10, D4b): signed out the app is the Pace calculator plus sign-in.
+function Routes() {
+  const { session, loading } = useSession();
+  if (loading) return null; // wait for the stored session, or a signed-in runner sees the calculator flash
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={!session}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="sign-in" />
+      </Stack.Protected>
+      <Stack.Protected guard={!!session}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="create-plan/index" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
 export default function RootLayout() {
   return (
     <SessionProvider>
       <ThemeProvider value={navigationTheme}>
-        <Stack screenOptions={{ headerShown: false }} />
+        <Routes />
       </ThemeProvider>
     </SessionProvider>
   );

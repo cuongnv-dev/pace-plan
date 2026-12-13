@@ -3,6 +3,8 @@ import { AccessibilityInfo } from 'react-native';
 
 import { signInWithGoogle } from '@/auth/auth';
 
+import { setPendingResult } from '@/data/pendingResult';
+
 import SignInScreen from '../SignInScreen';
 
 jest.mock('@/auth/auth', () => ({ signInWithGoogle: jest.fn() }));
@@ -12,7 +14,10 @@ jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 const google = jest.mocked(signInWithGoogle);
 const pressGoogle = () => fireEvent.press(screen.getByRole('button', { name: 'Tiếp tục với Google' }));
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  setPendingResult(null);
+});
 
 // Renders the real hook (no mock): asserts only what the runner sees.
 describe('SignInScreen', () => {
@@ -23,11 +28,19 @@ describe('SignInScreen', () => {
     expect(screen.getByText('Dựa trên phương pháp Jack Daniels')).toBeOnTheScreen();
   });
 
-  it('goes back once signed in', async () => {
+  it('once signed in with a pending result, opens create-plan', async () => {
+    google.mockResolvedValue({ ok: true });
+    setPendingResult({ distanceM: 5000, durationS: 1157, date: '2026-12-01' });
+    await render(<SignInScreen />);
+    await pressGoogle();
+    expect(mockRouter.replace).toHaveBeenCalledWith('/create-plan');
+  });
+
+  it('once signed in without a pending result, opens Today', async () => {
     google.mockResolvedValue({ ok: true });
     await render(<SignInScreen />);
     await pressGoogle();
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(mockRouter.replace).toHaveBeenCalledWith('/today');
   });
 
   it('shows no error when the user cancels (Review Focus 5)', async () => {
@@ -55,7 +68,7 @@ describe('SignInScreen', () => {
     await pressGoogle();
     expect(screen.getByRole('button', { name: 'Tiếp tục với Google' })).toBeEnabled();
     await pressGoogle();
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(mockRouter.replace).toHaveBeenCalledWith('/today');
   });
 
   it('says so when there is no network', async () => {
