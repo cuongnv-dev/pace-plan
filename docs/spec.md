@@ -47,7 +47,7 @@ Anything outside the steps of the **current milestone** goes to the backlog (sec
 ### M1: full flow, manual logging (until ~2027-01-10)
 
 1. **VDOT calculator, no login.** Enter distance (5K, 10K, HM, FM or custom) and time. Show VDOT and the five zone paces.
-2. **Login** with email magic link, Google or Apple (Apple is required by App Store Guideline 4.8 when Google is offered; owner 2026-12-11), only when the user taps "Create plan". The result entered in step 1 carries into the plan flow.
+2. **Login** with Google or Apple, no email login (owner 2026-12-12; Apple is required by App Store Guideline 4.8 when Google is offered, owner 2026-12-11), only when the user taps "Create plan". The result entered in step 1 carries into the plan flow.
 3. **View VDOT and paces:** E, M, T, I, R in min/km and km/h, each with one sentence on what it is for.
 4. **Create plan:** goal distance (HM/FM), race date (8–20 weeks out), goal time, runs per week (3–6), long-run day, current km/week, longest run in the last 30 days (km; owner 2026-12-11, feeds the long-run caps in 7.3), "I can run 5K without stopping" (yes/no), disclaimer checkbox. The app generates the plan by week.
 5. **Log a run:** mark done, distance, duration, feel (easy / ok / hard), "bad conditions" checkbox (heat, hills, wind, sick), notes.

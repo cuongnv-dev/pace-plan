@@ -41,7 +41,7 @@ Each plan below is written as its own file under `docs/superpowers/plans/` when 
 | --- | --- | --- | --- |
 | **1. Foundation + VDOT + Pace screen** (this file) | 5.1, 5.3; 7.1; 7.2 input bounds and result age | 12–19/12 | Decision D1 below |
 | 2a. Plan generator + goal checks (core) — `2026-12-11-plan-2a-plan-generator.md` | 7.3, 7.4 | 22–26/12 | Plan and its D2 table approved (owner 2026-12-11, provisional); ⚠ numbers checked in the book before Plan 3 shows the plan (spec 15) |
-| 2b. Data + login | 5.2 (magic link, Google, Apple); schema + RLS for profile, result/VDOT history, plan, sessions, logs, disclaimer acceptance | 22–26/12 | Schema + RLS approved by the user; Supabase project + Apple Developer account exist |
+| 2b. Data + login — `2026-12-12-plan-2b-data-login.md` | 5.2 (Google, Apple; no email login, owner 2026-12-12); schema + RLS for result/VDOT history, plan, sessions, logs, disclaimer acceptance (no profiles table in M1) | 22–26/12 | Schema + RLS approved by the user (D3, 2026-12-12). The Apple Developer account gates only the Apple sign-in task; the Supabase cloud project is needed only at deploy (Plan 4) |
 | 3. M1 screens and flows | 5.4–5.6; 7.5 (M1 rows); 7.6; 7.10; Today, Plan, Profile, Pace history + "Enter new result"; bottom tabs (NativeTabs) shown only after sign-in or plan creation (spec 10) | 29/12–02/01 | Plan 2 merged |
 | 4. M1 release | EAS Build/Update, TestFlight, Maestro E2E for the main flow, Sentry, PostHog events (spec 12) | 05–09/01 | Apple Developer account; Sentry/PostHog projects |
 | 5. M2 sync + evaluation | Section 8 HealthKit config plugin + matching; 7.7, 7.8, 7.9; 7.5 (M2 rows) | 12–23/01 | Schema for HR/age/HRmax/workout IDs approved; Ch.9 table verified or dropped |

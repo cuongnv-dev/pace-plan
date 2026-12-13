@@ -21,3 +21,16 @@ jobs:
       - run: npm test
       - run: npm run typecheck
       - run: npm run lint
+
+  db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Only Postgres: pgTAP needs nothing else. The pinned CLI comes from devDependencies.
+      - run: npx supabase db start
+      - run: npm run test:db
