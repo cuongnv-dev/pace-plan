@@ -34,3 +34,5 @@ jobs:
       # Only Postgres: pgTAP needs nothing else. The pinned CLI comes from devDependencies.
       - run: npx supabase db start
       - run: npm run test:db
+      # The app's DB types must match the migrations.
+      - run: npm run gen:types && git diff --exit-code apps/mobile/src/auth/database.types.ts
