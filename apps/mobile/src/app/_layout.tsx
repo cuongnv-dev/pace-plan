@@ -1,6 +1,7 @@
 import { Stack, ThemeProvider } from 'expo-router';
 
 import { SessionProvider, useSession } from '@/auth/SessionProvider';
+import { PlanDataProvider } from '@/data/PlanDataProvider';
 import { navigationTheme } from '@/theme/navigationTheme';
 
 // Tabs only after sign-in (spec 10, D4b): signed out the app is the Pace calculator plus sign-in.
@@ -8,16 +9,18 @@ function Routes() {
   const { session, loading } = useSession();
   if (loading) return null; // wait for the stored session, or a signed-in runner sees the calculator flash
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={!session}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="sign-in" />
-      </Stack.Protected>
-      <Stack.Protected guard={!!session}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="create-plan/index" />
-      </Stack.Protected>
-    </Stack>
+    <PlanDataProvider userId={session?.user.id ?? null}>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Protected guard={!session}>
+          <Stack.Screen name="index" />
+          <Stack.Screen name="sign-in" />
+        </Stack.Protected>
+        <Stack.Protected guard={!!session}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="create-plan/index" />
+        </Stack.Protected>
+      </Stack>
+    </PlanDataProvider>
   );
 }
 

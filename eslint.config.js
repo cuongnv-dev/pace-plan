@@ -11,6 +11,11 @@ const screenHooks = ['useState', 'useReducer', 'useEffect', 'useLayoutEffect', '
 const screenHookMessage = 'Move state and effects into the screen hook (use<Name>Screen).';
 // Unistyles Metro integration: useVariants returns the styles to use; the original object is not changed.
 // A later block that sets no-restricted-syntax replaces earlier options: every such block must include unusedVariants.
+// Only src/auth (sign-in) and src/data (reads and writes) talk to Supabase; screens, hooks and components go through them.
+const supabaseClient = {
+  group: ['@/auth/supabase', '**/auth/supabase', '@supabase/supabase-js'],
+  message: 'Read and write data through src/data (sign-in through src/auth), not the Supabase client.',
+};
 const unusedVariants = {
   selector: "ExpressionStatement > CallExpression[callee.property.name='useVariants']",
   message: 'Use the styles returned by useVariants: const s = styles.useVariants(...).',
@@ -41,7 +46,18 @@ export default tseslint.config(
   { files: [mobileSrc], ...reactHooks.configs.flat['recommended-latest'] },
 
   // Styles: Unistyles only, no inline style objects or raw colors (UI code structure rules, CLAUDE.md)
-  { files: [mobileSrc], rules: { 'no-restricted-imports': ['error', { paths: [rnStyleSheet] }], 'no-restricted-syntax': ['error', unusedVariants] } },
+  {
+    files: [mobileSrc],
+    rules: {
+      'no-restricted-imports': ['error', { paths: [rnStyleSheet], patterns: [supabaseClient] }],
+      'no-restricted-syntax': ['error', unusedVariants],
+    },
+  },
+  // The two layers allowed to use the client, and tests that mock it
+  {
+    files: ['apps/mobile/src/{auth,data}/**/*.{ts,tsx}', 'apps/mobile/src/**/__tests__/**', 'apps/mobile/src/**/__mocks__/**'],
+    rules: { 'no-restricted-imports': ['error', { paths: [rnStyleSheet] }] },
+  },
   {
     files: mobileUi,
     plugins: { 'react-native': reactNative },
@@ -61,13 +77,13 @@ export default tseslint.config(
   // Screens and routes are UI only: data and logic come from the screen's hook
   {
     files: ['apps/mobile/src/screens/**/*Screen.tsx', 'apps/mobile/src/app/**/*.tsx'],
-    ignores: ['**/_layout.tsx'],
+    ignores: ['**/_layout.tsx', '**/__tests__/**'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           paths: [rnStyleSheet, { name: 'react', importNames: screenHooks, message: screenHookMessage }],
-          patterns: [{ group: ['@paceplan/core', '@paceplan/core/*'], message: 'Screens get data from their use<Name>Screen hook.' }],
+          patterns: [{ group: ['@paceplan/core', '@paceplan/core/*'], message: 'Screens get data from their use<Name>Screen hook.' }, supabaseClient],
         },
       ],
       'no-restricted-syntax': [
