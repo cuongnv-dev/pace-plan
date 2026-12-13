@@ -5,7 +5,7 @@ import { supabase } from '../supabase';
 import { SessionProvider, useSession } from '../SessionProvider';
 
 jest.mock('../supabase', () => ({
-  supabase: { auth: { getSession: jest.fn(), onAuthStateChange: jest.fn() } },
+  supabase: { auth: { onAuthStateChange: jest.fn() } },
 }));
 
 const auth = jest.mocked(supabase.auth);
@@ -22,24 +22,21 @@ beforeEach(() => {
 });
 
 describe('useSession', () => {
-  it('is loading until the stored session is read, then returns it', async () => {
-    let resolve: (v: unknown) => void = () => {};
-    auth.getSession.mockReturnValue(new Promise((r) => (resolve = r)) as never);
+  it('is loading until auth sends the stored session (INITIAL_SESSION), then returns it', async () => {
     const { result } = await renderHook(() => useSession(), { wrapper: SessionProvider });
     expect(result.current).toEqual({ session: null, loading: true });
-    await act(async () => resolve({ data: { session }, error: null }));
+    await act(async () => emit('INITIAL_SESSION', session));
     expect(result.current).toEqual({ session, loading: false });
   });
 
   it('follows auth changes: signed out clears the session', async () => {
-    auth.getSession.mockResolvedValue({ data: { session }, error: null } as never);
     const { result } = await renderHook(() => useSession(), { wrapper: SessionProvider });
+    await act(async () => emit('INITIAL_SESSION', session));
     await act(async () => emit('SIGNED_OUT', null));
     expect(result.current).toEqual({ session: null, loading: false });
   });
 
   it('stops listening on unmount', async () => {
-    auth.getSession.mockResolvedValue({ data: { session: null }, error: null } as never);
     const { unmount } = await renderHook(() => useSession(), { wrapper: SessionProvider });
     await act(async () => unmount());
     expect(unsubscribe).toHaveBeenCalledTimes(1);

@@ -17,7 +17,7 @@ const levelAt = (currentKm: number, runs: RunsPerWeek, week: number): number => 
 
 /** Peak week km: the staircase level at the end of Phase III, capped by runs/week (spec 7.3, floored per D2b). */
 export const peakKm = (currentKm: number, runsPerWeek: RunsPerWeek, weeksBeforeIV: number): number =>
-  Math.floor(levelAt(currentKm, runsPerWeek, weeksBeforeIV));
+  levelAt(currentKm, runsPerWeek, weeksBeforeIV);
 
 export type WeeklyKmArgs = {
   currentKm: number;
