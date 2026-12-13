@@ -19,6 +19,7 @@ export const styles = StyleSheet.create((theme) => ({
         danger: { color: theme.color.danger },
         warning: { color: theme.color.warning },
         onAccent: { color: theme.color.onAccent },
+        onGoogle: { color: theme.google.text }, // only on Google's sign-in button
         default: { color: theme.color.text },
       },
     },

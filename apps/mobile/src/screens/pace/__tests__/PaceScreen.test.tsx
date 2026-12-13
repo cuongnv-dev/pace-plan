@@ -3,6 +3,9 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import PaceScreen from '../PaceScreen';
 
+const mockRouter = { push: jest.fn() };
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+
 // Renders the real hook (no mock): asserts only what the runner sees.
 const DURATION = 'Thời gian';
 
@@ -83,5 +86,13 @@ describe('PaceScreen', () => {
     expect(screen.getByDisplayValue('1:45:00')).toBeOnTheScreen();
     await pressCalculate();
     expect(screen.getByText('T')).toBeOnTheScreen();
+  });
+
+  it('offers "Tạo giáo án" only with a result, and asks a signed-out runner to sign in', async () => {
+    await calculate({ distance: '5K', time: '19:17' });
+    expect(screen.queryByRole('button', { name: 'Tạo giáo án' })).toBeNull();
+    await pressCalculate();
+    await fireEvent.press(screen.getByRole('button', { name: 'Tạo giáo án' }));
+    expect(mockRouter.push).toHaveBeenCalledWith('/sign-in');
   });
 });

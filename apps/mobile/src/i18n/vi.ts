@@ -4,10 +4,18 @@ const vi = {
     title: 'Pace',
     resultRange: 'Nhập kết quả từ {{minKm}} km đến {{maxKm}} km',
     calculate: 'Tính',
+    createPlan: 'Tạo giáo án',
     vdotLabel: 'VDOT ước tính',
     zonesTitle: 'Pace theo vùng',
     resultAnnounce: 'VDOT ước tính {{vdot}}. Bảng pace ở bên dưới.',
     estimateNote: 'VDOT và pace là ước tính, dựa trên phương pháp của Jack Daniels.',
+  },
+  signIn: {
+    title: 'Đăng nhập',
+    description: 'Đăng nhập để tạo giáo án và lưu lại các buổi chạy của bạn.',
+    method: 'Dựa trên phương pháp Jack Daniels',
+    google: 'Tiếp tục với Google',
+    later: 'Để sau',
   },
   form: {
     distance: 'Cự ly',
@@ -19,6 +27,8 @@ const vi = {
     date: 'Ngày chạy',
   },
   errors: {
+    signInFailed: 'Không đăng nhập được. Thử lại nhé.',
+    signInNetwork: 'Không có kết nối mạng. Kiểm tra mạng rồi thử lại.',
     distanceInvalid: 'Nhập số km, ví dụ 21,1',
     distanceOutOfRange: 'Quãng đường phải từ {{minKm}} km đến {{maxKm}} km',
     durationInvalid: 'Nhập đủ phút và giây, ví dụ 2530 thành 25:30',

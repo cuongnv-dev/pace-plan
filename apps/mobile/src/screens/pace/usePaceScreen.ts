@@ -1,8 +1,10 @@
 import { formatOneDecimal, pacesForVdot, vdotFromResult, type ResultWarning, type ZonePaces } from '@paceplan/core';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Keyboard } from 'react-native';
 
+import { useSession } from '@/auth/SessionProvider';
 import { resultKmRange, useResultForm } from '@/components';
 
 type Outcome = { vdot: number; paces: ZonePaces; warning?: ResultWarning };
@@ -12,6 +14,13 @@ export function usePaceScreen() {
   const { t } = useTranslation();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const { form, submit } = useResultForm({ onEdit: () => setOutcome(null) });
+  const router = useRouter();
+  const { session } = useSession();
+
+  // Login is asked for only here (spec 5 step 2). Signed in: Plan 3 opens the create-plan flow with this result.
+  const onCreatePlan = () => {
+    if (!session) router.push('/sign-in');
+  };
 
   const onCalculate = () => {
     Keyboard.dismiss(); // show the result, not the keyboard
@@ -33,6 +42,7 @@ export function usePaceScreen() {
     resultRange: t('pace.resultRange', resultKmRange()),
     form,
     onCalculate,
+    onCreatePlan,
     result: outcome && {
       vdot: formatOneDecimal(outcome.vdot),
       paces: outcome.paces,

@@ -3,6 +3,8 @@ import { AccessibilityInfo } from 'react-native';
 
 import { usePaceScreen } from '../usePaceScreen';
 
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+
 describe('usePaceScreen', () => {
   it('returns the accepted result range from core, formatted in Vietnamese', async () => {
     const { result } = await renderHook(() => usePaceScreen());

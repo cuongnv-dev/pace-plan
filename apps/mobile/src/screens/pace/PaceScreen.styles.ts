@@ -13,6 +13,7 @@ export const styles = StyleSheet.create((theme, rt) => ({
     paddingHorizontal: theme.space.md,
     paddingTop: theme.space.sm,
     paddingBottom: theme.space.sm,
+    gap: theme.space.sm,
     backgroundColor: theme.color.bg,
   },
 }));

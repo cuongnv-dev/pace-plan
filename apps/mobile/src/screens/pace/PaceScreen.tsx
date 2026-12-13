@@ -9,7 +9,7 @@ import { usePaceScreen } from './usePaceScreen';
 
 export default function PaceScreen() {
   const { t } = useTranslation();
-  const { resultRange, form, onCalculate, result } = usePaceScreen();
+  const { resultRange, form, onCalculate, onCreatePlan, result } = usePaceScreen();
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
@@ -31,6 +31,7 @@ export default function PaceScreen() {
       <SafeAreaView edges={['bottom']}>
         <View style={styles.footer}>
           <Button label={t('pace.calculate')} onPress={onCalculate} />
+          {result ? <Button label={t('pace.createPlan')} onPress={onCreatePlan} variant="secondary" /> : null}
         </View>
       </SafeAreaView>
     </KeyboardAvoidingView>
