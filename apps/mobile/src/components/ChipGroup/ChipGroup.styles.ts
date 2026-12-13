@@ -16,6 +16,6 @@ export const styles = StyleSheet.create((theme) => ({
     justifyContent: 'center',
     borderRadius: theme.radius.pill,
     backgroundColor: selected ? theme.color.accent : theme.color.surfaceRaised,
-    opacity: pressed && !selected ? 0.6 : 1,
+    opacity: pressed && !selected ? theme.opacity.chipPressed : 1,
   }),
 }));

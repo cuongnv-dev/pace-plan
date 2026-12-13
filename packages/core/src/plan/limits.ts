@@ -2,7 +2,14 @@ import { LONG_RUN, QUALITY_LIMITS } from '../rules';
 import { daysBetween, sessionKm } from './dates';
 import type { IsoDate, PlanInput, Session } from './types';
 
-/** Round `km` down to a multiple of `step` (tolerates float error). */
+/** Float tolerance for km and seconds sums: a value equal to a limit stays within it. */
+export const KM_EPS = 1e-6;
+
+/** True when `tKm` at `tPaceSecPerKm` runs longer than the split-T limit (spec 7.3, ⚠ 30 min). */
+export const overSplitT = (tKm: number, tPaceSecPerKm: number): boolean =>
+  tKm * tPaceSecPerKm > QUALITY_LIMITS.T.maxSplitMinutes * 60 + KM_EPS;
+
+/** Round `km` down to a multiple of `step`; 1e-9 keeps 2.9999999 (float error) from dropping a whole step. */
 export const floorTo = (km: number, step: number) => Math.floor(km / step + 1e-9) * step;
 
 /** Longest allowed long run of a week (spec 7.3), rounded down to 0.5 km (D2h). */

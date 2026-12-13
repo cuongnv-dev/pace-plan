@@ -1,4 +1,4 @@
-import { formatPace, pacesForVdot } from '@paceplan/core';
+import { formatMinSec, formatPace, pacesForVdot } from '@paceplan/core';
 import { render, screen } from '@testing-library/react-native';
 
 import { ZoneTable } from '../ZoneTable';
@@ -10,7 +10,7 @@ describe('ZoneTable', () => {
     await render(<ZoneTable paces={paces} />);
     expect(screen.getByText(formatPace(paces.T))).toBeOnTheScreen();
     expect(screen.getByText(formatPace(paces.M))).toBeOnTheScreen();
-    const e = `${formatPace(paces.E.fast).replace('/km', '')}–${formatPace(paces.E.slow)}`;
+    const e = `${formatMinSec(paces.E.fast)}–${formatPace(paces.E.slow)}`;
     expect(screen.getByText(e)).toBeOnTheScreen();
     const letters = screen.getAllByText(/^[EMTIR]$/).map((n) => n.props.children);
     expect(letters).toEqual(['E', 'M', 'T', 'I', 'R']);

@@ -166,7 +166,8 @@ export const SESSION_TEMPLATES = {
   I: { repM: 1000, jogM: 400 },
   T: { continuousBelowKm: 4, continuousRoundKm: 0.5, repM: 2000, jogM: 400 },
   fmLongM: { III: 0.25, IV: 0.4, splitAboveKm: 8, gapM: 1000, startShare: 0.3, startRoundKm: 0.5 },
-  hmLongT: { reps: 2, durationS: 600, jogM: 400 },
+  /** Each T rep is 10 min at the creation T pace, as a distance rounded to 100 m (D2o). */
+  hmLongT: { reps: 2, durationS: 600, jogM: 400, repRoundM: 100 },
   taperQShare: 0.5,
   hmPhaseIVIShare: 0.5,
   testLightQShare: 0.5,

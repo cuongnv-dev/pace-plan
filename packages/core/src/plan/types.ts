@@ -7,6 +7,8 @@ export type RunsPerWeek = 3 | 4 | 5 | 6;
 /** `pre` is week 0 (leftover days before the first Monday). */
 export type Phase = 'pre' | 'I' | 'II' | 'III' | 'IV';
 export type StepZone = 'E' | 'M' | 'T' | 'I' | 'R' | 'race';
+/** Zones of a quality session (spec 7.3). */
+export type QualityZone = 'T' | 'I' | 'R';
 
 /** One step of a session (spec 7.3 session model). `recoveryM` is an E jog between reps. */
 export type Step = { zone: StepZone; distanceM?: number; durationS?: number; repeat?: number; recoveryM?: number };
