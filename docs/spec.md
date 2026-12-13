@@ -98,7 +98,8 @@ VDOT     = VO2 / %VO2max
 - Result age: up to 6 weeks is normal. 6–12 weeks: accepted with a warning that paces may be off. Older or no result: show a 5K time-trial guide; the calculator still works.
 - "Can run 5K without stopping" = no → plan creation is blocked. A 1500 m result does not count as proof.
 - Race date: 8–20 weeks out.
-- One active plan per user. To change it: delete and recreate. Logged runs are kept, tied to their date, not to the plan.
+- Create-plan bounds [CHOSEN, owner 2026-12-13, D2v]: current km/week 0–200; longest run in the last 30 days 5–50 km and at most the current km/week. 5 km matches "can run 5K without stopping"; below it the 110% long-run cap never grows past the 0.5 km rounding.
+- One active plan per user. Creating a new plan archives the active one; an archived plan and its sessions are kept, read-only. Logged runs are kept, tied to their date; a run logged against a session still points to it after the plan is archived. [CHOSEN, owner 2026-12-12, D3; confirmed 2026-12-13]
 
 ### 7.3 Plan generation (R§1–6, R§10)
 
@@ -176,7 +177,7 @@ Taper weeks are cut from the end of Phase IV. [CHOSEN]
 
 - FM from Phase III: the long run with M counts as one Q. With 3 runs/week, a long run with M is the only Q.
 - An E run is never longer than that week's long run (weeks without one: the last long run; week 0: the longest recent run). The excess km are not run; week km stays the planned km the limits use. If the shorter week pushes T/I/R over 20%, the HM long-run T goes first, then the last Q loses reps. [CHOSEN, owner 2026-12-11]
-- Race before Sunday: the 7 days before the race are race week too: no long run, Qs there become E runs of race-week size, the short Q sits at race − 4 days. [CHOSEN, owner 2026-12-11] Every E run in the 7 days before any race is at most race-week size (race-week km / runs per week, ≥ 3 km). [CHOSEN, owner 2026-12-12]
+- Race before Sunday: the 7 days before the race are race week too: no long run, Qs there become E runs of race-week size, the short Q sits at race − 4 days. [CHOSEN, owner 2026-12-11] Every E run in the 7 days before the goal race is at most race-week size (race-week km / runs per week, ≥ 3 km). [CHOSEN, owner 2026-12-12] The mid-plan test is not a goal race: its week follows the test rules only (owner 2026-12-13).
 - Scheduling [CHOSEN]: at least 1 E or rest day between two Qs, and between a Q and the long run. Q2 sits 2–3 days from the long run. No R or I the day before the long run. Max 1 session per day.
 
 **Mid-plan test.** [DANIELS Ch.10/15 for races in Phases I–III and recovery; rest CHOSEN]
@@ -201,7 +202,7 @@ Taper weeks are cut from the end of Phase IV. [CHOSEN]
 | gap ≤ 0 | Realistic, maybe conservative |
 | 0 < gap ≤ N/6 | Achievable |
 | N/6 < gap ≤ N/4 | Ambitious |
-| gap > N/4 | Unrealistic; suggest the time at VDOT_now + N/6 |
+| gap > N/4 | Unrealistic; suggest the time at VDOT_now + the Achievable threshold (N/6, or N/6 × 1.5 below VDOT 40) |
 
 - If VDOT < 40, multiply both thresholds by 1.5.
 - FM: if peak km < 60, add "VDOT from shorter races often over-predicts the marathon".
