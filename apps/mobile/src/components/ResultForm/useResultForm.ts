@@ -48,7 +48,7 @@ export function useResultForm({ onEdit }: { onEdit?: () => void } = {}) {
 
   /** Validates; returns the result to compute from, or null after showing the errors. */
   const submit = () => {
-    const read = readForm(values, new Date());
+    const read = readForm(latest.current, new Date());
     if (read.ok) {
       setErrors({});
       return read;
