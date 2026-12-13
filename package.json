@@ -9,7 +9,8 @@
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
-    "test:db": "supabase test db"
+    "test:db": "supabase test db",
+    "gen:types": "supabase gen types typescript --local > apps/mobile/src/auth/database.types.ts"
   },
   "type": "module",
   "devDependencies": {
