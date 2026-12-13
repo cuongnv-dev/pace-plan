@@ -48,6 +48,11 @@ describe('signInWithGoogle', () => {
     await expect(signInWithGoogle()).resolves.toEqual({ ok: false, error: 'failed' });
   });
 
+  it('returns failed instead of throwing when the browser cannot open (final review #1)', async () => {
+    browser.mockRejectedValue(new Error('Another web browser is already open'));
+    await expect(signInWithGoogle()).resolves.toEqual({ ok: false, error: 'failed' });
+  });
+
   it('returns network when Supabase cannot be reached', async () => {
     auth.signInWithOAuth.mockResolvedValue({ data: {}, error: new AuthRetryableFetchError('offline', 0) } as never);
     await expect(signInWithGoogle()).resolves.toEqual({ ok: false, error: 'network' });
@@ -67,7 +72,8 @@ describe('deleteAccount', () => {
     invoke.mockResolvedValue({ data: null, error: null } as never);
     await expect(deleteAccount()).resolves.toEqual({ ok: true });
     expect(invoke).toHaveBeenCalledWith('delete-account', { method: 'POST' });
-    expect(auth.signOut).toHaveBeenCalledTimes(1);
+    // Local sign-out needs no network: the server already removed the user and their sessions (final review #2).
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
   });
 
   it('returns network and stays signed in when the server cannot be reached', async () => {

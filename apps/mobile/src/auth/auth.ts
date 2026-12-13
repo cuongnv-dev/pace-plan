@@ -14,8 +14,17 @@ const failure = (error: unknown): SignInResult => ({
   error: isAuthRetryableFetchError(error) ? 'network' : 'failed',
 });
 
-/** Google sign-in in the system browser (PKCE): the browser returns a code, which becomes the session. */
+/** Google sign-in in the system browser (PKCE): the browser returns a code, which becomes the session. Never throws. */
 export async function signInWithGoogle(): Promise<SignInResult> {
+  try {
+    return await googleFlow();
+  } catch (error) {
+    // e.g. a browser session already open, or an unparsable redirect: the user can simply try again.
+    return failure(error);
+  }
+}
+
+async function googleFlow(): Promise<SignInResult> {
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: REDIRECT, skipBrowserRedirect: true },
@@ -43,6 +52,7 @@ export type DeleteAccountResult = { ok: true } | { ok: false; error: 'network' |
 export async function deleteAccount(): Promise<DeleteAccountResult> {
   const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
   if (error) return { ok: false, error: error instanceof FunctionsFetchError ? 'network' : 'failed' };
-  await signOut();
+  // Local only: the server already removed the user and their sessions, so this must not depend on the network.
+  await supabase.auth.signOut({ scope: 'local' });
   return { ok: true };
 }
