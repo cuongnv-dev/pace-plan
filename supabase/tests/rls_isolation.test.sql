@@ -45,9 +45,7 @@ select is_empty(
   $$update public.results set user_id = '00000000-0000-0000-0000-00000000000a'
     where user_id = '00000000-0000-0000-0000-00000000000b' returning id$$,
   'A cannot take over B''s rows');
-select is_empty(
-  $$delete from public.plans where id = 900 returning id$$,
-  'A cannot delete B''s plan');
+select throws_ok($$delete from public.plans where id = 900$$, '42501', null, 'A cannot delete B''s plan');
 
 -- Positive control: A can write and read their own rows, so the zeros above are not vacuous.
 select lives_ok(
