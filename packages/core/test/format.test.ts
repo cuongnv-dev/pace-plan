@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatKm, formatOneDecimal, formatPace, speedKmh } from '../src/index';
+import { formatKm, formatMinSec, formatOneDecimal, formatPace, speedKmh } from '../src/index';
 
 describe('formatKm', () => {
   it('writes km with a decimal comma, up to 3 decimals', () => {
@@ -47,5 +47,12 @@ describe('formatOneDecimal', () => {
     expect(formatOneDecimal(52)).toBe('52,0');
     expect(formatOneDecimal(11.538)).toBe('11,5');
     expect(formatOneDecimal(39.96)).toBe('40,0');
+  });
+});
+
+describe('formatMinSec', () => {
+  it('writes m:ss without a unit, rounding first', () => {
+    expect(formatMinSec(312)).toBe('5:12');
+    expect(formatMinSec(299.6)).toBe('5:00');
   });
 });

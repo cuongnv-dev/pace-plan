@@ -2,18 +2,17 @@ import { RACE_DISTANCE_M } from '../distances';
 import { pacesForVdot, type ZonePaces } from '../paces';
 import { DAY_PATTERN, PHASE_Q, Q_PER_WEEK, QUALITY_LIMITS, SESSION_TEMPLATES as TPL, TAPER, VOLUME } from '../rules';
 import { planCalendar, type CalendarWeek } from './calendar';
-import { addDays, HARD_KINDS, sessionKm, shiftWeekday, weekday } from './dates';
+import { addDays, HARD_KINDS, sessionKm, shiftWeekday, SUNDAY, weekday } from './dates';
 import { validatePlanInput } from './input';
 import { floorTo, longestRecentKm, longRunKm, qualityFastKm } from './limits';
 import { phaseLengths, phaseOfWeek } from './phases';
 import { applyPostTestRecovery, midPlanTest, weekPattern } from './schedule';
 import { easyRun, longRun, qualitySession, testSession } from './templates';
-import type { IsoDate, Plan, PlanInput, Session, Week, Weekday } from './types';
+import type { IsoDate, Plan, PlanInput, QualityZone, Session, Week, Weekday } from './types';
 import { breaksEasyShare, maxQualityPerWeek } from './validate';
 import { peakKm, weeklyKm } from './volume';
 
-type QZone = 'T' | 'I' | 'R';
-type Slot = { zone: QZone; share: number };
+type Slot = { zone: QualityZone; share: number };
 
 /**
  * E runs on `days` sharing what is left of `km` (D2t): even split rounded down to 0.5 km, at most `maxKm` each
@@ -53,7 +52,7 @@ const applyRaceWindow = (weeks: Week[], input: PlanInput, window: RaceWindow, pa
   const n = weeks.at(-1)?.index ?? 0;
   const qDate = addDays(input.raceDate, -TPL.raceWeekQDaysBefore);
   return weeks.map((w) => {
-    if (w.index !== n - 1 || weekday(input.raceDate) === 6) return w;
+    if (w.index !== n - 1 || weekday(input.raceDate) === SUNDAY) return w;
     const sessions = w.sessions.map((s): Session =>
       s.date >= window.start && (s.kind === 'long' || s.kind === 'quality')
         ? { date: s.date, kind: 'easy', steps: easyRun(Math.min(window.easyKm, sessionKm(s)), false) }
@@ -149,8 +148,8 @@ export const generatePlan = (input: PlanInput): Plan => {
   const lengths = phaseLengths(n, goal, currentKm < VOLUME.lowBaseFraction * VOLUME.peakCapKm[runs]);
   const test = midPlanTest(goal, n);
   const weekKms = weeklyKm({ currentKm, runsPerWeek: runs, goal, lengths, weekDays: calendar.weeks.map((w) => w.days), testWeek: test.week });
-  // HM long-run T rep: 10 min at the creation T pace, as distance rounded to 100 m (D2o).
-  const hmTRepM = Math.round((TPL.hmLongT.durationS / paces.T) * 10) * 100;
+  const { durationS, repRoundM } = TPL.hmLongT;
+  const hmTRepM = Math.round((durationS / paces.T) * (1000 / repRoundM)) * repRoundM;
   const hmLongTKm = (TPL.hmLongT.reps * hmTRepM) / 1000;
   const longs: Session[] = [];
 

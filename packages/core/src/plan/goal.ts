@@ -10,7 +10,7 @@ export type GoalLabel = 'conservative' | 'achievable' | 'ambitious' | 'unrealist
  * Noise of the VDOT ↔ time round trip (raceTimeForVdot bisects to 0.1 s ≈ 4e-4 VDOT for an HM); a goal on a
  * threshold keeps the lower label. 1 s of goal time is ≥ 1e-3 VDOT, so whole-second inputs are not affected.
  */
-const EPS = 1e-3;
+const VDOT_EPS = 1e-3;
 
 /**
  * Goal label from `gap = VDOT_goal − VDOT_now` against N/6 and N/4 (× 1.5 below VDOT 40). An unrealistic goal
@@ -22,9 +22,9 @@ export const goalCheck = (input: PlanInput, n: number): { label: GoalLabel; sugg
   const factor = input.vdot < GOAL_GAP.lowVdot ? GOAL_GAP.lowVdotFactor : 1;
   const achievable = (n / GOAL_GAP.achievableDivisor) * factor;
   const ambitious = (n / GOAL_GAP.ambitiousDivisor) * factor;
-  if (gap <= EPS) return { label: 'conservative' };
-  if (gap <= achievable + EPS) return { label: 'achievable' };
-  if (gap <= ambitious + EPS) return { label: 'ambitious' };
+  if (gap <= VDOT_EPS) return { label: 'conservative' };
+  if (gap <= achievable + VDOT_EPS) return { label: 'achievable' };
+  if (gap <= ambitious + VDOT_EPS) return { label: 'ambitious' };
   return { label: 'unrealistic', suggestedTimeS: raceTimeForVdot(distanceM, input.vdot + achievable) };
 };
 

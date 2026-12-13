@@ -1,7 +1,7 @@
 import { MID_TEST, PHASE_Q, Q_PER_WEEK, QUALITY_LIMITS, VOLUME } from '../rules';
 import { pacesForVdot } from '../paces';
 import { daysBetween, fastKm, HARD_KINDS, sessionKm, zoneKm } from './dates';
-import { longestRecentKm, longRunKm, zoneLimitKm } from './limits';
+import { KM_EPS, longestRecentKm, longRunKm, overSplitT, zoneLimitKm } from './limits';
 import type { IsoDate, Plan, PlanInput, Session, Week } from './types';
 
 export type ViolationRule =
@@ -18,13 +18,12 @@ export type ViolationRule =
   | 'easyLongerThanLong';
 export type Violation = { week: number; date?: IsoDate; rule: ViolationRule };
 
-const EPS = 1e-6;
 /** More than 20% of the km run at T/I/R (spec 7.3: ≥ 80% easy); test and race sessions are left out. */
 export const breaksEasyShare = (sessions: Session[]): boolean => {
   const counted = sessions.filter((s) => s.kind !== 'test' && s.kind !== 'race');
   const total = counted.reduce((sum, s) => sum + sessionKm(s), 0);
   const hard = counted.reduce((sum, s) => sum + fastKm(s), 0);
-  return total > 0 && hard > (1 - QUALITY_LIMITS.minEasyShare) * total + EPS;
+  return total > 0 && hard > (1 - QUALITY_LIMITS.minEasyShare) * total + KM_EPS;
 };
 /** Most Q a week may hold (spec 7.3): none in Phase I, week 0 or a recovery week; else the runs/week table, ≤ 2. */
 export const maxQualityPerWeek = (w: Pick<Week, 'phase' | 'recovery' | 'taper'>, runsPerWeek: PlanInput['runsPerWeek']): number => {
@@ -56,15 +55,15 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
   const full = plan.weeks.filter((w) => w.index >= 1 && w.days === 7);
   full.forEach((w, i) => {
     const prev = full.slice(Math.max(0, i - VOLUME.riseLookbackWeeks), i).map((p) => p.km);
-    if (prev.length && w.km > VOLUME.maxRise * Math.max(...prev) + EPS) out.push({ week: w.index, rule: 'tenPercent' });
+    if (prev.length && w.km > VOLUME.maxRise * Math.max(...prev) + KM_EPS) out.push({ week: w.index, rule: 'tenPercent' });
   });
 
   for (const w of plan.weeks) {
 
     // Fast km per session: T/I/R against this week's km, M against its km/min cap, T under the split limit.
     for (const s of w.sessions) {
-      const tooFast = (['T', 'I', 'R', 'M'] as const).some((zone) => zoneKm(s, zone) > zoneLimitKm(zone, w.km, paces[zone]) + EPS);
-      const tooLongT = zoneKm(s, 'T') * paces.T > QUALITY_LIMITS.T.maxSplitMinutes * 60 + EPS;
+      const tooFast = (['T', 'I', 'R', 'M'] as const).some((zone) => zoneKm(s, zone) > zoneLimitKm(zone, w.km, paces[zone]) + KM_EPS);
+      const tooLongT = overSplitT(zoneKm(s, 'T'), paces.T);
       if (tooFast || tooLongT) out.push({ week: w.index, date: s.date, rule: 'qualityLimit' });
     }
 
@@ -80,7 +79,7 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
     if (long && qs.length === 2 && !qs.some(nearLong)) out.push({ week: w.index, rule: 'q2Spacing' });
 
     // No E run longer than this week's long run (owner 2026-12-11).
-    for (const s of w.sessions.filter((x) => x.kind === 'easy' && long && sessionKm(x) > sessionKm(long) + EPS)) {
+    for (const s of w.sessions.filter((x) => x.kind === 'easy' && long && sessionKm(x) > sessionKm(long) + KM_EPS)) {
       out.push({ week: w.index, date: s.date, rule: 'easyLongerThanLong' });
     }
 
@@ -91,7 +90,7 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
     for (const s of w.sessions.filter((x) => x.kind === 'long')) {
       const longest = longestRecentKm(longRuns, s.date, input);
       const cap = longRunKm({ weekKm: w.km, eSlowSecPerKm: paces.E.slow, longestRecentKm: longest });
-      if (sessionKm(s) > cap + EPS) out.push({ week: w.index, date: s.date, rule: 'longRunCap' });
+      if (sessionKm(s) > cap + KM_EPS) out.push({ week: w.index, date: s.date, rule: 'longRunCap' });
     }
   }
 

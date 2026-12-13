@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { longRunKm, qualityFastKm } from '../../src/index';
+import { longRunKm, overSplitT, qualityFastKm } from '../../src/index';
 
 describe('longRunKm', () => {
   it('caps the long run at 30% of a week under 64 km', () => {
@@ -45,5 +45,12 @@ describe('qualityFastKm', () => {
     expect(qualityFastKm('I', 29, 240)).toBeNull(); // 2.32
     expect(qualityFastKm('T', 29, 255)).toBeNull();
     expect(qualityFastKm('T', 30, 255)).toBe(3);
+  });
+});
+
+describe('overSplitT', () => {
+  it('allows exactly 30 min of T and refuses more', () => {
+    expect(overSplitT(6, 300)).toBe(false);
+    expect(overSplitT(6.1, 300)).toBe(true);
   });
 });

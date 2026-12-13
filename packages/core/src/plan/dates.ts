@@ -15,6 +15,7 @@ export const assertIsoDate = (d: string): IsoDate => {
 export const addDays = (d: IsoDate, n: number): IsoDate => fromMs(toMs(d) + n * DAY_MS);
 /** b − a in days. */
 export const daysBetween = (a: IsoDate, b: IsoDate): number => Math.round((toMs(b) - toMs(a)) / DAY_MS);
+export const SUNDAY: Weekday = 6;
 export const weekday = (d: IsoDate): Weekday => ((new Date(toMs(d)).getUTCDay() + 6) % 7) as Weekday;
 export const mondayOf = (d: IsoDate): IsoDate => addDays(d, -weekday(d));
 /** Weekday `offset` days from `day`, wrapping within the week (negative offsets too). */

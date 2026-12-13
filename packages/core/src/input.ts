@@ -23,8 +23,11 @@ export type ResultCheck = { ok: true; warnings: ResultWarning[] } | { ok: false;
 
 
 /** Checks a race result against spec 7.2. Dates are "YYYY-MM-DD"; today comes from the caller. */
+/** A race result as entered: distance, finish time and race date (YYYY-MM-DD). */
+export type RaceResult = { distanceM: number; durationS: number; date: string };
+
 export const validateResult = (
-  input: { distanceM: number; durationS: number; date: string },
+  input: RaceResult,
   today: string,
 ): ResultCheck => {
   const { distanceM, durationS, date } = input;
