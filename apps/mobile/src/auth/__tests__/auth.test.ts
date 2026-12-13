@@ -1,0 +1,62 @@
+import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
+import * as WebBrowser from 'expo-web-browser';
+
+import { signInWithGoogle, signOut } from '../auth';
+import { supabase } from '../supabase';
+
+jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn() }));
+
+const auth = jest.mocked(supabase.auth);
+const browser = jest.mocked(WebBrowser.openAuthSessionAsync);
+const REDIRECT = 'paceplan://auth/callback';
+const GOOGLE_URL = 'https://auth.test/authorize?provider=google';
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  auth.signInWithOAuth.mockResolvedValue({ data: { provider: 'google', url: GOOGLE_URL }, error: null } as never);
+  auth.exchangeCodeForSession.mockResolvedValue({ data: {}, error: null } as never);
+});
+
+describe('signInWithGoogle', () => {
+  it('opens Google in the browser and exchanges the returned code for a session', async () => {
+    browser.mockResolvedValue({ type: 'success', url: `${REDIRECT}?code=abc` });
+    await expect(signInWithGoogle()).resolves.toEqual({ ok: true });
+    expect(auth.signInWithOAuth).toHaveBeenCalledWith({
+      provider: 'google',
+      options: { redirectTo: REDIRECT, skipBrowserRedirect: true },
+    });
+    expect(browser).toHaveBeenCalledWith(GOOGLE_URL, REDIRECT);
+    expect(auth.exchangeCodeForSession).toHaveBeenCalledWith('abc');
+  });
+
+  it.each(['cancel', 'dismiss'] as const)('returns cancelled when the user closes the browser (%s)', async (type) => {
+    browser.mockResolvedValue({ type } as WebBrowser.WebBrowserAuthSessionResult);
+    await expect(signInWithGoogle()).resolves.toEqual({ ok: false, error: 'cancelled' });
+    expect(auth.exchangeCodeForSession).not.toHaveBeenCalled();
+  });
+
+  it('returns failed when Google comes back with an error or without a code (Review Focus 4)', async () => {
+    browser.mockResolvedValue({ type: 'success', url: `${REDIRECT}?error=access_denied` });
+    await expect(signInWithGoogle()).resolves.toEqual({ ok: false, error: 'failed' });
+    expect(auth.exchangeCodeForSession).not.toHaveBeenCalled();
+  });
+
+  it('returns failed when the code exchange is refused', async () => {
+    browser.mockResolvedValue({ type: 'success', url: `${REDIRECT}?code=old` });
+    auth.exchangeCodeForSession.mockResolvedValue({ data: {}, error: new AuthApiError('expired', 400, 'flow_state_expired') } as never);
+    await expect(signInWithGoogle()).resolves.toEqual({ ok: false, error: 'failed' });
+  });
+
+  it('returns network when Supabase cannot be reached', async () => {
+    auth.signInWithOAuth.mockResolvedValue({ data: {}, error: new AuthRetryableFetchError('offline', 0) } as never);
+    await expect(signInWithGoogle()).resolves.toEqual({ ok: false, error: 'network' });
+    expect(browser).not.toHaveBeenCalled();
+  });
+});
+
+describe('signOut', () => {
+  it('signs out of Supabase', async () => {
+    await signOut();
+    expect(auth.signOut).toHaveBeenCalledTimes(1);
+  });
+});

@@ -9,7 +9,8 @@
   "api": {
     "enabled": true,
     // Port to use for the API URL.
-    "port": 54321,
+    // Not the default 54321: CleanMyMac listens there on the owner's Mac.
+    "port": 54331,
     // Schemas to expose in your API. Tables, views and stored procedures in this schema will get API
     // endpoints. `public` and `graphql_public` schemas are included by default.
     "schemas": ["public", "graphql_public"],
@@ -186,11 +187,12 @@
     "enabled": true,
     // The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
     // in emails.
-    "site_url": "http://127.0.0.1:3000",
+    "site_url": "paceplan://",
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["https://127.0.0.1:3000"],
+    // The app's OAuth return URL (apps/mobile/src/auth/auth.ts).
+    "additional_redirect_urls": ["paceplan://auth/callback"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -253,7 +255,8 @@
     "email": {
       // Allow/disallow the email provider. When false, users can't sign up or sign in with email.
       // To block new signups only, set enable_signup = false under [auth] instead.
-      "enabled": true,
+      // PacePlan signs in with Google or Apple only (spec 5, owner 2026-12-12).
+      "enabled": false,
       // If enabled, a user will be required to confirm any email change on both the old, and new email
       // addresses. If disabled, only the new email is required to confirm.
       "double_confirm_changes": true,
@@ -379,6 +382,13 @@
     // `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
     // `twitter`, `x`, `slack_oidc`, `spotify`, `workos`, `zoom`.
     "external": {
+      // Client from Google Cloud (OAuth "Web application"); values in supabase/.env, never in git.
+      "google": {
+        "enabled": true,
+        "client_id": "env(SUPABASE_AUTH_GOOGLE_CLIENT_ID)",
+        "secret": "env(SUPABASE_AUTH_GOOGLE_SECRET)",
+        "skip_nonce_check": false
+      },
       "apple": {
         "enabled": false,
         "client_id": "",

@@ -43,6 +43,8 @@ export const dark = {
     I: { fg: '#000000', bg: '#FF9F0A' },
     R: { fg: '#000000', bg: '#FF6FD8' },
   },
+  // Google's dark sign-in button (developers.google.com/identity/branding-guidelines); used only on that button.
+  google: { fill: '#131314', stroke: '#8E918F', text: '#E3E3E3' },
   space,
   radius,
   font,
