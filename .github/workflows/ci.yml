@@ -31,8 +31,13 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      # Only Postgres: pgTAP needs nothing else. The pinned CLI comes from devDependencies.
-      - run: npx supabase db start
+      # Postgres, Auth, REST, the gateway and the Edge Function runtime; the rest is not under test.
+      # The pinned CLI comes from devDependencies. Google sign-in is not exercised: placeholder credentials.
+      - run: npx supabase start -x studio,imgproxy,realtime,storage-api,logflare,vector,mailpit,supavisor
+        env:
+          SUPABASE_AUTH_GOOGLE_CLIENT_ID: ci-unused
+          SUPABASE_AUTH_GOOGLE_SECRET: ci-unused
       - run: npm run test:db
+      - run: npm run test:functions
       # The app's DB types must match the migrations.
       - run: npm run gen:types && git diff --exit-code apps/mobile/src/auth/database.types.ts

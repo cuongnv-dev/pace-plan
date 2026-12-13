@@ -49,6 +49,15 @@ describe('SignInScreen', () => {
     expect(announce).toHaveBeenCalledWith('Không đăng nhập được. Thử lại nhé.');
   });
 
+  it('lets the runner try again after sign-in fails', async () => {
+    google.mockResolvedValueOnce({ ok: false, error: 'failed' }).mockResolvedValueOnce({ ok: true });
+    await render(<SignInScreen />);
+    await pressGoogle();
+    expect(screen.getByRole('button', { name: 'Tiếp tục với Google' })).toBeEnabled();
+    await pressGoogle();
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
   it('says so when there is no network', async () => {
     google.mockResolvedValue({ ok: false, error: 'network' });
     await render(<SignInScreen />);

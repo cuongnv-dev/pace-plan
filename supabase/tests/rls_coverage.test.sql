@@ -46,9 +46,11 @@ insert into public.run_logs (user_id, session_id, run_date, distance_m, duration
   values ('00000000-0000-0000-0000-00000000000b', 901, '2027-01-04', 8000, 2880, 'ok');
 delete from auth.users where id = '00000000-0000-0000-0000-00000000000b';
 select is(
-  (select (select count(*) from public.results) + (select count(*) from public.vdot_history)
-        + (select count(*) from public.plans) + (select count(*) from public.planned_sessions)
-        + (select count(*) from public.run_logs)),
+  (select (select count(*) from public.results where user_id = '00000000-0000-0000-0000-00000000000b')
+        + (select count(*) from public.vdot_history where user_id = '00000000-0000-0000-0000-00000000000b')
+        + (select count(*) from public.plans where user_id = '00000000-0000-0000-0000-00000000000b')
+        + (select count(*) from public.planned_sessions where user_id = '00000000-0000-0000-0000-00000000000b')
+        + (select count(*) from public.run_logs where user_id = '00000000-0000-0000-0000-00000000000b')),
   0::bigint, 'deleting a user deletes every row of theirs');
 
 select * from finish();

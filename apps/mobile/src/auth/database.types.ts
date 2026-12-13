@@ -118,7 +118,7 @@ isOneToOne: false
           }
           Functions: {
             "create_plan":
-{ Args: { "p_disclaimer_accepted_at": string,"p_input": Json,"p_max_long_run_km": number,"p_peak_km": number,"p_sessions": Json,"p_weeks": Json }; Returns: number
+{ Args: { "p_disclaimer_accepted": boolean,"p_input": Json,"p_max_long_run_km": number,"p_peak_km": number,"p_sessions": Json,"p_weeks": Json }; Returns: number
                            }
           }
           Enums: {

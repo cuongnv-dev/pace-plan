@@ -10,6 +10,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "test:db": "supabase test db",
+    "test:functions": "vitest run --root supabase/functions/tests",
     "gen:types": "supabase gen types typescript --local > apps/mobile/src/auth/database.types.ts"
   },
   "type": "module",

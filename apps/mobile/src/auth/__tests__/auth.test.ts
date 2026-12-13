@@ -1,12 +1,13 @@
-import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
+import { AuthApiError, AuthRetryableFetchError, FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
 import * as WebBrowser from 'expo-web-browser';
 
-import { signInWithGoogle, signOut } from '../auth';
+import { deleteAccount, signInWithGoogle, signOut } from '../auth';
 import { supabase } from '../supabase';
 
 jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn() }));
 
 const auth = jest.mocked(supabase.auth);
+const invoke = jest.mocked(supabase.functions.invoke);
 const browser = jest.mocked(WebBrowser.openAuthSessionAsync);
 const REDIRECT = 'paceplan://auth/callback';
 const GOOGLE_URL = 'https://auth.test/authorize?provider=google';
@@ -47,6 +48,11 @@ describe('signInWithGoogle', () => {
     await expect(signInWithGoogle()).resolves.toEqual({ ok: false, error: 'failed' });
   });
 
+  it('returns failed instead of throwing when the browser cannot open (final review #1)', async () => {
+    browser.mockRejectedValue(new Error('Another web browser is already open'));
+    await expect(signInWithGoogle()).resolves.toEqual({ ok: false, error: 'failed' });
+  });
+
   it('returns network when Supabase cannot be reached', async () => {
     auth.signInWithOAuth.mockResolvedValue({ data: {}, error: new AuthRetryableFetchError('offline', 0) } as never);
     await expect(signInWithGoogle()).resolves.toEqual({ ok: false, error: 'network' });
@@ -58,5 +64,27 @@ describe('signOut', () => {
   it('signs out of Supabase', async () => {
     await signOut();
     expect(auth.signOut).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('deleteAccount', () => {
+  it('calls delete-account, then signs out', async () => {
+    invoke.mockResolvedValue({ data: null, error: null } as never);
+    await expect(deleteAccount()).resolves.toEqual({ ok: true });
+    expect(invoke).toHaveBeenCalledWith('delete-account', { method: 'POST' });
+    // Local sign-out needs no network: the server already removed the user and their sessions (final review #2).
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+  });
+
+  it('returns network and stays signed in when the server cannot be reached', async () => {
+    invoke.mockResolvedValue({ data: null, error: new FunctionsFetchError('offline') } as never);
+    await expect(deleteAccount()).resolves.toEqual({ ok: false, error: 'network' });
+    expect(auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it('returns failed and stays signed in when the server refuses or errors', async () => {
+    invoke.mockResolvedValue({ data: null, error: new FunctionsHttpError(new Response(null, { status: 500 })) } as never);
+    await expect(deleteAccount()).resolves.toEqual({ ok: false, error: 'failed' });
+    expect(auth.signOut).not.toHaveBeenCalled();
   });
 });
