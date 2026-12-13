@@ -1,4 +1,4 @@
-import { isAuthRetryableFetchError } from '@supabase/supabase-js';
+import { FunctionsFetchError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import * as WebBrowser from 'expo-web-browser';
 
 import { supabase } from './supabase';
@@ -35,4 +35,14 @@ export async function signInWithGoogle(): Promise<SignInResult> {
 
 export async function signOut(): Promise<void> {
   await supabase.auth.signOut();
+}
+
+export type DeleteAccountResult = { ok: true } | { ok: false; error: 'network' | 'failed' };
+
+/** Deletes the account and all its data on the server (spec 7.10), then signs out. On failure the user stays signed in. */
+export async function deleteAccount(): Promise<DeleteAccountResult> {
+  const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
+  if (error) return { ok: false, error: error instanceof FunctionsFetchError ? 'network' : 'failed' };
+  await signOut();
+  return { ok: true };
 }

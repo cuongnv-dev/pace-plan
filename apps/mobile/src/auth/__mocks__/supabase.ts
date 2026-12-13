@@ -7,4 +7,5 @@ export const supabase = {
     exchangeCodeForSession: jest.fn(),
     signOut: jest.fn(async () => ({ error: null })),
   },
+  functions: { invoke: jest.fn() },
 };

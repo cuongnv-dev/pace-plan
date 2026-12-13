@@ -1,12 +1,13 @@
-import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
+import { AuthApiError, AuthRetryableFetchError, FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
 import * as WebBrowser from 'expo-web-browser';
 
-import { signInWithGoogle, signOut } from '../auth';
+import { deleteAccount, signInWithGoogle, signOut } from '../auth';
 import { supabase } from '../supabase';
 
 jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn() }));
 
 const auth = jest.mocked(supabase.auth);
+const invoke = jest.mocked(supabase.functions.invoke);
 const browser = jest.mocked(WebBrowser.openAuthSessionAsync);
 const REDIRECT = 'paceplan://auth/callback';
 const GOOGLE_URL = 'https://auth.test/authorize?provider=google';
@@ -58,5 +59,26 @@ describe('signOut', () => {
   it('signs out of Supabase', async () => {
     await signOut();
     expect(auth.signOut).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('deleteAccount', () => {
+  it('calls delete-account, then signs out', async () => {
+    invoke.mockResolvedValue({ data: null, error: null } as never);
+    await expect(deleteAccount()).resolves.toEqual({ ok: true });
+    expect(invoke).toHaveBeenCalledWith('delete-account', { method: 'POST' });
+    expect(auth.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns network and stays signed in when the server cannot be reached', async () => {
+    invoke.mockResolvedValue({ data: null, error: new FunctionsFetchError('offline') } as never);
+    await expect(deleteAccount()).resolves.toEqual({ ok: false, error: 'network' });
+    expect(auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it('returns failed and stays signed in when the server refuses or errors', async () => {
+    invoke.mockResolvedValue({ data: null, error: new FunctionsHttpError(new Response(null, { status: 500 })) } as never);
+    await expect(deleteAccount()).resolves.toEqual({ ok: false, error: 'failed' });
+    expect(auth.signOut).not.toHaveBeenCalled();
   });
 });
