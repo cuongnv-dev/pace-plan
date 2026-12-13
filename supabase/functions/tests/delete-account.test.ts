@@ -46,7 +46,7 @@ async function userWithData(email: string) {
     p_sessions: [{ week_index: 0, session_date: '2027-01-04', kind: 'easy', steps: [] }],
     p_peak_km: 40,
     p_max_long_run_km: 20,
-    p_disclaimer_accepted_at: new Date().toISOString(),
+    p_disclaimer_accepted: true,
   });
   if (plan.error) throw plan.error;
   const session = await db.from('planned_sessions').select('id').eq('plan_id', plan.data).single();

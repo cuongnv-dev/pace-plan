@@ -1,7 +1,7 @@
 -- create_plan writes a plan and its sessions in one transaction (D3f, Review Focus 3).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@test.local'),
@@ -18,17 +18,17 @@ insert into ids select 1, public.create_plan(
   '{"goal":"HM"}', '[{"index":1}]',
   '[{"week_index":1,"session_date":"2027-01-04","kind":"easy","steps":[]},
     {"week_index":1,"session_date":"2027-01-10","kind":"long","steps":[]}]',
-  40, 16, now());
+  40, 16, true);
 select isnt((select plan_id from ids where n = 1), null, 'returns the new plan id');
 select is((select status from public.plans where id = (select plan_id from ids where n = 1)), 'active', 'the new plan is active');
 select is((select count(*) from public.planned_sessions where plan_id = (select plan_id from ids where n = 1)), 2::bigint,
   'every session is written');
-select is((select disclaimer_accepted_at is not null from public.plans where id = (select plan_id from ids where n = 1)), true,
-  'the disclaimer time is stored');
+select is((select disclaimer_accepted_at from public.plans where id = (select plan_id from ids where n = 1)), now(),
+  'the server stores the disclaimer time (final review A)');
 
 -- Second plan archives the first.
 insert into ids select 2, public.create_plan(
-  '{"goal":"FM"}', '[]', '[{"week_index":1,"session_date":"2027-02-01","kind":"easy","steps":[]}]', 50, 20, now());
+  '{"goal":"FM"}', '[]', '[{"week_index":1,"session_date":"2027-02-01","kind":"easy","steps":[]}]', 50, 20, true);
 select is((select status from public.plans where id = (select plan_id from ids where n = 1)), 'archived', 'the old plan is archived');
 select is((select count(*) from public.plans where status = 'active'), 1::bigint, 'one plan stays active');
 
@@ -36,15 +36,25 @@ select is((select count(*) from public.plans where status = 'active'), 1::bigint
 select throws_ok(
   $$select public.create_plan('{}', '[]',
     '[{"week_index":1,"session_date":"2027-03-01","kind":"easy","steps":[]},
-      {"week_index":1,"session_date":"2027-03-01","kind":"long","steps":[]}]', 40, 16, now())$$,
+      {"week_index":1,"session_date":"2027-03-01","kind":"long","steps":[]}]', 40, 16, true)$$,
   '23505', null, 'two sessions on one date fail');
 select results_eq(
   $$select (select count(*) from public.plans), (select status from public.plans where id = (select plan_id from ids where n = 2))$$,
   $$values (2::bigint, 'active'::text)$$,
   'a failed create adds no plan and keeps the active one');
 select throws_ok(
-  $$select public.create_plan('{}', '[]', '[]', 40, 16, null)$$,
-  '23502', null, 'no plan without the disclaimer time');
+  $$select public.create_plan('{}', '[]', '[{"week_index":1,"session_date":"2027-03-01","kind":"easy","steps":[]}]', 40, 16, false)$$,
+  '22023', null, 'no plan unless the disclaimer is accepted');
+select throws_ok(
+  $$select public.create_plan('{}', '[]', '[{"week_index":1,"session_date":"2027-03-01","kind":"easy","steps":[]}]', 40, 16, null)$$,
+  '22023', null, 'no plan when acceptance is missing');
+-- Final review B: an empty session list must not replace the active plan.
+select throws_ok($$select public.create_plan('{}', '[]', '[]', 40, 16, true)$$, '22023', null, 'no plan without sessions');
+select throws_ok($$select public.create_plan('{}', '[]', null, 40, 16, true)$$, '22023', null, 'no plan when sessions are missing');
+select results_eq(
+  $$select (select count(*) from public.plans), (select status from public.plans where id = (select plan_id from ids where n = 2))$$,
+  $$values (2::bigint, 'active'::text)$$,
+  'a rejected create keeps the active plan');
 
 -- B sees none of A's plans.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);
@@ -53,7 +63,7 @@ select is((select count(*) from public.plans), 0::bigint, 'B sees none of A''s p
 -- Signed out: cannot call it.
 reset role;
 set local role anon;
-select throws_ok($$select public.create_plan('{}', '[]', '[]', 40, 16, now())$$, '42501', null, 'anon cannot create a plan');
+select throws_ok($$select public.create_plan('{}', '[]', '[]', 40, 16, true)$$, '42501', null, 'anon cannot create a plan');
 
 select * from finish();
 rollback;
