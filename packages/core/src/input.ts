@@ -22,10 +22,10 @@ export type ResultError = 'distanceOutOfRange' | 'durationOutOfRange' | 'vdotOut
 export type ResultCheck = { ok: true; warnings: ResultWarning[] } | { ok: false; error: ResultError };
 
 
-/** Checks a race result against spec 7.2. Dates are "YYYY-MM-DD"; today comes from the caller. */
 /** A race result as entered: distance, finish time and race date (YYYY-MM-DD). */
 export type RaceResult = { distanceM: number; durationS: number; date: string };
 
+/** Checks a race result against spec 7.2. Dates are "YYYY-MM-DD"; today comes from the caller. */
 export const validateResult = (
   input: RaceResult,
   today: string,

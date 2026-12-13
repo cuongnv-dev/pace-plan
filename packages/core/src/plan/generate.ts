@@ -14,6 +14,10 @@ import { peakKm, weeklyKm } from './volume';
 
 type Slot = { zone: QualityZone; share: number };
 
+/** Longest E run allowed: the long run (this week's, else the last one), else the input's longest run. */
+const easyCapKm = (longRef: Session | undefined, input: PlanInput): number =>
+  TPL.easyMaxOfLongRun * (longRef ? sessionKm(longRef) : input.longestRunKm);
+
 /**
  * E runs on `days` sharing what is left of `km` (D2t): even split rounded down to 0.5 km, at most `maxKm` each
  * (the long run); while a run would be under 3 km, drop the last one (it becomes a rest day).
@@ -40,7 +44,7 @@ const buildWeek0 = ({ start, days }: { start: IsoDate; days: number }, input: Pl
     date: addDays(start, days - count + i),
     strides: i + 1 >= TPL.week0StridesFromRun,
   }));
-  const sessions = easyFill(km, runDays, TPL.easyMaxOfLongRun * input.longestRunKm);
+  const sessions = easyFill(km, runDays, easyCapKm(undefined, input));
   return { index: 0, phase: 'pre', start, days, km, recovery: false, taper: false, test: false, sessions };
 };
 
@@ -95,7 +99,7 @@ const capEasyAndRepairShare = (weeks: Week[], input: PlanInput, window: RaceWind
   return weeks.map((w) => {
     const long = w.sessions.find((s) => s.kind === 'long');
     const longRef = long ?? lastLong;
-    const cap = TPL.easyMaxOfLongRun * (longRef ? sessionKm(longRef) : input.longestRunKm);
+    const cap = easyCapKm(longRef, input);
     lastLong = longRef;
     // In the 7 days before the race, E runs are race-week size too (owner 2026-12-12).
     const capOf = (s: Session) => (s.date >= window.start && s.date < input.raceDate ? Math.min(cap, window.easyKm) : cap);
@@ -240,7 +244,7 @@ export const generatePlan = (input: PlanInput): Plan => {
     // E ≤ the long run (this week's, else the last one, else the input's longest run). Week.km stays the planned
     // km every limit is computed from; the E cap only leaves the excess unrun.
     const longRef = sessions.find((s) => s.kind === 'long') ?? longs.at(-1);
-    sessions.push(...easyFill(km - used, eRuns, TPL.easyMaxOfLongRun * (longRef ? sessionKm(longRef) : input.longestRunKm)));
+    sessions.push(...easyFill(km - used, eRuns, easyCapKm(longRef, input)));
     sessions.sort((a, b) => a.date.localeCompare(b.date));
     return { index: cw.index, phase, start: cw.start, days: cw.days, km, recovery, taper, test: isTest, sessions };
   };

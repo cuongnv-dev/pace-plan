@@ -27,6 +27,26 @@ describe('validatePlanInput', () => {
     expect(validatePlanInput({ ...valid, raceDate: addDays(TODAY, 141) })).toEqual(['raceTooFar']);
   });
 
+  it('throws on an impossible date, like validateResult (dates come from a picker; audit #2)', () => {
+    expect(() => validatePlanInput({ ...valid, raceDate: '2027-02-30' })).toThrow(RangeError);
+    expect(() => validatePlanInput({ ...valid, today: '2026-13-01' })).toThrow(RangeError);
+  });
+
+  it('needs a VDOT the paces support (39–85), not 0 or NaN', () => {
+    expect(validatePlanInput({ ...valid, vdot: 0 })).toEqual(['vdotOutOfRange']);
+    expect(validatePlanInput({ ...valid, vdot: Number.NaN })).toEqual(['vdotOutOfRange']);
+    expect(validatePlanInput({ ...valid, vdot: 39 })).toEqual([]);
+    expect(validatePlanInput({ ...valid, vdot: 85.1 })).toEqual(['vdotOutOfRange']);
+  });
+
+  it('needs 3 to 6 whole runs per week (spec 5.4), instead of crashing on others', () => {
+    const runs = (n: number) => validatePlanInput({ ...valid, runsPerWeek: n as PlanInput['runsPerWeek'] });
+    expect(runs(7)).toEqual(['runsOutOfRange']);
+    expect(runs(2)).toEqual(['runsOutOfRange']);
+    expect(runs(4.5)).toEqual(['runsOutOfRange']);
+    expect(runs(3)).toEqual([]);
+  });
+
   it('blocks a runner who cannot run 5K without stopping', () => {
     expect(validatePlanInput({ ...valid, canRun5k: false })).toEqual(['cannotRun5k']);
   });

@@ -212,4 +212,6 @@ export const MINIMUMS = {
 export const PLAN_INPUT_LIMITS = {
   kmPerWeek: { min: 0, max: 200 },
   longestRunKm: { min: 5, max: 50 },
+  /** Create-plan form (spec 5.4). */
+  runsPerWeek: { min: 3, max: 6 },
 } as const;

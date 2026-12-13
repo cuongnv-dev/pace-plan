@@ -48,7 +48,8 @@ describe('generatePlan', () => {
           for (const currentKmPerWeek of [10, 30, 60, 90])
             for (const longRunDay of [5, 6] as Weekday[])
               for (const today of starts)
-                for (const vdot of [35, 70]) {
+                // 39: the lowest VDOT the app accepts (spec 7.2), still under the 40 low-VDOT line.
+                for (const vdot of [39, 70]) {
                   const input: PlanInput = {
                     ...base,
                     goal,
