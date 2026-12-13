@@ -1,10 +1,19 @@
 import { formatPace, pacesForVdot, vdotFromResult } from '@paceplan/core';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { getPendingResult, setPendingResult } from '@/data/pendingResult';
+
 import PaceScreen from '../PaceScreen';
 
 const mockRouter = { push: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+let mockSession: object | null = null;
+jest.mock('@/auth/SessionProvider', () => ({ useSession: () => ({ session: mockSession, loading: false }) }));
+beforeEach(() => {
+  mockSession = null;
+  mockRouter.push.mockClear();
+  setPendingResult(null);
+});
 
 // Renders the real hook (no mock): asserts only what the runner sees.
 const DURATION = 'Thời gian';
@@ -94,5 +103,21 @@ describe('PaceScreen', () => {
     await pressCalculate();
     await fireEvent.press(screen.getByRole('button', { name: 'Tạo giáo án' }));
     expect(mockRouter.push).toHaveBeenCalledWith('/sign-in');
+  });
+
+  it('signed in, "Tạo giáo án" carries the result into create-plan (spec 5 step 2)', async () => {
+    mockSession = { user: { id: 'u1' } };
+    await calculate({ distance: '5K', time: '19:17' });
+    await pressCalculate();
+    await fireEvent.press(screen.getByRole('button', { name: 'Tạo giáo án' }));
+    expect(getPendingResult()).toMatchObject({ distanceM: 5000, durationS: 1157 });
+    expect(mockRouter.push).toHaveBeenCalledWith('/create-plan');
+  });
+
+  it('signed out, the result is kept for after sign-in', async () => {
+    await calculate({ distance: '5K', time: '19:17' });
+    await pressCalculate();
+    await fireEvent.press(screen.getByRole('button', { name: 'Tạo giáo án' }));
+    expect(getPendingResult()).toMatchObject({ distanceM: 5000 });
   });
 });

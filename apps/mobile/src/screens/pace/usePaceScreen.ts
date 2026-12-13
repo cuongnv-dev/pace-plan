@@ -1,4 +1,4 @@
-import { formatOneDecimal, pacesForVdot, vdotFromResult, type ResultWarning, type ZonePaces } from '@paceplan/core';
+import { formatOneDecimal, pacesForVdot, vdotFromResult, type RaceResult, type ResultWarning, type ZonePaces } from '@paceplan/core';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,8 +6,9 @@ import { AccessibilityInfo, Keyboard } from 'react-native';
 
 import { useSession } from '@/auth/SessionProvider';
 import { resultKmRange, useResultForm } from '@/components';
+import { setPendingResult } from '@/data/pendingResult';
 
-type Outcome = { vdot: number; paces: ZonePaces; warning?: ResultWarning };
+type Outcome = { result: RaceResult; vdot: number; paces: ZonePaces; warning?: ResultWarning };
 
 /** Pace screen logic: everything the screen shows that depends on data. */
 export function usePaceScreen() {
@@ -17,9 +18,10 @@ export function usePaceScreen() {
   const router = useRouter();
   const { session } = useSession();
 
-  // Login is asked for only here (spec 5 step 2). Signed in: Plan 3 opens the create-plan flow with this result.
+  // Login is asked for only here (spec 5 step 2); the result rides along to create-plan (D4c).
   const onCreatePlan = () => {
-    if (!session) router.push('/sign-in');
+    setPendingResult(outcome?.result ?? null);
+    router.push(session ? '/create-plan' : '/sign-in');
   };
 
   const onCalculate = () => {
@@ -32,7 +34,7 @@ export function usePaceScreen() {
     const { distanceM, durationS } = read.result;
     const vdot = vdotFromResult(distanceM, durationS);
     const warning = read.warnings[0];
-    setOutcome({ vdot, paces: pacesForVdot(vdot), warning });
+    setOutcome({ result: read.result, vdot, paces: pacesForVdot(vdot), warning });
     // The table appears below the fold: tell VoiceOver what happened.
     const announced = t('pace.resultAnnounce', { vdot: formatOneDecimal(vdot) });
     AccessibilityInfo.announceForAccessibility(warning ? `${announced} ${t(`warnings.${warning}`)}` : announced);
