@@ -1,4 +1,4 @@
-import { formatKm, parseDuration, parseKm, RACE_DISTANCE_M, RESULT_LIMITS, validateResult, type ResultWarning } from '@paceplan/core';
+import { formatKm, parseDuration, parseKm, RACE_DISTANCE_M, RESULT_LIMITS, validateResult, type RaceResult, type ResultWarning } from '@paceplan/core';
 
 export type DistanceChoice = '5K' | '10K' | 'HM' | 'FM' | 'custom';
 
@@ -11,16 +11,14 @@ export type FormErrors = {
   result?: 'vdotOutOfRange' | 'dateInFuture';
 };
 
-export type ValidResult = { distanceM: number; durationS: number; date: string };
-
-export type FormRead = { ok: true; result: ValidResult; warnings: ResultWarning[] } | { ok: false; errors: FormErrors };
+export type FormRead = { ok: true; result: RaceResult; warnings: ResultWarning[] } | { ok: false; errors: FormErrors };
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
-/** Local calendar date as YYYY-MM-DD (the runner's day, not UTC). */
 /** Accepted result distances, formatted for the i18n {{minKm}}–{{maxKm}} strings. */
 export const resultKmRange = () => ({ minKm: formatKm(RESULT_LIMITS.minDistanceM), maxKm: formatKm(RESULT_LIMITS.maxDistanceM) });
 
+/** Local calendar date as YYYY-MM-DD (the runner's day, not UTC). */
 export const toIsoDate = (d: Date): string => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
 /** Seconds → "m:ss" under an hour, "h:mm:ss" from an hour (the way the field is typed). */

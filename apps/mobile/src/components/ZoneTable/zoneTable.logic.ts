@@ -1,4 +1,4 @@
-import { formatOneDecimal, formatPace, speedKmh, type ZonePaces } from '@paceplan/core';
+import { formatMinSec, formatOneDecimal, formatPace, speedKmh, type ZonePaces } from '@paceplan/core';
 
 import type { Zone } from '../ZoneBadge/ZoneBadge';
 
@@ -16,7 +16,7 @@ export function zoneFigures(paces: ZonePaces, zone: Zone) {
     const { fast, slow } = paces.E;
     const speeds = [formatOneDecimal(speedKmh(slow)), formatOneDecimal(speedKmh(fast))] as const;
     return {
-      pace: `${formatPace(fast).replace('/km', '')}–${formatPace(slow)}`,
+      pace: `${formatMinSec(fast)}–${formatPace(slow)}`,
       speed: speeds.join('–'),
       speeds,
       spokenParts: [paceParts(fast), paceParts(slow)] as const,

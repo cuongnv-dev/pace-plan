@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native-unistyles';
 
 export const styles = StyleSheet.create((theme, rt) => ({
   row: {
-    minHeight: 52,
+    minHeight: theme.size.control,
     flexDirection: 'row',
     alignItems: 'center',
     gap: theme.space.md,

@@ -4,7 +4,7 @@ export const styles = StyleSheet.create((theme) => ({
   container: { gap: theme.space.sm },
   input: {
     ...theme.font.number, // values typed here are times and distances
-    minHeight: 52,
+    minHeight: theme.size.control,
     paddingHorizontal: theme.space.md,
     borderRadius: theme.radius.md,
     borderWidth: 2, // same width in every state: only the color changes, no 1pt jump
