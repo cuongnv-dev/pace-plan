@@ -1,7 +1,6 @@
 import { RACE_DISTANCE_M } from '../distances';
 import { GOAL_GAP, MINIMUMS } from '../rules';
 import { raceTimeForVdot, vdotFromResult } from '../vdot';
-import { planCalendar } from './calendar';
 import type { Plan, PlanInput } from './types';
 
 export type GoalLabel = 'conservative' | 'achievable' | 'ambitious' | 'unrealistic';
@@ -29,7 +28,7 @@ export const goalCheck = (input: PlanInput, n: number): { label: GoalLabel; sugg
 };
 
 export type MinimumCheck = {
-  block: ('hmKmTooLow' | 'fmKmTooLow' | 'fmShortPlanLowKm')[];
+  block: ('hmKmTooLow' | 'fmKmTooLow')[];
   warn: ('lowKm' | 'lowPeak' | 'shortLongRun' | 'threeRuns')[];
   /** FM below the warn line: a "finish" goal, not a "time" goal. */
   finishGoal: boolean;
@@ -51,9 +50,7 @@ export const checkMinimums = (input: PlanInput, plan: Plan | null): MinimumCheck
     return { block, warn, finishGoal: false, fmOverPredicts: false };
   }
   const m = MINIMUMS.FM;
-  const n = planCalendar(input.today, input.raceDate).weeks.length;
   if (km < m.blockKm) block.push('fmKmTooLow');
-  if (n < m.shortPlanWeeks && km < m.shortPlanBlockKm) block.push('fmShortPlanLowKm');
   if (km < m.warnKm) warn.push('lowKm');
   if (plan && plan.peakKm < m.warnPeakKm) warn.push('lowPeak');
   if (plan && plan.maxLongRunKm < m.warnLongRunKm) warn.push('shortLongRun');

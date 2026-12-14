@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { easyRun, longRun, qualitySession, sessionKm, testSession, type Step } from '../../src/index';
+import { easyRun, longRun, qualitySession, sessionKm, type Step } from '../../src/index';
 
 const km = (steps: Step[]) => sessionKm({ date: '2027-01-01', kind: 'quality', steps });
 
@@ -64,19 +64,11 @@ describe('longRun', () => {
   });
 });
 
-describe('easyRun and testSession', () => {
+describe('easyRun', () => {
   it('adds 6 × 20 s strides after an E run, for 0 extra km', () => {
     const steps = easyRun(6, true);
     expect(steps.at(-1)).toEqual({ zone: 'R', durationS: 20, repeat: 6 });
     expect(km(steps)).toBe(6);
     expect(easyRun(6, false)).toEqual([{ zone: 'E', distanceM: 6000 }]);
-  });
-
-  it('wraps the test race in a 2 km warm-up and cool-down', () => {
-    expect(testSession(10000)).toEqual([
-      { zone: 'E', distanceM: 2000 },
-      { zone: 'race', distanceM: 10000 },
-      { zone: 'E', distanceM: 2000 },
-    ]);
   });
 });

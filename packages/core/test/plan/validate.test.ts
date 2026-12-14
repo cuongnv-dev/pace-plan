@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addDays, easyRun, longRun, qualitySession, testSession, validatePlan,
+  addDays, easyRun, longRun, qualitySession, validatePlan,
   type Plan, type PlanInput, type Session, type SessionKind, type Step, type Week,
 } from '../../src/index';
 
@@ -23,7 +23,7 @@ const CLEAN: Day[] = [
 const week = (i: number, km: number, days: Day[] = CLEAN): Week => {
   const start = addDays(START, i * 7);
   const sessions: Session[] = days.map(([o, kind, steps]) => ({ date: addDays(start, o), kind, steps }));
-  return { index: i + 1, phase: 'III', start, days: 7, km, recovery: false, taper: false, test: false, sessions };
+  return { index: i + 1, phase: 'III', start, days: 7, km, recovery: false, taper: false, sessions };
 };
 const plan = (weeks: Week[], goal: Plan['goal'] = 'HM'): Plan => ({ goal, raceDate: input.raceDate, weeks, peakKm: 44, maxLongRunKm: 9 });
 const rules = (p: Plan) => validatePlan(p, input).map((v) => v.rule);
@@ -37,8 +37,8 @@ describe('validatePlan', () => {
     expect(rules(plan([week(0, 40, [...CLEAN, [2, 'easy', easyRun(4, false)]])]))).toEqual(['oneSessionPerDay']);
   });
 
-  it('10% rule uses max of previous 3 weeks', () => {
-    expect(validatePlan(plan([week(0, 40), week(1, 40), week(2, 30), week(3, 45)]), input)).toEqual([{ week: 4, rule: 'tenPercent' }]);
+  it('has no 10% rule (owner 2026-12-14: Daniels does not use it)', () => {
+    expect(validatePlan(plan([week(0, 40), week(1, 56)]), input)).toEqual([]);
   });
 
   it('limits the fast km of a session (I 9 km in a 100 km week > 8 km)', () => {
@@ -61,30 +61,14 @@ describe('validatePlan', () => {
     expect(rules(plan([week(0, 40, days)])).sort()).toEqual(['noRIBeforeLong', 'qSpacing']);
   });
 
-  it('keeps at least 80% of the week easy (E + M)', () => {
+  it('has no ≥ 80% easy rule (owner 2026-12-14: not in the book)', () => {
     const days: Day[] = [[1, 'quality', qualitySession('I', 3.2, 255)], [3, 'quality', qualitySession('T', 4, 255)]];
-    expect(rules(plan([week(0, 40, days)]))).toEqual(['easyShare']);
+    expect(rules(plan([week(0, 40, days)]))).toEqual([]);
   });
 
   it('caps the long run (110% of the longest run in the last 30 days)', () => {
     const days: Day[] = [...CLEAN.slice(0, 4), [6, 'long', longRun(14, {})]];
     expect(rules(plan([week(0, 60, days)]))).toEqual(['longRunCap']);
-  });
-
-  it('keeps Q away for 1 day per 3 km after the test', () => {
-    const testWeek: Day[] = [[1, 'easy', easyRun(6, false)], [3, 'quality', I2], [6, 'test', testSession(10000)]];
-    const next: Day[] = [[1, 'quality', I2], ...CLEAN.slice(1)];
-    expect(validatePlan(plan([week(0, 30, testWeek), week(1, 33, next)]), input)).toEqual([
-      { week: 2, date: '2027-01-12', rule: 'postTestRecovery' },
-    ]);
-  });
-
-  it('counts an FM long run with M as a Q after the test', () => {
-    const testWeek: Day[] = [[1, 'easy', easyRun(6, false)], [6, 'test', testSession(21097.5)]];
-    const next: Day[] = [[2, 'easy', easyRun(8, false)], [4, 'easy', easyRun(8, false)], [6, 'long', longRun(9, { mKm: 2 })]];
-    expect(validatePlan(plan([week(0, 30, testWeek), week(1, 33, next)], 'FM'), { ...input, goal: 'FM' })).toEqual([
-      { week: 2, date: '2027-01-17', rule: 'postTestRecovery' },
-    ]);
   });
 
   it('limits Q per week by runs/week (3 runs, Phase III: 1 Q)', () => {

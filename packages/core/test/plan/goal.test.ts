@@ -53,11 +53,10 @@ describe('checkMinimums', () => {
     expect(checkMinimums(input, { ...plan(30, 14), goal: 'HM' })).toEqual({ block: [], warn: [], finishGoal: false, fmOverPredicts: false });
   });
 
-  it('blocks FM below 20 km/week, and below 40 km/week when N < 12', () => {
+  it('blocks FM below 20 km/week; no short-plan block (plans are ≥ 12 weeks since Plan 2d)', () => {
     const fm = { ...input, goal: 'FM' as const };
     expect(checkMinimums({ ...fm, currentKmPerWeek: 19 }, null).block).toEqual(['fmKmTooLow']);
-    // N = 10: Monday 2026-12-14 → Sunday 2027-02-21.
-    expect(checkMinimums({ ...fm, currentKmPerWeek: 35, raceDate: '2027-02-21' }, null).block).toEqual(['fmShortPlanLowKm']);
+    expect(checkMinimums({ ...fm, currentKmPerWeek: 35, raceDate: '2027-03-07' }, null).block).toEqual([]);
     expect(checkMinimums({ ...fm, currentKmPerWeek: 35 }, null).block).toEqual([]);
   });
 
@@ -72,6 +71,7 @@ describe('checkMinimums', () => {
   });
 
   it('works on a generated plan', () => {
-    expect(checkMinimums(input, generatePlan(input)).block).toEqual([]);
+    const long = { ...input, raceDate: '2027-03-14' }; // 90 days: plans start at 12 weeks (84 days)
+    expect(checkMinimums(long, generatePlan(long)).block).toEqual([]);
   });
 });

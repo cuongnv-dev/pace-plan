@@ -44,6 +44,3 @@ export const longRun = (km: number, extra: { mKm?: number; hmTRepM?: number }): 
   }
   return [E(km)];
 };
-
-/** Mid-plan test race with warm-up and cool-down (D2i). */
-export const testSession = (distanceM: number): Step[] => [E(TPL.warmupM / 1000), { zone: 'race', distanceM }, E(TPL.cooldownM / 1000)];

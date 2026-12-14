@@ -4,7 +4,7 @@ import { addDays, generatePlan, planCalendar, sessionKm, validatePlan, validateP
 const base: PlanInput = {
   goal: 'HM',
   today: '2026-12-14',
-  raceDate: '2027-03-07',
+  raceDate: '2027-03-14', // 90 days: the shortest plan is 12 weeks (84 days)
   goalTimeS: 6300,
   runsPerWeek: 4,
   longRunDay: 6,
@@ -44,7 +44,7 @@ describe('generatePlan', () => {
     let checked = 0;
     for (const goal of ['HM', 'FM'] as const)
       for (const runsPerWeek of [3, 4, 5, 6] as const)
-        for (const n of [8, 12, 16, 20])
+        for (const n of [12, 16, 20, 26])
           for (const currentKmPerWeek of [10, 30, 60, 90])
             for (const longRunDay of [5, 6] as Weekday[])
               for (const today of starts)
@@ -61,13 +61,15 @@ describe('generatePlan', () => {
                     longestRunKm: Math.max(5, Math.round(currentKmPerWeek * 0.3)),
                     vdot,
                   };
-                  if (validatePlanInput(input).length) continue; // Monday start, N = 8: 55 days out
+                  if (validatePlanInput(input).length) continue; // outside 84–182 days
                   expect(planCalendar(today, input.raceDate).weeks).toHaveLength(n);
                   const label = `${goal} runs=${runsPerWeek} N=${n} km=${currentKmPerWeek} long=${longRunDay} today=${today} vdot=${vdot}`;
                   const plan = generatePlan(input);
                   expect(validatePlan(plan, input), label).toEqual([]);
                   const sessions = plan.weeks.flatMap((w) => w.sessions);
                   for (const s of sessions) expect(sessionKm(s), `${label} ${s.date}`).toBeGreaterThan(0);
+                  expect(sessions.filter((s) => s.kind === 'test'), label).toEqual([]);
+                  for (const w of plan.weeks) expect(w, label).not.toHaveProperty('test');
                   expect(sessions.at(-1), label).toMatchObject({ date: input.raceDate, kind: 'race' });
                   expect(bigEasyBeforeRace(plan, input), label).toEqual([]);
                   for (const w of plan.weeks) {
@@ -85,17 +87,16 @@ describe('generatePlan', () => {
                   });
                   checked++;
                 }
-    // 1536 cases minus 384 the 56–140-day rule rejects: Mon N = 8 (55 days), Thu N = 8 (52), Fri N = 20 (141).
+    // 1536 cases minus 384 the 84–182-day rule rejects: Mon N = 12 (83 days), Thu N = 12 (80), Fri N = 26 (184).
     expect(checked).toBe(1152);
   }, GRID_TIMEOUT_MS);
 
-  it('builds the HM 12-week spot case (Mon 2026-12-14, 4 runs, Sunday long run, 30 km)', () => {
+  it('builds the HM 13-week spot case (Mon 2026-12-14, 4 runs, Sunday long run, 30 km)', () => {
     const plan = generatePlan(base);
-    expect(plan.weeks).toHaveLength(12);
+    expect(plan.weeks).toHaveLength(13);
     const week1 = plan.weeks[0];
     expect(week1?.sessions.filter((s) => s.kind === 'quality')).toHaveLength(0);
     expect(week1?.sessions).toHaveLength(4);
-    expect(plan.weeks.find((w) => w.test)?.index).toBe(6);
     expect(plan.weeks.at(-1)?.km).toBe(Math.floor(0.6 * plan.peakKm));
   });
 
@@ -107,7 +108,7 @@ describe('generatePlan', () => {
   });
 
   it('keeps a valid plan for a race that is not on a Sunday (race Wednesday)', () => {
-    const input = { ...base, raceDate: '2027-03-10' };
+    const input = { ...base, raceDate: '2027-03-17' };
     const plan = generatePlan(input);
     expect(validatePlan(plan, input)).toEqual([]);
     expect(plan.weeks.at(-1)?.days).toBe(3);
@@ -132,7 +133,7 @@ describe('generatePlan', () => {
         for (const currentKmPerWeek of [10, 30, 70, 90])
           for (const longestRunKm of [5, Math.max(5, Math.round(currentKmPerWeek * 0.3))])
             for (const longRunDay of [0, 1, 2, 3, 4, 5, 6] as Weekday[])
-              for (const n of [9, 12, 13, 17])
+              for (const n of [13, 17, 21, 26])
                 for (let offset = 0; offset < 6; offset++) {
                   // Race Monday…Saturday of week N from Monday 2026-12-14.
                   const raceDate = addDays('2026-12-14', 7 * (n - 1) + offset);
@@ -159,7 +160,7 @@ describe('generatePlan', () => {
     const cases: Partial<PlanInput>[] = [
       { runsPerWeek: 6, currentKmPerWeek: 70, longRunDay: 0, raceDate: '2027-04-06', longestRunKm: 15 },
       { runsPerWeek: 4, currentKmPerWeek: 70, longRunDay: 5, raceDate: '2027-03-17', longestRunKm: 5 },
-      { goal: 'FM', runsPerWeek: 5, currentKmPerWeek: 70, longRunDay: 3, raceDate: '2027-02-22', longestRunKm: 5 },
+      { goal: 'FM', runsPerWeek: 5, currentKmPerWeek: 70, longRunDay: 3, raceDate: '2027-03-08', longestRunKm: 5 }, // a Monday race, 84 days
     ];
     for (const c of cases) {
       const input = { ...base, ...c };
@@ -174,10 +175,11 @@ describe('generatePlan', () => {
 
   it('moves weeks into Phase I on a low base: current km < 50% of the runs/week cap (owner 2026-12-12)', () => {
     const phaseI = (currentKmPerWeek: number) =>
-      generatePlan({ ...base, currentKmPerWeek, longestRunKm: 5 }).weeks.filter((w) => w.phase === 'I').length;
-    // HM, N = 12, 4 runs: cap 65 km, so below 32.5 km Phase I grows from 3 to 4 weeks.
-    expect(phaseI(32)).toBe(4);
-    expect(phaseI(33)).toBe(3);
+      generatePlan({ ...base, goal: 'FM', currentKmPerWeek, longestRunKm: 5 }).weeks.filter((w) => w.phase === 'I').length;
+    // FM, N = 13, 4 runs: cap 65 km, so below 32.5 km Phase I grows from 4 to 6 weeks. (HM N ≥ 13 already has
+    // 4 Phase I weeks, its low-base minimum; the HM path is rebuilt from chapter 13 in Task 5.)
+    expect(phaseI(32)).toBe(6);
+    expect(phaseI(33)).toBe(4);
   });
   it.todo('below VDOT 37 an I rep is 400 m and below VDOT 34 an R rep is 200 m: a 1000 m I rep would exceed 5 min, a 400 m R rep 2 min (book rep caps; spec 7.3 quality limits; Plan 2d)');
 });

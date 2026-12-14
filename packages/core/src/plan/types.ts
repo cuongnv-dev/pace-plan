@@ -24,7 +24,6 @@ export type Week = {
   km: number;
   recovery: boolean;
   taper: boolean;
-  test: boolean;
   sessions: Session[];
 };
 

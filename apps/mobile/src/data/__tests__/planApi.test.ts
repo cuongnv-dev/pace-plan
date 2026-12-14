@@ -10,7 +10,7 @@ const db = jest.mocked(supabase);
 const input: PlanInput = {
   goal: 'HM',
   today: '2026-12-14',
-  raceDate: '2027-03-07',
+  raceDate: '2027-03-14', // 90 days: plans start at 12 weeks
   goalTimeS: 6300,
   runsPerWeek: 4,
   longRunDay: 6,

@@ -10,7 +10,7 @@ type SessionRow = {
 
 /** A plan as `create_plan` takes it: weeks without sessions, sessions flat with their week index. */
 export const toPlanRows = (plan: Plan) => ({
-  p_weeks: plan.weeks.map(({ index, phase, start, days, km, recovery, taper, test }): WeekRow => ({
+  p_weeks: plan.weeks.map(({ index, phase, start, days, km, recovery, taper }): WeekRow => ({
     index,
     phase,
     start,
@@ -18,7 +18,6 @@ export const toPlanRows = (plan: Plan) => ({
     km,
     recovery,
     taper,
-    test,
   })),
   p_sessions: plan.weeks.flatMap((w) =>
     w.sessions.map((s): SessionRow => ({

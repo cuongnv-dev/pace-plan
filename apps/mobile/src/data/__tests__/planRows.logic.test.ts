@@ -6,7 +6,7 @@ import { fromPlanRows, toPlanRows } from '../planRows.logic';
 const hm: PlanInput = {
   goal: 'HM',
   today: '2026-12-14',
-  raceDate: '2027-03-07',
+  raceDate: '2027-03-14',
   goalTimeS: 6300,
   runsPerWeek: 4,
   longRunDay: 6,
@@ -54,6 +54,7 @@ describe('plan rows', () => {
   it('weeks go to the DB without their sessions, and each session carries its week index', () => {
     const rows = toPlanRows(generatePlan(hm));
     expect(rows.p_weeks[0]).not.toHaveProperty('sessions');
+    expect(rows.p_weeks[0]).not.toHaveProperty('test'); // no mid-plan test since Plan 2d
     expect(rows.p_sessions[0]).toEqual({
       week_index: 1,
       session_date: expect.any(String),

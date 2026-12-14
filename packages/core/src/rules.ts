@@ -55,10 +55,13 @@ export const RESULT_AGE = {
 
 // ---- Plan generation (spec 7.3, 7.4; Plan 2a). D2x = decision D2 row x in the Plan 2a file, approved 2026-12-11, provisional. ----
 
-/** Race date 8–20 weeks out; fewer than 4 leftover days before the first Monday form week 0. [DANIELS Ch.10 base only; rest CHOSEN] spec 7.2, 7.3 */
+/**
+ * Race date 12–26 weeks out; fewer than 4 leftover days before the first Monday form week 0. spec 7.2, 7.3
+ * [DANIELS p300–309, p334–335: 12 weeks = Phases II–IV at ≥ 4 weeks each; 26 = the 4-week-cycle plan]
+ */
 export const PLAN_WEEKS = {
-  minDaysOut: 56,
-  maxDaysOut: 140,
+  minDaysOut: 84,
+  maxDaysOut: 182,
   /** Leftover days below this become week 0; from this they are week 1. */
   partialWeekMinDays: 4,
 } as const;
@@ -91,20 +94,18 @@ export const TAPER = {
   percent: { HM: [0.85, 0.6], FM: [0.85, 0.75, 0.5] },
 } as const;
 
-/** Weekly volume. [DANIELS Ch.2/4 staircase; Ch.16 recovery week; rest CHOSEN] spec 7.3 */
+/**
+ * Weekly volume. Peak caps by runs/week are ours; HM ≤ 129 km (DANIELS p302) never binds because they are lower.
+ * [DANIELS p85, p302 staircase every 4 weeks; Ch.16 recovery week; rest CHOSEN] spec 7.3
+ */
 export const VOLUME = {
-  stepEveryWeeks: 3,
+  stepEveryWeeks: 4,
   stepKmPerRun: 1.6,
   stepMaxKm: 16,
   stepMaxFraction: 0.1,
-  /** A week ≤ 110% of the highest of the previous 3 weeks. */
-  maxRise: 1.1,
-  riseLookbackWeeks: 3,
   peakCapKm: { 3: 45, 4: 65, 5: 85, 6: 110 },
   /** Every 4th week has no Q, km unchanged (D2e, D2y). */
   recoveryEvery: 4,
-  /** Test week km = 80% of the week before (D2f; spec 80–85%). */
-  testWeekFraction: 0.8,
   /** Low base: current km < 50% of the runs/week peak cap → move weeks into Phase I (owner 2026-12-12). */
   lowBaseFraction: 0.5,
   lowBaseMinPhaseI: { HM: 4, FM: 6 },
@@ -125,8 +126,8 @@ export const LONG_RUN = {
 } as const;
 
 /**
- * Fast portion of one quality session, and the easy share of a week. [DANIELS Ch.4; floors CHOSEN] spec 7.3
- * ⚠ check in book (spec 15): M 110 min / 29 km (old edition 90 min / 26 km), split T 30 min, easy ≥ 80%.
+ * Fast portion of one quality session. No "≥ 80% easy" rule: not in the book (owner 2026-12-14).
+ * [DANIELS Ch.4; floors CHOSEN] spec 7.3
  */
 export const QUALITY_LIMITS = {
   M: { share: 0.2, maxKm: 29, maxMinutes: 110 },
@@ -134,7 +135,6 @@ export const QUALITY_LIMITS = {
   I: { share: 0.08, maxKm: 10 },
   R: { share: 0.05, maxKm: 8 },
   floorKm: { T: 3, I: 2.4, R: 1.6 },
-  minEasyShare: 0.8,
 } as const;
 
 /**
@@ -154,18 +154,8 @@ export const Q_PER_WEEK = {
   6: { I: 0, II: 2, III: 2, IV: 2, taper: 2 },
 } as const;
 
-/** Mid-plan test race. [DANIELS Ch.10/15 races in Phases I–III, 1 E day per 3 km; rest CHOSEN] spec 7.3, D2w, D2x */
-export const MID_TEST = {
-  weekFraction: 0.5,
-  minWeek: 4,
-  /** Latest week = N − 5 (the minimum week wins when N − 5 < 4). */
-  weeksBeforeRace: 5,
-  /** FM from 14 weeks (half-marathon test): latest week = N − 6; FM under 14 weeks uses N − 5 (owner 2026-12-12). */
-  fmWeeksBeforeRace: 6,
-  fmHalfTestMinN: 14,
-  distanceM: { HM: RACE_DISTANCE_M['10K'], fmLong: RACE_DISTANCE_M.HM, fmShort: RACE_DISTANCE_M['10K'] },
-  kmPerRecoveryDay: 3,
-} as const;
+/** After a race, 1 E day per 3 km raced before the next Q. No automatic mid-plan test (owner 2026-12-14). [DANIELS p309, p320, p354] spec 7.3 */
+export const RACE_RECOVERY = { kmPerEasyDay: 3 } as const;
 
 /** Our own session templates (D2d, i–t). [CHOSEN; R/I/T shapes follow DANIELS Ch.4 rep lengths, to check in the book] spec 7.3 */
 export const SESSION_TEMPLATES = {
@@ -180,8 +170,6 @@ export const SESSION_TEMPLATES = {
   hmLongT: { reps: 2, durationS: 600, jogM: 400, repRoundM: 100 },
   taperQShare: 0.5,
   hmPhaseIVIShare: 0.5,
-  testLightQShare: 0.5,
-  lightQDaysBeforeTest: 3,
   raceWeekQDaysBefore: 4,
   minEasyRunKm: 3,
   /** An E run is never longer than that week's long run; the excess km are not run (Week.km stays the planned km). (owner 2026-12-11) */
@@ -212,7 +200,7 @@ export const GOAL_GAP = {
 /** Block / warn minimums. [CHOSEN] spec 7.4 */
 export const MINIMUMS = {
   HM: { blockKm: 10, warnKm: 20, warnPeakKm: 30, warnLongRunKm: 14 },
-  FM: { blockKm: 20, shortPlanWeeks: 12, shortPlanBlockKm: 40, warnKm: 40, warnPeakKm: 50, warnLongRunKm: 26, warnRuns: 3 },
+  FM: { blockKm: 20, warnKm: 40, warnPeakKm: 50, warnLongRunKm: 26, warnRuns: 3 },
 } as const;
 
 /**
