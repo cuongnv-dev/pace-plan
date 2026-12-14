@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, generatePlan, minEasyRunKm, pacesForVdot, planCalendar, sessionKm, validatePlan, validatePlanInput, VDOT_LIMITS, weekday, type Plan, type PlanInput, type Weekday } from '../../src/index';
+import { addDays, generatePlan, minEasyRunKm, pacesForVdot, planCalendar, sessionKm, validatePlan, validatePlanInput, VDOT_LIMITS, weekday, zoneKm, type Plan, type PlanInput, type Weekday } from '../../src/index';
 
 const base: PlanInput = {
   goal: 'HM',
@@ -105,10 +105,12 @@ describe('generatePlan', () => {
   }, GRID_TIMEOUT_MS);
 
   it('replaces Q below the floor with E + strides (HM, 20 km/week, 3 runs)', () => {
-    // 20 km: T 10% = 2 km < 3 km floor. (At 10 km no E run reaches the 30-min minimum, so the week has no room.)
+    // 20 km: T 10% = 2 km < the 3 km floor of a T-only session; a book T + R cell keeps a T part ≥ 1.6 km (owner 2026-12-14).
     const plan = generatePlan({ ...base, currentKmPerWeek: 20, longestRunKm: 8, runsPerWeek: 3 });
     const sessions = plan.weeks.flatMap((w) => w.sessions);
-    expect(sessions.filter((s) => s.kind === 'quality')).toHaveLength(0);
+    for (const s of sessions.filter((x) => x.kind === 'quality')) {
+      expect(zoneKm(s, 'T'), s.date).toBeGreaterThanOrEqual(1.6);
+    }
     expect(sessions.some((s) => s.kind === 'easy' && s.steps.some((st) => st.durationS))).toBe(true);
   });
 

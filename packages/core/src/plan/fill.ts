@@ -14,7 +14,7 @@ export const easyCapKm = (longRef: Session | undefined, input: PlanInput): numbe
  */
 export const easyFill = (
   remaining: number,
-  days: { date: string; strides: boolean; count?: number }[],
+  days: { date: string; strides: boolean; count?: number; durationS?: number }[],
   minKm: number,
   maxKm = Infinity,
 ): Session[] => {
@@ -25,7 +25,7 @@ export const easyFill = (
     if (per >= minKm) break;
     runs.pop();
   }
-  return runs.map((r) => ({ date: r.date, kind: 'easy', steps: easyRun(per, r.strides, r.count) }));
+  return runs.map((r) => ({ date: r.date, kind: 'easy', steps: easyRun(per, r.strides, r.count, r.durationS) }));
 };
 
 /** Week 0 (D2d): E only, on its last days, strides from the 3rd run. */

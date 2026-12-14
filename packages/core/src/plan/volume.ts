@@ -1,4 +1,4 @@
-import { TAPER, VOLUME } from '../rules';
+import { HM_VOLUME, TAPER, VOLUME } from '../rules';
 import type { PhaseLengths } from './phases';
 import type { Goal, RunsPerWeek } from './types';
 
@@ -11,6 +11,16 @@ export const levelAt = (currentKm: number, runs: RunsPerWeek, week: number): num
     const step = Math.min(VOLUME.stepKmPerRun * runs, VOLUME.stepMaxKm, VOLUME.stepMaxFraction * level);
     // Whole km at every step (D2b).
     level = Math.floor(Math.min(level + step, cap));
+  }
+  return level;
+};
+
+/** HM level of week `week` (1-based): the runner's km, stepped only from ≤ 80 km, ≤ 129 km (HM_VOLUME). */
+export const hmLevelAt = (currentKm: number, runs: RunsPerWeek, week: number): number => {
+  let level = Math.floor(currentKm);
+  if (currentKm > HM_VOLUME.stepMaxStartKm) return level;
+  for (let i = 0; i < Math.floor((week - 1) / VOLUME.stepEveryWeeks); i++) {
+    level = Math.floor(Math.min(level + Math.min(VOLUME.stepKmPerRun * runs, VOLUME.stepMaxKm), HM_VOLUME.maxKm));
   }
   return level;
 };

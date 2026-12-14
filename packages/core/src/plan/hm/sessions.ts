@@ -1,14 +1,14 @@
 import type { ZonePaces } from '../../paces';
 import { HM_SESSIONS as HM, QUALITY_LIMITS, SESSION_TEMPLATES as TPL, WARMUP_MINUTES } from '../../rules';
 import { raceTimeForVdot } from '../../vdot';
-import { sessionKm } from '../dates';
-import { floorTo, kmForMinutes, repLengthM, zoneLimitKm } from '../limits';
-import { qualitySession, wrapQ } from '../templates';
+import { floorTo, kmForMinutes, zoneLimitKm } from '../limits';
+import { wrapQ } from '../templates';
 import type { Step } from '../types';
 
-/** Session codes of the HM week pattern (Plan 2d Task 4). */
+/** Session codes of the HM week pattern, one per book cell (Plan 2d-b; HM_WEEKS). */
 export type HmCode =
-  | 'L' | 'L22' | 'M' | 'M60' | 'R' | 'TR' | 'T' | 'TcR' | 'H' | 'I'
+  | 'L' | 'L90' | 'L22' | 'M' | 'M60' | 'Rset' | 'R200' | 'R400' | 'TR1' | 'T3200R' | 'T56R' | 'RTR'
+  | 'H2' | 'H3' | 'H4' | 'H5' | 'I1000' | 'T1600' | 'T3200' | 'T1600R' | 'T20R6' | 'T20R4'
   | 'MTM' | 'TET' | 'ET' | 'EMT' | 'TIR' | 'T5' | 'T10' | 'E90' | 'T1600x3';
 /** `longCapKm`: this week's long-run cap, computed by the generator. */
 export type HmCtx = { weekKm: number; paces: ZonePaces; vdot: number; longCapKm: number };
@@ -19,54 +19,67 @@ const EASY: HmSession = { kind: 'easy' };
 const E = (km: number): Step => ({ zone: 'E', distanceM: Math.round(km * 1000) });
 const kmIn = (minutes: number, pace: number) => (minutes * 60) / pace;
 const floor = QUALITY_LIMITS.floorKm;
-/** Floors of a part inside a TR, TcR or TIR combo (owner 2026-12-14). */
+/** Floors of a part inside a combo (owner 2026-12-14). */
 const cf = HM.combo.floorKm;
+const repKm = (st: Step) => ((st.distanceM ?? 0) * (st.repeat ?? 1)) / 1000;
 
-/** T in reps of at most `repMaxS`, 1 min rest; `null` below the T floor. Rep distance rounds down so caps hold. */
+/** T in reps of at most `repMaxS`, 1 min rest; `null` below `minKm`. Rep distance rounds down so caps hold. */
 const tByTime = (km: number, tPace: number, repMaxS: number, minKm: number = floor.T): Step | null => {
   if (km < minKm) return null;
   const count = Math.ceil((km * tPace) / repMaxS - 1e-9);
   const repS = Math.floor((km * tPace) / count);
   return { zone: 'T', durationS: repS, distanceM: Math.floor((repS / tPace) * 1000), repeat: count, recoveryS: TPL.T.restS };
 };
-/** T as `qualitySession` shapes it: continuous up to 20 min, else 1600 m cruise reps; `null` below the T floor. */
-const tRun = (km: number, paces: ZonePaces, minKm: number = floor.T): Step | null => (km < minKm ? null : (qualitySession('T', km, paces)[1] ?? null));
-const rReps = (km: number, repM: number, minKm: number = floor.R): Step | null =>
-  km < minKm ? null : { zone: 'R', distanceM: repM, repeat: Math.floor((km * 1000) / repM), recoveryM: repM };
-const iReps = (km: number, iPace: number, minKm: number = floor.I): Step | null => {
-  if (km < minKm) return null;
-  const rep = repLengthM('I', iPace);
-  return { zone: 'I', distanceM: rep, repeat: Math.floor((km * 1000) / rep), recoveryS: Math.floor(((rep / 1000) * iPace) / 30) * 30 };
+/** `n` reps of `repM` (Infinity: as many as `capKm` holds), at most `capKm`; `null` under `minKm`. */
+const reps = (zone: 'T' | 'I' | 'R', repM: number, n: number, capKm: number, minKm: number, rec: Partial<Step>): Step | null => {
+  const k = Math.min(n, Math.floor((capKm * 1000) / repM + 1e-9));
+  return k < 1 || (k * repM) / 1000 < minKm - 1e-9 ? null : { zone, distanceM: repM, repeat: k, ...rec };
+};
+/** Reps by time: `n` reps of `repS` at `pace`, at most `capKm`. */
+const timeReps = (zone: 'T' | 'I', repS: number, n: number, pace: number, capKm: number, minKm: number, recoveryS: number): Step | null => {
+  const distanceM = Math.floor((repS / pace) * 1000);
+  const s = reps(zone, distanceM, n, capKm, minKm, { recoveryS });
+  return s && { ...s, durationS: repS };
+};
+const r200 = (n: number, capKm: number) => reps('R', HM.combo.rRepM, n, capKm, cf.R, { recoveryM: HM.combo.rRepM });
+/** Continuous T of `minutes`, or less to fit `capKm` (0.5 km steps); `null` under `minKm`. */
+const tFor = (minutes: number, tPace: number, capKm: number, minKm: number): Step | null => {
+  const full = Math.floor(((minutes * 60) / tPace) * 1000);
+  if (full / 1000 <= capKm) return { zone: 'T', durationS: minutes * 60, distanceM: full };
+  const km = floorTo(capKm, TPL.T.continuousRoundKm);
+  return km < minKm ? null : { zone: 'T', distanceM: km * 1000 };
+};
+/** Printed T reps [rep s, count, rest s], the last reps dropped until they fit `capKm`. */
+const printedT = (list: readonly (readonly [number, number, number])[], tPace: number, capKm: number): Step[] => {
+  const flat = list.flatMap(([s, n, rest]) => Array.from({ length: n }, () => [s, rest] as const));
+  while (flat.reduce((a, [s]) => a + Math.floor((s / tPace) * 1000) / 1000, 0) > capKm + 1e-9) flat.pop();
+  return list
+    .map(([s, , rest]): Step => ({ zone: 'T', durationS: s, distanceM: Math.floor((s / tPace) * 1000), repeat: flat.filter(([x]) => x === s).length, recoveryS: rest }))
+    .filter((st) => (st.repeat ?? 0) > 0);
 };
 const q = (main: (Step | null)[], paces: ZonePaces): HmSession => {
   const parts = main.filter((s): s is Step => s !== null);
   return parts.length ? { kind: 'quality', steps: wrapQ(parts, paces) } : EASY;
 };
-/**
- * A quality session no longer than this week's long-run cap (owner 2026-12-14): step `i` (an E or the M part) shrinks
- * by the excess, down to `minKm` (0 drops it); still too long → E + strides.
- */
-const withinLong = (s: HmSession, i: number, minKm: number, longCapKm: number): HmSession => {
-  if (s.kind !== 'quality') return s;
-  const km = (steps: Step[]) => sessionKm({ date: '2000-01-01', kind: 'quality', steps });
-  const over = km(s.steps) - longCapKm;
-  const part = s.steps[i];
-  if (over <= 1e-9 || !part?.distanceM) return over <= 1e-9 ? s : EASY;
-  const left = floorTo(part.distanceM / 1000 - over, 0.5);
-  if (left < minKm) return EASY;
-  const steps = s.steps.map((st, j) => (j === i ? { ...st, distanceM: Math.round(left * 1000) } : st)).filter((st) => st.distanceM !== 0);
-  return km(steps) <= longCapKm + 1e-9 ? { kind: 'quality', steps } : EASY;
-};
+/** A cell with T and R (or I) parts needs its T part: without it the day is E + strides. */
+const tq = (t: Step | null, before: (Step | null)[], after: (Step | null)[], paces: ZonePaces): HmSession => (t ? q([...before, t, ...after], paces) : EASY);
 const plainLong = (km: number): HmSession => ({ kind: 'long', steps: [E(floorTo(km, 0.5))] });
 
-/** One HM session sized by the book's limits for this week (spec 7.3; table in Plan 2d Task 3). */
+/** One HM session: the book cell's shape, sized by this week's limits (spec 7.3; HM_SESSIONS). */
 export const hmSession = (code: HmCode, { weekKm, paces, vdot, longCapKm }: HmCtx): HmSession => {
   const cap = (zone: 'M' | 'T' | 'I' | 'R') => zoneLimitKm(zone, weekKm, paces[zone]);
   const eSlow = paces.E.slow;
   const mStep = (km: number): Step => ({ zone: 'M', distanceM: Math.round(km * 1000) });
+  const t1600 = () => reps('T', 1600, 1, cap('T'), cf.T, {});
+  const halfT = (repM: number, restS: number) => {
+    const k = Math.max(1, Math.floor((cap('T') * HM.combo.tShare * 1000) / repM));
+    return reps('T', repM, k, cap('T'), cf.T, { recoveryS: restS });
+  };
   switch (code) {
     case 'L':
       return plainLong(longCapKm);
+    case 'L90':
+      return plainLong(Math.min(longCapKm, kmIn(HM.l90.minutes, eSlow)));
     case 'L22':
       return plainLong(Math.min(longCapKm, HM.lastLong.share * weekKm, kmIn(HM.lastLong.maxMinutes, eSlow)));
     case 'E90':
@@ -74,54 +87,82 @@ export const hmSession = (code: HmCode, { weekKm, paces, vdot, longCapKm }: HmCt
     case 'M':
     case 'M60': {
       const km = floorTo(code === 'M' ? Math.min(HM.mDay.share * weekKm, cap('M')) : Math.min(kmIn(HM.m60.minutes, paces.M), cap('M')), 0.5);
-      return km < HM.mDay.minKm ? EASY : withinLong(q([mStep(km)], paces), 1, HM.mDay.minKm, longCapKm);
+      return km < HM.mDay.minKm ? EASY : q([mStep(km)], paces);
     }
-    case 'R':
-      return q([rReps(cap('R'), repLengthM('R', paces.R))], paces);
-    case 'T':
-      return q([tRun(cap('T'), paces)], paces);
-    case 'I':
-      return q([iReps(cap('I'), paces.I)], paces);
-    case 'TR':
-      return q([tRun(cap('T') * HM.combo.two, paces, cf.T), rReps(cap('R') * HM.combo.two, HM.combo.rRepM, cf.R)], paces);
-    case 'TcR': {
-      const t = floorTo(Math.min(kmIn(QUALITY_LIMITS.T.maxContinuousMinutes, paces.T), cap('T') * HM.combo.two), TPL.T.continuousRoundKm);
-      return q([t >= cf.T ? { zone: 'T', distanceM: t * 1000 } : null, rReps(cap('R') * HM.combo.two, HM.combo.rRepM, cf.R)], paces);
+    case 'Rset': {
+      const sets = Math.floor((cap('R') * 1000) / HM.rSet.setM + 1e-9);
+      if ((sets * HM.rSet.setM) / 1000 < floor.R) return EASY;
+      const set: Step[] = [{ zone: 'R', distanceM: 200, repeat: 2, recoveryM: 200 }, E(0.4), { zone: 'R', distanceM: 400 }, E(0.2)];
+      return q(Array.from({ length: sets }, () => set).flat(), paces);
     }
-    case 'H': {
+    case 'R200':
+    case 'R400': {
+      const m = code === 'R200' ? 200 : 400;
+      return q([reps('R', m, Infinity, cap('R'), floor.R, { recoveryM: m })], paces);
+    }
+    case 'TR1':
+      return tq(t1600(), [], [r200(HM.combo.rReps.short, cap('R'))], paces);
+    case 'T3200R':
+      return tq(halfT(3200, HM.t.rep3200RestS), [], [r200(HM.combo.rReps.short, cap('R'))], paces);
+    case 'T1600R':
+      return tq(halfT(1600, HM.t.rep1600RestS), [], [r200(HM.combo.rReps.short, cap('R'))], paces);
+    case 'T56R': {
+      const km = floorTo(Math.min(HM.t.t56MaxKm, cap('T'), kmIn(HM.t.cruiseMinutes, paces.T)), TPL.T.continuousRoundKm);
+      return tq(km >= cf.T ? { zone: 'T', distanceM: km * 1000 } : null, [], [r200(HM.combo.rReps.short, cap('R'))], paces);
+    }
+    case 'RTR': {
+      const half = cap('R') / 2;
+      return tq(t1600(), [r200(HM.combo.rReps.short, half)], [r200(HM.combo.rReps.short, half)], paces);
+    }
+    case 'H2':
+    case 'H3':
+    case 'H4':
+    case 'H5': {
+      const [repS, jogS] = HM.h.repJogS[code];
       const fiveKPace = raceTimeForVdot(5000, vdot) / 5;
       const totalS = fiveKPace * Math.min(HM.h.maxKm, HM.h.share * weekKm);
       // Also within the I cap by distance: I pace is faster than 5K pace, so the time rule alone can pass it.
-      const reps = Math.min(Math.floor(totalS / HM.h.repS), Math.floor((cap('I') * paces.I) / HM.h.repS));
-      const repM = Math.floor((HM.h.repS / paces.I) * 1000);
-      if ((reps * repM) / 1000 < floor.I) return EASY;
-      return q([{ zone: 'I', durationS: HM.h.repS, distanceM: repM, repeat: reps, recoveryS: HM.h.jogS }], paces);
+      const n = Math.min(Math.floor(totalS / repS), Math.floor((cap('I') * paces.I) / repS));
+      return q([timeReps('I', repS, n, paces.I, Infinity, floor.I, jogS)], paces);
     }
+    case 'I1000':
+      return q([reps('I', HM.i1000.repM, Infinity, cap('I'), floor.I, { recoveryS: HM.i1000.jogS })], paces);
+    case 'T1600':
+      return q([reps('T', 1600, Infinity, cap('T'), floor.T, { recoveryS: HM.t.rep1600RestS })], paces);
+    case 'T3200':
+      return q([reps('T', 3200, Infinity, cap('T'), floor.T, { recoveryS: HM.t.rep3200RestS })], paces);
+    case 'T20R6':
+    case 'T20R4':
+      return tq(tFor(HM.t.cruiseMinutes, paces.T, cap('T'), cf.T), [], [r200(code === 'T20R6' ? HM.combo.rReps.long : HM.combo.rReps.short, cap('R'))], paces);
     case 'TIR': {
-      const third = HM.combo.three;
-      return q([tRun(cap('T') * third, paces, cf.T), iReps(cap('I') * third, paces.I, cf.I), rReps(cap('R') * third, repLengthM('R', paces.R), cf.R)], paces);
+      const t = HM.tir;
+      return tq(timeReps('T', t.tRepS, t.reps, paces.T, cap('T'), cf.T, t.tRestS), [], [
+        timeReps('I', t.iRepS, t.reps, paces.I, cap('I'), cf.I, t.iJogS),
+        reps('R', t.rRepM, t.reps, cap('R'), cf.R, { recoveryM: t.rRepM }),
+      ], paces);
     }
     case 'TET': {
       // Two blocks of half the T cap each; the floor applies to the session's whole T.
       const half = cap('T') < floor.T ? null : tByTime(cap('T') / 2, paces.T, HM.tet.repMaxS, 0);
-      if (!half) return EASY;
-      return withinLong(q([half, E(floorTo(Math.min(kmIn(HM.tet.eMinutes, eSlow), longCapKm), 0.5)), half], paces), 2, 0, longCapKm);
+      return half ? q([half, E(floorTo(kmIn(HM.tet.eMinutes, eSlow), 0.5)), half], paces) : EASY;
     }
     case 'ET': {
-      const t = tByTime(cap('T'), paces.T, HM.et.repMaxS);
-      if (!t) return EASY;
-      const cd = E(kmForMinutes(WARMUP_MINUTES, eSlow));
-      const et: HmSession = { kind: 'quality', steps: [E(floorTo(Math.min(kmIn(HM.et.eMinutes, eSlow), longCapKm), 0.5)), t, cd] };
-      return withinLong(et, 0, kmForMinutes(WARMUP_MINUTES, eSlow), longCapKm);
+      const parts = printedT(HM.et.tMinutes.map((m) => [m * 60, 1, 0] as const), paces.T, cap('T'));
+      if (parts.reduce((a, st) => a + repKm(st), 0) < floor.T) return EASY;
+      const between = E(kmForMinutes(HM.et.eBetweenMinutes, eSlow));
+      const t = parts.flatMap((st, i): Step[] => [...(i ? [between] : []), { zone: 'T', durationS: st.durationS, distanceM: st.distanceM }]);
+      return { kind: 'quality', steps: [E(floorTo(kmIn(HM.et.eMinutes, eSlow), 0.5)), ...t, E(kmForMinutes(WARMUP_MINUTES, eSlow))] };
     }
     case 'T5':
       return q([tByTime(cap('T'), paces.T, HM.t5.repMaxS)], paces);
-    case 'T10':
-      return q([tByTime(Math.min(kmIn(HM.t10.totalMinutes, paces.T), cap('T')), paces.T, HM.t10.repMaxS)], paces);
+    case 'T10': {
+      const parts = printedT(HM.t10.reps, paces.T, cap('T'));
+      return parts.reduce((a, st) => a + repKm(st), 0) < floor.T ? EASY : q(parts, paces);
+    }
     case 'T1600x3': {
-      const reps = Math.min(HM.raceT.reps, Math.floor((cap('T') * 1000) / HM.raceT.repM));
-      if ((reps * HM.raceT.repM) / 1000 < floor.T) return EASY;
-      return q([{ zone: 'T', distanceM: HM.raceT.repM, repeat: reps, recoveryS: HM.raceT.restS }], paces);
+      const n = Math.min(HM.raceT.reps, Math.floor((cap('T') * 1000) / HM.raceT.repM));
+      if ((n * HM.raceT.repM) / 1000 < floor.T) return EASY;
+      return q([{ zone: 'T', distanceM: HM.raceT.repM, repeat: n, recoveryS: HM.raceT.restS }], paces);
     }
     case 'MTM': {
       const e = kmForMinutes(HM.mtm.eMinutes, eSlow);
@@ -133,7 +174,7 @@ export const hmSession = (code: HmCode, { weekKm, paces, vdot, longCapKm }: HmCt
     }
     case 'EMT': {
       const minE = kmForMinutes(WARMUP_MINUTES, eSlow);
-      const t = floorTo(Math.min(kmIn(HM.emt.tMinutes, paces.T), cap('T') * HM.combo.two), TPL.T.continuousRoundKm);
+      const t = floorTo(Math.min(kmIn(HM.emt.tMinutes, paces.T), cap('T') * HM.combo.tShare), TPL.T.continuousRoundKm);
       const tKm = t >= floor.T ? t : 0;
       const m = floorTo(Math.min(kmIn(HM.emt.mMinutes, paces.M), cap('M'), longCapKm - minE - tKm), 0.5);
       if (m < HM.mDay.minKm) return plainLong(longCapKm);

@@ -63,27 +63,9 @@ describe('generatePlan HM (book chapter 13)', () => {
                   }
                   unblocked++;
                 }
-                // Race week ≤ 60% of the peak, race excluded (owner 2026-12-14).
-                const raceWeek = plan.weeks.at(-1);
-                const raceWeekKm = (raceWeek?.sessions ?? []).filter((s) => s.kind !== 'race').reduce((a, s) => a + sessionKm(s), 0);
-                expect(raceWeekKm, `${label} race week`).toBeLessThanOrEqual(Math.floor(0.6 * plan.peakKm) + 1e-6);
-                // No quality session before race week is longer than the week's long-run cap (owner 2026-12-14);
-                // E runs keep their own cap (≤ the long run, easyCapKm).
-                const eSlow = pacesForVdot(vdot).E.slow;
-                for (const w of checkMinimums(input, null).block.length ? [] : plan.weeks.filter((x) => x.index > 0 && x.index < n)) {
-                  const cap = Math.max(minE, Math.min(0.25 * w.km, kmForMinutes(120, eSlow)));
-                  for (const s of w.sessions.filter((x) => x.kind === 'quality')) expect(sessionKm(s), `${label} ${s.date} ≤ long cap`).toBeLessThanOrEqual(cap + 1e-6);
-                  // …and no TET, ET, M or M60 is longer than the week's own long run, when it has one.
-                  const long = w.sessions.find((x) => x.kind === 'long');
-                  const isFlex = (x: Session) => {
-                    const st = x.steps;
-                    const mid = st.slice(1, -1).some((y) => y.zone === 'E'); // TET
-                    const et = (st[0]?.distanceM ?? 0) > (st.at(-1)?.distanceM ?? 0) && st[0]?.zone === 'E'; // ET
-                    return zoneKm(x, 'M') > 0 || mid || et;
-                  };
-                  const flex = w.sessions.filter((x) => x.kind === 'quality' && isFlex(x));
-                  const longKm = long ? sessionKm(long) : Infinity;
-                  for (const s of flex) expect(sessionKm(s), `${label} ${s.date} ≤ long run`).toBeLessThanOrEqual(longKm + 1e-6);
+                // Strides 15 s (DANIELS p300: 10–15 s; owner 2026-12-14).
+                for (const st of all.flatMap((x) => x.steps).filter((y) => y.zone === 'R' && y.durationS && !y.distanceM)) {
+                  expect(st.durationS, `${label} strides`).toBe(15);
                 }
                 // No long run in the 6 days before the race.
                 expect(all.filter((s) => s.kind === 'long' && daysBetween(s.date, input.raceDate) <= 6), label).toEqual([]);
@@ -97,15 +79,15 @@ describe('generatePlan HM (book chapter 13)', () => {
     const plan = generatePlan(base);
     const week = (k: number) => plan.weeks.find((w) => w.index === k);
 
-    it('week 7: L on Sunday, R two days later, TR five days later', () => {
+    it('week 7: L on Sunday, the R sets two days later, 1600 T + 4 × 200 R five days later', () => {
       const w7 = week(7);
       const long = w7?.sessions.find((s) => s.kind === 'long');
       expect(long && weekday(long.date)).toBe(6);
       const at = (o: number) => w7?.sessions.find((s) => (daysBetween(long?.date ?? '', s.date) + 7) % 7 === o);
       const r = at(2);
       const tr = at(5);
-      expect(r && zoneKm(r, 'R')).toBeGreaterThan(0);
-      expect(tr && zoneKm(tr, 'T') > 0 && zoneKm(tr, 'R') > 0).toBe(true);
+      expect(r?.steps.slice(1, 5)).toEqual([{ zone: 'R', distanceM: 200, repeat: 2, recoveryM: 200 }, { zone: 'E', distanceM: 400 }, { zone: 'R', distanceM: 400 }, { zone: 'E', distanceM: 200 }]);
+      expect(tr?.steps.slice(1, -1)).toEqual([{ zone: 'T', distanceM: 1600, repeat: 1 }, { zone: 'R', distanceM: 200, repeat: 4, recoveryM: 200 }]);
     });
 
     it('week 13: H and T on consecutive days', () => {
@@ -144,19 +126,46 @@ describe('generatePlan HM (book chapter 13)', () => {
     for (const w of plan.weeks.slice(0, 6)) expect(w.sessions.length, `week ${w.index}`).toBeGreaterThanOrEqual(3);
   });
 
-  it('race week ≤ 60% of the peak: E runs shortened (each ≥ 30 min) or dropped (VDOT 70, 6 runs, 36 km)', () => {
+  it('race week: the book minutes, no cut to 60% of the peak (VDOT 70, 6 runs, 36 km; owner 2026-12-14)', () => {
     const input: PlanInput = { ...base, vdot: 70, runsPerWeek: 6, currentKmPerWeek: 36, longestRunKm: 12 };
-    const plan = generatePlan(input);
-    const rw = plan.weeks.at(-1)?.sessions ?? [];
-    const km = rw.filter((s) => s.kind !== 'race').reduce((a, s) => a + sessionKm(s), 0);
-    expect(km).toBeLessThanOrEqual(Math.floor(0.6 * plan.peakKm));
-    expect(plan.weeks.at(-1)?.km).toBe(Math.floor(0.6 * plan.peakKm));
-    const minE = minEasyRunKm(pacesForVdot(70).E.slow);
-    for (const s of rw.filter((x) => x.kind === 'easy')) expect(sessionKm(s)).toBeGreaterThanOrEqual(minE);
-    // Shrinking keeps 3 runs (6 and 5 days before, day −4) rather than dropping one too many.
-    expect(rw.filter((s) => s.kind !== 'race')).toHaveLength(3);
-    // T 10% of a 21 km week < the 3 km floor: day −4 is a 30-min E run instead.
-    expect(rw.find((s) => s.date === addDays(input.raceDate, -4))?.kind).toBe('easy');
+    const rw = generatePlan(input).weeks.at(-1)?.sessions ?? [];
+    const e = (d: number) => {
+      const s = rw.find((x) => x.date === addDays(input.raceDate, -d));
+      return s ? sessionKm(s) : 0;
+    };
+    expect([6, 5, 3, 2, 1].map(e)).toEqual([45, 45, 40, 30, 30].map((m) => kmForMinutes(m, pacesForVdot(70).E.slow)));
+  });
+
+  describe('weekly km as the book (p301–302; owner 2026-12-14)', () => {
+    const km = (input: PlanInput) => {
+      const plan = generatePlan(input);
+      return (k: number) => plan.weeks.find((w) => w.index === k)?.km;
+    };
+    it('6 runs at 120 km: kept (no 110 km cut), no step above 80 km', () => {
+      const at = km({ ...base, runsPerWeek: 6, currentKmPerWeek: 120, longestRunKm: 30 });
+      expect([2, 6, 10, 14, 20].map(at)).toEqual([120, 120, 120, 120, 120]);
+    });
+    it('3 runs at 60 km: kept (no 45 km cut), +1.6 km a run every 4 weeks, no 10% limit', () => {
+      const at = km({ ...base, runsPerWeek: 3, currentKmPerWeek: 60, longestRunKm: 18 });
+      expect([2, 4, 5, 8, 9].map(at)).toEqual([60, 60, 64, 64, 68]);
+    });
+    it('5 runs at 30 km: +8 km every 4 weeks (10% would allow only 3)', () => {
+      const at = km({ ...base, currentKmPerWeek: 30, longestRunKm: 10 });
+      expect([4, 5, 9].map(at)).toEqual([30, 38, 46]);
+    });
+  });
+
+  it('strides on the days the book marks, 6 × 15 s; Monday 8 in Phase IV moves to the nearest E day (6 runs, VDOT 52, 80 km)', () => {
+    const plan = generatePlan({ ...base, vdot: 52, runsPerWeek: 6, currentKmPerWeek: 80, longestRunKm: 22 });
+    const st = (k: number) =>
+      (plan.weeks.find((w) => w.index === k)?.sessions ?? [])
+        .filter((s) => s.kind === 'easy' && s.steps.length === 2)
+        .map((s) => [weekday(s.date), s.steps[1]?.repeat]);
+    expect(st(7)).toEqual([[5, 6]]); // Saturday
+    expect(st(8)).toEqual([]);
+    expect(st(15)).toEqual([[1, 6], [4, 6]]); // Monday is the rest day: Tuesday; Friday
+    expect(st(19)).toEqual([[1, 8], [4, 6]]);
+    expect(st(21)).toEqual([[6, 8]]); // EMT moved to Friday (≥ 3 days before L22): the day after it is the rest day, so Sunday
   });
 
   it('race week keeps the book minutes when 60% of the peak allows them (90 km, VDOT 50, 6 runs)', () => {
@@ -218,10 +227,12 @@ describe('generatePlan HM (book chapter 13)', () => {
     expect(w13.map((s) => zoneKm(s, 'T') > 0)).toEqual([true]);
   });
 
-  it('10 km/week, 3 runs: every Q becomes E + strides or a plain long run; valid', () => {
+  it('10 km/week, 3 runs: every Q keeps ≥ 1.6 km of T (a book T + R cell); valid', () => {
     const input: PlanInput = { ...base, currentKmPerWeek: 10, longestRunKm: 5, runsPerWeek: 3 };
     const plan = generatePlan(input);
     expect(validatePlan(plan, input)).toEqual([]);
-    expect(sessions(plan).filter((s) => s.kind === 'quality')).toEqual([]);
+    for (const s of sessions(plan).filter((x) => x.kind === 'quality')) {
+      expect(zoneKm(s, 'T'), s.date).toBeGreaterThanOrEqual(1.6);
+    }
   });
 });

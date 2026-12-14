@@ -115,7 +115,7 @@ Status (Plan 2d, 2026-12-14): shared book rules are in code (12–26 weeks, step
 **Weekly volume.**
 
 - Staircase [DANIELS p85, p302]: one step every **4** weeks, `step = min(1.6 km × runs/week, 16 km, 10% × level)`.
-- Peak caps [CHOSEN]: 3/4/5/6 runs → 45/65/85/110 km; HM also ≤ 129 km [DANIELS p302].
+- Peak caps [CHOSEN]: 3/4/5/6 runs → 45/65/85/110 km (FM). HM [DANIELS p301–302]: keep the runner's km, step (+1.6 km a run, ≤ 16 km, no 10% limit) only when starting at ≤ 80 km, ≤ 129 km; no cap by runs/week (owner 2026-12-14).
 - FM plans with P patterns: P = the staircase peak; week km = min(fraction × P, staircase level that week) (owner 2026-12-14).
 - No 10% rule (Daniels does not use it; the book's P patterns break it; owner 2026-12-14).
 - Time-based plans (FM Basic, Final 18 time variant): sessions are durations; staircase and caps do not apply; km is an estimate at the slow E pace.

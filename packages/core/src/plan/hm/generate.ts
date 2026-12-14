@@ -6,7 +6,7 @@ import { buildWeek0, easyCapKm, easyFill } from '../fill';
 import { floorTo, kmForMinutes, longestRecentKm, longRunKm, minEasyRunKm } from '../limits';
 import { easyRun } from '../templates';
 import type { IsoDate, Plan, PlanInput, Session, Week } from '../types';
-import { levelAt } from '../volume';
+import { hmLevelAt } from '../volume';
 import { raceCalendar } from './calendar';
 import { hmNativeWeek, hmPhaseLengths } from './pattern';
 import { hmSession, type HmCode } from './sessions';
@@ -66,7 +66,7 @@ export const generateHmPlan = (input: PlanInput): Plan => {
   const n = calendar.weeks.length;
   const lengths = hmPhaseLengths(n);
   const lastII = lengths.I + lengths.II;
-  const peak = levelAt(input.currentKmPerWeek, input.runsPerWeek, lastII);
+  const peak = hmLevelAt(input.currentKmPerWeek, input.runsPerWeek, lastII);
   const longs: Session[] = [];
   const weeks: Week[] = calendar.week0 ? [buildWeek0(calendar.week0, input, minE)] : [];
 
@@ -77,17 +77,16 @@ export const generateHmPlan = (input: PlanInput): Plan => {
     const end = addDays(cw.start, cw.days - 1);
     const placed = placeCodes(spec, native, end, input).filter((p) => p.date >= cw.start && p.date <= end);
 
-    let km = cw.index <= lastII ? levelAt(input.currentKmPerWeek, input.runsPerWeek, cw.index) : peak;
+    let km = cw.index <= lastII ? hmLevelAt(input.currentKmPerWeek, input.runsPerWeek, cw.index) : peak;
     if (native === 23) km = Math.floor(HM_RUNS.week23Share * peak);
     if (cw.days < 7) km = Math.floor((km * cw.days) / 7);
 
     const sessions: Session[] = [];
-    const eRuns: { date: IsoDate; strides: boolean; count?: number }[] = [];
-    const stridesCount = spec.strides?.count ?? 0;
-    // Race week: E runs by the book's minutes, T sized against the E km plus its 3 × 1600 m, at most 60% of the peak.
-    const raceCap = Math.floor(HM_RUNS.raceWeekShare * peak);
+    const sd = HM_SESSIONS.stridesS;
+    const eRuns: { date: IsoDate; strides: boolean; count?: number; durationS: number }[] = [];
+    // Race week: E runs by the book's minutes, T sized against the E km plus its 3 × 1600 m.
     const raceE = placed.filter((p) => typeof p.code === 'number').map((p) => kmForMinutes(p.code as number, eSlow));
-    if (native === 24) km = Math.min(raceCap, Math.floor(raceE.reduce((a, b) => a + b, 0) + (HM_SESSIONS.raceT.reps * HM_SESSIONS.raceT.repM) / 1000));
+    if (native === 24) km = Math.floor(raceE.reduce((a, b) => a + b, 0) + (HM_SESSIONS.raceT.reps * HM_SESSIONS.raceT.repM) / 1000);
 
     const anchor = placed.find((p) => p.code === spec.fromLong[0]?.[1] || isAnchor(p.code))?.date ?? end;
     let longCapKm = longRunKm({ goal: 'HM', weekKm: km, eSlowSecPerKm: eSlow, longestRecentKm: longestRecentKm(longs, anchor, input) });
@@ -98,7 +97,7 @@ export const generateHmPlan = (input: PlanInput): Plan => {
       else if (typeof code === 'number') sessions.push({ date, kind: 'easy', steps: easyRun(kmForMinutes(code, eSlow), false) });
       else {
         const s = hmSession(code as HmCode, { weekKm: km, paces, vdot: input.vdot, longCapKm });
-        if (s.kind === 'easy') eRuns.push({ date, strides: stridesCount > 0, count: stridesCount || undefined });
+        if (s.kind === 'easy') eRuns.push({ date, strides: true, durationS: sd });
         else {
           const session: Session = { date, kind: s.kind, steps: s.steps };
           sessions.push(session);
@@ -106,31 +105,26 @@ export const generateHmPlan = (input: PlanInput): Plan => {
         }
       }
     }
-    // TET, ET, M and M60 are never longer than this week's own long run (owner 2026-12-14); only these quality
-    // sessions depend on the long-run cap, so rebuilding a quality session with it changes nothing else.
-    const weekLong = sessions.find((s) => s.kind === 'long');
-    const longKm = weekLong ? sessionKm(weekLong) : Infinity;
-    for (const [i, s] of sessions.entries()) {
-      const code = placed.find((p) => p.date === s.date)?.code;
-      if (s.kind !== 'quality' || sessionKm(s) <= longKm + 1e-9) continue;
-      const fit = hmSession(code as HmCode, { weekKm: km, paces, vdot: input.vdot, longCapKm: longKm });
-      if (fit.kind === 'quality') sessions[i] = { date: s.date, kind: 'quality', steps: fit.steps };
-      else eRuns.push({ date: s.date, strides: stridesCount > 0, count: stridesCount || undefined });
-    }
     sessions.splice(0, sessions.length, ...sessions.filter((s) => !eRuns.some((r) => r.date === s.date)));
     if (native === 24) {
       // A T below its floor becomes a 30-min E run (no strides in race week).
       eRuns.forEach((r) => sessions.push({ date: r.date, kind: 'easy', steps: easyRun(minE, false) }));
       eRuns.length = 0;
-      km = fitRaceWeek(sessions, raceCap, minE, input.raceDate);
     }
 
-    // E days up to the runs/week, strides on the first `strides.days` of them (spec 7.3).
+    // E days up to the runs/week; strides on the first `strides.days` of them (Phase I) or on the days the book marks.
     if (native !== 24) {
       const taken = new Set(placed.map((p) => p.date));
       const free = Array.from({ length: cw.days }, (_, i) => addDays(cw.start, i)).filter((d) => !taken.has(d));
       const days = easyDays(free, anchor, input.runsPerWeek - placed.length).sort();
-      days.forEach((date, i) => eRuns.push({ date, strides: i < (spec.strides?.days ?? 0), count: stridesCount || undefined }));
+      days.forEach((date, i) => eRuns.push({ date, strides: i < (spec.strides?.days ?? 0), count: spec.strides?.count, durationS: sd }));
+      const winStart = addDays(end, -6);
+      for (const [o, count] of spec.stridesOn ?? []) {
+        const target = addDays(winStart, (daysBetween(winStart, anchor) + o) % 7);
+        const dist = (d: IsoDate) => Math.abs(daysBetween(target, d));
+        const pick = eRuns.filter((r) => !r.strides).sort((a, b) => dist(a.date) - dist(b.date) || a.date.localeCompare(b.date))[0];
+        if (pick) Object.assign(pick, { strides: true, count });
+      }
       const used = sessions.reduce((sum, s) => sum + sessionKm(s), 0);
       const longRef = sessions.find((s) => s.kind === 'long') ?? longs.at(-1);
       sessions.push(...easyFill(km - used, eRuns, minE, easyCapKm(longRef, input)));
@@ -170,34 +164,4 @@ const breakQAcrossWeeks = (weeks: Week[], input: PlanInput, minE: number): Week[
       .filter((s): s is Session => s !== null);
     return { ...w, sessions };
   });
-};
-
-/**
- * Race week ≤ `cap` km, race excluded (owner 2026-12-14): above it, E runs shrink by one factor (each ≥ 30 min,
- * 0.5 km steps) and, if still over, E days drop in the reverse of HM_RUNS.raceWeekEasyOrder. Returns the week km.
- * Mutates `sessions`.
- */
-const fitRaceWeek = (sessions: Session[], cap: number, minE: number, raceDate: IsoDate): number => {
-  const total = sessions.filter((s) => s.kind !== 'race').reduce((sum, s) => sum + sessionKm(s), 0);
-  if (total <= cap) return Math.floor(total);
-  const isE = (s: Session) => s.kind === 'easy';
-  const fixed = total - sessions.filter(isE).reduce((sum, s) => sum + sessionKm(s), 0);
-  const dropOrder = [...HM_RUNS.raceWeekEasyOrder].reverse().map((d) => addDays(raceDate, -d));
-  let kept = sessions.filter(isE).map((s) => ({ date: s.date, book: sessionKm(s) }));
-  let sizes: number[] = [];
-  const budget = cap - fixed + 1e-9;
-  for (;;) {
-    // Shrink by one factor in 1% steps until the E runs fit or all are at 30 min.
-    for (let f = 1; f >= 0; f -= 0.01) {
-      sizes = kept.map((e) => Math.max(minE, floorTo(e.book * f, TPL.easyRoundKm)));
-      if (sizes.reduce((a, b) => a + b, 0) <= budget || sizes.every((x) => x <= minE)) break;
-    }
-    if (!kept.length || sizes.reduce((a, b) => a + b, 0) <= budget) break;
-    const drop = dropOrder.find((d) => kept.some((e) => e.date === d)) ?? kept.at(-1)?.date;
-    kept = kept.filter((e) => e.date !== drop);
-  }
-  const size = new Map(kept.map((e, i) => [e.date, sizes[i] ?? minE]));
-  const out = sessions.filter((s) => !isE(s) || size.has(s.date)).map((s) => (isE(s) ? { ...s, steps: easyRun(size.get(s.date) ?? minE, false) } : s));
-  sessions.splice(0, sessions.length, ...out);
-  return cap;
 };

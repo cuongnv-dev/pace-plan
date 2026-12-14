@@ -1,14 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import {
-  hmSession, kmForMinutes, pacesForVdot, QUALITY_LIMITS, raceTimeForVdot, sessionKm, zoneKm, zoneLimitKm,
+  hmSession, pacesForVdot, QUALITY_LIMITS, raceTimeForVdot, zoneKm, zoneLimitKm,
   type HmCode, type HmCtx, type Session, type Step,
 } from '../../../src/index';
 
 const ctx = (vdot: number, weekKm: number, longCapKm: number): HmCtx => ({ vdot, weekKm, longCapKm, paces: pacesForVdot(vdot) });
 const BIG = ctx(50, 60, 15);
 const SMALL = ctx(30, 20, 5);
-const CODES: HmCode[] = ['L', 'L22', 'M', 'M60', 'R', 'TR', 'T', 'TcR', 'H', 'I', 'MTM', 'TET', 'ET', 'EMT', 'TIR', 'T5', 'T10', 'E90', 'T1600x3'];
-const LONG_CODES: HmCode[] = ['L', 'L22', 'MTM', 'EMT', 'E90'];
+const CODES: HmCode[] = [
+  'L', 'L90', 'L22', 'M', 'M60', 'Rset', 'R200', 'R400', 'TR1', 'T3200R', 'T56R', 'RTR', 'H2', 'H3', 'H4', 'H5', 'I1000',
+  'T1600', 'T3200', 'T1600R', 'T20R6', 'T20R4', 'MTM', 'TET', 'ET', 'EMT', 'TIR', 'T5', 'T10', 'E90', 'T1600x3',
+];
+const LONG_CODES: HmCode[] = ['L', 'L90', 'L22', 'MTM', 'EMT', 'E90'];
+/** The book's sample runner: VDOT 52, 80 km a week (caps T 8, I 6.4, R 4 km). */
+const C52 = ctx(52, 80, 20);
+const T52 = pacesForVdot(52).T;
+const I52 = pacesForVdot(52).I;
+const main = (code: HmCode, c: HmCtx = C52) => {
+  const s = hmSession(code, c);
+  return s.kind === 'quality' ? s.steps.slice(1, -1) : [];
+};
+const r200 = (repeat: number): Step => ({ zone: 'R', distanceM: 200, repeat, recoveryM: 200 });
+const tTime = (s: number, extra: Partial<Step> = {}): Step => ({ zone: 'T', durationS: s, distanceM: Math.floor((s / T52) * 1000), ...extra });
 
 const asSession = (steps: Step[]): Session => ({ date: '2027-01-01', kind: 'quality', steps });
 const km = (steps: Step[]) => steps.reduce((sum, st) => sum + (((st.distanceM ?? 0) * (st.repeat ?? 1)) + (st.recoveryM ?? 0) * ((st.repeat ?? 1) - 1)) / 1000, 0);
@@ -43,7 +56,7 @@ describe('hmSession', () => {
   });
 
   it('wraps quality sessions in a 10-min warm-up and cool-down, never the long-run day sessions', () => {
-    const t = hmSession('T', BIG);
+    const t = hmSession('T1600', BIG);
     expect(t.kind === 'quality' && t.steps[0]).toEqual(t.kind === 'quality' && t.steps.at(-1));
     expect(t.kind === 'quality' && t.steps[0]?.zone).toBe('E');
     const mtm = hmSession('MTM', BIG);
@@ -56,59 +69,108 @@ describe('hmSession', () => {
     expect(hmSession('M', ctx(50, 50, 12))).toEqual({ kind: 'easy' });
   });
 
-  it('I: 400 m reps at VDOT 30 (1000 m would take over 5 min)', () => {
-    const i = hmSession('I', ctx(30, 50, 12));
-    expect(i.kind === 'quality' && i.steps[1]).toMatchObject({ zone: 'I', distanceM: 400 });
+  it('M and M60 are not cut to the long-run cap (owner 2026-12-14, book)', () => {
+    expect(zoneKm(asSession(main('M60', ctx(52, 80, 8))), 'M')).toBe(13.5);
   });
 
-  it('R: reps by the rep-length rule, 200 m at VDOT 30', () => {
-    const r = hmSession('R', ctx(30, 50, 12));
-    expect(r.kind === 'quality' && r.steps[1]).toMatchObject({ zone: 'R', distanceM: 200, recoveryM: 200 });
-    expect(hmSession('R', SMALL)).toEqual({ kind: 'easy' }); // 1 km < 1.6 km floor
-  });
+  describe('book cells, VDOT 52 at 80 km (Tables 13.1–13.3)', () => {
+    it('R sets: 200 R, 200 jog, 200 R, 400 jog, 400 R, 200 jog; as many sets as the R cap holds (p302)', () => {
+      const set: Step[] = [{ zone: 'R', distanceM: 200, repeat: 2, recoveryM: 200 }, { zone: 'E', distanceM: 400 }, { zone: 'R', distanceM: 400 }, { zone: 'E', distanceM: 200 }];
+      expect(main('Rset')).toEqual([...set, ...set, ...set, ...set, ...set]);
+    });
 
-  it('TET, ET, M and M60 never exceed the long-run cap: E is cut first, keeping the warm-up (owner 2026-12-14)', () => {
-    const km = (x: ReturnType<typeof hmSession>) => (x.kind === 'easy' ? 0 : sessionKm({ date: '2027-01-01', kind: x.kind, steps: x.steps }));
-    for (const code of ['TET', 'ET', 'M', 'M60'] as const) {
-      for (const [weekKm, longCap] of [[96, 22], [60, 15], [50, 12.5]] as const) {
-        expect(km(hmSession(code, ctx(52, weekKm, longCap))), `${code} ${weekKm} km`).toBeLessThanOrEqual(longCap + 1e-6);
+    it('200 R with 200 jog and 400 R with 400 jog fill the R cap', () => {
+      expect(main('R200')).toEqual([r200(20)]);
+      expect(main('R400')).toEqual([{ zone: 'R', distanceM: 400, repeat: 10, recoveryM: 400 }]);
+    });
+
+    it('weeks 7 and 12: one 1600 m T, then 4 × 200 R', () => {
+      expect(main('TR1')).toEqual([{ zone: 'T', distanceM: 1600, repeat: 1 }, r200(4)]);
+    });
+
+    it('weeks 8 and 11: 3200 m T reps (2 min) for half the T cap, then 4 × 200 R (p308)', () => {
+      expect(main('T3200R')).toEqual([{ zone: 'T', distanceM: 3200, repeat: 1, recoveryS: 120 }, r200(4)]);
+    });
+
+    it('week 9: 5–6 km continuous T within the 20-min limit, then 4 × 200 R', () => {
+      expect(main('T56R')).toEqual([{ zone: 'T', distanceM: 4500 }, r200(4)]);
+    });
+
+    it('week 10: 4 × 200 R, one 1600 m T, 4 × 200 R', () => {
+      expect(main('RTR')).toEqual([r200(4), { zone: 'T', distanceM: 1600, repeat: 1 }, r200(4)]);
+    });
+
+    it('H 2/1, 3/2, 4/3, 5/4 min (rep / jog), total ≤ the time of min(10 km, 8%) at 5K race pace (p306)', () => {
+      const totalS = (raceTimeForVdot(5000, 52) / 5) * Math.min(10, 0.08 * 80);
+      for (const [code, rep, jog] of [['H2', 120, 60], ['H3', 180, 120], ['H4', 240, 180], ['H5', 300, 240]] as const) {
+        const [h] = main(code);
+        expect(h, code).toMatchObject({ zone: 'I', durationS: rep, recoveryS: jog });
+        expect((h?.repeat ?? 0) * rep, code).toBeLessThanOrEqual(totalS);
+        expect((h?.repeat ?? 0) * rep, code).toBeGreaterThan(totalS - rep);
       }
-    }
-    const tet = hmSession('TET', ctx(52, 96, 22));
-    expect(tet.kind === 'quality' && zoneKm({ date: '2027-01-01', kind: 'quality', steps: tet.steps }, 'T')).toBeGreaterThanOrEqual(9); // T kept
-    const et = hmSession('ET', ctx(52, 96, 22));
-    expect(et.kind === 'quality' && et.steps[0]?.distanceM).toBeGreaterThanOrEqual(kmForMinutes(10, pacesForVdot(52).E.slow) * 1000);
-  });
+    });
 
-  it('TR: half the T cap and half the R cap; combo floors T 1.6 km, R 0.8 km (DANIELS p308, wk 7)', () => {
-    const tr = hmSession('TR', BIG); // T 3 km, R 1.5 km
-    expect(tr.kind === 'quality' && tr.steps.slice(1, 3)).toEqual([
-      { zone: 'T', distanceM: 3000 },
-      { zone: 'R', distanceM: 200, repeat: 7, recoveryM: 200 },
-    ]);
-    const small = hmSession('TR', ctx(50, 40, 10)); // T 2 km, R 1 km: the book's smallest TR shape
-    expect(small.kind === 'quality' && small.steps.slice(1, 3)).toEqual([
-      { zone: 'T', distanceM: 2000 },
-      { zone: 'R', distanceM: 200, repeat: 5, recoveryM: 200 },
-    ]);
-    expect(hmSession('TR', ctx(50, 30, 7))).toEqual({ kind: 'easy' }); // T 1.5 < 1.6, R 0.75 < 0.8
-    const big = hmSession('TR', ctx(50, 80, 18)); // T 4 km, R 2 km
-    expect(big.kind === 'quality' && big.steps.find((st) => st.zone === 'R')).toMatchObject({ distanceM: 200, recoveryM: 200 });
-    expect(hmSession('TR', SMALL)).toEqual({ kind: 'easy' });
-  });
+    it('1000 m I with 3 min jog, the I cap', () => {
+      expect(main('I1000')).toEqual([{ zone: 'I', distanceM: 1000, repeat: 6, recoveryS: 180 }]);
+    });
 
-  it('T: a short T runs continuously instead of losing km to whole 1600 m reps', () => {
-    const t = hmSession('TR', BIG); // T 3 km: one 1600 m rep would drop 1.4 km
-    expect(t.kind === 'quality' && t.steps[1]).toEqual({ zone: 'T', distanceM: 3000 });
-  });
+    it('T reps: 1600 m with 1 min, 3200 m with 2 min, the T cap', () => {
+      expect(main('T1600')).toEqual([{ zone: 'T', distanceM: 1600, repeat: 5, recoveryS: 60 }]);
+      expect(main('T3200')).toEqual([{ zone: 'T', distanceM: 3200, repeat: 2, recoveryS: 120 }]);
+    });
 
-  it('H: 3-min reps at I effort, total ≤ the time of min(10 km, 8%) at 5K race pace (DANIELS p306)', () => {
-    const h = hmSession('H', BIG);
-    const main = h.kind === 'quality' ? h.steps[1] : undefined;
-    expect(main).toMatchObject({ zone: 'I', durationS: 180, recoveryS: 120 });
-    const fiveKPace = raceTimeForVdot(5000, 50) / 5;
-    expect((main?.durationS ?? 0) * (main?.repeat ?? 0)).toBeLessThanOrEqual(fiveKPace * Math.min(10, 0.08 * 60) + EPS);
-    expect(hmSession('H', SMALL)).toEqual({ kind: 'easy' });
+    it('week 17: 1600 m T reps for half the T cap, then 4 × 200 R', () => {
+      expect(main('T1600R')).toEqual([{ zone: 'T', distanceM: 1600, repeat: 2, recoveryS: 60 }, r200(4)]);
+    });
+
+    it('weeks 14, 16, 18: 20 min continuous T, then 6 or 4 × 200 R', () => {
+      expect(main('T20R6')).toEqual([tTime(1200), r200(6)]);
+      expect(main('T20R4')).toEqual([tTime(1200), r200(4)]);
+    });
+
+    it('week 21: 3 × 5 min T (1 min), 3 × 3 min I (2 min jog), 3 × 400 R (400 jog)', () => {
+      expect(main('TIR')).toEqual([
+        tTime(300, { repeat: 3, recoveryS: 60 }),
+        { zone: 'I', durationS: 180, distanceM: Math.floor((180 / I52) * 1000), repeat: 3, recoveryS: 120 },
+        { zone: 'R', distanceM: 400, repeat: 3, recoveryM: 400 },
+      ]);
+    });
+
+    it('week 20: 60 min E, then 20, 10, 5 min T with 5 min E between, the last parts dropped to fit the T cap', () => {
+      const s = hmSession('ET', C52);
+      const steps = s.kind === 'quality' ? s.steps : [];
+      expect(steps.filter((st) => st.zone === 'T').map((st) => st.durationS)).toEqual([1200, 600]); // 35 min > 8 km
+      expect(steps.map((st) => st.zone)).toEqual(['E', 'T', 'E', 'T', 'E']);
+      expect(steps[0]).toEqual({ zone: 'E', distanceM: Math.floor(((60 * 60) / pacesForVdot(52).E.slow) * 2) * 500 });
+    });
+
+    it('week 23: 2 × 10 min T (2 min) + 2 × 5 min T (1 min); 5-min reps dropped first to fit the T cap', () => {
+      expect(main('T10')).toEqual([tTime(600, { repeat: 2, recoveryS: 120 }), tTime(300, { repeat: 2, recoveryS: 60 })]);
+      expect(main('T10', ctx(52, 60, 15))).toEqual([tTime(600, { repeat: 2, recoveryS: 120 })]);
+    });
+
+    it('week 10: long run < 90 min at E slow', () => {
+      const s = hmSession('L90', C52);
+      expect(s.kind === 'long' && minutesAt(km(s.steps), pacesForVdot(52).E.slow)).toBeLessThanOrEqual(90);
+    });
+
+    it('printed amounts shrink to the zone caps: VDOT 30 at 20 km (T 2, R 1 km)', () => {
+      expect(main('T20R6', SMALL)).toEqual([{ zone: 'T', distanceM: 2000 }, r200(5)]);
+    });
+
+    it('a T-only cell under the 3 km T floor is an E + strides day', () => {
+      expect(hmSession('T1600', SMALL)).toEqual({ kind: 'easy' }); // T cap 2 km
+    });
+
+    it('a T + R cell without room for its T part is an E + strides day', () => {
+      expect(hmSession('TR1', ctx(52, 15, 5))).toEqual({ kind: 'easy' }); // T cap 1.5 < 1.6
+    });
+
+    it('TET and ET are not cut to the long-run cap (owner 2026-12-14, book)', () => {
+      const tet = hmSession('TET', ctx(52, 80, 8));
+      expect(tet.kind === 'quality' && tet.steps.filter((st) => st.zone === 'E').length).toBe(3);
+      expect(hmSession('ET', ctx(52, 80, 8)).kind).toBe('quality');
+    });
   });
 
   it('MTM and EMT fall back to a plain long run when M is under 6 km (decision 4)', () => {
@@ -124,31 +186,13 @@ describe('hmSession', () => {
     expect(s.kind === 'long' && s.steps.every((st) => !st.recoveryS && !st.recoveryM)).toBe(true);
   });
 
-  it('TIR: a third of each cap, combo floors T 1.6 / I 1 / R 0.8 km; all below → E + strides', () => {
-    const mid = hmSession('TIR', ctx(50, 60, 15)); // T 2, I 1.6, R 1
-    expect(mid.kind === 'quality' && mid.steps.map((st) => st.zone)).toEqual(['E', 'T', 'I', 'R', 'E']);
-    expect(hmSession('TIR', SMALL)).toEqual({ kind: 'easy' });
-    const s = hmSession('TIR', ctx(50, 100, 20)); // T 3.33, I 2.67, R 1.67
-    expect(s.kind === 'quality' && s.steps.map((st) => st.zone)).toEqual(['E', 'T', 'I', 'R', 'E']);
-    expect(s.kind === 'quality' && s.steps[1]).toEqual({ zone: 'T', distanceM: 3000 }); // Task 2 T shape
-  });
-
-  it('time-based T reps stay within their rep length (T5 ≤ 5 min, T10 ≤ 10 min, total ≤ 30 min)', () => {
-    const t5 = hmSession('T5', BIG);
-    expect(t5.kind === 'quality' && t5.steps[1]?.durationS).toBeLessThanOrEqual(300);
-    const t10 = hmSession('T10', ctx(50, 120, 20));
-    const main = t10.kind === 'quality' ? t10.steps[1] : undefined;
-    expect(main?.durationS).toBeLessThanOrEqual(600);
-    expect((main?.durationS ?? 0) * (main?.repeat ?? 0)).toBeLessThanOrEqual(1800);
-  });
-
   it('E90 is at most 90 min at E slow and the long-run cap', () => {
     const s = hmSession('E90', ctx(30, 60, 30));
     expect(s.kind === 'long' && minutesAt(km(s.steps), pacesForVdot(30).E.slow)).toBeLessThanOrEqual(90);
   });
 
   it('race-week T: 3 × 1600 m with 2 min rest (DANIELS Ch.13 wk 24)', () => {
-    const s = hmSession('T1600x3', BIG);
+    const s = hmSession('T1600x3', C52);
     expect(s.kind === 'quality' && s.steps[1]).toEqual({ zone: 'T', distanceM: 1600, repeat: 3, recoveryS: 120 });
   });
 });

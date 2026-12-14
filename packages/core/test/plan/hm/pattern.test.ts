@@ -73,18 +73,36 @@ describe('HM_WEEKS', () => {
     expect(HM_WEEKS[24]?.fromRace).toContainEqual([0, 'race']);
   });
 
-  it('gives strides: 10 on 3 E days in Phase I, 6 on 2 days in weeks 7–21, none from week 22 (DANIELS p300–302)', () => {
+  it('gives strides: 10 on 3 E days in Phase I, then on the days the book marks (6ST / 8ST), none from week 22 (p300–311)', () => {
     expect(HM_WEEKS[1]?.strides).toEqual({ count: 10, days: 3 });
-    expect(HM_WEEKS[7]?.strides).toEqual({ count: 6, days: 2 });
-    expect(HM_WEEKS[21]?.strides).toEqual({ count: 6, days: 2 });
-    for (const w of [22, 23, 24]) expect(HM_WEEKS[w]?.strides, `week ${w}`).toBeUndefined();
+    const on = (w: number) => HM_WEEKS[w]?.stridesOn ?? [];
+    expect([7, 8, 9, 10, 11, 12].map(on)).toEqual([[[6, 6]], [], [], [[6, 6]], [[6, 6]], []]);
+    expect([13, 14, 15, 16, 17, 18].map(on)).toEqual([
+      [[1, 6], [6, 6]], [[1, 6], [6, 6]], [[1, 6], [5, 6]], [[1, 6], [6, 6]], [[1, 6], [6, 6]], [[1, 6]],
+    ]);
+    expect([19, 20, 21].map(on)).toEqual([[[1, 8], [5, 6]], [[1, 8], [5, 6]], [[1, 8]]]);
+    for (const w of [22, 23, 24]) expect(HM_WEEKS[w]?.strides ?? HM_WEEKS[w]?.stridesOn, `week ${w}`).toBeUndefined();
   });
 
   it('follows the approved table for the Q days', () => {
-    expect(HM_WEEKS[9]?.fromLong).toEqual([[0, 'M'], [2, 'R'], [5, 'TR']]);
-    expect(HM_WEEKS[13]?.fromLong).toEqual([[0, 'L'], [3, 'H'], [4, 'T']]);
-    expect(HM_WEEKS[14]?.fromLong).toEqual([[0, 'M'], [3, 'I'], [4, 'TcR']]);
-    expect(HM_WEEKS[17]?.fromLong).toEqual([[0, 'L'], [3, 'I'], [4, 'T']]);
+    const II = [7, 8, 9, 10, 11, 12].map((w) => HM_WEEKS[w]?.fromLong);
+    expect(II).toEqual([
+      [[0, 'L'], [2, 'Rset'], [5, 'TR1']],
+      [[0, 'L'], [2, 'R200'], [5, 'T3200R']],
+      [[0, 'M'], [3, 'Rset'], [6, 'T56R']],
+      [[0, 'L90'], [2, 'R400'], [5, 'RTR']],
+      [[0, 'L'], [2, 'Rset'], [5, 'T3200R']],
+      [[0, 'M'], [2, 'R200'], [5, 'TR1']],
+    ]);
+    const III = [13, 14, 15, 16, 17, 18].map((w) => HM_WEEKS[w]?.fromLong);
+    expect(III).toEqual([
+      [[0, 'L'], [3, 'H3'], [4, 'T1600']],
+      [[0, 'M'], [3, 'I1000'], [4, 'T20R6']],
+      [[0, 'L'], [3, 'H4'], [4, 'T3200']],
+      [[0, 'M'], [3, 'H2'], [4, 'T20R6']],
+      [[0, 'L'], [3, 'I1000'], [4, 'T1600R']],
+      [[0, 'M'], [3, 'H5'], [4, 'T20R4']],
+    ]);
     expect(HM_WEEKS[19]?.fromLong).toEqual([[0, 'MTM'], [4, 'TET']]);
     expect(HM_WEEKS[22]?.fromRace).toEqual([[20, 'L22'], [17, 'T5'], [14, 'M60']]);
     expect(HM_WEEKS[23]?.fromRace).toEqual([[10, 'T10'], [7, 'E90']]);

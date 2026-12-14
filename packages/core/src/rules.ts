@@ -95,7 +95,7 @@ export const TAPER = {
 } as const;
 
 /**
- * Weekly volume. Peak caps by runs/week are ours; HM ≤ 129 km (DANIELS p302) never binds because they are lower.
+ * Weekly volume (FM; HM uses HM_VOLUME). Peak caps by runs/week are ours.
  * [DANIELS p85, p302 staircase every 4 weeks; Ch.16 recovery week; rest CHOSEN] spec 7.3
  */
 export const VOLUME = {
@@ -111,6 +111,12 @@ export const VOLUME = {
   lowBaseMinPhaseI: { HM: 4, FM: 6 },
   minPhaseIII: 2,
 } as const;
+
+/**
+ * HM weekly volume (owner 2026-12-14): keep the runner's km, +1.6 km a run (≤ 16 km) every 4 weeks through Phase II
+ * only when starting at ≤ 80 km, never above 129 km; no cap by runs/week, no 10% step limit. [DANIELS p301–302] spec 7.3
+ */
+export const HM_VOLUME = { stepMaxStartKm: 80, maxKm: 129 } as const;
 
 /** Long-run caps; HM: 25% of the week and 120 min (Ch.13). [DANIELS Ch.4, Ch.13 p303; OTHER Frandsen et al. BJSM 2025 for the 110% / 30 days rule] spec 7.3 */
 export const LONG_RUN = {
@@ -198,29 +204,35 @@ export const SESSION_TEMPLATES = {
 } as const;
 
 /**
- * HM session sizes (Plan 2d Task 3). M day ≤ 10% of the week and ≥ 6 km (p303); last long run ≤ 20% and 110 min
- * (wk 22); H: I-effort reps by time, total ≤ the time of min(10 km, 8%) at 5K race pace (p306), rep 3 min and
- * jog 2 min (wk 13); combos ½ or ⅓ of each cap (p308); combo R reps 200 m as the book's;
- * minutes per session from tables 13.1–13.3. EMT keeps ≥ 10 min E before its M as a warm-up. A part of a TR, TcR or
- * TIR combo needs T ≥ 1.6 km and R ≥ 0.8 km (the book's smallest TR, wk 7) and I ≥ 1 km (one 1000 m rep; owner 2026-12-14).
- * TET, ET, M and M60 never exceed the week's long-run cap, nor the week's own long run when it has one: their E
- * (warm-up kept) or M part shrinks first (owner 2026-12-14).
- * [DANIELS Ch.13 p302–311; EMT 10-min E, combo I floor and long-run cap CHOSEN] spec 7.3
+ * HM session sizes (Plan 2d, 2d-b): one code per book cell, its printed shape, rests and fixed amounts; a printed amount
+ * is a maximum the zone caps (T 10%, I 8% / 10 km, R 5%, continuous T 20 min) cut, since the app checks them on every
+ * session. Rep counts the cell leaves open fill the zone cap; "repeated 3200 / 1600 T + 4 × 200 R" uses ½ the T cap
+ * (p308). M day ≤ 10% and ≥ 6 km (p303); last long run ≤ 20% and 110 min (wk 22); H: I-effort reps by time, total ≤
+ * the time of min(10 km, 8%) at 5K race pace (p306), rep / jog by cell. TIR, ET, T10: printed reps, the last dropped to
+ * fit the T cap. Strides 15 s (p300 10–15 s). A part of a combo needs T ≥ 1.6 km, I ≥ 1 km, R ≥ 0.8 km (owner
+ * 2026-12-14). EMT keeps ≥ 10 min E before its M as a warm-up.
+ * [DANIELS Ch.13 p300–311; EMT 10-min E, combo floors, caps cutting printed amounts CHOSEN] spec 7.3
  */
 export const HM_SESSIONS = {
   mDay: { share: 0.1, minKm: 6 },
   lastLong: { share: 0.2, maxMinutes: 110 },
-  h: { repS: 180, jogS: 120, share: 0.08, maxKm: 10 },
-  combo: { two: 1 / 2, three: 1 / 3, rRepM: 200, floorKm: { T: 1.6, I: 1, R: 0.8 } },
+  l90: { minutes: 90 },
+  h: { share: 0.08, maxKm: 10, repJogS: { H2: [120, 60], H3: [180, 120], H4: [240, 180], H5: [300, 240] } },
+  i1000: { repM: 1000, jogS: 180 },
+  t: { rep1600RestS: 60, rep3200RestS: 120, cruiseMinutes: 20, t56MaxKm: 6 },
+  combo: { tShare: 1 / 2, rRepM: 200, rReps: { short: 4, long: 6 }, floorKm: { T: 1.6, I: 1, R: 0.8 } },
+  rSet: { setM: 800 },
+  tir: { reps: 3, tRepS: 300, tRestS: 60, iRepS: 180, iJogS: 120, rRepM: 400 },
   mtm: { eMinutes: 10, tMinutes: 5, mMinutes: 60 },
   tet: { eMinutes: 60, repMaxS: 600 },
-  et: { eMinutes: 60, repMaxS: 600 },
+  et: { eMinutes: 60, tMinutes: [20, 10, 5], eBetweenMinutes: 5 },
   emt: { eMinutes: 45, mMinutes: 30, tMinutes: 20 },
   t5: { repMaxS: 300 },
-  t10: { repMaxS: 600, totalMinutes: 30 },
+  t10: { reps: [[600, 2, 120], [300, 2, 60]] },
   m60: { minutes: 60 },
   e90: { minutes: 90 },
   raceT: { repM: 1600, reps: 3, restS: 120 },
+  stridesS: 15,
 } as const;
 
 /** Day layout as offsets from the long-run day, wrapping within the week (D2r). [CHOSEN] spec 7.3 scheduling rules */
@@ -261,38 +273,44 @@ export const PLAN_INPUT_LIMITS = {
 export type HmDayCode = import('./plan/hm/sessions').HmCode | number | 'race';
 /**
  * One native HM week. `fromLong`: [days after the long-run day, code], the long-run-day code first at 0.
- * `fromRace`: [days before the race, code] for weeks 22–24. `strides`: count on that many E days.
- * [DANIELS Ch.13] spec 7.3
+ * `fromRace`: [days before the race, code] for weeks 22–24. Strides: Phase I `strides` (count on that many E days);
+ * weeks 7–21 `stridesOn` [days after the long-run day, count] as the tables mark them, on the nearest E run when that
+ * day has none. [DANIELS Ch.13] spec 7.3
  */
 export type HmWeekSpec = {
   phase: 'I' | 'II' | 'III' | 'IV';
   fromLong: [offset: number, code: import('./plan/hm/sessions').HmCode][];
   fromRace?: [daysBefore: number, code: HmDayCode][];
   strides?: { count: number; days: number };
+  stridesOn?: [offset: number, count: number][];
 };
 
-const P1 = { count: 10, days: 3 } as const;
-const P2 = { count: 6, days: 2 } as const;
-const phaseI = (): HmWeekSpec => ({ phase: 'I', fromLong: [[0, 'L']], strides: { ...P1 } });
-const phaseII = (long: 'L' | 'M'): HmWeekSpec => ({ phase: 'II', fromLong: [[0, long], [2, 'R'], [5, 'TR']], strides: { ...P2 } });
-const phaseIII = (long: 'L' | 'M', d3: 'H' | 'I', d4: 'T' | 'TcR'): HmWeekSpec => ({
-  phase: 'III', fromLong: [[0, long], [3, d3], [4, d4]], strides: { ...P2 },
-});
+type Code = import('./plan/hm/sessions').HmCode;
+const phaseI = (): HmWeekSpec => ({ phase: 'I', fromLong: [[0, 'L']], strides: { count: 10, days: 3 } });
+const wk = (phase: 'II' | 'III' | 'IV', fromLong: [number, Code][], stridesOn: [number, number][]): HmWeekSpec => ({ phase, fromLong, stridesOn });
 
 /**
- * The 24 native weeks of the HM plan (owner-approved table, Plan 2d Task 4). Phase I: E and long runs with 10
- * strides (p300–302); II: Table 13.1; III: Table 13.2; IV: Table 13.3, the last 3 weeks by days before the race
- * (p308–309). Not encoded: week 9's shifted days, week 10's 90-min long run, the 200/200/400 R "set" (plain R).
+ * The 24 native weeks of the HM plan, one code per book cell. Phase I: E and long runs with 10 strides (p300–302);
+ * II: Table 13.1; III: Table 13.2; IV: Table 13.3, the last 3 weeks by days before the race (p308–311).
  * [DANIELS Ch.13 p300–311, Tables 13.1–13.3] spec 7.3
  */
 export const HM_WEEKS: Record<number, HmWeekSpec> = {
   1: phaseI(), 2: phaseI(), 3: phaseI(), 4: phaseI(), 5: phaseI(), 6: phaseI(),
-  7: phaseII('L'), 8: phaseII('L'), 9: phaseII('M'), 10: phaseII('L'), 11: phaseII('L'), 12: phaseII('M'),
-  13: phaseIII('L', 'H', 'T'), 14: phaseIII('M', 'I', 'TcR'), 15: phaseIII('L', 'H', 'T'),
-  16: phaseIII('M', 'H', 'TcR'), 17: phaseIII('L', 'I', 'T'), 18: phaseIII('M', 'H', 'TcR'),
-  19: { phase: 'IV', fromLong: [[0, 'MTM'], [4, 'TET']], strides: { ...P2 } },
-  20: { phase: 'IV', fromLong: [[0, 'L'], [4, 'ET']], strides: { ...P2 } },
-  21: { phase: 'IV', fromLong: [[0, 'EMT'], [4, 'TIR']], strides: { ...P2 } },
+  7: wk('II', [[0, 'L'], [2, 'Rset'], [5, 'TR1']], [[6, 6]]),
+  8: wk('II', [[0, 'L'], [2, 'R200'], [5, 'T3200R']], []),
+  9: wk('II', [[0, 'M'], [3, 'Rset'], [6, 'T56R']], []),
+  10: wk('II', [[0, 'L90'], [2, 'R400'], [5, 'RTR']], [[6, 6]]),
+  11: wk('II', [[0, 'L'], [2, 'Rset'], [5, 'T3200R']], [[6, 6]]),
+  12: wk('II', [[0, 'M'], [2, 'R200'], [5, 'TR1']], []),
+  13: wk('III', [[0, 'L'], [3, 'H3'], [4, 'T1600']], [[1, 6], [6, 6]]),
+  14: wk('III', [[0, 'M'], [3, 'I1000'], [4, 'T20R6']], [[1, 6], [6, 6]]),
+  15: wk('III', [[0, 'L'], [3, 'H4'], [4, 'T3200']], [[1, 6], [5, 6]]),
+  16: wk('III', [[0, 'M'], [3, 'H2'], [4, 'T20R6']], [[1, 6], [6, 6]]),
+  17: wk('III', [[0, 'L'], [3, 'I1000'], [4, 'T1600R']], [[1, 6], [6, 6]]),
+  18: wk('III', [[0, 'M'], [3, 'H5'], [4, 'T20R4']], [[1, 6]]),
+  19: wk('IV', [[0, 'MTM'], [4, 'TET']], [[1, 8], [5, 6]]),
+  20: wk('IV', [[0, 'L'], [4, 'ET']], [[1, 8], [5, 6]]),
+  21: wk('IV', [[0, 'EMT'], [4, 'TIR']], [[1, 8]]),
   22: { phase: 'IV', fromLong: [], fromRace: [[20, 'L22'], [17, 'T5'], [14, 'M60']] },
   23: { phase: 'IV', fromLong: [], fromRace: [[10, 'T10'], [7, 'E90']] },
   24: { phase: 'IV', fromLong: [], fromRace: [[6, 45], [5, 45], [4, 'T1600x3'], [3, 40], [2, 30], [1, 30], [0, 'race']] },
@@ -308,16 +326,14 @@ export const HM_FIT = { phaseWeeks: 6 } as const;
 /**
  * HM plan by runs/week (owner 3–4 runs rule): 3 runs keep the long-run-day code and the week's T-type code; 4 runs
  * move Phase III's +4 code to +5; race week with fewer than 6 runs keeps T and the race, then E days in
- * `raceWeekEasyOrder` (days before the race). Week 23 = 85% of the peak. Race week ≤ 60% of the peak, race excluded (owner
- * 2026-12-14, the old HM taper value). Week 21's EMT is ≥ 3 days before L22 (moved earlier if needed) and its TIR
+ * `raceWeekEasyOrder` (days before the race). Week 23 = 85% of the peak. Week 21's EMT is ≥ 3 days before L22 (moved earlier if needed) and its TIR
  * never the day before L22 (owner 2026-12-14; the book has 7 days). [CHOSEN; DANIELS Ch.13 table order] spec 7.3
  */
 export const HM_RUNS = {
-  tTypeCodes: ['TR', 'T', 'TcR', 'TET', 'ET', 'TIR', 'T5', 'T10', 'T1600x3'],
+  tTypeCodes: ['TR1', 'T3200R', 'T56R', 'RTR', 'T1600', 'T3200', 'T1600R', 'T20R6', 'T20R4', 'TET', 'ET', 'TIR', 'T5', 'T10', 'T1600x3'],
   raceAnchorCodes: ['L22', 'E90'],
   phaseIIIFourRunsShift: { from: 4, to: 5 },
   raceWeekEasyOrder: [6, 5, 3, 1, 2],
   week23Share: 0.85,
-  raceWeekShare: 0.6,
   week21: { emtDaysBeforeL22: 3 },
 } as const;
