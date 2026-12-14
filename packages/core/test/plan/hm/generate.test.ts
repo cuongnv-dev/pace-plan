@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addDays, daysBetween, generatePlan, minEasyRunKm, pacesForVdot, raceCalendar, sessionKm, validatePlan, weekday, zoneKm,
+  addDays, checkMinimums, daysBetween, generatePlan, minEasyRunKm, pacesForVdot, raceCalendar, sessionKm, validatePlan, weekday, zoneKm,
   type Plan, type PlanInput, type Session, type Weekday,
 } from '../../../src/index';
 
@@ -33,6 +33,7 @@ describe('raceCalendar', () => {
 describe('generatePlan HM (book chapter 13)', () => {
   it('gives a valid plan for every grid case', () => {
     let checked = 0;
+    let unblocked = 0;
     for (const runsPerWeek of [3, 4, 5, 6] as const)
       for (const n of [12, 16, 20, 24, 26])
         for (const currentKmPerWeek of [10, 30, 60, 90])
@@ -55,11 +56,19 @@ describe('generatePlan HM (book chapter 13)', () => {
                   expect(sessionKm(s), `${label} ${s.date} E ≥ 30 min`).toBeGreaterThanOrEqual(minE - 1e-6);
                   expect(s.steps.map((st) => st.zone).join(), `${label} ${s.date}`).toMatch(/^E(,R)?$/);
                 }
+                // Above the HM block (owner 2026-12-14, option c), every full week before the race keeps its runs.
+                if (!checkMinimums(input, null).block.length) {
+                  for (const w of plan.weeks.filter((x) => x.days === 7 && x.index > 0 && x.index < n)) {
+                    expect(w.sessions.length, `${label} week ${w.index} runs`).toBeGreaterThanOrEqual(Math.min(3, runsPerWeek));
+                  }
+                  unblocked++;
+                }
                 // No long run in the 6 days before the race.
                 expect(all.filter((s) => s.kind === 'long' && daysBetween(s.date, input.raceDate) <= 6), label).toEqual([]);
                 checked++;
               }
     expect(checked).toBe(960);
+    expect(unblocked).toBeGreaterThan(400);
   }, GRID_TIMEOUT_MS);
 
   describe('24 weeks, 5 runs, 50 km, Sunday race and long run, VDOT 50', () => {

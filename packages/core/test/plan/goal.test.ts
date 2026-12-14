@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, checkMinimums, generatePlan, goalCheck, raceTimeForVdot, type Plan, type PlanInput } from '../../src/index';
+import { addDays, checkMinimums, hmBlockKm, generatePlan, goalCheck, raceTimeForVdot, type Plan, type PlanInput } from '../../src/index';
 
 const HM = 21097.5;
 const input: PlanInput = {
@@ -42,9 +42,17 @@ describe('goalCheck (N = 12: N/6 = 2, N/4 = 3)', () => {
 });
 
 describe('checkMinimums', () => {
-  it('blocks HM below 10 km/week, from the input alone', () => {
-    expect(checkMinimums({ ...input, currentKmPerWeek: 9, longestRunKm: 5 }, null).block).toEqual(['hmKmTooLow']);
-    expect(checkMinimums({ ...input, currentKmPerWeek: 10, longestRunKm: 5 }, null).block).toEqual([]);
+  it('blocks HM below the km where the week-23 long run (25% of 85% of the peak) still lasts 30 min at E slow', () => {
+    expect([30, 50, 70].map(hmBlockKm)).toEqual([19, 26, 36]);
+    const hm: PlanInput = { ...input, raceDate: '2027-05-30', runsPerWeek: 5 };
+    expect(checkMinimums({ ...hm, vdot: 70, currentKmPerWeek: 35 }, null).block).toEqual(['hmKmTooLow']);
+    expect(checkMinimums({ ...hm, vdot: 70, currentKmPerWeek: 36 }, null).block).toEqual([]);
+    expect(checkMinimums({ ...hm, vdot: 30, currentKmPerWeek: 18 }, null).block).toEqual(['hmKmTooLow']);
+    expect(checkMinimums({ ...hm, vdot: 30, currentKmPerWeek: 19 }, null).block).toEqual([]);
+  });
+
+  it('blocks HM under 10 km/week at any VDOT', () => {
+    expect(checkMinimums({ ...input, vdot: 30, currentKmPerWeek: 9, longestRunKm: 5 }, null).block).toEqual(['hmKmTooLow']);
   });
 
   it('warns HM below 20 km/week, peak < 30 or max long run < 14 km', () => {

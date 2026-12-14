@@ -1,5 +1,7 @@
 import { RACE_DISTANCE_M } from '../distances';
-import { GOAL_GAP, MINIMUMS } from '../rules';
+import { pacesForVdot } from '../paces';
+import { GOAL_GAP, HM_RUNS, LONG_RUN, MINIMUMS } from '../rules';
+import { minEasyRunKm } from './limits';
 import { raceTimeForVdot, vdotFromResult } from '../vdot';
 import { raceCalendar } from './hm/calendar';
 import type { Plan, PlanInput } from './types';
@@ -28,6 +30,14 @@ export const goalCheck = (input: PlanInput, n: number): { label: GoalLabel; sugg
   return { label: 'unrealistic', suggestedTimeS: raceTimeForVdot(distanceM, input.vdot + achievable) };
 };
 
+/**
+ * Lowest HM km/week a plan can be built from (owner 2026-12-14, review C1 option c): the week-23 long run
+ * (25% of 85% of the peak, the peak ≥ today's km) must last the 30-min E minimum at E slow, else E runs (≤ the long
+ * run) are all dropped. Never below MINIMUMS.HM.blockKm.
+ */
+export const hmBlockKm = (vdot: number): number =>
+  Math.max(MINIMUMS.HM.blockKm, Math.ceil(minEasyRunKm(pacesForVdot(vdot).E.slow) / (LONG_RUN.hm.maxShare * HM_RUNS.week23Share) - 1e-9));
+
 export type MinimumCheck = {
   block: ('hmKmTooLow' | 'fmKmTooLow')[];
   warn: ('lowKm' | 'lowPeak' | 'shortLongRun' | 'threeRuns' | 'hmFewRuns' | 'hmNoPhaseI')[];
@@ -44,7 +54,7 @@ export const checkMinimums = (input: PlanInput, plan: Plan | null): MinimumCheck
   const warn: MinimumCheck['warn'] = [];
   if (input.goal === 'HM') {
     const m = MINIMUMS.HM;
-    if (km < m.blockKm) block.push('hmKmTooLow');
+    if (km < hmBlockKm(input.vdot)) block.push('hmKmTooLow');
     if (km < m.warnKm) warn.push('lowKm');
     if (plan && plan.peakKm < m.warnPeakKm) warn.push('lowPeak');
     if (plan && plan.maxLongRunKm < m.warnLongRunKm) warn.push('shortLongRun');
