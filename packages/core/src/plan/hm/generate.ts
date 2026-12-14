@@ -124,8 +124,8 @@ export const generateHmPlan = (input: PlanInput): Plan => {
 };
 
 /**
- * A Q next to a hard day of another week becomes an E run of the same km (capped by the long run, dropped under
- * 30 min). Inside a week the book's pairs (Phase III) stay (spec 7.3).
+ * A Q next to a hard day of another week becomes an E run of the same km, at least 30 min (capped by the long run,
+ * dropped under 30 min). Inside a week the book's pairs (Phase III) stay (spec 7.3).
  */
 const breakQAcrossWeeks = (weeks: Week[], input: PlanInput, minE: number): Week[] => {
   const hardWeek = new Map<IsoDate, number>();
@@ -142,7 +142,8 @@ const breakQAcrossWeeks = (weeks: Week[], input: PlanInput, minE: number): Week[
         });
         if (s.kind !== 'quality' || !clash) return s;
         hardWeek.delete(s.date);
-        const km = floorTo(Math.min(sessionKm(s), easyCapKm(longRef, input)), TPL.easyRoundKm);
+        // At least the 30-min E minimum, so a short Q keeps its run day.
+        const km = floorTo(Math.min(Math.max(sessionKm(s), minE), easyCapKm(longRef, input)), TPL.easyRoundKm);
         return km < minE ? null : { date: s.date, kind: 'easy', steps: easyRun(km, false) };
       })
       .filter((s): s is Session => s !== null);

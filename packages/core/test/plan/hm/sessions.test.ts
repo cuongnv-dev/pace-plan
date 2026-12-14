@@ -67,11 +67,18 @@ describe('hmSession', () => {
     expect(hmSession('R', SMALL)).toEqual({ kind: 'easy' }); // 1 km < 1.6 km floor
   });
 
-  it('TR: half the T cap and half the R cap; a part below its floor is dropped (DANIELS p308)', () => {
-    const tr = hmSession('TR', BIG); // T 3 km, R 1.5 km < 1.6 → R dropped
-    const s = tr.kind === 'quality' ? asSession(tr.steps) : null;
-    expect(s && zoneKm(s, 'T')).toBeLessThanOrEqual(3 + EPS);
-    expect(s && zoneKm(s, 'R')).toBe(0);
+  it('TR: half the T cap and half the R cap; combo floors T 1.6 km, R 0.8 km (DANIELS p308, wk 7)', () => {
+    const tr = hmSession('TR', BIG); // T 3 km, R 1.5 km
+    expect(tr.kind === 'quality' && tr.steps.slice(1, 3)).toEqual([
+      { zone: 'T', distanceM: 3000 },
+      { zone: 'R', distanceM: 200, repeat: 7, recoveryM: 200 },
+    ]);
+    const small = hmSession('TR', ctx(50, 40, 10)); // T 2 km, R 1 km: the book's smallest TR shape
+    expect(small.kind === 'quality' && small.steps.slice(1, 3)).toEqual([
+      { zone: 'T', distanceM: 2000 },
+      { zone: 'R', distanceM: 200, repeat: 5, recoveryM: 200 },
+    ]);
+    expect(hmSession('TR', ctx(50, 30, 7))).toEqual({ kind: 'easy' }); // T 1.5 < 1.6, R 0.75 < 0.8
     const big = hmSession('TR', ctx(50, 80, 18)); // T 4 km, R 2 km
     expect(big.kind === 'quality' && big.steps.find((st) => st.zone === 'R')).toMatchObject({ distanceM: 200, recoveryM: 200 });
     expect(hmSession('TR', SMALL)).toEqual({ kind: 'easy' });
@@ -104,7 +111,9 @@ describe('hmSession', () => {
     expect(s.kind === 'long' && s.steps.every((st) => !st.recoveryS && !st.recoveryM)).toBe(true);
   });
 
-  it('TIR: a third of each cap; all parts below their floors → E + strides', () => {
+  it('TIR: a third of each cap, combo floors T 1.6 / I 1 / R 0.8 km; all below → E + strides', () => {
+    const mid = hmSession('TIR', ctx(50, 60, 15)); // T 2, I 1.6, R 1
+    expect(mid.kind === 'quality' && mid.steps.map((st) => st.zone)).toEqual(['E', 'T', 'I', 'R', 'E']);
     expect(hmSession('TIR', SMALL)).toEqual({ kind: 'easy' });
     const s = hmSession('TIR', ctx(50, 100, 20)); // T 3.33, I 2.67, R 1.67
     expect(s.kind === 'quality' && s.steps.map((st) => st.zone)).toEqual(['E', 'T', 'I', 'R', 'E']);

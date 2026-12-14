@@ -75,19 +75,15 @@ describe('generatePlan HM (book chapter 13)', () => {
     const plan = generatePlan(base);
     const week = (k: number) => plan.weeks.find((w) => w.index === k);
 
-    it('week 7: L on Sunday, R two days later; five days later TR, here E + strides (T ½ cap 2.75 km < 3)', () => {
+    it('week 7: L on Sunday, R two days later, TR five days later', () => {
       const w7 = week(7);
       const long = w7?.sessions.find((s) => s.kind === 'long');
       expect(long && weekday(long.date)).toBe(6);
       const at = (o: number) => w7?.sessions.find((s) => (daysBetween(long?.date ?? '', s.date) + 7) % 7 === o);
       const r = at(2);
-      expect(r?.kind).toBe('quality');
+      const tr = at(5);
       expect(r && zoneKm(r, 'R')).toBeGreaterThan(0);
-      expect(at(5)?.steps.at(-1)).toMatchObject({ zone: 'R', durationS: 20, repeat: 6 });
-      const tr = generatePlan({ ...base, currentKmPerWeek: 80, longestRunKm: 20 }).weeks.find((w) => w.index === 7);
-      const trLong = tr?.sessions.find((s) => s.kind === 'long');
-      const trQ = tr?.sessions.find((s) => s.kind === 'quality' && (daysBetween(trLong?.date ?? '', s.date) + 7) % 7 === 5);
-      expect(trQ && zoneKm(trQ, 'T') > 0 && zoneKm(trQ, 'R') > 0).toBe(true);
+      expect(tr && zoneKm(tr, 'T') > 0 && zoneKm(tr, 'R') > 0).toBe(true);
     });
 
     it('week 13: H and T on consecutive days', () => {
@@ -149,7 +145,6 @@ describe('generatePlan HM (book chapter 13)', () => {
   });
 
   it('3 runs: at most one Q besides the long-run day (the T-type code), 3 runs a week', () => {
-    // 3 runs cap the peak at 45 km, so combos fall back to E + strides; plain T (week 13) stays.
     const plan = generatePlan({ ...base, runsPerWeek: 3 });
     for (const w of plan.weeks.filter((x) => x.index >= 7 && x.index <= 21)) {
       const q = w.sessions.filter((s) => s.kind === 'quality' && weekday(s.date) !== base.longRunDay);

@@ -18,6 +18,8 @@ const EASY: HmSession = { kind: 'easy' };
 const E = (km: number): Step => ({ zone: 'E', distanceM: Math.round(km * 1000) });
 const kmIn = (minutes: number, pace: number) => (minutes * 60) / pace;
 const floor = QUALITY_LIMITS.floorKm;
+/** Floors of a part inside a TR, TcR or TIR combo (owner 2026-12-14). */
+const cf = HM.combo.floorKm;
 
 /** T in reps of at most `repMaxS`, 1 min rest; `null` below the T floor. Rep distance rounds down so caps hold. */
 const tByTime = (km: number, tPace: number, repMaxS: number, minKm: number = floor.T): Step | null => {
@@ -27,11 +29,11 @@ const tByTime = (km: number, tPace: number, repMaxS: number, minKm: number = flo
   return { zone: 'T', durationS: repS, distanceM: Math.floor((repS / tPace) * 1000), repeat: count, recoveryS: TPL.T.restS };
 };
 /** T as `qualitySession` shapes it: continuous up to 20 min, else 1600 m cruise reps; `null` below the T floor. */
-const tRun = (km: number, paces: ZonePaces): Step | null => (km < floor.T ? null : (qualitySession('T', km, paces)[1] ?? null));
-const rReps = (km: number, repM: number): Step | null =>
-  km < floor.R ? null : { zone: 'R', distanceM: repM, repeat: Math.floor((km * 1000) / repM), recoveryM: repM };
-const iReps = (km: number, iPace: number): Step | null => {
-  if (km < floor.I) return null;
+const tRun = (km: number, paces: ZonePaces, minKm: number = floor.T): Step | null => (km < minKm ? null : (qualitySession('T', km, paces)[1] ?? null));
+const rReps = (km: number, repM: number, minKm: number = floor.R): Step | null =>
+  km < minKm ? null : { zone: 'R', distanceM: repM, repeat: Math.floor((km * 1000) / repM), recoveryM: repM };
+const iReps = (km: number, iPace: number, minKm: number = floor.I): Step | null => {
+  if (km < minKm) return null;
   const rep = repLengthM('I', iPace);
   return { zone: 'I', distanceM: rep, repeat: Math.floor((km * 1000) / rep), recoveryS: Math.floor(((rep / 1000) * iPace) / 30) * 30 };
 };
@@ -65,10 +67,10 @@ export const hmSession = (code: HmCode, { weekKm, paces, vdot, longCapKm }: HmCt
     case 'I':
       return q([iReps(cap('I'), paces.I)], paces);
     case 'TR':
-      return q([tRun(cap('T') * HM.combo.two, paces), rReps(cap('R') * HM.combo.two, HM.combo.rRepM)], paces);
+      return q([tRun(cap('T') * HM.combo.two, paces, cf.T), rReps(cap('R') * HM.combo.two, HM.combo.rRepM, cf.R)], paces);
     case 'TcR': {
       const t = floorTo(Math.min(kmIn(QUALITY_LIMITS.T.maxContinuousMinutes, paces.T), cap('T') * HM.combo.two), TPL.T.continuousRoundKm);
-      return q([t >= floor.T ? { zone: 'T', distanceM: t * 1000 } : null, rReps(cap('R') * HM.combo.two, HM.combo.rRepM)], paces);
+      return q([t >= cf.T ? { zone: 'T', distanceM: t * 1000 } : null, rReps(cap('R') * HM.combo.two, HM.combo.rRepM, cf.R)], paces);
     }
     case 'H': {
       const fiveKPace = raceTimeForVdot(5000, vdot) / 5;
@@ -81,7 +83,7 @@ export const hmSession = (code: HmCode, { weekKm, paces, vdot, longCapKm }: HmCt
     }
     case 'TIR': {
       const third = HM.combo.three;
-      return q([tRun(cap('T') * third, paces), iReps(cap('I') * third, paces.I), rReps(cap('R') * third, repLengthM('R', paces.R))], paces);
+      return q([tRun(cap('T') * third, paces, cf.T), iReps(cap('I') * third, paces.I, cf.I), rReps(cap('R') * third, repLengthM('R', paces.R), cf.R)], paces);
     }
     case 'TET': {
       // Two blocks of half the T cap each; the floor applies to the session's whole T.
