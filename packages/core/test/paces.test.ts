@@ -1,25 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { pacesForVdot, VDOT_LIMITS } from '../src/index';
-import fixtures from './fixtures/vdoto2.json';
+import { pacesForVdot } from '../src/index';
+import book from './fixtures/daniels-table-5-2.json';
 
-// Fixtures below VDOT_LIMITS.min stay for the VDOT tests; their paces need the book's low-VDOT rule.
-const inRange = fixtures.results.filter((r) => r.vdot >= VDOT_LIMITS.min);
+const ZONES = ['M', 'T', 'I', 'R'] as const;
 
 describe('pacesForVdot', () => {
-  it.todo('matches vdoto2 below VDOT 39 once the book’s low-VDOT rule is in (fixtures 30.0–33.2 are 8–29 s/km off today)');
-
-  it('has fixtures to check against', () => {
-    expect(inRange.length).toBeGreaterThanOrEqual(9);
+  it('has book rows to check against', () => {
+    expect(book.rows.length).toBeGreaterThanOrEqual(15);
   });
 
-  it.each(inRange.map((r) => [r.vdot, r.paces] as const))('matches vdoto2 within 2 s/km at VDOT %s', (vdot, expected) => {
+  it.each(book.rows.map((r) => [r.vdot, r] as const))('matches book Table 5.2 within 2 s/km at VDOT %s', (vdot, row) => {
     const p = pacesForVdot(vdot);
-    expect(Math.abs(p.E.fast - expected.E.fast)).toBeLessThanOrEqual(2);
-    expect(Math.abs(p.E.slow - expected.E.slow)).toBeLessThanOrEqual(2);
-    expect(Math.abs(p.M - expected.M)).toBeLessThanOrEqual(2);
-    expect(Math.abs(p.T - expected.T)).toBeLessThanOrEqual(2);
-    expect(Math.abs(p.I - expected.I)).toBeLessThanOrEqual(2);
-    expect(Math.abs(p.R - expected.R)).toBeLessThanOrEqual(2);
+    const [fast, slow] = row.E ?? [];
+    if (fast !== undefined && slow !== undefined) {
+      expect(Math.abs(p.E.fast - fast)).toBeLessThanOrEqual(2);
+      expect(Math.abs(p.E.slow - slow)).toBeLessThanOrEqual(2);
+    }
+    for (const z of ZONES) {
+      const want = row[z];
+      if (want !== null) expect(Math.abs(p[z] - want)).toBeLessThanOrEqual(2);
+    }
   });
 
   it('matches the third-party check at VDOT 49.8: M 4:32, T 4:16, I 3:55 (±2 s)', () => {
@@ -29,7 +29,8 @@ describe('pacesForVdot', () => {
     expect(Math.abs(p.I - 235)).toBeLessThanOrEqual(2);
   });
 
-  const range = Array.from({ length: VDOT_LIMITS.max - VDOT_LIMITS.min + 1 }, (_, i) => VDOT_LIMITS.min + i);
+  // 28: training blocks may sit up to 3 below the input minimum of 30 (spec 7.3).
+  const range = Array.from({ length: 85 - 28 + 1 }, (_, i) => 28 + i);
 
   it.each(range)('orders E.slow > E.fast > M > T > I > R, all finite and positive, at VDOT %s', (vdot) => {
     const { E, M, T, I, R } = pacesForVdot(vdot);
@@ -42,5 +43,14 @@ describe('pacesForVdot', () => {
     expect(M).toBeGreaterThan(T);
     expect(T).toBeGreaterThan(I);
     expect(I).toBeGreaterThan(R);
+  });
+
+  it('has no jump: VDOT 0.1 apart differ by < 1.5 s/km in every zone, 28–85', () => {
+    for (let v = 28; v < 85; v = Math.round((v + 0.1) * 10) / 10) {
+      const a = pacesForVdot(v);
+      const b = pacesForVdot(v + 0.1);
+      const pairs: [number, number][] = [[a.E.fast, b.E.fast], [a.E.slow, b.E.slow], [a.M, b.M], [a.T, b.T], [a.I, b.I], [a.R, b.R]];
+      for (const [x, y] of pairs) expect(Math.abs(x - y)).toBeLessThan(1.5);
+    }
   });
 });

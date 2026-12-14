@@ -10,32 +10,42 @@ export const RESULT_LIMITS = {
 } as const;
 
 /**
- * Accepted VDOT of a race result, both ends included; outside it the result is rejected
- * (the formula gives absurd values at walking speed or impossible paces). [CHOSEN] owner 2026-12-11, spec 7.2
- * min is 39 for now, not 25: below ~39 vdoto2's T/I/R/E paces leave the D1 method (8–29 s/km off at VDOT 30–33).
- * Owner 2026-12-11: block until the low-VDOT rule is read in Daniels' Running Formula, then lower to 25.
+ * Accepted VDOT of a race result, both ends included; outside it the result is rejected (spec 7.2).
+ * [DANIELS Table 5.2 starts at VDOT 30; Table 5.3 (VDOT 20–29, beginners) has no E paces] owner 2026-12-14
  */
 export const VDOT_LIMITS = {
-  min: 39,
+  min: 30,
   max: 85,
 } as const;
 
 /**
- * Zone paces from VDOT (decision D1, provisional until checked in the book). [DANIELS Ch.4 / CHOSEN, label per value]
- * T, I and the E ends are fractions of VDOT: the pace whose VO2 cost is fraction × VDOT.
- * M is the predicted marathon race pace, R is I minus R_FASTER_THAN_I_S_PER_KM.
+ * Zone paces from VDOT, fitted to book Table 5.2 (p136–138), never a copied table (spec 7.1).
+ * T and I are fractions of VDOT: the pace whose VO2 cost is fraction × VDOT. The E ends are fractions too,
+ * changing with VDOT; M is the predicted marathon pace plus a slowdown below VDOT 46; R is I minus a gap per 400 m.
+ * Curves are [VDOT, value] points joined by straight lines; outside the points the end segment continues.
+ * [DANIELS Ch.4 zone ranges, Table 5.2 fit 2026-12-14]
  */
 export const ZONE_FRACTIONS = {
-  /** [DANIELS Ch.4 83–88%; 0.88 matches a third-party check at VDOT 49.8] */
+  /** [DANIELS Ch.4 83–88%; Table 5.2 fit, max error 0.7 s/km over the sampled rows] */
   T: 0.88,
-  /** [DANIELS Ch.4 95–100%; 0.975 matches a third-party check at VDOT 49.8] */
+  /** [DANIELS Ch.4 95–100%; Table 5.2 fit, max error 0.7 s/km over the sampled rows] */
   I: 0.975,
-  /** [CHOSEN, fitted to vdoto2.com 2026-12-11 (9 results, VDOT 39–82, max error 0.8 s/km fast, 0.9 slow); Daniels range 59–74% Ch.4] */
-  E: { fast: 0.7, slow: 0.62 },
 } as const;
 
-/** R pace = I pace − 15 s/km (6 s per 400 m). [CHOSEN, vdoto2.com shows this exact I − R gap in all 13 results 2026-12-11; to check in the book] */
-export const R_FASTER_THAN_I_S_PER_KM = 15;
+/** E fast and slow ends as fractions of VDOT. [DANIELS Table 5.2 fit 2026-12-14, max error 0.9 s/km over 11 sampled rows] */
+export const E_FRACTION_CURVES = {
+  fast: [[30, 0.7245], [85, 0.74]],
+  slow: [[30, 0.6357], [55, 0.6286], [85, 0.6286]],
+} as const satisfies Record<'fast' | 'slow', readonly (readonly [number, number])[]>;
+
+/** M slower than the predicted marathon pace, s/km (the book's M is slower for slow runners). [DANIELS Table 5.2 fit 2026-12-14, max error 0.5 s/km at VDOT 30–50] */
+export const M_SLOWER_S_PER_KM: readonly (readonly [number, number])[] = [[30, 11], [36, 5], [46, 0], [85, 0]];
+
+/**
+ * R = I − gap × 2.5 (gap in s per 400 m). The book states a 6 s rule near VDOT 60, 7 s near 50, 8 s near 40 (p136);
+ * its table keeps ~8.4 s up to VDOT 47 and drops to ~6 s by 52. [DANIELS p136 + Table 5.2 fit 2026-12-14, max error 1.7 s/km]
+ */
+export const R_GAP_S_PER_400M: readonly (readonly [number, number])[] = [[30, 8.4], [47, 8.4], [52, 6.2], [85, 6.2]];
 
 /** Result age: up to 6 weeks normal, 6–12 weeks warn, older = stale. [CHOSEN] spec 7.2 */
 export const RESULT_AGE = {

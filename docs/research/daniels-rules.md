@@ -4,6 +4,15 @@ Dec 10, 2026 · @Aaron Nguyen
 
 > **Cập nhật 2026-12-14 (đã đối chiếu sách):** sách *Daniels' Running Formula* bản tiếng Việt đã được đọc ở các chương 2, 4, 5, 13, 14. Các quy tắc về pace, khối lượng, buổi chạy dài, giới hạn bài chất lượng và khung plan half/full trong tài liệu này được thay bằng quyết định trong `docs/superpowers/specs/2026-12-14-daniels-book-alignment-design.md` và spec v0.3 mục 7.1–7.3. Khi hai nơi khác nhau, spec thắng. Ảnh chụp và ghi chép sách nằm ở `docs/research/book-notes/` (chỉ trên máy, không đưa lên git vì repo công khai). Plan 2c bổ sung số trang cho phần pace.
 
+### Pace theo sách (Plan 2c, 2026-12-14)
+
+- **[DANIELS] Bảng 5.2 (tr.136–138):** pace E/M/T/I/R cho VDOT 30–85. App không chép bảng: pace tính bằng công thức, các hằng số được fit theo bảng (`packages/core/src/rules.ts`), sai số ≤ 2 s/km so với 17 hàng mẫu trong `packages/core/test/fixtures/daniels-table-5-2.json`.
+- **[DANIELS] Bảng 5.3:** VDOT 20–29 cho người mới, không có cột E. Vì vậy VDOT tối thiểu của app là 30.
+- **[DANIELS] tr.136, luật 6/7/8 giây:** R nhanh hơn I khoảng 6 s mỗi 400 m ở VDOT ~60, 7 s ở ~50, 8 s ở ~40. Bảng thực tế giữ ~8 s đến VDOT 47 rồi giảm còn ~6 s từ VDOT 52.
+- **[DANIELS] M ở VDOT thấp:** M của sách chậm hơn pace marathon dự đoán 3–11 s/km ở VDOT 30–40, gần như bằng nhau từ VDOT 46.
+- **[DANIELS] Ô trống trong bảng:** I 1000 m chỉ có từ VDOT 37 (một lặp dài quá 5 phút), R 400 m chỉ có từ VDOT 34 (một lặp dài quá 2 phút).
+- **[DANIELS] Chương 14 (tr.321, 355, 372), không dùng trong app:** cho người không có VDOT, T = M − 15 s/1600 m, I = T − 6 s/400 m, R = I − 3 s/200 m. App luôn có VDOT nên không cần.
+
 ## Cách đọc tài liệu
 
 Mỗi quy tắc được gắn một trong ba nhãn để bạn biết nên tin đến đâu khi code:
