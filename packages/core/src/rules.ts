@@ -251,3 +251,51 @@ export const PLAN_INPUT_LIMITS = {
   /** Create-plan form (spec 5.4). */
   runsPerWeek: { min: 3, max: 6 },
 } as const;
+
+/** A session of an HM week: a code from `hmSession`, E minutes (a number, at E slow), or the race. */
+export type HmDayCode = import('./plan/hm/sessions').HmCode | number | 'race';
+/**
+ * One native HM week. `fromLong`: [days after the long-run day, code], the long-run-day code first at 0.
+ * `fromRace`: [days before the race, code] for weeks 22–24. `strides`: count on that many E days.
+ * [DANIELS Ch.13] spec 7.3
+ */
+export type HmWeekSpec = {
+  phase: 'I' | 'II' | 'III' | 'IV';
+  fromLong: [offset: number, code: import('./plan/hm/sessions').HmCode][];
+  fromRace?: [daysBefore: number, code: HmDayCode][];
+  strides?: { count: number; days: number };
+};
+
+const P1 = { count: 10, days: 3 } as const;
+const P2 = { count: 6, days: 2 } as const;
+const phaseI = (): HmWeekSpec => ({ phase: 'I', fromLong: [[0, 'L']], strides: { ...P1 } });
+const phaseII = (long: 'L' | 'M'): HmWeekSpec => ({ phase: 'II', fromLong: [[0, long], [2, 'R'], [5, 'TR']], strides: { ...P2 } });
+const phaseIII = (long: 'L' | 'M', d3: 'H' | 'I', d4: 'T' | 'TcR'): HmWeekSpec => ({
+  phase: 'III', fromLong: [[0, long], [3, d3], [4, d4]], strides: { ...P2 },
+});
+
+/**
+ * The 24 native weeks of the HM plan (owner-approved table, Plan 2d Task 4). Phase I: E and long runs with 10
+ * strides (p300–302); II: Table 13.1; III: Table 13.2; IV: Table 13.3, the last 3 weeks by days before the race
+ * (p308–309). Not encoded: week 9's shifted days, week 10's 90-min long run, the 200/200/400 R "set" (plain R).
+ * [DANIELS Ch.13 p300–311, Tables 13.1–13.3] spec 7.3
+ */
+export const HM_WEEKS: Record<number, HmWeekSpec> = {
+  1: phaseI(), 2: phaseI(), 3: phaseI(), 4: phaseI(), 5: phaseI(), 6: phaseI(),
+  7: phaseII('L'), 8: phaseII('L'), 9: phaseII('M'), 10: phaseII('L'), 11: phaseII('L'), 12: phaseII('M'),
+  13: phaseIII('L', 'H', 'T'), 14: phaseIII('M', 'I', 'TcR'), 15: phaseIII('L', 'H', 'T'),
+  16: phaseIII('M', 'H', 'TcR'), 17: phaseIII('L', 'I', 'T'), 18: phaseIII('M', 'H', 'TcR'),
+  19: { phase: 'IV', fromLong: [[0, 'MTM'], [4, 'TET']], strides: { ...P2 } },
+  20: { phase: 'IV', fromLong: [[0, 'L'], [4, 'ET']], strides: { ...P2 } },
+  21: { phase: 'IV', fromLong: [[0, 'EMT'], [4, 'TIR']], strides: { ...P2 } },
+  22: { phase: 'IV', fromLong: [], fromRace: [[20, 'L22'], [17, 'T5'], [14, 'M60']] },
+  23: { phase: 'IV', fromLong: [], fromRace: [[10, 'T10'], [7, 'E90']] },
+  24: { phase: 'IV', fromLong: [], fromRace: [[6, 45], [5, 45], [4, 'T1600x3'], [3, 40], [2, 30], [1, 30], [0, 'race']] },
+};
+
+/**
+ * Fitting the 24 native weeks to a 12–26 week plan: from 18 weeks, II–IV keep 6 each and Phase I takes the rest
+ * (more base running); below 18, Phase I goes and II, III, IV give up weeks in turn (II first), ≥ 4 each, each
+ * keeping its last native weeks. [DANIELS p300, p303, p306, p309; order CHOSEN] spec 7.3
+ */
+export const HM_FIT = { phaseWeeks: 6 } as const;
