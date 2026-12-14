@@ -31,7 +31,7 @@ const rules = (p: Plan) => validatePlan(p, input).map((v) => v.rule);
 
 describe('validatePlan', () => {
   it('accepts a clean hand-made plan', () => {
-    expect(validatePlan(plan([week(0, 40), week(1, 40), week(2, 30), week(3, 44)]), input)).toEqual([]);
+    expect(validatePlan(plan([week(0, 40), week(1, 40), week(2, 36), week(3, 44)]), input)).toEqual([]); // HM long run ≤ 25%
   });
 
   it('allows one session per day', () => {
@@ -47,19 +47,30 @@ describe('validatePlan', () => {
     expect(rules(plan([week(0, 100, days)]))).toEqual(['qualityLimit']);
   });
 
-  it('allows at most 2 Q a week', () => {
+  it('allows at most 2 Q a week for FM', () => {
     const days: Day[] = [[0, 'quality', I2], [1, 'easy', easyRun(8, false)], [2, 'quality', I2], [3, 'easy', easyRun(8, false)], [4, 'quality', I2], [5, 'easy', easyRun(6, false)], [6, 'long', longRun(9, {})]];
-    expect(rules(plan([week(0, 40, days)]))).toEqual(['qualityPerWeek']);
+    expect(rules(plan([week(0, 40, days)], 'FM'))).toEqual(['qualityPerWeek']);
+  });
+
+  it('allows 3 Q a week for HM (2 with 3 runs), the M long-run day counting (DANIELS Ch.13)', () => {
+    const m: Day = [6, 'long', [{ zone: 'E', distanceM: 3000 }, { zone: 'M', distanceM: 6000 }]];
+    const three: Day[] = [[0, 'quality', I2], [2, 'quality', I2], [4, 'quality', I2], [6, 'long', longRun(9, {})]];
+    expect(rules(plan([week(0, 40, three)]))).toEqual([]);
+    expect(rules(plan([week(0, 40, [...three.slice(0, 3), m])]))).toEqual(['qualityPerWeek']);
+    expect(validatePlan(plan([week(0, 40, three)]), { ...input, runsPerWeek: 3 }).map((v) => v.rule)).toEqual(['qualityPerWeek']);
   });
 
   it('keeps an E or rest day between a Q and the long run', () => {
     const days: Day[] = [[1, 'easy', easyRun(8, false)], [2, 'easy', easyRun(8, false)], [3, 'easy', easyRun(6, false)], [5, 'long', longRun(9, {})], [6, 'quality', I2]];
-    expect(rules(plan([week(0, 40, days)]))).toEqual(['qSpacing']);
+    expect(rules(plan([week(0, 40, days)], 'FM'))).toEqual(['qSpacing']);
+    // HM: the book puts Q on consecutive days (Phase III), so no spacing rule.
+    expect(rules(plan([week(0, 40, days)]))).toEqual([]);
   });
 
   it('forbids R or I the day before the long run (also a spacing break)', () => {
     const days: Day[] = [[1, 'easy', easyRun(8, false)], [2, 'easy', easyRun(8, false)], [3, 'easy', easyRun(6, false)], [5, 'quality', I2], [6, 'long', longRun(9, {})]];
-    expect(rules(plan([week(0, 40, days)])).sort()).toEqual(['noRIBeforeLong', 'qSpacing']);
+    expect(rules(plan([week(0, 40, days)], 'FM')).sort()).toEqual(['noRIBeforeLong', 'qSpacing']);
+    expect(rules(plan([week(0, 40, days)]))).toEqual(['noRIBeforeLong']);
   });
 
   it('has no ≥ 80% easy rule (owner 2026-12-14: not in the book)', () => {
@@ -86,10 +97,10 @@ describe('validatePlan', () => {
     expect(rules(plan([week(0, 60, days)]))).toEqual(['longRunCap']);
   });
 
-  it('limits Q per week by runs/week (3 runs, Phase III: 1 Q)', () => {
+  it('limits FM Q per week by runs/week (3 runs, Phase III: 1 Q)', () => {
     const twoQ: Day[] = [...CLEAN.slice(0, 2), [3, 'quality', qualitySession('T', 4, P)], ...CLEAN.slice(3)];
-    expect(validatePlan(plan([week(0, 40, twoQ)]), input)).toEqual([]);
-    expect(validatePlan(plan([week(0, 40, twoQ)]), { ...input, runsPerWeek: 3 })).toEqual([{ week: 1, rule: 'qualityPerWeek' }]);
+    expect(validatePlan(plan([week(0, 40, twoQ)], 'FM'), input)).toEqual([]);
+    expect(validatePlan(plan([week(0, 40, twoQ)], 'FM'), { ...input, runsPerWeek: 3 })).toEqual([{ week: 1, rule: 'qualityPerWeek' }]);
   });
 
   it('puts one of two Qs 2–3 days from a long run', () => {

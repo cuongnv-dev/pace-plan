@@ -62,15 +62,6 @@ describe('longRun', () => {
     ]);
     expect(km(steps)).toBe(20);
   });
-
-  it('ends an HM Phase IV long run with 2 T reps and keeps its total', () => {
-    const steps = longRun(16, { hmTRepM: 2400 });
-    expect(steps).toEqual([
-      { zone: 'E', distanceM: 10800 },
-      { zone: 'T', distanceM: 2400, repeat: 2, recoveryM: 400 },
-    ]);
-    expect(km(steps)).toBe(16);
-  });
 });
 
 describe('easyRun', () => {

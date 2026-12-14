@@ -1,8 +1,8 @@
-import { PHASE_Q, Q_PER_WEEK, QUALITY_LIMITS } from '../rules';
+import { HM_Q_PER_WEEK, PHASE_Q, Q_PER_WEEK, QUALITY_LIMITS } from '../rules';
 import { pacesForVdot } from '../paces';
 import { daysBetween, HARD_KINDS, sessionKm, zoneKm } from './dates';
 import { KM_EPS, longestRecentKm, longRunKm, zoneLimitKm } from './limits';
-import type { IsoDate, Plan, PlanInput, Session, Week } from './types';
+import type { Goal, IsoDate, Plan, PlanInput, Session, Week } from './types';
 
 export type ViolationRule =
   | 'oneSessionPerDay'
@@ -15,12 +15,18 @@ export type ViolationRule =
   | 'easyLongerThanLong';
 export type Violation = { week: number; date?: IsoDate; rule: ViolationRule };
 
-/** Most Q a week may hold (spec 7.3): none in Phase I, week 0 or a recovery week; else the runs/week table, ≤ 2. */
-export const maxQualityPerWeek = (w: Pick<Week, 'phase' | 'recovery' | 'taper'>, runsPerWeek: PlanInput['runsPerWeek']): number => {
+/**
+ * Most Q a week may hold (spec 7.3): none in Phase I, week 0 or a recovery week. FM: the runs/week table, ≤ 2.
+ * HM: 3, or 2 with 3 runs (book Ch.13 weeks, the long-run-day code counting).
+ */
+export const maxQualityPerWeek = (w: Pick<Week, 'phase' | 'recovery' | 'taper'>, runsPerWeek: PlanInput['runsPerWeek'], goal: Goal): number => {
   if (w.phase === 'I' || w.phase === 'pre' || w.recovery) return 0;
+  if (goal === 'HM') return runsPerWeek === 3 ? HM_Q_PER_WEEK.threeRuns : HM_Q_PER_WEEK.max;
   return Math.min(PHASE_Q.maxPerWeek, Q_PER_WEEK[runsPerWeek][w.taper ? 'taper' : w.phase]);
 };
-const isQ = (s: Session, goal: Plan['goal']) => s.kind === 'quality' || (goal === 'FM' && s.kind === 'long' && zoneKm(s, 'M') > 0);
+/** A Q session; a long run counts when it holds M (both goals) or T (HM combos). */
+const isQ = (s: Session, goal: Goal) =>
+  s.kind === 'quality' || (s.kind === 'long' && (zoneKm(s, 'M') > 0 || (goal === 'HM' && zoneKm(s, 'T') > 0)));
 
 /**
  * Every hard rule of spec 7.3 broken by `plan` (empty when the plan is valid). Used on generated plans and,
@@ -54,7 +60,7 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
 
     // Q per week by runs/week and phase.
     const q = w.sessions.filter((s) => isQ(s, plan.goal)).length;
-    if (q > maxQualityPerWeek(w, input.runsPerWeek)) out.push({ week: w.index, rule: 'qualityPerWeek' });
+    if (q > maxQualityPerWeek(w, input.runsPerWeek, plan.goal)) out.push({ week: w.index, rule: 'qualityPerWeek' });
 
     // A week with a long run and two Q sessions: one Q sits 2–3 days from a long run (before or after).
     const long = w.sessions.find((s) => s.kind === 'long');
@@ -71,16 +77,16 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
     // Long-run caps, with the longest run of the previous 30 days.
     for (const s of w.sessions.filter((x) => x.kind === 'long')) {
       const longest = longestRecentKm(longRuns, s.date, input);
-      const cap = longRunKm({ weekKm: w.km, eSlowSecPerKm: paces.E.slow, longestRecentKm: longest });
+      const cap = longRunKm({ goal: plan.goal, weekKm: w.km, eSlowSecPerKm: paces.E.slow, longestRecentKm: longest });
       if (sessionKm(s) > cap + KM_EPS) out.push({ week: w.index, date: s.date, rule: 'longRunCap' });
     }
   }
 
-  // Spacing: an E or rest day between hard days; no R or I the day before the long run.
+  // Spacing (FM only: the book's HM weeks have Q on consecutive days); no R or I the day before the long run.
   const hardDays = all.filter(({ s }) => HARD_KINDS.includes(s.kind)).sort((a, b) => a.s.date.localeCompare(b.s.date));
   hardDays.forEach(({ s, week }, i) => {
     const prev = hardDays[i - 1];
-    if (prev && daysBetween(prev.s.date, s.date) === 1) out.push({ week, date: s.date, rule: 'qSpacing' });
+    if (plan.goal === 'FM' && prev && daysBetween(prev.s.date, s.date) === 1) out.push({ week, date: s.date, rule: 'qSpacing' });
   });
   for (const { s, week } of all) {
     if (s.kind !== 'quality' || zoneKm(s, 'I') + zoneKm(s, 'R') === 0) continue;

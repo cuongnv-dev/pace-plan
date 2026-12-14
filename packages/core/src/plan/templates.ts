@@ -9,8 +9,9 @@ const reps = (zone: Step['zone'], repM: number, repeat: number, recoveryM: numbe
 /** Strides at R effort, 20 s each (spec 7.3; they count 0 km). */
 export const strides = (count: number): Step => ({ zone: 'R', durationS: TPL.strides.durationS, repeat: count });
 
-/** E run, optionally ending with 6 strides (D2j). No warm-up or cool-down (owner 2026-12-14). */
-export const easyRun = (km: number, withStrides: boolean): Step[] => (withStrides ? [E(km), strides(TPL.strides.count)] : [E(km)]);
+/** E run, optionally ending with strides (6 by default, D2j). No warm-up or cool-down (owner 2026-12-14). */
+export const easyRun = (km: number, withStrides: boolean, count: number = TPL.strides.count): Step[] =>
+  withStrides ? [E(km), strides(count)] : [E(km)];
 
 /** A quality session's main steps between a 10-min E warm-up and cool-down (spec 7.3). */
 export const wrapQ = (main: Step[], paces: ZonePaces): Step[] => {
@@ -39,11 +40,10 @@ export const qualitySession = (zone: QualityZone, fastKm: number, paces: ZonePac
 };
 
 /**
- * Long run of `km` (D2n, o): FM M after the first 30% (two segments above 8 km), or HM ending with
- * 2 T reps of `hmTRepM` (10 min at the creation T pace, computed by the caller). Total stays `km`.
+ * Long run of `km` (D2n): FM M after the first 30% (two segments above 8 km). Total stays `km`.
  */
-export const longRun = (km: number, extra: { mKm?: number; hmTRepM?: number }): Step[] => {
-  const { fmLongM, hmLongT } = TPL;
+export const longRun = (km: number, extra: { mKm?: number }): Step[] => {
+  const { fmLongM } = TPL;
   if (extra.mKm) {
     const start = floorTo(km * fmLongM.startShare, fmLongM.startRoundKm);
     const split = extra.mKm > fmLongM.splitAboveKm;
@@ -52,10 +52,6 @@ export const longRun = (km: number, extra: { mKm?: number; hmTRepM?: number }): 
       : { zone: 'M', distanceM: extra.mKm * 1000 };
     const rest = km - start - extra.mKm - (split ? fmLongM.gapM / 1000 : 0);
     return [E(start), m, E(rest)];
-  }
-  if (extra.hmTRepM) {
-    const tKm = (hmLongT.reps * extra.hmTRepM + (hmLongT.reps - 1) * hmLongT.jogM) / 1000;
-    return [E(km - tKm), reps('T', extra.hmTRepM, hmLongT.reps, hmLongT.jogM)];
   }
   return [E(km)];
 };

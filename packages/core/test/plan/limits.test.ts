@@ -2,22 +2,28 @@ import { describe, expect, it } from 'vitest';
 import { longRunKm, qualityFastKm, zoneLimitKm } from '../../src/index';
 
 describe('longRunKm', () => {
+  it('HM: 25% of the week and 120 min at E slow, ≤ 110% of the recent longest (DANIELS Ch.13 p303)', () => {
+    expect(longRunKm({ goal: 'HM', weekKm: 50, eSlowSecPerKm: 360, longestRecentKm: 30 })).toBe(12.5);
+    expect(longRunKm({ goal: 'HM', weekKm: 100, eSlowSecPerKm: 360, longestRecentKm: 30 })).toBe(20);
+    expect(longRunKm({ goal: 'HM', weekKm: 100, eSlowSecPerKm: 360, longestRecentKm: 10 })).toBe(11);
+  });
+
   it('caps the long run at 30% of a week under 64 km', () => {
-    expect(longRunKm({ weekKm: 50, eSlowSecPerKm: 360, longestRecentKm: 30 })).toBe(15);
+    expect(longRunKm({ goal: 'FM', weekKm: 50, eSlowSecPerKm: 360, longestRecentKm: 30 })).toBe(15);
   });
 
   it('caps it at 25% of a week from 64 km, or 150 min at the slow end of E', () => {
-    expect(longRunKm({ weekKm: 80, eSlowSecPerKm: 360, longestRecentKm: 30 })).toBe(20);
-    expect(longRunKm({ weekKm: 100, eSlowSecPerKm: 420, longestRecentKm: 30 })).toBe(21); // 21.4 km in 150 min
+    expect(longRunKm({ goal: 'FM', weekKm: 80, eSlowSecPerKm: 360, longestRecentKm: 30 })).toBe(20);
+    expect(longRunKm({ goal: 'FM', weekKm: 100, eSlowSecPerKm: 420, longestRecentKm: 30 })).toBe(21); // 21.4 km in 150 min
   });
 
   it('caps it at 110% of the longest run of the last 30 days', () => {
-    expect(longRunKm({ weekKm: 50, eSlowSecPerKm: 360, longestRecentKm: 10 })).toBe(11);
+    expect(longRunKm({ goal: 'FM', weekKm: 50, eSlowSecPerKm: 360, longestRecentKm: 10 })).toBe(11);
   });
 
   it('rounds down to 0.5 km', () => {
-    expect(longRunKm({ weekKm: 41, eSlowSecPerKm: 360, longestRecentKm: 30 })).toBe(12); // 12.3
-    expect(longRunKm({ weekKm: 45, eSlowSecPerKm: 360, longestRecentKm: 30 })).toBe(13.5);
+    expect(longRunKm({ goal: 'FM', weekKm: 41, eSlowSecPerKm: 360, longestRecentKm: 30 })).toBe(12); // 12.3
+    expect(longRunKm({ goal: 'FM', weekKm: 45, eSlowSecPerKm: 360, longestRecentKm: 30 })).toBe(13.5);
   });
 });
 

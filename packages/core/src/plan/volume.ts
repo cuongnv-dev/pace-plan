@@ -3,7 +3,7 @@ import type { PhaseLengths } from './phases';
 import type { Goal, RunsPerWeek } from './types';
 
 /** Staircase level of week `week` (1-based): one step every 4 weeks, capped by runs/week, whole km (spec 7.3). */
-const levelAt = (currentKm: number, runs: RunsPerWeek, week: number): number => {
+export const levelAt = (currentKm: number, runs: RunsPerWeek, week: number): number => {
   const cap = VOLUME.peakCapKm[runs];
   let level = Math.floor(Math.min(currentKm, cap));
   const steps = Math.floor((week - 1) / VOLUME.stepEveryWeeks);

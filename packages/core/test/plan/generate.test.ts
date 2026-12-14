@@ -45,7 +45,8 @@ describe('generatePlan', () => {
   it('gives a valid plan for every grid case', () => {
     const starts = ['2026-12-14', '2026-12-17', '2026-12-18']; // Mon, Thu, Fri
     let checked = 0;
-    for (const goal of ['HM', 'FM'] as const)
+    // FM path; HM: test/plan/hm/generate.test.ts.
+    for (const goal of ['FM'] as const)
       for (const runsPerWeek of [3, 4, 5, 6] as const)
         for (const n of [12, 16, 20, 26])
           for (const currentKmPerWeek of [10, 30, 60, 90])
@@ -100,17 +101,8 @@ describe('generatePlan', () => {
                   checked++;
                 }
     // 1536 cases minus 384 the 84–182-day rule rejects: Mon N = 12 (83 days), Thu N = 12 (80), Fri N = 26 (184).
-    expect(checked).toBe(1152);
+    expect(checked).toBe(576);
   }, GRID_TIMEOUT_MS);
-
-  it('builds the HM 13-week spot case (Mon 2026-12-14, 4 runs, Sunday long run, 30 km)', () => {
-    const plan = generatePlan(base);
-    expect(plan.weeks).toHaveLength(13);
-    const week1 = plan.weeks[0];
-    expect(week1?.sessions.filter((s) => s.kind === 'quality')).toHaveLength(0);
-    expect(week1?.sessions).toHaveLength(4);
-    expect(plan.weeks.at(-1)?.km).toBe(Math.floor(0.6 * plan.peakKm));
-  });
 
   it('replaces Q below the floor with E + strides (HM, 20 km/week, 3 runs)', () => {
     // 20 km: T 10% = 2 km < 3 km floor. (At 10 km no E run reaches the 30-min minimum, so the week has no room.)
@@ -120,8 +112,8 @@ describe('generatePlan', () => {
     expect(sessions.some((s) => s.kind === 'easy' && s.steps.some((st) => st.durationS))).toBe(true);
   });
 
-  it('keeps a valid plan for a race that is not on a Sunday (race Wednesday)', () => {
-    const input = { ...base, raceDate: '2027-03-17' };
+  it('keeps a valid FM plan for a race that is not on a Sunday (race Wednesday)', () => {
+    const input: PlanInput = { ...base, goal: 'FM', raceDate: '2027-03-17' };
     const plan = generatePlan(input);
     expect(validatePlan(plan, input)).toEqual([]);
     expect(plan.weeks.at(-1)?.days).toBe(3);
@@ -141,7 +133,7 @@ describe('generatePlan', () => {
     // Problems are collected and asserted once: one expect per session made this grid too slow for CI.
     const problems: string[] = [];
     let checked = 0;
-    for (const goal of ['HM', 'FM'] as const)
+    for (const goal of ['FM'] as const) // HM weeks end on race day (hm/generate.test.ts)
       for (const runsPerWeek of [3, 4, 5, 6] as const)
         for (const currentKmPerWeek of [10, 30, 70, 90])
           for (const longestRunKm of [5, Math.max(5, Math.round(currentKmPerWeek * 0.3))])
@@ -166,7 +158,7 @@ describe('generatePlan', () => {
                   checked++;
                 }
     expect(problems).toEqual([]);
-    expect(checked).toBe(2 * 4 * 4 * 2 * 7 * 4 * 6);
+    expect(checked).toBe(4 * 4 * 2 * 7 * 4 * 6);
   }, GRID_TIMEOUT_MS);
 
   it('keeps the review cases valid (recovery week N−1, easy share after the window, E vs long run)', () => {

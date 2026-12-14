@@ -112,8 +112,9 @@ export const VOLUME = {
   minPhaseIII: 2,
 } as const;
 
-/** Long-run caps. [DANIELS Ch.4; OTHER Frandsen et al. BJSM 2025 for the 110% / 30 days rule] spec 7.3 */
+/** Long-run caps; HM: 25% of the week and 120 min (Ch.13). [DANIELS Ch.4, Ch.13 p303; OTHER Frandsen et al. BJSM 2025 for the 110% / 30 days rule] spec 7.3 */
 export const LONG_RUN = {
+  hm: { maxShare: 0.25, maxMinutes: 120 },
   splitWeekKm: 64,
   maxShareBelowSplit: 0.3,
   maxShareFromSplit: 0.25,
@@ -139,7 +140,7 @@ export const QUALITY_LIMITS = {
 } as const;
 
 /**
- * Q types per phase, Q1 then Q2 (D2q); HM Phase IV Q2 is I at hmPhaseIVIShare, FM Q2 is the long run with M.
+ * FM Q types per phase, Q1 then Q2 (D2q); FM Q2 is the long run with M. (HM: HM_WEEKS.)
  * At most 2 Q a week. [DANIELS Ch.10: II mainly R, III mainly I plus T, IV mainly T, less I; max 2 Q Ch.10/16; order CHOSEN] spec 7.3
  */
 export const PHASE_Q = {
@@ -154,6 +155,9 @@ export const Q_PER_WEEK = {
   5: { I: 0, II: 2, III: 2, IV: 2, taper: 2 },
   6: { I: 0, II: 2, III: 2, IV: 2, taper: 2 },
 } as const;
+
+/** HM Q per week, the long-run-day code counting when it holds M or T. [DANIELS Ch.13 Tables 13.1–13.3] spec 7.3 */
+export const HM_Q_PER_WEEK = { max: 3, threeRuns: 2 } as const;
 
 /** After a race, 1 E day per 3 km raced before the next Q. No automatic mid-plan test (owner 2026-12-14). [DANIELS p309, p320, p354] spec 7.3 */
 export const RACE_RECOVERY = { kmPerEasyDay: 3 } as const;
@@ -182,10 +186,7 @@ export const SESSION_TEMPLATES = {
   /** T cruise reps: 1 min rest per 5–6 min of T. */
   T: { continuousRoundKm: 0.5, repM: 1600, restS: 60 },
   fmLongM: { III: 0.25, IV: 0.4, splitAboveKm: 8, gapM: 1000, startShare: 0.3, startRoundKm: 0.5 },
-  /** Each T rep is 10 min at the creation T pace, as a distance rounded to 100 m (D2o). */
-  hmLongT: { reps: 2, durationS: 600, jogM: 400, repRoundM: 100 },
   taperQShare: 0.5,
-  hmPhaseIVIShare: 0.5,
   raceWeekQDaysBefore: 4,
   /** An E run is never longer than that week's long run; the excess km are not run (Week.km stays the planned km). (owner 2026-12-11) */
   easyMaxOfLongRun: 1,
@@ -235,9 +236,10 @@ export const GOAL_GAP = {
   fmOverPredictPeakKm: 60,
 } as const;
 
-/** Block / warn minimums. [CHOSEN] spec 7.4 */
+/** Block / warn minimums. [CHOSEN; HM fewRuns and noPhaseI DANIELS p300, p303] spec 7.4 */
 export const MINIMUMS = {
-  HM: { blockKm: 10, warnKm: 20, warnPeakKm: 30, warnLongRunKm: 14 },
+  /** fewRuns: the book's HM plan has 5+ runs; noPhaseI: a plan of ≤ 18 weeks has no Phase I, fine only from 5 runs and 48 km. */
+  HM: { blockKm: 10, warnKm: 20, warnPeakKm: 30, warnLongRunKm: 14, fewRunsBelow: 5, noPhaseIMaxWeeks: 18, noPhaseIRuns: 5, noPhaseIKm: 48 },
   FM: { blockKm: 20, warnKm: 40, warnPeakKm: 50, warnLongRunKm: 26, warnRuns: 3 },
 } as const;
 
@@ -299,3 +301,17 @@ export const HM_WEEKS: Record<number, HmWeekSpec> = {
  * keeping its last native weeks. [DANIELS p300, p303, p306, p309; order CHOSEN] spec 7.3
  */
 export const HM_FIT = { phaseWeeks: 6 } as const;
+
+/**
+ * HM plan by runs/week (owner 3–4 runs rule): 3 runs keep the long-run-day code and the week's T-type code; 4 runs
+ * move Phase III's +4 code to +5; race week with fewer than 6 runs keeps T and the race, then E days in
+ * `raceWeekEasyOrder` (days before the race). Week 23 = 85% of the peak. Week 21's long run moves a day earlier
+ * when it would sit the day before week 22's long run. [CHOSEN; DANIELS Ch.13 table order] spec 7.3
+ */
+export const HM_RUNS = {
+  tTypeCodes: ['TR', 'T', 'TcR', 'TET', 'ET', 'TIR', 'T5', 'T10', 'T1600x3'],
+  raceAnchorCodes: ['L22', 'E90'],
+  phaseIIIFourRunsShift: { from: 4, to: 5 },
+  raceWeekEasyOrder: [6, 5, 3, 1, 2],
+  week23Share: 0.85,
+} as const;

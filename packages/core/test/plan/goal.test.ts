@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkMinimums, generatePlan, goalCheck, raceTimeForVdot, type Plan, type PlanInput } from '../../src/index';
+import { addDays, checkMinimums, generatePlan, goalCheck, raceTimeForVdot, type Plan, type PlanInput } from '../../src/index';
 
 const HM = 21097.5;
 const input: PlanInput = {
@@ -48,9 +48,22 @@ describe('checkMinimums', () => {
   });
 
   it('warns HM below 20 km/week, peak < 30 or max long run < 14 km', () => {
-    expect(checkMinimums({ ...input, currentKmPerWeek: 15 }, null).warn).toEqual(['lowKm']);
-    expect(checkMinimums(input, { ...plan(29, 13), goal: 'HM' }).warn).toEqual(['lowPeak', 'shortLongRun']);
-    expect(checkMinimums(input, { ...plan(30, 14), goal: 'HM' })).toEqual({ block: [], warn: [], finishGoal: false, fmOverPredicts: false });
+    // 24 weeks, 5 runs: no hmFewRuns / hmNoPhaseI.
+    const hm: PlanInput = { ...input, raceDate: '2027-05-30', runsPerWeek: 5 };
+    expect(checkMinimums({ ...hm, currentKmPerWeek: 15 }, null).warn).toEqual(['lowKm']);
+    expect(checkMinimums(hm, { ...plan(29, 13), goal: 'HM' }).warn).toEqual(['lowPeak', 'shortLongRun']);
+    expect(checkMinimums(hm, { ...plan(30, 14), goal: 'HM' })).toEqual({ block: [], warn: [], finishGoal: false, fmOverPredicts: false });
+  });
+
+  it('warns HM under 5 runs (the book plans 5+), and a short HM plan without a Phase I base', () => {
+    const hm24: PlanInput = { ...input, raceDate: '2027-05-30', currentKmPerWeek: 50, runsPerWeek: 5 };
+    expect(checkMinimums({ ...hm24, runsPerWeek: 4 }, null).warn).toContain('hmFewRuns');
+    expect(checkMinimums({ ...hm24, runsPerWeek: 3 }, null).warn).toContain('hmFewRuns');
+    expect(checkMinimums(hm24, null).warn).toEqual([]);
+    const hm16: PlanInput = { ...hm24, raceDate: addDays(hm24.today, 7 * 16) };
+    expect(checkMinimums({ ...hm16, currentKmPerWeek: 40 }, null).warn).toContain('hmNoPhaseI');
+    expect(checkMinimums(hm16, null).warn).not.toContain('hmNoPhaseI');
+    expect(checkMinimums({ ...hm24, currentKmPerWeek: 40 }, null).warn).not.toContain('hmNoPhaseI');
   });
 
   it('blocks FM below 20 km/week; no short-plan block (plans are ≥ 12 weeks since Plan 2d)', () => {

@@ -1,6 +1,7 @@
 import { RACE_DISTANCE_M } from '../distances';
 import { GOAL_GAP, MINIMUMS } from '../rules';
 import { raceTimeForVdot, vdotFromResult } from '../vdot';
+import { raceCalendar } from './hm/calendar';
 import type { Plan, PlanInput } from './types';
 
 export type GoalLabel = 'conservative' | 'achievable' | 'ambitious' | 'unrealistic';
@@ -29,7 +30,7 @@ export const goalCheck = (input: PlanInput, n: number): { label: GoalLabel; sugg
 
 export type MinimumCheck = {
   block: ('hmKmTooLow' | 'fmKmTooLow')[];
-  warn: ('lowKm' | 'lowPeak' | 'shortLongRun' | 'threeRuns')[];
+  warn: ('lowKm' | 'lowPeak' | 'shortLongRun' | 'threeRuns' | 'hmFewRuns' | 'hmNoPhaseI')[];
   /** FM below the warn line: a "finish" goal, not a "time" goal. */
   finishGoal: boolean;
   /** FM with peak < 60 km: VDOT from shorter races often over-predicts the marathon. */
@@ -47,6 +48,10 @@ export const checkMinimums = (input: PlanInput, plan: Plan | null): MinimumCheck
     if (km < m.warnKm) warn.push('lowKm');
     if (plan && plan.peakKm < m.warnPeakKm) warn.push('lowPeak');
     if (plan && plan.maxLongRunKm < m.warnLongRunKm) warn.push('shortLongRun');
+    if (input.runsPerWeek < m.fewRunsBelow) warn.push('hmFewRuns');
+    // shortcut: "consistent ≥ 4 weeks" of the book's Phase I skip joins when the profile asks it (Plan 3a).
+    const n = raceCalendar(input.today, input.raceDate).weeks.length;
+    if (n <= m.noPhaseIMaxWeeks && !(input.runsPerWeek >= m.noPhaseIRuns && km >= m.noPhaseIKm)) warn.push('hmNoPhaseI');
     return { block, warn, finishGoal: false, fmOverPredicts: false };
   }
   const m = MINIMUMS.FM;
