@@ -196,6 +196,29 @@ export const SESSION_TEMPLATES = {
   phaseIStrides: { runs: 3, minPhaseIWeeks: 4 },
 } as const;
 
+/**
+ * HM session sizes (Plan 2d Task 3). M day ≤ 10% of the week and ≥ 6 km (p303); last long run ≤ 20% and 110 min
+ * (wk 22); H: I-effort reps by time, total ≤ the time of min(10 km, 8%) at 5K race pace (p306), rep 3 min and
+ * jog 2 min (wk 13); combos ½ or ⅓ of each cap (p308); combo R reps 200 m as the book's;
+ * minutes per session from tables 13.1–13.3. EMT keeps ≥ 10 min E before its M as a warm-up.
+ * [DANIELS Ch.13 p302–311; EMT 10-min E CHOSEN] spec 7.3
+ */
+export const HM_SESSIONS = {
+  mDay: { share: 0.1, minKm: 6 },
+  lastLong: { share: 0.2, maxMinutes: 110 },
+  h: { repS: 180, jogS: 120, share: 0.08, maxKm: 10 },
+  combo: { two: 1 / 2, three: 1 / 3, rRepM: 200 },
+  mtm: { eMinutes: 10, tMinutes: 5, mMinutes: 60 },
+  tet: { eMinutes: 60, repMaxS: 600 },
+  et: { eMinutes: 60, repMaxS: 600 },
+  emt: { eMinutes: 45, mMinutes: 30, tMinutes: 20 },
+  t5: { repMaxS: 300 },
+  t10: { repMaxS: 600, totalMinutes: 30 },
+  m60: { minutes: 60 },
+  e90: { minutes: 90 },
+  raceT: { repM: 1600, reps: 3, restS: 120 },
+} as const;
+
 /** Day layout as offsets from the long-run day, wrapping within the week (D2r). [CHOSEN] spec 7.3 scheduling rules */
 export const DAY_PATTERN = {
   twoQ: [2, 4],
