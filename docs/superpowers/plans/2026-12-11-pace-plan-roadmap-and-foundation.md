@@ -1,5 +1,7 @@
 # PacePlan: Roadmap + Plan 1 (Foundation, VDOT, Pace screen) Implementation Plan
 
+**Status (2026-12-14):** Plan 1 done (Tasks 1–8). Decision D1 (pace method) is replaced by Plan 2c (book Table 5.2 fit). Roadmap status lives in the table below.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Ship M1 steps 1 and 3 (spec section 5): a no-login VDOT calculator on the Pace screen, backed by a tested `packages/core`, on a monorepo with CI. The roadmap below lists the later plans; each is written in detail when its milestone week starts.
@@ -37,15 +39,21 @@
 
 Each plan below is written as its own file under `docs/superpowers/plans/` when its week starts, after the previous plan is merged. Gates are hard stops that need the user.
 
-| Plan | Spec scope | Weeks (spec 11) | Gates before start |
+| Plan | Spec scope | Status (2026-12-14) | Gates before start |
 | --- | --- | --- | --- |
-| **1. Foundation + VDOT + Pace screen** (this file) | 5.1, 5.3; 7.1; 7.2 input bounds and result age | 12–19/12 | Decision D1 below |
-| 2a. Plan generator + goal checks (core) — `2026-12-11-plan-2a-plan-generator.md` | 7.3, 7.4 | 22–26/12 | Plan and its D2 table approved (owner 2026-12-11, provisional); ⚠ numbers checked in the book before Plan 3 shows the plan (spec 15) |
-| 2b. Data + login — `2026-12-12-plan-2b-data-login.md` | 5.2 (Google, Apple; no email login, owner 2026-12-12); schema + RLS for result/VDOT history, plan, sessions, logs, disclaimer acceptance (no profiles table in M1) | 22–26/12 | Schema + RLS approved by the user (D3, 2026-12-12). The Apple Developer account gates only the Apple sign-in task; the Supabase cloud project is needed only at deploy (Plan 4) |
-| 3. M1 screens and flows | 5.4–5.6; 7.5 (M1 rows); 7.6; 7.10; Today, Plan, Profile, Pace history + "Enter new result"; bottom tabs (NativeTabs) shown only after sign-in or plan creation (spec 10) | 29/12–02/01 | Plan 2 merged |
-| 4. M1 release | EAS Build/Update, TestFlight, Maestro E2E for the main flow, Sentry, PostHog events (spec 12) | 05–09/01 | Apple Developer account; Sentry/PostHog projects |
-| 5. M2 sync + evaluation | Section 8 HealthKit config plugin + matching; 7.7, 7.8, 7.9; 7.5 (M2 rows) | 12–23/01 | Schema for HR/age/HRmax/workout IDs approved; Ch.9 table verified or dropped |
-| 6. M2 AI coach | Section 9: 9a → 9b → 9c (cut 9c then 9b if late) | 26/01–06/02 | App Review 5.1.3 read; agent tools + eval scenarios designed |
+| **1. Foundation + VDOT + Pace screen** (this file) | 5.1, 5.3; 7.1; 7.2 input bounds and result age | Done (Tasks 1–8) | Decision D1 below |
+| 2a. Plan generator + goal checks (core) — `2026-12-11-plan-2a-plan-generator.md` | 7.3, 7.4 | Done (Tasks 1–10). Its D2 rules are replaced by the book design through 2c–2e | — |
+| 2b. Data + login — `2026-12-12-plan-2b-data-login.md` | 5.2 (Google, Apple; no email login); schema + RLS for results, VDOT history, plan, sessions, logs, disclaimer | Done except Task 6 (Apple sign-in) | Task 6: Apple Developer account |
+| 2c. Book paces — `2026-12-14-plan-2c-book-paces.md` | 7.1, 7.2 (design 5.1) | Written, waiting for review | Plan approved |
+| 2d. Shared rules + HM generator (ch.13) | 7.3 shared rules and HM (design 5.2–5.4, 5.5 HM) | Not written | 2c merged |
+| 2e. FM plans (ch.14, six options) + plan suggestion (core) | 7.3 FM, plan suggestion (design 5.5, 5.6) | Not written | 2d merged; each plan's week pattern approved by the owner |
+| 3a. Create plan + Today — `2026-12-13-plan-3a-create-plan-today.md` | 5.4; Today and Plan screens; runner profile step, `profiles` table, plan choice (design 5.6–5.7) | Tasks 1–2 done (PR #26, #27). Tasks 3–6 on hold: rewritten after 2e for the profile step, plan choice and 12–26 weeks | 2e merged; new Tasks 3–6 approved |
+| 3b. Logging, VDOT update, Pace history, Profile | 5.5–5.6; 7.5 (M1 rows); 7.6; 7.10 | Not written | 3a done |
+| 4. M1 release | EAS Build/Update, TestFlight, Maestro E2E for the main flow, Sentry, PostHog events (spec 12) | Not written | Apple Developer account; Sentry/PostHog projects |
+| 5. M2 sync + evaluation | Section 8 HealthKit config plugin + matching; 7.7, 7.8, 7.9; 7.5 (M2 rows) | — | Schema for HR/age/HRmax/workout IDs approved; Ch.9 table verified or dropped |
+| 6. M2 AI coach | Section 9: 9a → 9b → 9c (cut 9c then 9b if late) | — | App Review 5.1.3 read; agent tools + eval scenarios designed |
+
+Book check (2026-12-14): the owner approved `docs/superpowers/specs/2026-12-14-daniels-book-alignment-design.md`. It scopes in all six FM plans, a runner profile and plan choice for M1, so the M1 date (~2027-01-10) will slip; the owner chose scope over date.
 
 If M1 runs late, Plan 3 reduces the Plan screen to a simple list (spec 11).
 

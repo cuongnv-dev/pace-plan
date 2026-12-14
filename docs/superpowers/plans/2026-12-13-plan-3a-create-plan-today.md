@@ -1,5 +1,7 @@
 # PacePlan Plan 3a: Create Plan, Tabs, Today and Plan Screens Implementation Plan
 
+**Status (2026-12-14):** Tasks 1–2 done (PR #26, #27). Tasks 3–6 are on hold: the book design (`../specs/2026-12-14-daniels-book-alignment-design.md`, 5.6–5.7) adds a runner-profile step, a `profiles` table, FM plan choice, 12–26 weeks and drops the mid-plan test. They are rewritten after Plan 2e and need the owner's OK again.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A signed-in runner creates a plan from the result they entered on the Pace screen. They then see their plan by week and today's session with target paces, behind bottom tabs.
