@@ -6,3 +6,6 @@ node_modules/
 dist/
 *.tsbuildinfo
 .DS_Store
+
+# Book photos and transcriptions: copyrighted, local only (public repo)
+docs/research/book-notes/

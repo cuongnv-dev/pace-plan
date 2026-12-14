@@ -1,5 +1,7 @@
 # PacePlan Plan 2b: Data + Login Implementation Plan
 
+**Status (2026-12-14):** Tasks 1–5 done (merged). Task 6 (Apple sign-in) waits for the Apple Developer account. A `profiles` table was approved on 2026-12-14; it lands with the rewritten Plan 3a, not here.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A runner can sign in with Google or Apple (no email login, owner 2026-12-12) when they tap "Tạo giáo án", and the database can hold their results, VDOT history, plan, sessions, run logs and disclaimer acceptance, readable only by them. Account deletion removes everything.

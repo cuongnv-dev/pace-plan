@@ -1,5 +1,7 @@
 # PacePlan Plan 2a: Plan Generator + Goal Checks (core) Implementation Plan
 
+**Status (2026-12-14):** done (Tasks 1–10, merged). Decision D2 and the phase/volume/test rules here are replaced by the book design (`../specs/2026-12-14-daniels-book-alignment-design.md`), built in Plans 2c–2e. Read this file as history.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** `packages/core` turns a create-plan input (spec 5.4) into a week-by-week training plan (spec 7.3) and labels the goal and the minimums (spec 7.4). No UI, no Supabase.

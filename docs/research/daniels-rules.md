@@ -2,6 +2,8 @@
 
 Dec 10, 2026 · @Aaron Nguyen
 
+> **Cập nhật 2026-12-14 (đã đối chiếu sách):** sách *Daniels' Running Formula* bản tiếng Việt đã được đọc ở các chương 2, 4, 5, 13, 14. Các quy tắc về pace, khối lượng, buổi chạy dài, giới hạn bài chất lượng và khung plan half/full trong tài liệu này được thay bằng quyết định trong `docs/superpowers/specs/2026-12-14-daniels-book-alignment-design.md` và spec v0.3 mục 7.1–7.3. Khi hai nơi khác nhau, spec thắng. Ảnh chụp và ghi chép sách nằm ở `docs/research/book-notes/` (chỉ trên máy, không đưa lên git vì repo công khai). Plan 2c bổ sung số trang cho phần pace.
+
 ## Cách đọc tài liệu
 
 Mỗi quy tắc được gắn một trong ba nhãn để bạn biết nên tin đến đâu khi code:
