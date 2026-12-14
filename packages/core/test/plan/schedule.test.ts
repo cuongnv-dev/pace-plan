@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyPostTestRecovery, easyRun, longRun, midPlanTest, qualitySession, weekPattern, type Session, type Week } from '../../src/index';
+import { applyPostRaceRecovery, easyRun, longRun, pacesForVdot, qualitySession, weekPattern, type Session, type Week } from '../../src/index';
 
 describe('weekPattern', () => {
   it('puts 2 Q at long+2 and long−3, rests the day after the long run first', () => {
@@ -31,53 +31,36 @@ describe('weekPattern', () => {
   });
 });
 
-describe('midPlanTest', () => {
-  it('tests an HM runner over 10K at the middle week, not before week 4', () => {
-    expect(midPlanTest('HM', 12)).toEqual({ week: 6, distanceM: 10000 });
-    expect(midPlanTest('HM', 8)).toEqual({ week: 4, distanceM: 10000 });
-  });
-
-  it('tests an FM runner over a half from 14 weeks, at least 6 weeks before the race', () => {
-    expect(midPlanTest('FM', 16)).toEqual({ week: 8, distanceM: 21097.5 });
-    expect(midPlanTest('FM', 14)).toEqual({ week: 7, distanceM: 21097.5 });
-  });
-
-  it('tests an FM runner under 14 weeks over 10K like HM, clamped to [4, N − 5] (owner 2026-12-12)', () => {
-    expect(midPlanTest('FM', 10)).toEqual({ week: 5, distanceM: 10000 });
-    expect(midPlanTest('FM', 8)).toEqual({ week: 4, distanceM: 10000 });
-  });
-});
-
-const q = (date: string): Session => ({ date, kind: 'quality', steps: qualitySession('I', 4, 255) });
+const q = (date: string): Session => ({ date, kind: 'quality', steps: qualitySession('I', 4, pacesForVdot(50)) });
 const week = (index: number, start: string, sessions: Session[]): Week => ({
-  index, phase: 'III', start, days: 7, km: 40, recovery: false, taper: false, test: false, sessions,
+  index, phase: 'III', start, days: 7, km: 40, recovery: false, taper: false, sessions,
 });
 
-describe('applyPostTestRecovery', () => {
-  it('post-test recovery crosses the week boundary (HM test → 8 days without Q)', () => {
+describe('applyPostRaceRecovery', () => {
+  it('after a race, 1 E day per 3 km crosses the week boundary (HM → 8 days without Q; DANIELS p309)', () => {
     const weeks = [
-      week(7, '2027-01-18', [{ date: '2027-01-24', kind: 'test', steps: [] }]),
+      week(7, '2027-01-18', [{ date: '2027-01-24', kind: 'race', steps: [] }]),
       week(8, '2027-01-25', [q('2027-01-26'), q('2027-01-28')]),
       week(9, '2027-02-01', [q('2027-02-02')]),
     ];
-    const out = applyPostTestRecovery(weeks, '2027-01-24', 21097.5);
+    const out = applyPostRaceRecovery(weeks, '2027-01-24', 21097.5);
     const kinds = out.flatMap((w) => w.sessions.map((s) => `${s.date} ${s.kind}`));
-    expect(kinds).toEqual(['2027-01-24 test', '2027-01-26 easy', '2027-01-28 easy', '2027-02-02 quality']);
-    expect(out[1]?.sessions[0]?.steps).toEqual(easyRun(9.2, false));
+    expect(kinds).toEqual(['2027-01-24 race', '2027-01-26 easy', '2027-01-28 easy', '2027-02-02 quality']);
+    expect(out[1]?.sessions[0]?.steps).toEqual(easyRun(8, false)); // 4 km I + 2 km warm-up + 2 km cool-down (VDOT 50)
   });
 
-  it('keeps a Q 5 days after a 10K test (4 recovery days)', () => {
-    const weeks = [week(5, '2027-01-04', [{ date: '2027-01-10', kind: 'test', steps: [] }]), week(6, '2027-01-11', [q('2027-01-14'), q('2027-01-15')])];
-    const out = applyPostTestRecovery(weeks, '2027-01-10', 10000);
+  it('keeps a Q 5 days after a 10K race (4 recovery days)', () => {
+    const weeks = [week(5, '2027-01-04', [{ date: '2027-01-10', kind: 'race', steps: [] }]), week(6, '2027-01-11', [q('2027-01-14'), q('2027-01-15')])];
+    const out = applyPostRaceRecovery(weeks, '2027-01-10', 10000);
     expect(out[1]?.sessions.map((s) => s.kind)).toEqual(['easy', 'quality']);
   });
 
   it('takes the M out of an FM long run inside the recovery window (it counts as a Q)', () => {
     const weeks = [
-      week(8, '2027-01-18', [{ date: '2027-01-24', kind: 'test', steps: [] }]),
+      week(8, '2027-01-18', [{ date: '2027-01-24', kind: 'race', steps: [] }]),
       week(9, '2027-01-25', [{ date: '2027-01-31', kind: 'long', steps: longRun(20, { mKm: 5 }) }]),
     ];
-    const out = applyPostTestRecovery(weeks, '2027-01-24', 21097.5);
+    const out = applyPostRaceRecovery(weeks, '2027-01-24', 21097.5);
     expect(out[1]?.sessions[0]).toEqual({ date: '2027-01-31', kind: 'long', steps: longRun(20, {}) });
   });
 });

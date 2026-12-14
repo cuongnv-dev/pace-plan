@@ -1,7 +1,9 @@
 import { RACE_DISTANCE_M } from '../distances';
-import { GOAL_GAP, MINIMUMS } from '../rules';
+import { pacesForVdot } from '../paces';
+import { GOAL_GAP, HM_RUNS, LONG_RUN, MINIMUMS } from '../rules';
+import { floorTo, minEasyRunKm } from './limits';
 import { raceTimeForVdot, vdotFromResult } from '../vdot';
-import { planCalendar } from './calendar';
+import { raceCalendar } from './hm/calendar';
 import type { Plan, PlanInput } from './types';
 
 export type GoalLabel = 'conservative' | 'achievable' | 'ambitious' | 'unrealistic';
@@ -28,9 +30,17 @@ export const goalCheck = (input: PlanInput, n: number): { label: GoalLabel; sugg
   return { label: 'unrealistic', suggestedTimeS: raceTimeForVdot(distanceM, input.vdot + achievable) };
 };
 
+/**
+ * Lowest HM km/week a plan can be built from (owner 2026-12-14, review C1 option c): the week-23 long run
+ * (25% of 85% of the peak, the peak ≥ today's km) must last the 30-min E minimum at E slow, else E runs (≤ the long
+ * run) are all dropped. Never below MINIMUMS.HM.blockKm.
+ */
+export const hmBlockKm = (vdot: number): number =>
+  Math.max(MINIMUMS.HM.blockKm, Math.ceil(minEasyRunKm(pacesForVdot(vdot).E.slow) / (LONG_RUN.hm.maxShare * HM_RUNS.week23Share) - 1e-9));
+
 export type MinimumCheck = {
-  block: ('hmKmTooLow' | 'fmKmTooLow' | 'fmShortPlanLowKm')[];
-  warn: ('lowKm' | 'lowPeak' | 'shortLongRun' | 'threeRuns')[];
+  block: ('hmKmTooLow' | 'hmLongRunTooShort' | 'fmKmTooLow')[];
+  warn: ('lowKm' | 'lowPeak' | 'shortLongRun' | 'threeRuns' | 'hmFewRuns' | 'hmNoPhaseI')[];
   /** FM below the warn line: a "finish" goal, not a "time" goal. */
   finishGoal: boolean;
   /** FM with peak < 60 km: VDOT from shorter races often over-predicts the marathon. */
@@ -44,16 +54,21 @@ export const checkMinimums = (input: PlanInput, plan: Plan | null): MinimumCheck
   const warn: MinimumCheck['warn'] = [];
   if (input.goal === 'HM') {
     const m = MINIMUMS.HM;
-    if (km < m.blockKm) block.push('hmKmTooLow');
+    if (km < hmBlockKm(input.vdot)) block.push('hmKmTooLow');
+    // The first long runs are ≤ 110% of the longest run; under 30 min of E every E run (≤ the long run) drops (owner 2026-12-14).
+    const firstLong = floorTo(LONG_RUN.maxOfRecentLongest * input.longestRunKm, LONG_RUN.roundKm);
+    if (firstLong < minEasyRunKm(pacesForVdot(input.vdot).E.slow)) block.push('hmLongRunTooShort');
     if (km < m.warnKm) warn.push('lowKm');
     if (plan && plan.peakKm < m.warnPeakKm) warn.push('lowPeak');
     if (plan && plan.maxLongRunKm < m.warnLongRunKm) warn.push('shortLongRun');
+    if (input.runsPerWeek < m.fewRunsBelow) warn.push('hmFewRuns');
+    // shortcut: "consistent ≥ 4 weeks" of the book's Phase I skip joins when the profile asks it (Plan 3a).
+    const n = raceCalendar(input.today, input.raceDate).weeks.length;
+    if (n <= m.noPhaseIMaxWeeks && !(input.runsPerWeek >= m.noPhaseIRuns && km >= m.noPhaseIKm)) warn.push('hmNoPhaseI');
     return { block, warn, finishGoal: false, fmOverPredicts: false };
   }
   const m = MINIMUMS.FM;
-  const n = planCalendar(input.today, input.raceDate).weeks.length;
   if (km < m.blockKm) block.push('fmKmTooLow');
-  if (n < m.shortPlanWeeks && km < m.shortPlanBlockKm) block.push('fmShortPlanLowKm');
   if (km < m.warnKm) warn.push('lowKm');
   if (plan && plan.peakKm < m.warnPeakKm) warn.push('lowPeak');
   if (plan && plan.maxLongRunKm < m.warnLongRunKm) warn.push('shortLongRun');

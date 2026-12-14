@@ -10,3 +10,8 @@ export * from './schedule';
 export * from './validate';
 export * from './generate';
 export * from './goal';
+export * from './hm/sessions';
+export * from './hm/pattern';
+export * from './fill';
+export * from './hm/calendar';
+export * from './hm/generate';

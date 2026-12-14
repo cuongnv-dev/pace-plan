@@ -44,8 +44,8 @@ Each plan below is written as its own file under `docs/superpowers/plans/` when 
 | **1. Foundation + VDOT + Pace screen** (this file) | 5.1, 5.3; 7.1; 7.2 input bounds and result age | Done (Tasks 1–8) | Decision D1 below |
 | 2a. Plan generator + goal checks (core) — `2026-12-11-plan-2a-plan-generator.md` | 7.3, 7.4 | Done (Tasks 1–10). Its D2 rules are replaced by the book design through 2c–2e | — |
 | 2b. Data + login — `2026-12-12-plan-2b-data-login.md` | 5.2 (Google, Apple; no email login); schema + RLS for results, VDOT history, plan, sessions, logs, disclaimer | Done except Task 6 (Apple sign-in) | Task 6: Apple Developer account |
-| 2c. Book paces — `2026-12-14-plan-2c-book-paces.md` | 7.1, 7.2 (design 5.1) | Written, waiting for review | Plan approved |
-| 2d. Shared rules + HM generator (ch.13) | 7.3 shared rules and HM (design 5.2–5.4, 5.5 HM) | Not written | 2c merged |
+| 2c. Book paces — `2026-12-14-plan-2c-book-paces.md` | 7.1, 7.2 (design 5.1) | Done (PR #29) | — |
+| 2d. Shared rules + HM generator (ch.13) — `2026-12-14-plan-2d-shared-rules-hm.md` | 7.3 shared rules and HM (design 5.2–5.4, 5.5 HM) | Implemented (Tasks 1–6), PR open for the owner's review | 2c merged |
 | 2e. FM plans (ch.14, six options) + plan suggestion (core) | 7.3 FM, plan suggestion (design 5.5, 5.6) | Not written | 2d merged; each plan's week pattern approved by the owner |
 | 3a. Create plan + Today — `2026-12-13-plan-3a-create-plan-today.md` | 5.4; Today and Plan screens; runner profile step, `profiles` table, plan choice (design 5.6–5.7) | Tasks 1–2 done (PR #26, #27). Tasks 3–6 on hold: rewritten after 2e for the profile step, plan choice and 12–26 weeks | 2e merged; new Tasks 3–6 approved |
 | 3b. Logging, VDOT update, Pace history, Profile | 5.5–5.6; 7.5 (M1 rows); 7.6; 7.10 | Not written | 3a done |

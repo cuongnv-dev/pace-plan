@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PHASE_PRIORITY, RESULT_AGE, RESULT_LIMITS, VDOT_LIMITS } from '../src/index';
+import * as core from '../src/index';
+import { PHASE_PRIORITY, PLAN_WEEKS, RESULT_AGE, RESULT_LIMITS, VDOT_LIMITS, VOLUME } from '../src/index';
 import rulesSource from '../src/rules.ts?raw';
 
 describe('rules', () => {
@@ -14,6 +15,12 @@ describe('rules', () => {
 
   it('accepts a result only when its VDOT is 30 to 85, both included', () => {
     expect(VDOT_LIMITS).toEqual({ min: 30, max: 85 });
+  });
+
+  it('takes race dates 12 to 26 weeks out and steps volume every 4 weeks (Plan 2d)', () => {
+    expect(PLAN_WEEKS).toMatchObject({ minDaysOut: 84, maxDaysOut: 182 });
+    expect(VOLUME.stepEveryWeeks).toBe(4);
+    expect(core).not.toHaveProperty('MID_TEST');
   });
 
   it('warns after 6 weeks and treats results older than 12 weeks as stale', () => {

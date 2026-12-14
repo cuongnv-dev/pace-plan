@@ -20,11 +20,11 @@ describe('validatePlanInput', () => {
     expect(validatePlanInput(valid)).toEqual([]);
   });
 
-  it('needs the race 8 to 20 weeks out (56–140 days, both included)', () => {
-    expect(validatePlanInput({ ...valid, raceDate: addDays(TODAY, 55) })).toEqual(['raceTooSoon']);
-    expect(validatePlanInput({ ...valid, raceDate: addDays(TODAY, 56) })).toEqual([]);
-    expect(validatePlanInput({ ...valid, raceDate: addDays(TODAY, 140) })).toEqual([]);
-    expect(validatePlanInput({ ...valid, raceDate: addDays(TODAY, 141) })).toEqual(['raceTooFar']);
+  it('needs the race 12 to 26 weeks out (84–182 days, both included)', () => {
+    expect(validatePlanInput({ ...valid, raceDate: addDays(TODAY, 83) })).toEqual(['raceTooSoon']);
+    expect(validatePlanInput({ ...valid, raceDate: addDays(TODAY, 84) })).toEqual([]);
+    expect(validatePlanInput({ ...valid, raceDate: addDays(TODAY, 182) })).toEqual([]);
+    expect(validatePlanInput({ ...valid, raceDate: addDays(TODAY, 183) })).toEqual(['raceTooFar']);
   });
 
   it('throws on an impossible date, like validateResult (dates come from a picker; audit #2)', () => {

@@ -1,6 +1,6 @@
 # Plan 2c: Book paces Implementation Plan
 
-**Status (2026-12-14):** written, waiting for the owner's review. Starts from `develop` after PR #27 (merged).
+**Status (2026-12-14):** done, merged as PR #29.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

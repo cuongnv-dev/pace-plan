@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkMinimums, generatePlan, goalCheck, raceTimeForVdot, type Plan, type PlanInput } from '../../src/index';
+import { addDays, checkMinimums, hmBlockKm, generatePlan, goalCheck, raceTimeForVdot, type Plan, type PlanInput } from '../../src/index';
 
 const HM = 21097.5;
 const input: PlanInput = {
@@ -42,22 +42,48 @@ describe('goalCheck (N = 12: N/6 = 2, N/4 = 3)', () => {
 });
 
 describe('checkMinimums', () => {
-  it('blocks HM below 10 km/week, from the input alone', () => {
-    expect(checkMinimums({ ...input, currentKmPerWeek: 9, longestRunKm: 5 }, null).block).toEqual(['hmKmTooLow']);
-    expect(checkMinimums({ ...input, currentKmPerWeek: 10, longestRunKm: 5 }, null).block).toEqual([]);
+  it('blocks HM below the km where the week-23 long run (25% of 85% of the peak) still lasts 30 min at E slow', () => {
+    expect([30, 50, 70].map(hmBlockKm)).toEqual([19, 26, 36]);
+    const hm: PlanInput = { ...input, raceDate: '2027-05-30', runsPerWeek: 5 };
+    expect(checkMinimums({ ...hm, vdot: 70, currentKmPerWeek: 35 }, null).block).toEqual(['hmKmTooLow']);
+    expect(checkMinimums({ ...hm, vdot: 70, currentKmPerWeek: 36 }, null).block).toEqual([]);
+    expect(checkMinimums({ ...hm, vdot: 30, currentKmPerWeek: 18 }, null).block).toEqual(['hmKmTooLow']);
+    expect(checkMinimums({ ...hm, vdot: 30, currentKmPerWeek: 19 }, null).block).toEqual([]);
+  });
+
+  it('blocks HM when the first long run (110% of the longest run) is under 30 min at E slow', () => {
+    const hm: PlanInput = { ...input, raceDate: '2027-05-30', runsPerWeek: 5, vdot: 70, currentKmPerWeek: 40 };
+    expect(checkMinimums({ ...hm, longestRunKm: 6.5 }, null).block).toEqual(['hmLongRunTooShort']); // 7 km < 7.5 km
+    expect(checkMinimums({ ...hm, longestRunKm: 7 }, null).block).toEqual([]); // 7.5 km
+  });
+
+  it('blocks HM under 10 km/week at any VDOT', () => {
+    expect(checkMinimums({ ...input, vdot: 30, currentKmPerWeek: 9, longestRunKm: 5 }, null).block).toEqual(['hmKmTooLow']);
   });
 
   it('warns HM below 20 km/week, peak < 30 or max long run < 14 km', () => {
-    expect(checkMinimums({ ...input, currentKmPerWeek: 15 }, null).warn).toEqual(['lowKm']);
-    expect(checkMinimums(input, { ...plan(29, 13), goal: 'HM' }).warn).toEqual(['lowPeak', 'shortLongRun']);
-    expect(checkMinimums(input, { ...plan(30, 14), goal: 'HM' })).toEqual({ block: [], warn: [], finishGoal: false, fmOverPredicts: false });
+    // 24 weeks, 5 runs: no hmFewRuns / hmNoPhaseI.
+    const hm: PlanInput = { ...input, raceDate: '2027-05-30', runsPerWeek: 5 };
+    expect(checkMinimums({ ...hm, currentKmPerWeek: 15 }, null).warn).toEqual(['lowKm']);
+    expect(checkMinimums(hm, { ...plan(29, 13), goal: 'HM' }).warn).toEqual(['lowPeak', 'shortLongRun']);
+    expect(checkMinimums(hm, { ...plan(30, 14), goal: 'HM' })).toEqual({ block: [], warn: [], finishGoal: false, fmOverPredicts: false });
   });
 
-  it('blocks FM below 20 km/week, and below 40 km/week when N < 12', () => {
+  it('warns HM under 5 runs (the book plans 5+), and a short HM plan without a Phase I base', () => {
+    const hm24: PlanInput = { ...input, raceDate: '2027-05-30', currentKmPerWeek: 50, runsPerWeek: 5 };
+    expect(checkMinimums({ ...hm24, runsPerWeek: 4 }, null).warn).toContain('hmFewRuns');
+    expect(checkMinimums({ ...hm24, runsPerWeek: 3 }, null).warn).toContain('hmFewRuns');
+    expect(checkMinimums(hm24, null).warn).toEqual([]);
+    const hm16: PlanInput = { ...hm24, raceDate: addDays(hm24.today, 7 * 16) };
+    expect(checkMinimums({ ...hm16, currentKmPerWeek: 40 }, null).warn).toContain('hmNoPhaseI');
+    expect(checkMinimums(hm16, null).warn).not.toContain('hmNoPhaseI');
+    expect(checkMinimums({ ...hm24, currentKmPerWeek: 40 }, null).warn).not.toContain('hmNoPhaseI');
+  });
+
+  it('blocks FM below 20 km/week; no short-plan block (plans are ≥ 12 weeks since Plan 2d)', () => {
     const fm = { ...input, goal: 'FM' as const };
     expect(checkMinimums({ ...fm, currentKmPerWeek: 19 }, null).block).toEqual(['fmKmTooLow']);
-    // N = 10: Monday 2026-12-14 → Sunday 2027-02-21.
-    expect(checkMinimums({ ...fm, currentKmPerWeek: 35, raceDate: '2027-02-21' }, null).block).toEqual(['fmShortPlanLowKm']);
+    expect(checkMinimums({ ...fm, currentKmPerWeek: 35, raceDate: '2027-03-07' }, null).block).toEqual([]);
     expect(checkMinimums({ ...fm, currentKmPerWeek: 35 }, null).block).toEqual([]);
   });
 
@@ -72,6 +98,7 @@ describe('checkMinimums', () => {
   });
 
   it('works on a generated plan', () => {
-    expect(checkMinimums(input, generatePlan(input)).block).toEqual([]);
+    const long = { ...input, raceDate: '2027-03-14' }; // 90 days: plans start at 12 weeks (84 days)
+    expect(checkMinimums(long, generatePlan(long)).block).toEqual([]);
   });
 });

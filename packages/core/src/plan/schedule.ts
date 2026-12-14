@@ -1,7 +1,7 @@
-import { DAY_PATTERN, MID_TEST } from '../rules';
+import { DAY_PATTERN, RACE_RECOVERY } from '../rules';
 import { daysBetween, sessionKm, shiftWeekday } from './dates';
 import { easyRun, longRun } from './templates';
-import type { Goal, IsoDate, Week, Weekday } from './types';
+import type { IsoDate, Week, Weekday } from './types';
 
 
 /**
@@ -19,25 +19,16 @@ export const weekPattern = (longRunDay: Weekday, runsPerWeek: number, qCount: 0 
   return { long: longRunDay, q, easy };
 };
 
-/** Mid-plan test week and distance (spec 7.3, D2w, D2x). The minimum week wins over the latest-week bounds. */
-export const midPlanTest = (goal: Goal, n: number): { week: number; distanceM: number } => {
-  // FM under 14 weeks follows the HM bound (owner 2026-12-12); only the half-marathon test needs 6 weeks.
-  const latest = n - (goal === 'FM' && n >= MID_TEST.fmHalfTestMinN ? MID_TEST.fmWeeksBeforeRace : MID_TEST.weeksBeforeRace);
-  const week = Math.max(MID_TEST.minWeek, Math.min(Math.round(n * MID_TEST.weekFraction), latest));
-  const distanceM = goal === 'HM' ? MID_TEST.distanceM.HM : n >= MID_TEST.fmHalfTestMinN ? MID_TEST.distanceM.fmLong : MID_TEST.distanceM.fmShort;
-  return { week, distanceM };
-};
-
 /**
- * After the test, 1 E day per 3 km raced (rounded up) before the next Q: those Q become E runs of the same km,
- * and an FM long run with M (it counts as a Q) loses its M.
+ * After a race, 1 E day per 3 km raced (rounded up) before the next Q: those Q become E runs of the same km,
+ * and an FM long run with M (it counts as a Q) loses its M. Kept for user-added races (spec 7.3, backlog UI).
  */
-export const applyPostTestRecovery = (weeks: Week[], testDate: IsoDate, distanceM: number): Week[] => {
-  const recoveryDays = Math.ceil(distanceM / 1000 / MID_TEST.kmPerRecoveryDay);
+export const applyPostRaceRecovery = (weeks: Week[], raceDate: IsoDate, distanceM: number): Week[] => {
+  const recoveryDays = Math.ceil(distanceM / 1000 / RACE_RECOVERY.kmPerEasyDay);
   return weeks.map((w) => ({
     ...w,
     sessions: w.sessions.map((s) => {
-      const after = daysBetween(testDate, s.date);
+      const after = daysBetween(raceDate, s.date);
       if (after < 1 || after > recoveryDays) return s;
       if (s.kind === 'quality') return { date: s.date, kind: 'easy' as const, steps: easyRun(sessionKm(s), false) };
       if (s.kind === 'long' && s.steps.some((st) => st.zone === 'M')) return { ...s, steps: longRun(sessionKm(s), {}) };

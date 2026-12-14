@@ -1,34 +1,49 @@
-import { SESSION_TEMPLATES as TPL } from '../rules';
-import { floorTo, overSplitT } from './limits';
+import type { ZonePaces } from '../paces';
+import { QUALITY_LIMITS, SESSION_TEMPLATES as TPL, WARMUP_MINUTES } from '../rules';
+import { floorTo, kmForMinutes, repLengthM } from './limits';
 import type { QualityZone, Step } from './types';
 
 const E = (km: number): Step => ({ zone: 'E', distanceM: Math.round(km * 1000) });
 const reps = (zone: Step['zone'], repM: number, repeat: number, recoveryM: number): Step => ({ zone, distanceM: repM, repeat, recoveryM });
-const wrap = (main: Step): Step[] => [E(TPL.warmupM / 1000), main, E(TPL.cooldownM / 1000)];
 
-/** E run, optionally ending with strides (D2j; strides count 0 km). */
-export const easyRun = (km: number, strides: boolean): Step[] =>
-  strides ? [E(km), { zone: 'R', durationS: TPL.strides.durationS, repeat: TPL.strides.count }] : [E(km)];
+/** Strides at R effort, 20 s each (spec 7.3; they count 0 km). */
+export const strides = (count: number, durationS: number = TPL.strides.durationS): Step => ({ zone: 'R', durationS, repeat: count });
 
-/**
- * One quality session from its fast km (D2i, k, l, m). T keeps its total under the split-T limit
- * (⚠ 30 min) at the creation T pace.
- */
-export const qualitySession = (zone: QualityZone, fastKm: number, tPaceSecPerKm: number): Step[] => {
-  if (zone === 'R') return wrap(reps('R', TPL.R.repM, Math.floor((fastKm * 1000) / TPL.R.repM), TPL.R.jogM));
-  if (zone === 'I') return wrap(reps('I', TPL.I.repM, Math.floor((fastKm * 1000) / TPL.I.repM), TPL.I.jogM));
-  if (fastKm < TPL.T.continuousBelowKm) return wrap({ zone: 'T', distanceM: floorTo(fastKm, TPL.T.continuousRoundKm) * 1000 });
-  let count = Math.floor((fastKm * 1000) / TPL.T.repM);
-  while (count > 1 && overSplitT((count * TPL.T.repM) / 1000, tPaceSecPerKm)) count--;
-  return wrap(reps('T', TPL.T.repM, count, TPL.T.jogM));
+/** E run, optionally ending with strides (6 by default, D2j). No warm-up or cool-down (owner 2026-12-14). */
+export const easyRun = (km: number, withStrides: boolean, count: number = TPL.strides.count, durationS?: number): Step[] =>
+  withStrides ? [E(km), strides(count, durationS)] : [E(km)];
+
+/** A quality session's main steps between a 10-min E warm-up and cool-down (spec 7.3). */
+export const wrapQ = (main: Step[], paces: ZonePaces): Step[] => {
+  const e = E(kmForMinutes(WARMUP_MINUTES, paces.E.slow));
+  return [e, ...main, e];
 };
 
 /**
- * Long run of `km` (D2n, o): FM M after the first 30% (two segments above 8 km), or HM ending with
- * 2 T reps of `hmTRepM` (10 min at the creation T pace, computed by the caller). Total stays `km`.
+ * One quality session from its fast km (spec 7.3): R reps with an equal jog; I reps with a jog of the rep time
+ * (rounded down to 30 s); T continuous up to 20 min, else 1600 m cruise reps with 1 min rest.
  */
-export const longRun = (km: number, extra: { mKm?: number; hmTRepM?: number }): Step[] => {
-  const { fmLongM, hmLongT } = TPL;
+export const qualitySession = (zone: QualityZone, fastKm: number, paces: ZonePaces): Step[] => {
+  if (zone === 'R') {
+    const rep = repLengthM('R', paces.R);
+    return wrapQ([reps('R', rep, Math.floor((fastKm * 1000) / rep), rep)], paces);
+  }
+  if (zone === 'I') {
+    const rep = repLengthM('I', paces.I);
+    const jogS = Math.floor(((rep / 1000) * paces.I) / 30) * 30;
+    return wrapQ([{ zone: 'I', distanceM: rep, repeat: Math.floor((fastKm * 1000) / rep), recoveryS: jogS }], paces);
+  }
+  if (fastKm * paces.T <= QUALITY_LIMITS.T.maxContinuousMinutes * 60) {
+    return wrapQ([{ zone: 'T', distanceM: floorTo(fastKm, TPL.T.continuousRoundKm) * 1000 }], paces);
+  }
+  return wrapQ([{ zone: 'T', distanceM: TPL.T.repM, repeat: Math.floor((fastKm * 1000) / TPL.T.repM), recoveryS: TPL.T.restS }], paces);
+};
+
+/**
+ * Long run of `km` (D2n): FM M after the first 30% (two segments above 8 km). Total stays `km`.
+ */
+export const longRun = (km: number, extra: { mKm?: number }): Step[] => {
+  const { fmLongM } = TPL;
   if (extra.mKm) {
     const start = floorTo(km * fmLongM.startShare, fmLongM.startRoundKm);
     const split = extra.mKm > fmLongM.splitAboveKm;
@@ -38,12 +53,5 @@ export const longRun = (km: number, extra: { mKm?: number; hmTRepM?: number }): 
     const rest = km - start - extra.mKm - (split ? fmLongM.gapM / 1000 : 0);
     return [E(start), m, E(rest)];
   }
-  if (extra.hmTRepM) {
-    const tKm = (hmLongT.reps * extra.hmTRepM + (hmLongT.reps - 1) * hmLongT.jogM) / 1000;
-    return [E(km - tKm), reps('T', extra.hmTRepM, hmLongT.reps, hmLongT.jogM)];
-  }
   return [E(km)];
 };
-
-/** Mid-plan test race with warm-up and cool-down (D2i). */
-export const testSession = (distanceM: number): Step[] => [E(TPL.warmupM / 1000), { zone: 'race', distanceM }, E(TPL.cooldownM / 1000)];
