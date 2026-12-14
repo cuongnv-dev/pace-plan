@@ -33,13 +33,16 @@ const placeCodes = (spec: HmWeekSpec, native: number, end: IsoDate, input: PlanI
   }
   const winStart = addDays(end, -6);
   let longDate = addDays(winStart, (input.longRunDay - weekday(winStart) + 7) % 7);
-  // Week 21's long run never sits the day before week 22's long run (a race weekday long-run day).
-  if (native === 21 && longDate === end) longDate = addDays(longDate, -1);
+  // Week 21's EMT sits ≥ 3 days before week 22's long run, the day after `end` (owner 2026-12-14).
+  const lastEmt = addDays(end, 1 - HM_RUNS.week21.emtDaysBeforeL22);
+  if (native === 21 && longDate > lastEmt) longDate = lastEmt;
   const longOffset = daysBetween(winStart, longDate);
   const { from, to } = HM_RUNS.phaseIIIFourRunsShift;
   const placed = spec.fromLong.map(([offset, code]): Placed => {
     const o = runs === 4 && spec.phase === 'III' && offset === from ? to : offset;
-    return { date: addDays(winStart, (longOffset + o) % 7), code };
+    const date = addDays(winStart, (longOffset + o) % 7);
+    // Week 21's other Q never sits the day before L22: one day earlier, still 3 days after the EMT.
+    return { date: native === 21 && o > 0 && date === end ? addDays(date, -1) : date, code };
   });
   return runs === 3 ? placed.filter((p, i) => i === 0 || isTType(p.code)) : placed;
 };

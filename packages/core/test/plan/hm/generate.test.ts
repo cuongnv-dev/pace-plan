@@ -151,6 +151,22 @@ describe('generatePlan HM (book chapter 13)', () => {
     expect([6, 5, 3, 2, 1].map(e)).toEqual([45, 45, 40, 30, 30].map((m) => kmForMinutes(m, pacesForVdot(50).E.slow)));
   });
 
+  it('week 21: EMT ≥ 3 days before L22 and TIR not next to it, for every long-run day (owner 2026-12-14)', () => {
+    for (const longRunDay of [0, 1, 2, 3, 4, 5, 6] as const) {
+      const input: PlanInput = { ...base, runsPerWeek: 6, currentKmPerWeek: 70, longestRunKm: 18, longRunDay };
+      const plan = generatePlan(input);
+      const l22 = addDays(input.raceDate, -20);
+      const w21 = plan.weeks.find((w) => w.index === 21)?.sessions ?? [];
+      const emt = w21.find((s) => s.kind === 'long');
+      const tir = w21.find((s) => s.kind === 'quality' && zoneKm(s, 'I') > 0 && zoneKm(s, 'R') > 0);
+      expect(tir, `day ${longRunDay} TIR`).toBeDefined();
+      expect(emt && zoneKm(emt, 'M') > 0 && zoneKm(emt, 'T') > 0, `day ${longRunDay} EMT`).toBe(true);
+      expect(emt && daysBetween(emt.date, l22), `day ${longRunDay} EMT gap`).toBeGreaterThanOrEqual(3);
+      expect(tir && daysBetween(tir.date, l22), `day ${longRunDay} TIR gap`).toBeGreaterThanOrEqual(2);
+      expect(tir && emt && Math.abs(daysBetween(emt.date, tir.date)), `day ${longRunDay} TIR–EMT`).toBeGreaterThanOrEqual(2);
+    }
+  });
+
   it('Saturday race with Saturday long run: valid, no long run in the 6 days before the race', () => {
     const input: PlanInput = { ...base, raceDate: '2027-05-29', longRunDay: 5 };
     const plan = generatePlan(input);

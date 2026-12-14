@@ -306,9 +306,9 @@ export const HM_FIT = { phaseWeeks: 6 } as const;
 /**
  * HM plan by runs/week (owner 3–4 runs rule): 3 runs keep the long-run-day code and the week's T-type code; 4 runs
  * move Phase III's +4 code to +5; race week with fewer than 6 runs keeps T and the race, then E days in
- * `raceWeekEasyOrder` (days before the race). Week 23 = 85% of the peak. Week 21's long run moves a day earlier
- * when it would sit the day before week 22's long run. Race week ≤ 60% of the peak, race excluded (owner
- * 2026-12-14, the old HM taper value). [CHOSEN; DANIELS Ch.13 table order] spec 7.3
+ * `raceWeekEasyOrder` (days before the race). Week 23 = 85% of the peak. Race week ≤ 60% of the peak, race excluded (owner
+ * 2026-12-14, the old HM taper value). Week 21's EMT is ≥ 3 days before L22 (moved earlier if needed) and its TIR
+ * never the day before L22 (owner 2026-12-14; the book has 7 days). [CHOSEN; DANIELS Ch.13 table order] spec 7.3
  */
 export const HM_RUNS = {
   tTypeCodes: ['TR', 'T', 'TcR', 'TET', 'ET', 'TIR', 'T5', 'T10', 'T1600x3'],
@@ -317,4 +317,5 @@ export const HM_RUNS = {
   raceWeekEasyOrder: [6, 5, 3, 1, 2],
   week23Share: 0.85,
   raceWeekShare: 0.6,
+  week21: { emtDaysBeforeL22: 3 },
 } as const;
