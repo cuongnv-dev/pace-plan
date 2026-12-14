@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addDays, checkMinimums, daysBetween, generatePlan, minEasyRunKm, pacesForVdot, raceCalendar, sessionKm, validatePlan, weekday, zoneKm,
+  addDays, checkMinimums, daysBetween, generatePlan, kmForMinutes, minEasyRunKm, pacesForVdot, raceCalendar, sessionKm, validatePlan, weekday, zoneKm,
   type Plan, type PlanInput, type Session, type Weekday,
 } from '../../../src/index';
 
@@ -63,6 +63,10 @@ describe('generatePlan HM (book chapter 13)', () => {
                   }
                   unblocked++;
                 }
+                // Race week ≤ 60% of the peak, race excluded (owner 2026-12-14).
+                const raceWeek = plan.weeks.at(-1);
+                const raceWeekKm = (raceWeek?.sessions ?? []).filter((s) => s.kind !== 'race').reduce((a, s) => a + sessionKm(s), 0);
+                expect(raceWeekKm, `${label} race week`).toBeLessThanOrEqual(Math.floor(0.6 * plan.peakKm) + 1e-6);
                 // No long run in the 6 days before the race.
                 expect(all.filter((s) => s.kind === 'long' && daysBetween(s.date, input.raceDate) <= 6), label).toEqual([]);
                 checked++;
@@ -120,6 +124,31 @@ describe('generatePlan HM (book chapter 13)', () => {
     expect(checkMinimums(input, null).block).toEqual([]);
     const plan = generatePlan(input);
     for (const w of plan.weeks.slice(0, 6)) expect(w.sessions.length, `week ${w.index}`).toBeGreaterThanOrEqual(3);
+  });
+
+  it('race week ≤ 60% of the peak: E runs shortened (each ≥ 30 min) or dropped (VDOT 70, 6 runs, 36 km)', () => {
+    const input: PlanInput = { ...base, vdot: 70, runsPerWeek: 6, currentKmPerWeek: 36, longestRunKm: 12 };
+    const plan = generatePlan(input);
+    const rw = plan.weeks.at(-1)?.sessions ?? [];
+    const km = rw.filter((s) => s.kind !== 'race').reduce((a, s) => a + sessionKm(s), 0);
+    expect(km).toBeLessThanOrEqual(Math.floor(0.6 * plan.peakKm));
+    expect(plan.weeks.at(-1)?.km).toBe(Math.floor(0.6 * plan.peakKm));
+    const minE = minEasyRunKm(pacesForVdot(70).E.slow);
+    for (const s of rw.filter((x) => x.kind === 'easy')) expect(sessionKm(s)).toBeGreaterThanOrEqual(minE);
+    // Shrinking keeps 3 runs (6 and 5 days before, day −4) rather than dropping one too many.
+    expect(rw.filter((s) => s.kind !== 'race')).toHaveLength(3);
+    // T 10% of a 21 km week < the 3 km floor: day −4 is a 30-min E run instead.
+    expect(rw.find((s) => s.date === addDays(input.raceDate, -4))?.kind).toBe('easy');
+  });
+
+  it('race week keeps the book minutes when 60% of the peak allows them (90 km, VDOT 50, 6 runs)', () => {
+    const input: PlanInput = { ...base, runsPerWeek: 6, currentKmPerWeek: 90, longestRunKm: 22 };
+    const rw = generatePlan(input).weeks.at(-1)?.sessions ?? [];
+    const e = (d: number) => {
+      const s = rw.find((x) => x.date === addDays(input.raceDate, -d));
+      return s ? sessionKm(s) : 0;
+    };
+    expect([6, 5, 3, 2, 1].map(e)).toEqual([45, 45, 40, 30, 30].map((m) => kmForMinutes(m, pacesForVdot(50).E.slow)));
   });
 
   it('Saturday race with Saturday long run: valid, no long run in the 6 days before the race', () => {
