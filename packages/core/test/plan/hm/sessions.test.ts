@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  hmSession, pacesForVdot, QUALITY_LIMITS, raceTimeForVdot, zoneKm, zoneLimitKm,
+  hmSession, kmForMinutes, pacesForVdot, QUALITY_LIMITS, raceTimeForVdot, sessionKm, zoneKm, zoneLimitKm,
   type HmCode, type HmCtx, type Session, type Step,
 } from '../../../src/index';
 
@@ -65,6 +65,19 @@ describe('hmSession', () => {
     const r = hmSession('R', ctx(30, 50, 12));
     expect(r.kind === 'quality' && r.steps[1]).toMatchObject({ zone: 'R', distanceM: 200, recoveryM: 200 });
     expect(hmSession('R', SMALL)).toEqual({ kind: 'easy' }); // 1 km < 1.6 km floor
+  });
+
+  it('TET, ET, M and M60 never exceed the long-run cap: E is cut first, keeping the warm-up (owner 2026-12-14)', () => {
+    const km = (x: ReturnType<typeof hmSession>) => (x.kind === 'easy' ? 0 : sessionKm({ date: '2027-01-01', kind: x.kind, steps: x.steps }));
+    for (const code of ['TET', 'ET', 'M', 'M60'] as const) {
+      for (const [weekKm, longCap] of [[96, 22], [60, 15], [50, 12.5]] as const) {
+        expect(km(hmSession(code, ctx(52, weekKm, longCap))), `${code} ${weekKm} km`).toBeLessThanOrEqual(longCap + 1e-6);
+      }
+    }
+    const tet = hmSession('TET', ctx(52, 96, 22));
+    expect(tet.kind === 'quality' && zoneKm({ date: '2027-01-01', kind: 'quality', steps: tet.steps }, 'T')).toBeGreaterThanOrEqual(9); // T kept
+    const et = hmSession('ET', ctx(52, 96, 22));
+    expect(et.kind === 'quality' && et.steps[0]?.distanceM).toBeGreaterThanOrEqual(kmForMinutes(10, pacesForVdot(52).E.slow) * 1000);
   });
 
   it('TR: half the T cap and half the R cap; combo floors T 1.6 km, R 0.8 km (DANIELS p308, wk 7)', () => {

@@ -67,6 +67,13 @@ describe('generatePlan HM (book chapter 13)', () => {
                 const raceWeek = plan.weeks.at(-1);
                 const raceWeekKm = (raceWeek?.sessions ?? []).filter((s) => s.kind !== 'race').reduce((a, s) => a + sessionKm(s), 0);
                 expect(raceWeekKm, `${label} race week`).toBeLessThanOrEqual(Math.floor(0.6 * plan.peakKm) + 1e-6);
+                // No quality session before race week is longer than the week's long-run cap (owner 2026-12-14);
+                // E runs keep their own cap (≤ the long run, easyCapKm).
+                const eSlow = pacesForVdot(vdot).E.slow;
+                for (const w of checkMinimums(input, null).block.length ? [] : plan.weeks.filter((x) => x.index > 0 && x.index < n)) {
+                  const cap = Math.max(minE, Math.min(0.25 * w.km, kmForMinutes(120, eSlow)));
+                  for (const s of w.sessions.filter((x) => x.kind === 'quality')) expect(sessionKm(s), `${label} ${s.date} ≤ long cap`).toBeLessThanOrEqual(cap + 1e-6);
+                }
                 // No long run in the 6 days before the race.
                 expect(all.filter((s) => s.kind === 'long' && daysBetween(s.date, input.raceDate) <= 6), label).toEqual([]);
                 checked++;

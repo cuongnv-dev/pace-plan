@@ -1,6 +1,7 @@
 import type { ZonePaces } from '../../paces';
 import { HM_SESSIONS as HM, QUALITY_LIMITS, SESSION_TEMPLATES as TPL, WARMUP_MINUTES } from '../../rules';
 import { raceTimeForVdot } from '../../vdot';
+import { sessionKm } from '../dates';
 import { floorTo, kmForMinutes, repLengthM, zoneLimitKm } from '../limits';
 import { qualitySession, wrapQ } from '../templates';
 import type { Step } from '../types';
@@ -41,6 +42,21 @@ const q = (main: (Step | null)[], paces: ZonePaces): HmSession => {
   const parts = main.filter((s): s is Step => s !== null);
   return parts.length ? { kind: 'quality', steps: wrapQ(parts, paces) } : EASY;
 };
+/**
+ * A quality session no longer than this week's long-run cap (owner 2026-12-14): step `i` (an E or the M part) shrinks
+ * by the excess, down to `minKm` (0 drops it); still too long → E + strides.
+ */
+const withinLong = (s: HmSession, i: number, minKm: number, longCapKm: number): HmSession => {
+  if (s.kind !== 'quality') return s;
+  const km = (steps: Step[]) => sessionKm({ date: '2000-01-01', kind: 'quality', steps });
+  const over = km(s.steps) - longCapKm;
+  const part = s.steps[i];
+  if (over <= 1e-9 || !part?.distanceM) return over <= 1e-9 ? s : EASY;
+  const left = floorTo(part.distanceM / 1000 - over, 0.5);
+  if (left < minKm) return EASY;
+  const steps = s.steps.map((st, j) => (j === i ? { ...st, distanceM: Math.round(left * 1000) } : st)).filter((st) => st.distanceM !== 0);
+  return km(steps) <= longCapKm + 1e-9 ? { kind: 'quality', steps } : EASY;
+};
 const plainLong = (km: number): HmSession => ({ kind: 'long', steps: [E(floorTo(km, 0.5))] });
 
 /** One HM session sized by the book's limits for this week (spec 7.3; table in Plan 2d Task 3). */
@@ -58,7 +74,7 @@ export const hmSession = (code: HmCode, { weekKm, paces, vdot, longCapKm }: HmCt
     case 'M':
     case 'M60': {
       const km = floorTo(code === 'M' ? Math.min(HM.mDay.share * weekKm, cap('M')) : Math.min(kmIn(HM.m60.minutes, paces.M), cap('M')), 0.5);
-      return km < HM.mDay.minKm ? EASY : q([mStep(km)], paces);
+      return km < HM.mDay.minKm ? EASY : withinLong(q([mStep(km)], paces), 1, HM.mDay.minKm, longCapKm);
     }
     case 'R':
       return q([rReps(cap('R'), repLengthM('R', paces.R))], paces);
@@ -89,13 +105,14 @@ export const hmSession = (code: HmCode, { weekKm, paces, vdot, longCapKm }: HmCt
       // Two blocks of half the T cap each; the floor applies to the session's whole T.
       const half = cap('T') < floor.T ? null : tByTime(cap('T') / 2, paces.T, HM.tet.repMaxS, 0);
       if (!half) return EASY;
-      return q([half, E(floorTo(Math.min(kmIn(HM.tet.eMinutes, eSlow), longCapKm), 0.5)), half], paces);
+      return withinLong(q([half, E(floorTo(Math.min(kmIn(HM.tet.eMinutes, eSlow), longCapKm), 0.5)), half], paces), 2, 0, longCapKm);
     }
     case 'ET': {
       const t = tByTime(cap('T'), paces.T, HM.et.repMaxS);
       if (!t) return EASY;
       const cd = E(kmForMinutes(WARMUP_MINUTES, eSlow));
-      return { kind: 'quality', steps: [E(floorTo(Math.min(kmIn(HM.et.eMinutes, eSlow), longCapKm), 0.5)), t, cd] };
+      const et: HmSession = { kind: 'quality', steps: [E(floorTo(Math.min(kmIn(HM.et.eMinutes, eSlow), longCapKm), 0.5)), t, cd] };
+      return withinLong(et, 0, kmForMinutes(WARMUP_MINUTES, eSlow), longCapKm);
     }
     case 'T5':
       return q([tByTime(cap('T'), paces.T, HM.t5.repMaxS)], paces);
