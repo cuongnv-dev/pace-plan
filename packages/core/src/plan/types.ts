@@ -10,8 +10,8 @@ export type StepZone = 'E' | 'M' | 'T' | 'I' | 'R' | 'race';
 /** Zones of a quality session (spec 7.3). */
 export type QualityZone = 'T' | 'I' | 'R';
 
-/** One step of a session (spec 7.3 session model). `recoveryM` is an E jog between reps. */
-export type Step = { zone: StepZone; distanceM?: number; durationS?: number; repeat?: number; recoveryM?: number };
+/** One step of a session (spec 7.3 session model). Between reps: `recoveryM` an E jog by distance, `recoveryS` rest or jog by time. */
+export type Step = { zone: StepZone; distanceM?: number; durationS?: number; repeat?: number; recoveryM?: number; recoveryS?: number };
 export type SessionKind = 'easy' | 'long' | 'quality' | 'test' | 'race';
 export type Session = { date: IsoDate; kind: SessionKind; steps: Step[] };
 

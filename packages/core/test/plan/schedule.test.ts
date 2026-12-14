@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyPostRaceRecovery, easyRun, longRun, qualitySession, weekPattern, type Session, type Week } from '../../src/index';
+import { applyPostRaceRecovery, easyRun, longRun, pacesForVdot, qualitySession, weekPattern, type Session, type Week } from '../../src/index';
 
 describe('weekPattern', () => {
   it('puts 2 Q at long+2 and long−3, rests the day after the long run first', () => {
@@ -31,7 +31,7 @@ describe('weekPattern', () => {
   });
 });
 
-const q = (date: string): Session => ({ date, kind: 'quality', steps: qualitySession('I', 4, 255) });
+const q = (date: string): Session => ({ date, kind: 'quality', steps: qualitySession('I', 4, pacesForVdot(50)) });
 const week = (index: number, start: string, sessions: Session[]): Week => ({
   index, phase: 'III', start, days: 7, km: 40, recovery: false, taper: false, sessions,
 });
@@ -46,7 +46,7 @@ describe('applyPostRaceRecovery', () => {
     const out = applyPostRaceRecovery(weeks, '2027-01-24', 21097.5);
     const kinds = out.flatMap((w) => w.sessions.map((s) => `${s.date} ${s.kind}`));
     expect(kinds).toEqual(['2027-01-24 race', '2027-01-26 easy', '2027-01-28 easy', '2027-02-02 quality']);
-    expect(out[1]?.sessions[0]?.steps).toEqual(easyRun(9.2, false));
+    expect(out[1]?.sessions[0]?.steps).toEqual(easyRun(8, false)); // 4 km I + 2 km warm-up + 2 km cool-down (VDOT 50)
   });
 
   it('keeps a Q 5 days after a 10K race (4 recovery days)', () => {

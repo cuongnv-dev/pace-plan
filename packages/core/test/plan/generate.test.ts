@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, generatePlan, planCalendar, sessionKm, validatePlan, validatePlanInput, VDOT_LIMITS, weekday, type Plan, type PlanInput, type Weekday } from '../../src/index';
+import { addDays, generatePlan, minEasyRunKm, pacesForVdot, planCalendar, sessionKm, validatePlan, validatePlanInput, VDOT_LIMITS, weekday, type Plan, type PlanInput, type Weekday } from '../../src/index';
 
 const base: PlanInput = {
   goal: 'HM',
@@ -21,9 +21,12 @@ const sundayOfWeek = (today: string, n: number) => {
   return addDays(today, leftover - 1 + 7 * (partial ? n - 1 : n));
 };
 
-/** Race-week E size: floor(taper % × peak) / runs, rounded down to 0.5 km, at least 3 km. */
-const raceWeekEasyKm = (goal: 'HM' | 'FM', peakKm: number, runs: number) =>
-  Math.max(3, Math.floor((Math.floor((goal === 'HM' ? 0.6 : 0.5) * peakKm) / runs) * 2) / 2);
+/** Race-week E size: floor(taper % × peak) / runs, rounded down to 0.5 km, at least the 30-min E minimum. */
+const raceWeekEasyKm = (input: PlanInput, peakKm: number) =>
+  Math.max(
+    minEasyRunKm(pacesForVdot(input.vdot).E.slow),
+    Math.floor((Math.floor((input.goal === 'HM' ? 0.6 : 0.5) * peakKm) / input.runsPerWeek) * 2) / 2,
+  );
 
 /** The grids generate thousands of plans: seconds on a CI runner, over Vitest's 5 s default. */
 const GRID_TIMEOUT_MS = 30_000;
@@ -32,7 +35,7 @@ const GRID_TIMEOUT_MS = 30_000;
 const bigEasyBeforeRace = (plan: Plan, input: PlanInput) =>
   plan.weeks
     .flatMap((w) => w.sessions)
-    .filter((x) => x.kind === 'easy' && x.date >= addDays(input.raceDate, -6) && sessionKm(x) > raceWeekEasyKm(input.goal, plan.peakKm, input.runsPerWeek));
+    .filter((x) => x.kind === 'easy' && x.date >= addDays(input.raceDate, -6) && sessionKm(x) > raceWeekEasyKm(input, plan.peakKm));
 
 describe('generatePlan', () => {
   it('throws on an input validatePlanInput rejects', () => {
@@ -69,6 +72,15 @@ describe('generatePlan', () => {
                   const sessions = plan.weeks.flatMap((w) => w.sessions);
                   for (const s of sessions) expect(sessionKm(s), `${label} ${s.date}`).toBeGreaterThan(0);
                   expect(sessions.filter((s) => s.kind === 'test'), label).toEqual([]);
+                  const minE = minEasyRunKm(pacesForVdot(vdot).E.slow);
+                  for (const s of sessions.filter((x) => x.kind === 'easy')) {
+                    expect(sessionKm(s), `${label} ${s.date} E ≥ 30 min`).toBeGreaterThanOrEqual(minE - 1e-6);
+                    // E runs carry no warm-up or cool-down (owner 2026-12-14): one E step, then strides at most.
+                    expect(s.steps.map((st) => st.zone).join(), `${label} ${s.date}`).toMatch(/^E(,R)?$/);
+                  }
+                  for (const s of sessions.filter((x) => x.kind === 'long' && x.steps.every((st) => st.zone === 'E'))) {
+                    expect(s.steps, `${label} ${s.date} plain long run`).toHaveLength(1);
+                  }
                   for (const w of plan.weeks) expect(w, label).not.toHaveProperty('test');
                   expect(sessions.at(-1), label).toMatchObject({ date: input.raceDate, kind: 'race' });
                   expect(bigEasyBeforeRace(plan, input), label).toEqual([]);
@@ -100,8 +112,9 @@ describe('generatePlan', () => {
     expect(plan.weeks.at(-1)?.km).toBe(Math.floor(0.6 * plan.peakKm));
   });
 
-  it('replaces Q below the floor with E + strides (HM, 10 km/week, 3 runs)', () => {
-    const plan = generatePlan({ ...base, currentKmPerWeek: 10, longestRunKm: 5, runsPerWeek: 3 });
+  it('replaces Q below the floor with E + strides (HM, 20 km/week, 3 runs)', () => {
+    // 20 km: T 10% = 2 km < 3 km floor. (At 10 km no E run reaches the 30-min minimum, so the week has no room.)
+    const plan = generatePlan({ ...base, currentKmPerWeek: 20, longestRunKm: 8, runsPerWeek: 3 });
     const sessions = plan.weeks.flatMap((w) => w.sessions);
     expect(sessions.filter((s) => s.kind === 'quality')).toHaveLength(0);
     expect(sessions.some((s) => s.kind === 'easy' && s.steps.some((st) => st.durationS))).toBe(true);
@@ -181,5 +194,4 @@ describe('generatePlan', () => {
     expect(phaseI(32)).toBe(6);
     expect(phaseI(33)).toBe(4);
   });
-  it.todo('below VDOT 37 an I rep is 400 m and below VDOT 34 an R rep is 200 m: a 1000 m I rep would exceed 5 min, a 400 m R rep 2 min (book rep caps; spec 7.3 quality limits; Plan 2d)');
 });

@@ -1,16 +1,26 @@
-import { LONG_RUN, QUALITY_LIMITS } from '../rules';
+import { EASY, LONG_RUN, QUALITY_LIMITS, REP_CAPS } from '../rules';
 import { daysBetween, sessionKm } from './dates';
 import type { IsoDate, PlanInput, Session } from './types';
 
 /** Float tolerance for km and seconds sums: a value equal to a limit stays within it. */
 export const KM_EPS = 1e-6;
 
-/** True when `tKm` at `tPaceSecPerKm` runs longer than the split-T limit (spec 7.3, ⚠ 30 min). */
-export const overSplitT = (tKm: number, tPaceSecPerKm: number): boolean =>
-  tKm * tPaceSecPerKm > QUALITY_LIMITS.T.maxSplitMinutes * 60 + KM_EPS;
 
 /** Round `km` down to a multiple of `step`; 1e-9 keeps 2.9999999 (float error) from dropping a whole step. */
 export const floorTo = (km: number, step: number) => Math.floor(km / step + 1e-9) * step;
+
+/** Km covered in `minutes` at `paceSecPerKm`, rounded up to 0.5 km. */
+export const kmForMinutes = (minutes: number, paceSecPerKm: number): number =>
+  Math.ceil((minutes * 60) / paceSecPerKm / EASY.roundKm - 1e-9) * EASY.roundKm;
+
+/** Shortest E run (spec 7.3): 30 min at the slow E pace, rounded up to 0.5 km. */
+export const minEasyRunKm = (eSlowSecPerKm: number): number => kmForMinutes(EASY.minMinutes, eSlowSecPerKm);
+
+/** I rep 1000 m, or 400 m when 1000 m takes over 5 min; R rep 400 m, or 200 m when 400 m takes over 2 min (spec 7.3). */
+export const repLengthM = (zone: 'I' | 'R', paceSecPerKm: number): number => {
+  const cap = REP_CAPS[zone];
+  return (cap.longM / 1000) * paceSecPerKm > cap.maxS ? cap.shortM : cap.longM;
+};
 
 /** Longest allowed long run of a week (spec 7.3), rounded down to 0.5 km (D2h). */
 export const longRunKm = ({ weekKm, eSlowSecPerKm, longestRecentKm }: { weekKm: number; eSlowSecPerKm: number; longestRecentKm: number }): number => {
@@ -36,10 +46,11 @@ export const longestRecentKm = (longRuns: Session[], date: IsoDate, input: Pick<
 /** Fast km allowed in one session of `zone` for a week of `weekKm` (spec 7.3 quality limits), before any floor. */
 export const zoneLimitKm = (zone: 'M' | 'T' | 'I' | 'R', weekKm: number, paceSecPerKm: number): number => {
   if (zone === 'M') {
-    const { share, maxKm, maxMinutes } = QUALITY_LIMITS.M;
-    return Math.min(share * weekKm, maxKm, (maxMinutes * 60) / paceSecPerKm);
+    const { share, maxKm, maxMinutes, belowSplitShare, splitWeekKm } = QUALITY_LIMITS.M;
+    const byWeek = weekKm < splitWeekKm ? belowSplitShare * weekKm : Math.min(share * weekKm, maxKm);
+    return Math.min(byWeek, (maxMinutes * 60) / paceSecPerKm);
   }
-  if (zone === 'T') return QUALITY_LIMITS.T.share * weekKm;
+  if (zone === 'T') return Math.min(QUALITY_LIMITS.T.share * weekKm, QUALITY_LIMITS.T.maxKm);
   const { share, maxKm } = QUALITY_LIMITS[zone];
   return Math.min(share * weekKm, maxKm);
 };

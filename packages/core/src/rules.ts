@@ -126,12 +126,13 @@ export const LONG_RUN = {
 } as const;
 
 /**
- * Fast portion of one quality session. No "≥ 80% easy" rule: not in the book (owner 2026-12-14).
- * [DANIELS Ch.4; floors CHOSEN] spec 7.3
+ * Fast portion of one quality session. M: 30% of a week under 64 km, else min(20%, 29 km); always ≤ 110 min.
+ * T: ≤ 10% and ≤ 24 km; a continuous T run ≤ 20 min. No "≥ 80% easy" rule: not in the book (owner 2026-12-14).
+ * [DANIELS Fig 4.1, p88, p354; floors CHOSEN] spec 7.3
  */
 export const QUALITY_LIMITS = {
-  M: { share: 0.2, maxKm: 29, maxMinutes: 110 },
-  T: { share: 0.1, maxSplitMinutes: 30 },
+  M: { share: 0.2, maxKm: 29, maxMinutes: 110, belowSplitShare: 0.3, splitWeekKm: 64 },
+  T: { share: 0.1, maxKm: 24, maxContinuousMinutes: 20 },
   I: { share: 0.08, maxKm: 10 },
   R: { share: 0.05, maxKm: 8 },
   floorKm: { T: 3, I: 2.4, R: 1.6 },
@@ -157,21 +158,35 @@ export const Q_PER_WEEK = {
 /** After a race, 1 E day per 3 km raced before the next Q. No automatic mid-plan test (owner 2026-12-14). [DANIELS p309, p320, p354] spec 7.3 */
 export const RACE_RECOVERY = { kmPerEasyDay: 3 } as const;
 
-/** Our own session templates (D2d, i–t). [CHOSEN; R/I/T shapes follow DANIELS Ch.4 rep lengths, to check in the book] spec 7.3 */
+/**
+ * Rep length by pace: the long rep unless it takes longer than the book's cap, then the short one. R jogs the rep
+ * distance; I jogs for the rep time at most. [DANIELS Fig 4.1 rep caps I 5 min, R 2 min; Table 5.2 blanks] spec 7.3
+ */
+export const REP_CAPS = {
+  I: { maxS: 300, longM: 1000, shortM: 400 },
+  R: { maxS: 120, longM: 400, shortM: 200 },
+} as const;
+
+/** Shortest E run: 30 min at the slow E pace, rounded up to 0.5 km. [DANIELS p83 Fig 4.1] spec 7.3 */
+export const EASY = { minMinutes: 30, roundKm: 0.5 } as const;
+
+/**
+ * Warm-up and cool-down of a quality session, each, in minutes at the slow E pace (rounded up to 0.5 km). E runs,
+ * long runs and E + strides get none (owner 2026-12-14). [CHOSEN within the book's sessions, DANIELS p303] spec 7.3
+ */
+export const WARMUP_MINUTES = 10;
+
+/** Our own session templates (D2d, i–t). Strides: 6 (10 in HM Phase I) × 20 s. [DANIELS p300–302, p320, p355 strides; T cruise reps Fig 4.1, p303; rest CHOSEN] spec 7.3 */
 export const SESSION_TEMPLATES = {
-  warmupM: 2000,
-  cooldownM: 2000,
-  strides: { count: 6, durationS: 20 },
-  R: { repM: 400, jogM: 400 },
-  I: { repM: 1000, jogM: 400 },
-  T: { continuousBelowKm: 4, continuousRoundKm: 0.5, repM: 2000, jogM: 400 },
+  strides: { count: 6, phaseICount: 10, durationS: 20 },
+  /** T cruise reps: 1 min rest per 5–6 min of T. */
+  T: { continuousRoundKm: 0.5, repM: 1600, restS: 60 },
   fmLongM: { III: 0.25, IV: 0.4, splitAboveKm: 8, gapM: 1000, startShare: 0.3, startRoundKm: 0.5 },
   /** Each T rep is 10 min at the creation T pace, as a distance rounded to 100 m (D2o). */
   hmLongT: { reps: 2, durationS: 600, jogM: 400, repRoundM: 100 },
   taperQShare: 0.5,
   hmPhaseIVIShare: 0.5,
   raceWeekQDaysBefore: 4,
-  minEasyRunKm: 3,
   /** An E run is never longer than that week's long run; the excess km are not run (Week.km stays the planned km). (owner 2026-12-11) */
   easyMaxOfLongRun: 1,
   easyRoundKm: 0.5,

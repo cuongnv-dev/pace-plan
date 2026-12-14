@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addDays, easyRun, longRun, qualitySession, validatePlan,
+  addDays, easyRun, longRun, pacesForVdot, qualitySession, validatePlan,
   type Plan, type PlanInput, type Session, type SessionKind, type Step, type Week,
 } from '../../src/index';
 
@@ -11,7 +11,8 @@ const input: PlanInput = {
 };
 
 type Day = [offset: number, kind: SessionKind, steps: Step[]];
-const I2 = qualitySession('I', 2.4, 255); // 2 × 1000 m
+const P = pacesForVdot(45);
+const I2 = qualitySession('I', 2.4, P); // 2 × 1000 m
 // Clean week: Tue I, Wed E, Thu E, Sat E, Sun long.
 const CLEAN: Day[] = [
   [1, 'quality', I2],
@@ -42,7 +43,7 @@ describe('validatePlan', () => {
   });
 
   it('limits the fast km of a session (I 9 km in a 100 km week > 8 km)', () => {
-    const days: Day[] = [[1, 'quality', qualitySession('I', 9, 255)], ...CLEAN.slice(1)];
+    const days: Day[] = [[1, 'quality', qualitySession('I', 9, P)], ...CLEAN.slice(1)];
     expect(rules(plan([week(0, 100, days)]))).toEqual(['qualityLimit']);
   });
 
@@ -62,8 +63,22 @@ describe('validatePlan', () => {
   });
 
   it('has no ≥ 80% easy rule (owner 2026-12-14: not in the book)', () => {
-    const days: Day[] = [[1, 'quality', qualitySession('I', 3.2, 255)], [3, 'quality', qualitySession('T', 4, 255)]];
+    const days: Day[] = [[1, 'quality', qualitySession('I', 3.2, P)], [3, 'quality', qualitySession('T', 4, P)]];
     expect(rules(plan([week(0, 40, days)]))).toEqual([]);
+  });
+
+  it('limits continuous T to 20 min (DANIELS Fig 4.1)', () => {
+    const t = (min: number): Step[] => [{ zone: 'T', distanceM: Math.round(((min * 60) / P.T) * 1000) }];
+    expect(rules(plan([week(0, 100, [[1, 'quality', t(20)], ...CLEAN.slice(1)])]))).toEqual([]);
+    expect(rules(plan([week(0, 100, [[1, 'quality', t(25)], ...CLEAN.slice(1)])]))).toEqual(['qualityLimit']);
+  });
+
+  it('allows M up to 30% of a week under 64 km, and 20% from 64 km (DANIELS p354)', () => {
+    const m = (km: number): Day => [3, 'quality', [{ zone: 'M', distanceM: km * 1000 }]];
+    const days = (km: number): Day[] => [CLEAN[1] as Day, m(km), CLEAN[3] as Day, CLEAN[4] as Day];
+    expect(rules(plan([week(0, 50, days(15))]))).toEqual([]);
+    expect(rules(plan([week(0, 80, days(16))]))).toEqual([]);
+    expect(rules(plan([week(0, 80, days(17))]))).toEqual(['qualityLimit']);
   });
 
   it('caps the long run (110% of the longest run in the last 30 days)', () => {
@@ -72,13 +87,13 @@ describe('validatePlan', () => {
   });
 
   it('limits Q per week by runs/week (3 runs, Phase III: 1 Q)', () => {
-    const twoQ: Day[] = [...CLEAN.slice(0, 2), [3, 'quality', qualitySession('T', 4, 255)], ...CLEAN.slice(3)];
+    const twoQ: Day[] = [...CLEAN.slice(0, 2), [3, 'quality', qualitySession('T', 4, P)], ...CLEAN.slice(3)];
     expect(validatePlan(plan([week(0, 40, twoQ)]), input)).toEqual([]);
     expect(validatePlan(plan([week(0, 40, twoQ)]), { ...input, runsPerWeek: 3 })).toEqual([{ week: 1, rule: 'qualityPerWeek' }]);
   });
 
   it('puts one of two Qs 2–3 days from a long run', () => {
-    const far: Day[] = [[0, 'quality', I2], [2, 'quality', qualitySession('T', 4, 255)], [4, 'easy', easyRun(8, false)], [5, 'easy', easyRun(6, false)], [6, 'long', longRun(9, {})]];
+    const far: Day[] = [[0, 'quality', I2], [2, 'quality', qualitySession('T', 4, P)], [4, 'easy', easyRun(8, false)], [5, 'easy', easyRun(6, false)], [6, 'long', longRun(9, {})]];
     expect(validatePlan(plan([week(0, 40, far)]), input)).toEqual([{ week: 1, rule: 'q2Spacing' }]);
   });
 

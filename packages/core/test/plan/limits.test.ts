@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { longRunKm, overSplitT, qualityFastKm } from '../../src/index';
+import { longRunKm, qualityFastKm, zoneLimitKm } from '../../src/index';
 
 describe('longRunKm', () => {
   it('caps the long run at 30% of a week under 64 km', () => {
@@ -35,9 +35,15 @@ describe('qualityFastKm', () => {
     expect(qualityFastKm('R', 200, 225)).toBe(8);
   });
 
-  it('limits M to 20% of the week, 29 km and 110 min', () => {
-    expect(qualityFastKm('M', 120, 300)).toBe(22);
-    expect(qualityFastKm('M', 50, 300)).toBe(10);
+  it('limits M to 30% of a week under 64 km, else 20% and 29 km; always 110 min (DANIELS p88, p354)', () => {
+    expect(zoneLimitKm('M', 50, 300)).toBe(15);
+    expect(zoneLimitKm('M', 80, 300)).toBe(16);
+    expect(zoneLimitKm('M', 120, 300)).toBe(22);
+    expect(zoneLimitKm('M', 200, 240)).toBe(27.5);
+  });
+
+  it('limits T to 10% of the week and 24 km (DANIELS p354)', () => {
+    expect(zoneLimitKm('T', 300, 200)).toBe(24);
   });
 
   it('returns null below the floor (T 3, I 2.4, R 1.6 km)', () => {
@@ -45,12 +51,5 @@ describe('qualityFastKm', () => {
     expect(qualityFastKm('I', 29, 240)).toBeNull(); // 2.32
     expect(qualityFastKm('T', 29, 255)).toBeNull();
     expect(qualityFastKm('T', 30, 255)).toBe(3);
-  });
-});
-
-describe('overSplitT', () => {
-  it('allows exactly 30 min of T and refuses more', () => {
-    expect(overSplitT(6, 300)).toBe(false);
-    expect(overSplitT(6.1, 300)).toBe(true);
   });
 });

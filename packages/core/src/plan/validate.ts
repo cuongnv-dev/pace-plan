@@ -1,7 +1,7 @@
-import { PHASE_Q, Q_PER_WEEK } from '../rules';
+import { PHASE_Q, Q_PER_WEEK, QUALITY_LIMITS } from '../rules';
 import { pacesForVdot } from '../paces';
 import { daysBetween, HARD_KINDS, sessionKm, zoneKm } from './dates';
-import { KM_EPS, longestRecentKm, longRunKm, overSplitT, zoneLimitKm } from './limits';
+import { KM_EPS, longestRecentKm, longRunKm, zoneLimitKm } from './limits';
 import type { IsoDate, Plan, PlanInput, Session, Week } from './types';
 
 export type ViolationRule =
@@ -43,10 +43,12 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
 
   for (const w of plan.weeks) {
 
-    // Fast km per session: T/I/R against this week's km, M against its km/min cap, T under the split limit.
+    // Fast km per session against this week's caps; a continuous T run ≤ 20 min.
     for (const s of w.sessions) {
       const tooFast = (['T', 'I', 'R', 'M'] as const).some((zone) => zoneKm(s, zone) > zoneLimitKm(zone, w.km, paces[zone]) + KM_EPS);
-      const tooLongT = overSplitT(zoneKm(s, 'T'), paces.T);
+      const tooLongT = s.steps.some(
+        (st) => st.zone === 'T' && !st.repeat && ((st.distanceM ?? 0) / 1000) * paces.T > QUALITY_LIMITS.T.maxContinuousMinutes * 60 + KM_EPS,
+      );
       if (tooFast || tooLongT) out.push({ week: w.index, date: s.date, rule: 'qualityLimit' });
     }
 

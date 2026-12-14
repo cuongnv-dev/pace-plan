@@ -4,7 +4,7 @@ import { DAY_PATTERN, PHASE_Q, Q_PER_WEEK, QUALITY_LIMITS, SESSION_TEMPLATES as 
 import { planCalendar, type CalendarWeek } from './calendar';
 import { addDays, HARD_KINDS, sessionKm, shiftWeekday, SUNDAY, weekday } from './dates';
 import { validatePlanInput } from './input';
-import { floorTo, longestRecentKm, longRunKm, qualityFastKm } from './limits';
+import { floorTo, longestRecentKm, longRunKm, minEasyRunKm, qualityFastKm } from './limits';
 import { phaseLengths, phaseOfWeek } from './phases';
 import { weekPattern } from './schedule';
 import { easyRun, longRun, qualitySession } from './templates';
@@ -20,14 +20,14 @@ const easyCapKm = (longRef: Session | undefined, input: PlanInput): number =>
 
 /**
  * E runs on `days` sharing what is left of `km` (D2t): even split rounded down to 0.5 km, at most `maxKm` each
- * (the long run); while a run would be under 3 km, drop the last one (it becomes a rest day).
+ * (the long run); while a run would be under `minKm` (30 min, spec 7.3), drop the last one (it becomes a rest day).
  */
-const easyFill = (remaining: number, days: { date: string; strides: boolean }[], maxKm = Infinity): Session[] => {
+const easyFill = (remaining: number, days: { date: string; strides: boolean }[], minKm: number, maxKm = Infinity): Session[] => {
   const runs = [...days].sort((a, b) => a.date.localeCompare(b.date));
   let per = 0;
   while (runs.length) {
     per = floorTo(Math.min(remaining / runs.length, maxKm), TPL.easyRoundKm);
-    if (per >= TPL.minEasyRunKm) break;
+    if (per >= minKm) break;
     runs.pop();
   }
   return runs.map((r) => ({ date: r.date, kind: 'easy', steps: easyRun(per, r.strides) }));
@@ -37,14 +37,14 @@ const easyFill = (remaining: number, days: { date: string; strides: boolean }[],
 type RaceWindow = { start: IsoDate; raceWeekKm: number; easyKm: number };
 
 /** Week 0 (D2d): E only, on its last days, strides from the 3rd run. */
-const buildWeek0 = ({ start, days }: { start: IsoDate; days: number }, input: PlanInput): Week => {
+const buildWeek0 = ({ start, days }: { start: IsoDate; days: number }, input: PlanInput, minKm: number): Week => {
   const count = Math.min(days, Math.max(1, Math.round((input.runsPerWeek * days) / 7)));
   const km = Math.floor((input.currentKmPerWeek * days) / 7);
   const runDays = Array.from({ length: count }, (_, i) => ({
     date: addDays(start, days - count + i),
     strides: i + 1 >= TPL.week0StridesFromRun,
   }));
-  const sessions = easyFill(km, runDays, easyCapKm(undefined, input));
+  const sessions = easyFill(km, runDays, minKm, easyCapKm(undefined, input));
   return { index: 0, phase: 'pre', start, days, km, recovery: false, taper: false, sessions };
 };
 
@@ -66,7 +66,7 @@ const applyRaceWindow = (weeks: Week[], input: PlanInput, window: RaceWindow, pa
     const target = sessions.findIndex((s) => s.date === qDate);
     const room = sessions.filter((s) => s.kind === 'quality').length < maxQualityPerWeek(w, input.runsPerWeek);
     if (target >= 0 && fast >= QUALITY_LIMITS.floorKm.T && room) {
-      sessions[target] = { date: qDate, kind: 'quality', steps: qualitySession('T', fast, paces.T) };
+      sessions[target] = { date: qDate, kind: 'quality', steps: qualitySession('T', fast, paces) };
     }
     return { ...w, sessions };
   });
@@ -90,9 +90,9 @@ const breakAdjacentQ = (weeks: Week[]): Week[] => {
 
 /**
  * Last pass on every week, after all conversions: E ≤ the long run (this week's, else the last one, else the
- * input's longest run) and ≤ race-week size in the 7 days before the race; under 3 km the run is dropped.
+ * input's longest run) and ≤ race-week size in the 7 days before the race; under 30 min the run is dropped.
  */
-const capEasyRuns = (weeks: Week[], input: PlanInput, window: RaceWindow): Week[] => {
+const capEasyRuns = (weeks: Week[], input: PlanInput, window: RaceWindow, minKm: number): Week[] => {
   let lastLong: Session | undefined;
   return weeks.map((w) => {
     const long = w.sessions.find((s) => s.kind === 'long');
@@ -103,7 +103,7 @@ const capEasyRuns = (weeks: Week[], input: PlanInput, window: RaceWindow): Week[
     const capOf = (s: Session) => (s.date >= window.start && s.date < input.raceDate ? Math.min(cap, window.easyKm) : cap);
     const toEasy = (s: Session, strides: boolean): Session | null => {
       const km = floorTo(Math.min(sessionKm(s), capOf(s)), TPL.easyRoundKm);
-      return km < TPL.minEasyRunKm ? null : { date: s.date, kind: 'easy', steps: easyRun(km, strides) };
+      return km < minKm ? null : { date: s.date, kind: 'easy', steps: easyRun(km, strides) };
     };
     const sessions = w.sessions
       .map((s) => (s.kind === 'easy' && sessionKm(s) > capOf(s) ? toEasy(s, s.steps.some((st) => st.durationS)) : { ...s }))
@@ -123,6 +123,7 @@ export const generatePlan = (input: PlanInput): Plan => {
 
   const { goal, runsPerWeek: runs, longRunDay, currentKmPerWeek: currentKm } = input;
   const paces = pacesForVdot(input.vdot);
+  const minE = minEasyRunKm(paces.E.slow);
   const calendar = planCalendar(input.today, input.raceDate);
   const n = calendar.weeks.length;
   // The peak only depends on weeks before Phase IV, which the low-base shift does not change.
@@ -201,7 +202,7 @@ export const generatePlan = (input: PlanInput): Plan => {
       const limit = qualityFastKm(slot.zone, km, paces[slot.zone]);
       const fast = limit === null ? null : limit * slot.share;
       if (fast === null || fast < QUALITY_LIMITS.floorKm[slot.zone]) eRuns.push({ date: dateOf(day), strides: true });
-      else sessions.push({ date: dateOf(day), kind: 'quality', steps: qualitySession(slot.zone, fast, paces.T) });
+      else sessions.push({ date: dateOf(day), kind: 'quality', steps: qualitySession(slot.zone, fast, paces) });
     });
     // Phase I longer than 3 weeks: strides on 3 E runs a week.
     if (phase === 'I' && lengths.I >= TPL.phaseIStrides.minPhaseIWeeks) {
@@ -211,24 +212,24 @@ export const generatePlan = (input: PlanInput): Plan => {
     // E ≤ the long run (this week's, else the last one, else the input's longest run). Week.km stays the planned
     // km every limit is computed from; the E cap only leaves the excess unrun.
     const longRef = sessions.find((s) => s.kind === 'long') ?? longs.at(-1);
-    sessions.push(...easyFill(km - used, eRuns, easyCapKm(longRef, input)));
+    sessions.push(...easyFill(km - used, eRuns, minE, easyCapKm(longRef, input)));
     sessions.sort((a, b) => a.date.localeCompare(b.date));
     return { index: cw.index, phase, start: cw.start, days: cw.days, km, recovery, taper, sessions };
   };
 
 
 
-  const weeks: Week[] = calendar.week0 ? [buildWeek0(calendar.week0, input)] : [];
+  const weeks: Week[] = calendar.week0 ? [buildWeek0(calendar.week0, input, minE)] : [];
   calendar.weeks.forEach((cw, i) => weeks.push(buildWeek(cw, weekKms[i] ?? 0)));
 
   const raceWeekKm = Math.floor((TAPER.percent[goal].at(-1) ?? 1) * peak);
   const window: RaceWindow = {
     start: addDays(input.raceDate, -6),
     raceWeekKm,
-    easyKm: Math.max(TPL.minEasyRunKm, floorTo(raceWeekKm / runs, TPL.easyRoundKm)),
+    easyKm: Math.max(minE, floorTo(raceWeekKm / runs, TPL.easyRoundKm)),
   };
   const spaced = breakAdjacentQ(applyRaceWindow(weeks, input, window, paces));
-  const final = capEasyRuns(spaced, input, window);
+  const final = capEasyRuns(spaced, input, window, minE);
   const longKms = final.flatMap((w) => w.sessions.filter((s) => s.kind === 'long').map(sessionKm));
   return { goal, raceDate: input.raceDate, weeks: final, peakKm: peak, maxLongRunKm: longKms.length ? Math.max(...longKms) : 0 };
 };
