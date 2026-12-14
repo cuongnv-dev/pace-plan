@@ -1,6 +1,6 @@
 # Plan 2d: Shared rules and the HM generator (ch.13) Implementation Plan
 
-**Status (2026-12-14):** written, waiting for the owner's review (the HM week table in Task 4 needs approval before Task 4 is coded). Starts from `develop` after PR #29 (Plan 2c) is merged; until then, branch from `feat/plan-2c-book-paces`.
+**Status (2026-12-14):** implemented (Tasks 1–6) on `feat/plan-2d-shared-rules-hm`; PR open for the owner's review.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

@@ -2,7 +2,7 @@
 
 Dec 10, 2026 · @Aaron Nguyen
 
-> **Cập nhật 2026-12-14 (đã đối chiếu sách):** sách *Daniels' Running Formula* bản tiếng Việt đã được đọc ở các chương 2, 4, 5, 13, 14. Các quy tắc về pace, khối lượng, buổi chạy dài, giới hạn bài chất lượng và khung plan half/full trong tài liệu này được thay bằng quyết định trong `docs/superpowers/specs/2026-12-14-daniels-book-alignment-design.md` và spec v0.3 mục 7.1–7.3. Khi hai nơi khác nhau, spec thắng. Ảnh chụp và ghi chép sách nằm ở `docs/research/book-notes/` (chỉ trên máy, không đưa lên git vì repo công khai). Plan 2c bổ sung số trang cho phần pace.
+> **Cập nhật 2026-12-14 (đã đối chiếu sách):** sách *Daniels' Running Formula* bản tiếng Việt đã được đọc ở các chương 2, 4, 5, 13, 14. Các quy tắc về pace, khối lượng, buổi chạy dài, giới hạn bài chất lượng và khung plan half/full trong tài liệu này được thay bằng quyết định trong `docs/superpowers/specs/2026-12-14-daniels-book-alignment-design.md` và spec v0.3 mục 7.1–7.3. Khi hai nơi khác nhau, spec thắng. Ảnh chụp và ghi chép sách nằm ở `docs/research/book-notes/` (chỉ trên máy, không đưa lên git vì repo công khai). Plan 2c bổ sung số trang cho phần pace; Plan 2d bổ sung luật chung và plan half theo chương 13 (mục bên dưới).
 
 ### Pace theo sách (Plan 2c, 2026-12-14)
 
@@ -12,6 +12,15 @@ Dec 10, 2026 · @Aaron Nguyen
 - **[DANIELS] M ở VDOT thấp:** M của sách chậm hơn pace marathon dự đoán 3–11 s/km ở VDOT 30–40, gần như bằng nhau từ VDOT 46.
 - **[DANIELS] Ô trống trong bảng:** I 1000 m chỉ có từ VDOT 37 (một lặp dài quá 5 phút), R 400 m chỉ có từ VDOT 34 (một lặp dài quá 2 phút).
 - **[DANIELS] Chương 14 (tr.321, 355, 372), không dùng trong app:** cho người không có VDOT, T = M − 15 s/1600 m, I = T − 6 s/400 m, R = I − 3 s/200 m. App luôn có VDOT nên không cần.
+
+### Luật chung và plan half theo sách (Plan 2d, 2026-12-14)
+
+- **[DANIELS] tr.300–309, 334–335:** plan dài 12–26 tuần. Khối lượng tăng theo bậc, giữ mỗi bậc 4 tuần (tr.85, 302). Không dùng luật 10%, luật ≥ 80% chạy nhẹ, hay bài test giữa plan: sách không có.
+- **[DANIELS] Hình 4.1, tr.88, 354 (giới hạn một buổi):** M ≤ 30% tuần nếu tuần < 64 km, từ 64 km thì ≤ min(20%, 29 km), luôn ≤ 110 phút. T ≤ 10% tuần và ≤ 24 km; một đoạn T liền ≤ 20 phút, dài hơn thì chia lặp 1600 m nghỉ 1 phút. Lặp I ≤ 5 phút (không thì 400 m), lặp R ≤ 2 phút (không thì 200 m).
+- **[DANIELS] tr.83:** buổi E ngắn nhất 30 phút. **[CHOSEN]** khởi động và thả lỏng 10 phút E, chỉ cho buổi chất lượng (owner 2026-12-14: buổi E không có).
+- **[DANIELS] Chương 13 (tr.300–311, bảng 13.1–13.3):** plan half 24 tuần, bốn giai đoạn 6 tuần. App mã hoá từng tuần thành mã buổi (`HM_WEEKS` trong `rules.ts`), không chép nội dung bài tập. Chạy dài half ≤ min(25% tuần, 120 phút) (tr.303); buổi M ≤ 10% tuần và ≥ 6 km (tr.303); bài H theo thời gian, tổng ≤ thời gian chạy min(10 km, 8% tuần) ở pace 5K (tr.306); bài kết hợp lấy ½ hoặc ⅓ giới hạn mỗi vùng (tr.308).
+- **Quyết định của owner khi duyệt Plan 2d:** (2) tuần half kết thúc ở ngày đua; tuần 1–21 xếp theo ngày chạy dài, 3 tuần cuối xếp theo số ngày trước ngày đua. (3) Tuần 23 = 85% đỉnh [CHOSEN], tuần đua theo phút của sách. (4) Bài chạy dài có M dưới mức tối thiểu thành chạy dài thường; bài khác dưới mức sàn thành E + strides. (5) Không dùng "T ≥ 6 km" (tr.303, nghi bản dịch); sàn T vẫn 3 km [CHOSEN]. (6) Mức 129 km của half chỉ là nhãn: giới hạn theo số buổi/tuần luôn thấp hơn.
+- **Co giãn 24 tuần vào 12–26 tuần [CHOSEN thứ tự]:** từ 18 tuần, giai đoạn II–IV giữ 6 tuần, giai đoạn I nhận phần còn lại. Dưới 18 tuần bỏ giai đoạn I, rồi bớt lần lượt II, III, IV (mỗi giai đoạn ≥ 4 tuần, giữ các tuần cuối của nó).
 
 ## Cách đọc tài liệu
 

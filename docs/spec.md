@@ -106,7 +106,7 @@ VDOT     = VO2 / %VO2max
 
 Rules come from *Daniels' Running Formula* chapters 4, 13 (HM) and 14 (FM); full decisions and page references in `docs/superpowers/specs/2026-12-14-daniels-book-alignment-design.md` (section 5). The app digitizes the method, so the book wins where it has a rule; our own rules are [CHOSEN] and only fill gaps (owner 2026-12-14). Sessions are generated from rules and limits; no book table or workout text is copied (the app is published).
 
-Status: the code still follows the v0.2 rules (phases from Ch.10 priority numbers, 3-week staircase, 10% rule, taper %, mid-plan test) until Plans 2c–2e land.
+Status (Plan 2d, 2026-12-14): shared book rules are in code (12–26 weeks, step every 4 weeks, no 10% / 80%-easy rule, no mid-plan test, session limits of Fig 4.1, 30-min E minimum, 10-min warm-up for Q only). HM follows ch.13 since Plan 2d (race-anchored weeks, the book's week table fitted to 12–26 weeks). FM still uses the v0.2 generator until Plan 2e.
 
 **Plans.** HM has one framework (Ch.13, native 24 weeks, Phases I–IV of ~6 weeks, 3 Q days a week in Phases II–III). FM has six (Ch.14): Basic (18 weeks, 3–5 runs, run/walk then time-based), 2Q (18 weeks), 4-week cycle (26 weeks, every 4th week E only), 5-week cycle (repeatable), Final 18 weeks (km or time variant, for ≥ 125 km/week), Final 12 weeks. Each plan's week pattern (fraction of peak P, Q type per week) is approved by the owner before it is coded.
 
