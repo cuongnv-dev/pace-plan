@@ -67,10 +67,10 @@ describe('validatePlan', () => {
     expect(rules(plan([week(0, 40, days)]))).toEqual([]);
   });
 
-  it('forbids R or I the day before the long run (also a spacing break)', () => {
+  it('forbids R or I the day before the long run in FM (also a spacing break); HM follows the book (week 9)', () => {
     const days: Day[] = [[1, 'easy', easyRun(8, false)], [2, 'easy', easyRun(8, false)], [3, 'easy', easyRun(6, false)], [5, 'quality', I2], [6, 'long', longRun(9, {})]];
     expect(rules(plan([week(0, 40, days)], 'FM')).sort()).toEqual(['noRIBeforeLong', 'qSpacing']);
-    expect(rules(plan([week(0, 40, days)]))).toEqual(['noRIBeforeLong']);
+    expect(rules(plan([week(0, 40, days)]))).toEqual([]);
   });
 
   it('has no ≥ 80% easy rule (owner 2026-12-14: not in the book)', () => {

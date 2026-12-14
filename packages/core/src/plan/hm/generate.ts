@@ -133,16 +133,18 @@ export const generateHmPlan = (input: PlanInput): Plan => {
     weeks.push({ index: cw.index, phase: spec.phase, start: cw.start, days: cw.days, km, recovery: false, taper: native >= 23, sessions });
   }
 
-  const final = breakQAcrossWeeks(weeks, input, minE);
+  const natives = new Map(calendar.weeks.map((cw) => [cw.index, hmNativeWeek(n, cw.index)]));
+  const final = breakQAcrossWeeks(weeks, input, minE, natives);
   const longKms = final.flatMap((w) => w.sessions.filter((s) => s.kind === 'long').map(sessionKm));
   return { goal: 'HM', raceDate: input.raceDate, weeks: final, peakKm: peak, maxLongRunKm: longKms.length ? Math.max(...longKms) : 0 };
 };
 
 /**
  * A Q next to a hard day of another week becomes an E run of the same km, at least 30 min (capped by the long run,
- * dropped under 30 min). Inside a week the book's pairs (Phase III) stay (spec 7.3).
+ * dropped under 30 min). Inside a week, and between weeks that follow each other in the book (week 9's Saturday Q
+ * before week 10's long run), the book's pairs stay (spec 7.3; owner 2026-12-14).
  */
-const breakQAcrossWeeks = (weeks: Week[], input: PlanInput, minE: number): Week[] => {
+const breakQAcrossWeeks = (weeks: Week[], input: PlanInput, minE: number, natives: Map<number, number>): Week[] => {
   const hardWeek = new Map<IsoDate, number>();
   weeks.forEach((w) => w.sessions.filter((s) => HARD_KINDS.includes(s.kind)).forEach((s) => hardWeek.set(s.date, w.index)));
   let lastLong: Session | undefined;
@@ -153,7 +155,8 @@ const breakQAcrossWeeks = (weeks: Week[], input: PlanInput, minE: number): Week[
       .map((s): Session | null => {
         const clash = [-1, 1].some((d) => {
           const other = hardWeek.get(addDays(s.date, d));
-          return other !== undefined && other !== w.index;
+          const book = Math.abs((natives.get(other ?? -1) ?? NaN) - (natives.get(w.index) ?? NaN)) === 1;
+          return other !== undefined && other !== w.index && !book;
         });
         if (s.kind !== 'quality' || !clash) return s;
         hardWeek.delete(s.date);

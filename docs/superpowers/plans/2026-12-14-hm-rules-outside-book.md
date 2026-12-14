@@ -52,3 +52,10 @@ Mỗi dòng: luật app đang dùng, sách nói gì, đề xuất. Cột **Quy�
 | D5 | EMT tuần 21 cách L22 ≥ 3 ngày; TIR không sát L22 (thêm hôm nay) | Sách: 7 ngày (CN → CN) | Giữ (chỉ chạy khi ngày chạy dài ép sát) | Theo đề xuất |
 | D6 | Co 24 tuần vào 12–26 tuần: dưới 18 tuần bỏ giai đoạn I, rồi II, III, IV lần lượt bớt tuần (II trước), mỗi giai đoạn ≥ 4 tuần; trên 24 tuần giai đoạn I dài thêm | Mỗi giai đoạn II–IV ≥ 4 tuần, có thể co/giãn (p303, 306, 309) | Giữ thứ tự | Theo đề xuất |
 | D7 | Tối đa 3 Q/tuần (2 khi 3 buổi) | Bảng in 3 Q | Đã theo sách | — |
+
+## Bổ sung sau khi code (owner 2026-12-14: "Theo sách")
+
+- **D4** áp dụng trừ khi hai tuần liền nhau trong bảng sách: thứ Bảy tuần 9 (T + R) giữ nguyên trước buổi chạy dài tuần 10.
+- **D8** (sót ở bản trên) "không R/I ngay trước buổi chạy dài": nay chỉ cho full; plan half theo sách.
+- **B7, phần T tuần đua:** giới hạn T ≤ 10% tuần là luật sách (tr.303), app kiểm tra ở mọi buổi, nên tuần đua 41 km chạy 2×1600.
+

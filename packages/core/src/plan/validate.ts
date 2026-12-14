@@ -82,14 +82,15 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
     }
   }
 
-  // Spacing (FM only: the book's HM weeks have Q on consecutive days); no R or I the day before the long run.
+  // FM only (the book's HM weeks have Q on consecutive days, and week 9 has T + R the day before week 10's long run):
+  // no hard days in a row, no R or I the day before the long run.
   const hardDays = all.filter(({ s }) => HARD_KINDS.includes(s.kind)).sort((a, b) => a.s.date.localeCompare(b.s.date));
   hardDays.forEach(({ s, week }, i) => {
     const prev = hardDays[i - 1];
     if (plan.goal === 'FM' && prev && daysBetween(prev.s.date, s.date) === 1) out.push({ week, date: s.date, rule: 'qSpacing' });
   });
   for (const { s, week } of all) {
-    if (s.kind !== 'quality' || zoneKm(s, 'I') + zoneKm(s, 'R') === 0) continue;
+    if (plan.goal !== 'FM' || s.kind !== 'quality' || zoneKm(s, 'I') + zoneKm(s, 'R') === 0) continue;
     if (all.some(({ s: o }) => o.kind === 'long' && daysBetween(s.date, o.date) === 1)) out.push({ week, date: s.date, rule: 'noRIBeforeLong' });
   }
   return out;

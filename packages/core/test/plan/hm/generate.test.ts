@@ -155,6 +155,16 @@ describe('generatePlan HM (book chapter 13)', () => {
     });
   });
 
+  it('week 9: 5–6 km T + 4 × 200 R the day before week 10\'s long run, as the book (owner 2026-12-14); valid', () => {
+    // Saturday race: weeks run Sunday to Saturday, so week 9's Saturday is the day before week 10's Sunday long run.
+    const input: PlanInput = { ...base, raceDate: '2027-05-29', vdot: 52, runsPerWeek: 6, currentKmPerWeek: 80, longestRunKm: 22 };
+    const plan = generatePlan(input);
+    expect(validatePlan(plan, input)).toEqual([]);
+    const sat = plan.weeks.find((w) => w.index === 9)?.sessions.find((s) => weekday(s.date) === 5);
+    expect(sat?.kind).toBe('quality');
+    expect(sat && zoneKm(sat, 'T') > 0 && zoneKm(sat, 'R') > 0).toBe(true);
+  });
+
   it('strides on the days the book marks, 6 × 15 s; Monday 8 in Phase IV moves to the nearest E day (6 runs, VDOT 52, 80 km)', () => {
     const plan = generatePlan({ ...base, vdot: 52, runsPerWeek: 6, currentKmPerWeek: 80, longestRunKm: 22 });
     const st = (k: number) =>
