@@ -119,6 +119,13 @@ describe('generatePlan HM (book chapter 13)', () => {
     });
   });
 
+  it('keeps every run of the first weeks at the shortest unblocked longest run (VDOT 70)', () => {
+    const input: PlanInput = { ...base, vdot: 70, currentKmPerWeek: 36, longestRunKm: 7 };
+    expect(checkMinimums(input, null).block).toEqual([]);
+    const plan = generatePlan(input);
+    for (const w of plan.weeks.slice(0, 6)) expect(w.sessions.length, `week ${w.index}`).toBeGreaterThanOrEqual(3);
+  });
+
   it('Saturday race with Saturday long run: valid, no long run in the 6 days before the race', () => {
     const input: PlanInput = { ...base, raceDate: '2027-05-29', longRunDay: 5 };
     const plan = generatePlan(input);
