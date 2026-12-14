@@ -203,8 +203,8 @@ export const SESSION_TEMPLATES = {
  * jog 2 min (wk 13); combos ½ or ⅓ of each cap (p308); combo R reps 200 m as the book's;
  * minutes per session from tables 13.1–13.3. EMT keeps ≥ 10 min E before its M as a warm-up. A part of a TR, TcR or
  * TIR combo needs T ≥ 1.6 km and R ≥ 0.8 km (the book's smallest TR, wk 7) and I ≥ 1 km (one 1000 m rep; owner 2026-12-14).
- * TET, ET, M and M60 never exceed the week's long-run cap: their E (warm-up kept) or M part shrinks first (owner
- * 2026-12-14).
+ * TET, ET, M and M60 never exceed the week's long-run cap, nor the week's own long run when it has one: their E
+ * (warm-up kept) or M part shrinks first (owner 2026-12-14).
  * [DANIELS Ch.13 p302–311; EMT 10-min E, combo I floor and long-run cap CHOSEN] spec 7.3
  */
 export const HM_SESSIONS = {

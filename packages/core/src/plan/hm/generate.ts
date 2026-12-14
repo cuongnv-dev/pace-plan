@@ -106,6 +106,18 @@ export const generateHmPlan = (input: PlanInput): Plan => {
         }
       }
     }
+    // TET, ET, M and M60 are never longer than this week's own long run (owner 2026-12-14); only these quality
+    // sessions depend on the long-run cap, so rebuilding a quality session with it changes nothing else.
+    const weekLong = sessions.find((s) => s.kind === 'long');
+    const longKm = weekLong ? sessionKm(weekLong) : Infinity;
+    for (const [i, s] of sessions.entries()) {
+      const code = placed.find((p) => p.date === s.date)?.code;
+      if (s.kind !== 'quality' || sessionKm(s) <= longKm + 1e-9) continue;
+      const fit = hmSession(code as HmCode, { weekKm: km, paces, vdot: input.vdot, longCapKm: longKm });
+      if (fit.kind === 'quality') sessions[i] = { date: s.date, kind: 'quality', steps: fit.steps };
+      else eRuns.push({ date: s.date, strides: stridesCount > 0, count: stridesCount || undefined });
+    }
+    sessions.splice(0, sessions.length, ...sessions.filter((s) => !eRuns.some((r) => r.date === s.date)));
     if (native === 24) {
       // A T below its floor becomes a 30-min E run (no strides in race week).
       eRuns.forEach((r) => sessions.push({ date: r.date, kind: 'easy', steps: easyRun(minE, false) }));

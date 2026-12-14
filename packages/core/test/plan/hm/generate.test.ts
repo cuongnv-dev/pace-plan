@@ -73,6 +73,17 @@ describe('generatePlan HM (book chapter 13)', () => {
                 for (const w of checkMinimums(input, null).block.length ? [] : plan.weeks.filter((x) => x.index > 0 && x.index < n)) {
                   const cap = Math.max(minE, Math.min(0.25 * w.km, kmForMinutes(120, eSlow)));
                   for (const s of w.sessions.filter((x) => x.kind === 'quality')) expect(sessionKm(s), `${label} ${s.date} ≤ long cap`).toBeLessThanOrEqual(cap + 1e-6);
+                  // …and no TET, ET, M or M60 is longer than the week's own long run, when it has one.
+                  const long = w.sessions.find((x) => x.kind === 'long');
+                  const isFlex = (x: Session) => {
+                    const st = x.steps;
+                    const mid = st.slice(1, -1).some((y) => y.zone === 'E'); // TET
+                    const et = (st[0]?.distanceM ?? 0) > (st.at(-1)?.distanceM ?? 0) && st[0]?.zone === 'E'; // ET
+                    return zoneKm(x, 'M') > 0 || mid || et;
+                  };
+                  const flex = w.sessions.filter((x) => x.kind === 'quality' && isFlex(x));
+                  const longKm = long ? sessionKm(long) : Infinity;
+                  for (const s of flex) expect(sessionKm(s), `${label} ${s.date} ≤ long run`).toBeLessThanOrEqual(longKm + 1e-6);
                 }
                 // No long run in the 6 days before the race.
                 expect(all.filter((s) => s.kind === 'long' && daysBetween(s.date, input.raceDate) <= 6), label).toEqual([]);
