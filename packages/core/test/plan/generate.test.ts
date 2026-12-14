@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, generatePlan, planCalendar, sessionKm, validatePlan, validatePlanInput, weekday, type Plan, type PlanInput, type Weekday } from '../../src/index';
+import { addDays, generatePlan, planCalendar, sessionKm, validatePlan, validatePlanInput, VDOT_LIMITS, weekday, type Plan, type PlanInput, type Weekday } from '../../src/index';
 
 const base: PlanInput = {
   goal: 'HM',
@@ -48,8 +48,8 @@ describe('generatePlan', () => {
           for (const currentKmPerWeek of [10, 30, 60, 90])
             for (const longRunDay of [5, 6] as Weekday[])
               for (const today of starts)
-                // 39: the lowest VDOT the app accepts (spec 7.2), still under the 40 low-VDOT line.
-                for (const vdot of [39, 70]) {
+                // The lowest VDOT the app accepts (spec 7.2), and a fast runner.
+                for (const vdot of [VDOT_LIMITS.min, 70]) {
                   const input: PlanInput = {
                     ...base,
                     goal,
@@ -179,4 +179,5 @@ describe('generatePlan', () => {
     expect(phaseI(32)).toBe(4);
     expect(phaseI(33)).toBe(3);
   });
+  it.todo('below VDOT 37 an I rep is 400 m and below VDOT 34 an R rep is 200 m: a 1000 m I rep would exceed 5 min, a 400 m R rep 2 min (book rep caps; spec 7.3 quality limits; Plan 2d)');
 });

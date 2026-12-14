@@ -57,8 +57,15 @@ describe('PaceScreen', () => {
     expect(screen.getByText('T')).toBeOnTheScreen();
   });
 
-  it('5K in 26:00 (VDOT below the minimum) shows only a message: no table, no 5K guide', async () => {
+  it('5K in 26:00 (VDOT ~36.6, above the minimum of 30) shows the table', async () => {
     await calculate({ distance: '5K', time: '26:00' });
+    await pressCalculate();
+    expect(screen.getByText('T')).toBeOnTheScreen();
+  });
+
+  it('5K in 32:00 (VDOT ~28.5, below 30) shows only a message: no table, no 5K guide', async () => {
+    expect(vdotFromResult(5000, 32 * 60)).toBeLessThan(30);
+    await calculate({ distance: '5K', time: '32:00' });
     await pressCalculate();
     expect(screen.getByText(/chưa hỗ trợ/)).toBeOnTheScreen();
     expect(screen.queryByText('T')).toBeNull();

@@ -12,8 +12,8 @@ describe('rules', () => {
     });
   });
 
-  it('accepts a result only when its VDOT is 39 to 85, both included', () => {
-    expect(VDOT_LIMITS).toEqual({ min: 39, max: 85 });
+  it('accepts a result only when its VDOT is 30 to 85, both included', () => {
+    expect(VDOT_LIMITS).toEqual({ min: 30, max: 85 });
   });
 
   it('warns after 6 weeks and treats results older than 12 weeks as stale', () => {

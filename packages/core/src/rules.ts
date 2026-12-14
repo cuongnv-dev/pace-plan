@@ -10,13 +10,11 @@ export const RESULT_LIMITS = {
 } as const;
 
 /**
- * Accepted VDOT of a race result, both ends included; outside it the result is rejected
- * (the formula gives absurd values at walking speed or impossible paces). [CHOSEN] owner 2026-12-11, spec 7.2
- * min is 39 for now, not 25: below ~39 vdoto2's T/I/R/E paces leave the D1 method (8–29 s/km off at VDOT 30–33).
- * Owner 2026-12-11: block until the low-VDOT rule is read in Daniels' Running Formula, then lower to 25.
+ * Accepted VDOT of a race result, both ends included; outside it the result is rejected (spec 7.2).
+ * [DANIELS Table 5.2 starts at VDOT 30; Table 5.3 (VDOT 20–29, beginners) has no E paces] owner 2026-12-14
  */
 export const VDOT_LIMITS = {
-  min: 39,
+  min: 30,
   max: 85,
 } as const;
 

@@ -32,10 +32,11 @@ describe('validatePlanInput', () => {
     expect(() => validatePlanInput({ ...valid, today: '2026-13-01' })).toThrow(RangeError);
   });
 
-  it('needs a VDOT the paces support (39–85), not 0 or NaN', () => {
+  it('needs a VDOT the paces support (30–85), not 0 or NaN', () => {
     expect(validatePlanInput({ ...valid, vdot: 0 })).toEqual(['vdotOutOfRange']);
     expect(validatePlanInput({ ...valid, vdot: Number.NaN })).toEqual(['vdotOutOfRange']);
-    expect(validatePlanInput({ ...valid, vdot: 39 })).toEqual([]);
+    expect(validatePlanInput({ ...valid, vdot: 30 })).toEqual([]);
+    expect(validatePlanInput({ ...valid, vdot: 29.9 })).toEqual(['vdotOutOfRange']);
     expect(validatePlanInput({ ...valid, vdot: 85.1 })).toEqual(['vdotOutOfRange']);
   });
 

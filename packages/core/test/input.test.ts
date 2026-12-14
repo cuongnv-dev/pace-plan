@@ -69,12 +69,12 @@ describe('validateResult', () => {
     expect(validateResult({ ...ok, durationS: 21601 }, today)).toEqual({ ok: false, error: 'durationOutOfRange' });
   });
 
-  it('lets 21600 s through the duration check (no distance gives a VDOT ≥ 39 in 6 h, so VDOT rejects it)', () => {
+  it('lets 21600 s through the duration check (no distance gives a VDOT ≥ 30 in 6 h, so VDOT rejects it)', () => {
     expect(validateResult({ ...ok, distanceM: 42195, durationS: 21600 }, today)).toEqual({ ok: false, error: 'vdotOutOfRange' });
   });
 
   it('rejects VDOT outside VDOT_LIMITS', () => {
-    for (const [distanceM, durationS] of [[5000, 1540], [1500, 21600], [42195, 210]] as const) {
+    for (const [distanceM, durationS] of [[5000, Math.ceil(raceTimeForVdot(5000, 29.9))], [1500, 21600], [42195, 210]] as const) {
       expect(validateResult({ ...ok, distanceM, durationS }, today)).toEqual({ ok: false, error: 'vdotOutOfRange' });
     }
   });

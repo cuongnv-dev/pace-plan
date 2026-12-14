@@ -1,3 +1,4 @@
+import { vdotFromResult } from '@paceplan/core';
 import { formatDuration, formatDurationInput, isUnchanged, readForm, toIsoDate, type FormValues } from '../resultForm.logic';
 
 const today = new Date(2026, 11, 11, 9, 30); // local time
@@ -61,7 +62,8 @@ describe('readForm', () => {
   });
 
   it('puts VDOT and date errors on the result', () => {
-    expect(readForm({ ...base, duration: '26:00' }, today)).toEqual({ ok: false, errors: { result: 'vdotOutOfRange' } });
+    expect(vdotFromResult(5000, 32 * 60)).toBeLessThan(30);
+    expect(readForm({ ...base, duration: '32:00' }, today)).toEqual({ ok: false, errors: { result: 'vdotOutOfRange' } });
     expect(readForm({ ...base, date: new Date(2026, 11, 12) }, today)).toEqual({ ok: false, errors: { result: 'dateInFuture' } });
   });
 

@@ -88,7 +88,7 @@ VDOT     = VO2 / %VO2max
 ```
 
 - VDOT reference: the official calculator at vdoto2.com. Test fixtures record the date they were captured.
-- **Paces** [DANIELS Table 5.2 p136–138, fit; owner 2026-12-14]: formulas fitted to the book, never a copied table (the app is published). T = pace at 88% of VDOT, I = 97.5%, E = a fast and a slow fraction of VDOT (fitted, about 73% / 63%), M = predicted marathon pace with a fitted correction below VDOT 40 (the book's M is slower there), R = I minus a gap of 8 → 6 s per 400 m as VDOT rises from ~40 to ~60 (book p136). Constants and fit errors live in `rules.ts`.
+- **Paces** [DANIELS Table 5.2 p136–138, fit; owner 2026-12-14]: formulas fitted to the book, never a copied table (the app is published). T = pace at 88% of VDOT, I = 97.5%, E = a fast and a slow fraction of VDOT (fitted, about 73% / 63%), M = predicted marathon pace plus a fitted slowdown below VDOT 46 (the book's M is 11 s/km slower at VDOT 30, 2.5 at 40), R = I minus a gap per 400 m: ~8.4 s up to VDOT 47, falling to ~6.2 s by 52 (the book's 6/7/8-second rule, p136, as its table applies it). Constants and fit errors live in `rules.ts`.
 - Pace fixtures: a sample of book Table 5.2 rows (VDOT 30–85). Max error 2 s/km per zone; paces stay ordered and continuous for VDOT 28–85.
 - The app states that VDOT and paces are estimates.
 
