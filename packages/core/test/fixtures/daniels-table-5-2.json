@@ -1,0 +1,22 @@
+{
+  "source": "Daniels' Running Formula 4th ed. (VN), Table 5.2 p136-138, sampled rows; paces in s/km (R from 400 m x2.5 or 200 m x5, I at VDOT 30 from 400 m)",
+  "rows": [
+    { "vdot": 30, "E": [447, 494], "M": 423, "T": 384, "I": 355, "R": 335 },
+    { "vdot": 34, "E": null, "M": null, "T": null, "I": null, "R": 300 },
+    { "vdot": 36, "E": [387, 431], "M": 361, "T": 333, "I": null, "R": null },
+    { "vdot": 37, "E": [379, 422], "M": 353, "T": 326, "I": null, "R": null },
+    { "vdot": 38, "E": null, "M": 345, "T": 319, "I": null, "R": null },
+    { "vdot": 39, "E": null, "M": 337, "T": 312, "I": null, "R": null },
+    { "vdot": 40, "E": [356, 398], "M": 329, "T": 306, "I": 282, "R": 260 },
+    { "vdot": 45, "E": [323, 363], "M": null, "T": null, "I": null, "R": null },
+    { "vdot": 46, "E": null, "M": null, "T": null, "I": null, "R": 230 },
+    { "vdot": 50, "E": [296, 334], "M": 271, "T": 255, "I": 235, "R": 217.5 },
+    { "vdot": 52, "E": null, "M": null, "T": null, "I": 228, "R": 212.5 },
+    { "vdot": 55, "E": [274, 310], "M": null, "T": null, "I": null, "R": null },
+    { "vdot": 60, "E": [255, 289], "M": 232, "T": 220, "I": 203, "R": 187.5 },
+    { "vdot": 65, "E": [239, 271], "M": null, "T": null, "I": null, "R": null },
+    { "vdot": 70, "E": [224, 255], "M": 204, "T": 194, "I": 179, "R": 162.5 },
+    { "vdot": 73, "E": [217, 247], "M": 196, "T": 188, "I": null, "R": null },
+    { "vdot": 85, "E": [191, 218], "M": 172, "T": 166, "I": 153, "R": 137.5 }
+  ]
+}
