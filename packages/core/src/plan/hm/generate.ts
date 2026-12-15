@@ -1,8 +1,8 @@
 import { RACE_DISTANCE_M } from '../../distances';
 import { pacesForVdot } from '../../paces';
-import { DAY_PATTERN, HM_RUNS, HM_SESSIONS, HM_WEEKS, SESSION_TEMPLATES as TPL, type HmDayCode, type HmWeekSpec } from '../../rules';
+import { HM_RUNS, HM_SESSIONS, HM_WEEKS, SESSION_TEMPLATES as TPL, type HmDayCode, type HmWeekSpec } from '../../rules';
 import { addDays, daysBetween, HARD_KINDS, sessionKm, weekday } from '../dates';
-import { buildWeek0, easyCapKm, easyFill } from '../fill';
+import { buildWeek0, easyCapKm, easyDays, easyFill } from '../fill';
 import { floorTo, kmForMinutes, longestRecentKm, longRunKm, minEasyRunKm } from '../limits';
 import { easyRun } from '../templates';
 import type { IsoDate, Plan, PlanInput, Session, Week } from '../types';
@@ -45,13 +45,6 @@ const placeCodes = (spec: HmWeekSpec, native: number, end: IsoDate, input: PlanI
     return { date: native === 21 && o > 0 && date === end ? addDays(date, -1) : date, code };
   });
   return runs === 3 ? placed.filter((p, i) => i === 0 || isTType(p.code)) : placed;
-};
-
-/** E days of a week: the days most often run in DAY_PATTERN (the reverse of its rest order), from the anchor. */
-const easyDays = (free: IsoDate[], anchor: IsoDate, count: number): IsoDate[] => {
-  const prefer = [...DAY_PATTERN.restOrder].reverse();
-  const rank = (d: IsoDate) => prefer.indexOf((((daysBetween(anchor, d) % 7) + 7) % 7) as (typeof prefer)[number]);
-  return [...free].sort((a, b) => rank(a) - rank(b)).slice(0, Math.max(0, count));
 };
 
 /**

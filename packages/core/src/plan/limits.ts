@@ -13,6 +13,9 @@ export const floorTo = (km: number, step: number) => Math.floor(km / step + 1e-9
 export const kmForMinutes = (minutes: number, paceSecPerKm: number): number =>
   Math.ceil((minutes * 60) / paceSecPerKm / EASY.roundKm - 1e-9) * EASY.roundKm;
 
+/** Minutes to cover `km` at `paceSecPerKm`, rounded to the minute (inverse of `kmForMinutes`). */
+export const minutesForKm = (km: number, paceSecPerKm: number): number => Math.round((km * paceSecPerKm) / 60);
+
 /** Shortest E run (spec 7.3): 30 min at the slow E pace, rounded up to 0.5 km. */
 export const minEasyRunKm = (eSlowSecPerKm: number): number => kmForMinutes(EASY.minMinutes, eSlowSecPerKm);
 
@@ -22,6 +25,9 @@ export const repLengthM = (zone: 'I' | 'R', paceSecPerKm: number): number => {
   return (cap.longM / 1000) * paceSecPerKm > cap.maxS ? cap.shortM : cap.longM;
 };
 
+/** 110% of the longest recent run [OTHER, Frandsen et al.], rounded down to 0.5 km (D2h). */
+export const recentLongCapKm = (longestRecentKm: number): number => floorTo(LONG_RUN.maxOfRecentLongest * longestRecentKm, LONG_RUN.roundKm);
+
 /** Longest allowed long run of a week (spec 7.3), rounded down to 0.5 km (D2h). */
 export const longRunKm = ({ goal, weekKm, eSlowSecPerKm, longestRecentKm }: { goal: Goal; weekKm: number; eSlowSecPerKm: number; longestRecentKm: number }): number => {
   const share = goal === 'HM'
@@ -29,12 +35,12 @@ export const longRunKm = ({ goal, weekKm, eSlowSecPerKm, longestRecentKm }: { go
     : weekKm < LONG_RUN.splitWeekKm
       ? LONG_RUN.maxShareBelowSplit * weekKm
       : Math.min(LONG_RUN.maxShareFromSplit * weekKm, (LONG_RUN.maxMinutes * 60) / eSlowSecPerKm);
-  return floorTo(Math.min(share, LONG_RUN.maxOfRecentLongest * longestRecentKm), LONG_RUN.roundKm);
+  return Math.min(floorTo(share, LONG_RUN.roundKm), recentLongCapKm(longestRecentKm));
 };
 
 /**
- * Longest run of the 30 days before `date` (spec 7.3): earlier long runs, plus the input's longest run while
- * `date` is within 30 days of today; the input's run alone when there is none.
+ * Longest run of the 6 weeks before `date` (spec 7.3): earlier long runs, plus the input's longest run while
+ * `date` is within 6 weeks of today; the input's run alone when there is none.
  */
 export const longestRecentKm = (longRuns: Session[], date: IsoDate, input: Pick<PlanInput, 'today' | 'longestRunKm'>): number => {
   const recent = longRuns

@@ -38,20 +38,3 @@ export const qualitySession = (zone: QualityZone, fastKm: number, paces: ZonePac
   }
   return wrapQ([{ zone: 'T', distanceM: TPL.T.repM, repeat: Math.floor((fastKm * 1000) / TPL.T.repM), recoveryS: TPL.T.restS }], paces);
 };
-
-/**
- * Long run of `km` (D2n): FM M after the first 30% (two segments above 8 km). Total stays `km`.
- */
-export const longRun = (km: number, extra: { mKm?: number }): Step[] => {
-  const { fmLongM } = TPL;
-  if (extra.mKm) {
-    const start = floorTo(km * fmLongM.startShare, fmLongM.startRoundKm);
-    const split = extra.mKm > fmLongM.splitAboveKm;
-    const m: Step = split
-      ? reps('M', (extra.mKm * 1000) / 2, 2, fmLongM.gapM)
-      : { zone: 'M', distanceM: extra.mKm * 1000 };
-    const rest = km - start - extra.mKm - (split ? fmLongM.gapM / 1000 : 0);
-    return [E(start), m, E(rest)];
-  }
-  return [E(km)];
-};

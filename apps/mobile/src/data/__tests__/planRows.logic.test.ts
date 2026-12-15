@@ -51,6 +51,24 @@ describe('plan rows', () => {
     expect(back).toEqual(plan);
   });
 
+  it('keeps the week VDOT and optional sessions through rows and back (FM 2Q)', () => {
+    const { plan, back } = roundTrip(fm);
+    const rows = toPlanRows(plan);
+    const week1 = rows.p_weeks.find((w) => w.index === 1);
+    expect(week1).toMatchObject({ vdot: fm.vdot - 2 });
+    const optionalDates = plan.weeks.flatMap((w) => w.sessions.filter((s) => s.optional).map((s) => s.date));
+    expect(optionalDates.length).toBeGreaterThan(0);
+    expect(back.weeks.flatMap((w) => w.sessions.filter((s) => s.optional).map((s) => s.date))).toEqual(optionalDates);
+  });
+
+  it('keeps the walk (W) steps of a Basic plan through rows and back', () => {
+    const { plan, back } = roundTrip({ ...fm, fmPlan: 'basic', runsPerWeek: 4 });
+    const walkSteps = (p: typeof plan) => p.weeks.flatMap((w) => w.sessions).flatMap((s) => s.steps.filter((st) => st.zone === 'W'));
+    expect(walkSteps(plan).length).toBeGreaterThan(0);
+    expect(walkSteps(back)).toEqual(walkSteps(plan));
+    expect(back).toEqual(plan);
+  });
+
   it('weeks go to the DB without their sessions, and each session carries its week index', () => {
     const rows = toPlanRows(generatePlan(hm));
     expect(rows.p_weeks[0]).not.toHaveProperty('sessions');

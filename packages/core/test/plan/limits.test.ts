@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { longRunKm, qualityFastKm, zoneLimitKm } from '../../src/index';
+import { longestRecentKm, longRunKm, qualityFastKm, zoneLimitKm, type Session } from '../../src/index';
 
 describe('longRunKm', () => {
   it('HM: 25% of the week and 120 min at E slow, ≤ 110% of the recent longest (DANIELS Ch.13 p303)', () => {
@@ -17,7 +17,7 @@ describe('longRunKm', () => {
     expect(longRunKm({ goal: 'FM', weekKm: 100, eSlowSecPerKm: 420, longestRecentKm: 30 })).toBe(21); // 21.4 km in 150 min
   });
 
-  it('caps it at 110% of the longest run of the last 30 days', () => {
+  it('caps it at 110% of the longest run of the last 6 weeks', () => {
     expect(longRunKm({ goal: 'FM', weekKm: 50, eSlowSecPerKm: 360, longestRecentKm: 10 })).toBe(11);
   });
 
@@ -57,5 +57,17 @@ describe('qualityFastKm', () => {
     expect(qualityFastKm('I', 29, 240)).toBeNull(); // 2.32
     expect(qualityFastKm('T', 29, 255)).toBeNull();
     expect(qualityFastKm('T', 30, 255)).toBe(3);
+  });
+});
+
+describe('longestRecentKm', () => {
+  const run = (date: string, km: number): Session => ({ date, kind: 'long', steps: [{ zone: 'E', distanceM: km * 1000 }] });
+  const input = { today: '2027-01-01', longestRunKm: 8 };
+
+  it('counts runs of the 6 weeks (42 days) before the date, and the input run within 6 weeks of today (spec 7.3)', () => {
+    expect(longestRecentKm([run('2027-01-20', 12)], '2027-03-03', input)).toBe(12); // 42 days before
+    expect(longestRecentKm([run('2027-01-19', 12)], '2027-03-03', input)).toBe(8); // 43 days: the input's run alone
+    expect(longestRecentKm([], '2027-02-12', input)).toBe(8); // 42 days after today
+    expect(longestRecentKm([run('2027-01-10', 6)], '2027-02-12', input)).toBe(8);
   });
 });

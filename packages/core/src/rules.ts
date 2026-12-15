@@ -66,37 +66,9 @@ export const PLAN_WEEKS = {
   partialWeekMinDays: 4,
 } as const;
 
-/** Priority number of each of the 24 weeks of an ideal season, per phase. [DANIELS Ch.10, Fig. 10.2] */
-export const PHASE_PRIORITY = {
-  I: [1, 2, 3, 13, 21, 23],
-  II: [10, 11, 12, 18, 19, 20],
-  III: [7, 8, 9, 14, 15, 16],
-  IV: [4, 5, 6, 17, 22, 24],
-} as const;
-
 /**
- * Taper length and km as % of the peak week, race excluded. [CHOSEN] spec 7.3
- * weeks: [minN, weeks] checked in order (D2a, fits the spec table and covers odd N).
- * percent: from the first taper week to race week; a shorter taper uses the last entries.
- */
-export const TAPER = {
-  weeks: {
-    HM: [
-      [20, 2],
-      [0, 1],
-    ],
-    FM: [
-      [20, 3],
-      [10, 2],
-      [0, 1],
-    ],
-  },
-  percent: { HM: [0.85, 0.6], FM: [0.85, 0.75, 0.5] },
-} as const;
-
-/**
- * Weekly volume (FM; HM uses HM_VOLUME). Peak caps by runs/week are ours.
- * [DANIELS p85, p302 staircase every 4 weeks; Ch.16 recovery week; rest CHOSEN] spec 7.3
+ * Weekly volume (FM; HM uses HM_VOLUME). Peak caps by runs/week are ours and only limit growth: a runner above the cap keeps
+ * their km (owner Q-a1, 2026-12-14). [DANIELS p85, p302 staircase every 4 weeks; rest CHOSEN] spec 7.3
  */
 export const VOLUME = {
   stepEveryWeeks: 4,
@@ -104,12 +76,6 @@ export const VOLUME = {
   stepMaxKm: 16,
   stepMaxFraction: 0.1,
   peakCapKm: { 3: 45, 4: 65, 5: 85, 6: 110 },
-  /** Every 4th week has no Q, km unchanged (D2e, D2y). */
-  recoveryEvery: 4,
-  /** Low base: current km < 50% of the runs/week peak cap → move weeks into Phase I (owner 2026-12-12). */
-  lowBaseFraction: 0.5,
-  lowBaseMinPhaseI: { HM: 4, FM: 6 },
-  minPhaseIII: 2,
 } as const;
 
 /**
@@ -118,7 +84,7 @@ export const VOLUME = {
  */
 export const HM_VOLUME = { stepMaxStartKm: 80, maxKm: 129 } as const;
 
-/** Long-run caps; HM: 25% of the week and 120 min (Ch.13). [DANIELS Ch.4, Ch.13 p303; OTHER Frandsen et al. BJSM 2025 for the 110% / 30 days rule] spec 7.3 */
+/** Long-run caps; HM: 25% of the week and 120 min (Ch.13). [DANIELS Ch.4, Ch.13 p303; OTHER Frandsen et al. BJSM 2025 for the 110% rule; 6-week window as the create-plan input, owner 2026-12-15] spec 7.3 */
 export const LONG_RUN = {
   hm: { maxShare: 0.25, maxMinutes: 120 },
   splitWeekKm: 64,
@@ -127,39 +93,22 @@ export const LONG_RUN = {
   /** Time cap at the slow end of E. */
   maxMinutes: 150,
   maxOfRecentLongest: 1.1,
-  recentDays: 30,
+  recentDays: 42,
   /** Round down to 0.5 km (D2h). */
   roundKm: 0.5,
 } as const;
 
 /**
  * Fast portion of one quality session. M: 30% of a week under 64 km, else min(20%, 29 km); always ≤ 110 min.
- * T: ≤ 10% and ≤ 24 km; a continuous T run ≤ 20 min. No "≥ 80% easy" rule: not in the book (owner 2026-12-14).
+ * T: ≤ 10% and ≤ 24 km; a continuous T run ≤ 20 min; T reps rest 1 min per 5 min of rep (p354). No "≥ 80% easy" rule: not in the book (owner 2026-12-14).
  * [DANIELS Fig 4.1, p88, p354; floors CHOSEN] spec 7.3
  */
 export const QUALITY_LIMITS = {
   M: { share: 0.2, maxKm: 29, maxMinutes: 110, belowSplitShare: 0.3, splitWeekKm: 64 },
-  T: { share: 0.1, maxKm: 24, maxContinuousMinutes: 20 },
+  T: { share: 0.1, maxKm: 24, maxContinuousMinutes: 20, repMinutesPerRestMinute: 5 },
   I: { share: 0.08, maxKm: 10 },
   R: { share: 0.05, maxKm: 8 },
   floorKm: { T: 3, I: 2.4, R: 1.6 },
-} as const;
-
-/**
- * FM Q types per phase, Q1 then Q2 (D2q); FM Q2 is the long run with M. (HM: HM_WEEKS.)
- * At most 2 Q a week. [DANIELS Ch.10: II mainly R, III mainly I plus T, IV mainly T, less I; max 2 Q Ch.10/16; order CHOSEN] spec 7.3
- */
-export const PHASE_Q = {
-  maxPerWeek: 2,
-  zones: { II: ['R', 'R'], III: ['I', 'T'], IV: ['T', 'I'] },
-} as const;
-
-/** Quality sessions per week by runs/week and phase (taper 5–6 runs: 2, race week 1; D2p). [DANIELS Ch.10/16 max 2; split CHOSEN] spec 7.3 */
-export const Q_PER_WEEK = {
-  3: { I: 0, II: 1, III: 1, IV: 1, taper: 1 },
-  4: { I: 0, II: 1, III: 2, IV: 2, taper: 1 },
-  5: { I: 0, II: 2, III: 2, IV: 2, taper: 2 },
-  6: { I: 0, II: 2, III: 2, IV: 2, taper: 2 },
 } as const;
 
 /** HM Q per week, the long-run-day code counting when it holds M or T. [DANIELS Ch.13 Tables 13.1–13.3] spec 7.3 */
@@ -191,16 +140,11 @@ export const SESSION_TEMPLATES = {
   strides: { count: 6, phaseICount: 10, durationS: 20 },
   /** T cruise reps: 1 min rest per 5–6 min of T. */
   T: { continuousRoundKm: 0.5, repM: 1600, restS: 60 },
-  fmLongM: { III: 0.25, IV: 0.4, splitAboveKm: 8, gapM: 1000, startShare: 0.3, startRoundKm: 0.5 },
-  taperQShare: 0.5,
-  raceWeekQDaysBefore: 4,
   /** An E run is never longer than that week's long run; the excess km are not run (Week.km stays the planned km). (owner 2026-12-11) */
   easyMaxOfLongRun: 1,
   easyRoundKm: 0.5,
   /** Week 0: strides from the 3rd E run on. */
   week0StridesFromRun: 3,
-  /** Phase I longer than 3 weeks: strides on 3 E runs a week. */
-  phaseIStrides: { runs: 3, minPhaseIWeeks: 4 },
 } as const;
 
 /**
@@ -235,10 +179,8 @@ export const HM_SESSIONS = {
   stridesS: 15,
 } as const;
 
-/** Day layout as offsets from the long-run day, wrapping within the week (D2r). [CHOSEN] spec 7.3 scheduling rules */
+/** Rest days of an HM week as offsets from the long-run day, wrapping within the week (D2r). [CHOSEN] spec 7.3 scheduling rules */
 export const DAY_PATTERN = {
-  twoQ: [2, 4],
-  oneQ: [3],
   restOrder: [1, 5, 3, 6, 2, 4],
 } as const;
 
@@ -265,6 +207,8 @@ export const MINIMUMS = {
 export const PLAN_INPUT_LIMITS = {
   kmPerWeek: { min: 0, max: 200 },
   longestRunKm: { min: 5, max: 50 },
+  /** Longest run in minutes, FM profile (Q-e1) [CHOSEN: about the span of the km bounds at E pace]. */
+  longestRunMin: { min: 20, max: 300 },
   /** Create-plan form (spec 5.4). */
   runsPerWeek: { min: 3, max: 6 },
 } as const;
@@ -336,4 +280,106 @@ export const HM_RUNS = {
   raceWeekEasyOrder: [6, 5, 3, 1, 2],
   week23Share: 0.85,
   week21: { emtDaysBeforeL22: 3 },
+} as const;
+
+/**
+ * FM 2Q program (Daniels Table 14.3): at most 2 Q a week, 18 native weeks, 1 mile = 1.609 km, training VDOT offset by weeks to race
+ * ([from weeks-to-race, offset]: 18–13 −2, 12–7 −1, 6–1 0), Q2 three days after Q1, 6 × 20 s strides on the E days
+ * Q1 + 1 and Q1 + 6 (none from week 2), race-week runs kept in `raceWeekKeep` order (days before race; order CHOSEN),
+ * 2 stride days in a base week, the band's race-week Q2 cell on day 5, `taper` label from week 2 (CHOSEN).
+ * [DANIELS p319–334; offsets p321; strides p320] spec 7.3
+ */
+export const FM_2Q = {
+  maxQPerWeek: 2,
+  nativeWeeks: 18,
+  mileKm: 1.609,
+  vdotOffset: [[13, -2], [7, -1], [1, 0]],
+  q2AfterQ1Days: 3,
+  strides: { count: 6, durationS: 20, q1Offsets: [1, 6], noneFromWeek: 2 },
+  raceWeekKeep: [7, 5, 6, 4, 3, 1, 2],
+  baseWeekStridesDays: 2,
+  raceWeekQ2Day: 5,
+  taperFromWeek: 2,
+} as const;
+
+/**
+ * FM 4-week cycle (Daniels Table 14.4): 26 native weeks, every 4th week (26, 22, …, 2) E only with strides on 2 days
+ * (the `noQWeeks`, fixed by weeks to race), training VDOT offset by weeks to race ([from, offset]: 26–19 −3, 18–11 −2,
+ * 10–1 −1; never the race VDOT). Everything else (Q2 spacing, strides, race-week days) is FM_2Q. [DANIELS p334–337] spec 7.3
+ */
+export const FM_CYCLE4 = {
+  nativeWeeks: 26,
+  vdotOffset: [[19, -3], [11, -2], [1, -1]],
+  noQWeeks: [26, 22, 18, 14, 10, 6, 2],
+} as const;
+
+/**
+ * FM Final 12 weeks (Daniels Table 14.9): 12 native weeks, two Q a week, one band for any P, training at VDOT now
+ * (no offset). Wk 12 P = 0.9 (printed 0.8–1.0) and wk 2 P = 0.7 (not printed) are CHOSEN. [DANIELS p371–374]
+ */
+export const FM_FINAL12 = {
+  nativeWeeks: 12,
+  vdotOffset: [[1, 0]],
+} as const;
+
+/**
+ * FM Final 18 weeks (Daniels Tables 14.7 km and 14.8 time): 18 native weeks, one or two sessions a week, no bands.
+ * Training at VDOT now (no offset). Week 1…17 fractions of P as printed; wk 17 "0.6–0.7" → 0.65 is CHOSEN. [DANIELS p359–368]
+ */
+export const FM_FINAL18 = {
+  nativeWeeks: 18,
+  vdotOffset: [[1, 0]],
+  fractions: [0.8, 0.9, 0.8, 0.9, 1, 0.8, 1, 0.9, 0.9, 0.8, 0.9, 0.8, 1, 0.9, 0.8, 0.7, 0.65],
+} as const;
+
+/**
+ * FM 5-week cycle (Daniels Table 14.5): by cycle week 1–5 the long-run day holds L or M, long-run day + 3 a T session
+ * (FM_2Q.q2AfterQ1Days), + 4 R, I or I + R; strides on + 1 and + 6 (FM_2Q.strides). Sizes come from the zone limits (the table prints none); the last 3 weeks
+ * are 2Q's weeks 3–1, no strides. Repeatable, no base weeks, VDOT now (CHOSEN). [DANIELS p355–356]
+ */
+export const FM_CYCLE5 = {
+  longDay: ['L', 'M', 'L', 'M', 'L'],
+  fast: ['R', 'R', 'I', 'R', 'IR'],
+  fastOffset: 4,
+  tailWeeks: 3,
+  /** L/M day + T + R/I: the M weeks hold 3 Q (owner 2026-12-14: book over the FM 2-Q rule). */
+  maxQPerWeek: 3,
+  /** The M run is the week's M limit in 0.5 km steps (CHOSEN, as D2h). */
+  mRoundKm: 0.5,
+} as const;
+
+/**
+ * FM Basic plan for new runners (Daniels Table 14.2): 18 native weeks, sessions A–E by minutes with run/walk, two Q from week 9.
+ * Walk pace 6 km/h and the 6th run (30 min E) are CHOSEN; the book gives neither. Strides 20 s with 1 min walk. [DANIELS p316–319]
+ */
+export const BASIC = {
+  nativeWeeks: 18, walkKmh: 6, strideS: 20, strideWalkS: 60, sixthRunMin: 30, qFromWeek: 9,
+  /** Weeks 13–12: A, C ("repeat A") and E all hold T [DANIELS p317–318] — book over the FM 2-Q rule, as FM_CYCLE5. */
+  maxQPerWeek: 3,
+  /** Race-week days kept with ≤ 4 runs, first `runs` taken: no two runs on consecutive days (CHOSEN; book p319 lists all 7). */
+  raceWeekKeepFew: [5, 7, 3, 1],
+  /** Day after the long-run day of sessions A–E (CHOSEN); week 10 ends a day early so week 9's Q1 follows a rest day. */
+  days: { A: 1, B: 2, C: 3, D: 5, E: 6 },
+  daysWeek10: { A: 1, B: 2, C: 3, D: 4, E: 5 },
+  /** Sessions run by runs/week (CHOSEN; book p315: 3 runs A, C, E; 4 adds B; 5–6 all five). */
+  letters: { 3: ['A', 'C', 'E'], 4: ['A', 'B', 'C', 'E'], 5: ['A', 'B', 'C', 'D', 'E'], 6: ['A', 'B', 'C', 'D', 'E'] },
+  /** Plans over 18 weeks repeat book weeks 16, 17, 18 going back from week 19 (D8). */
+  repeatWeeks: [16, 17, 18],
+} as const;
+
+/**
+ * FM plan suggestion (spec 7.3, Plan 2e-e): offered when runs ≥ `minRuns` (2Q, 4-week, 5-week, Final 12 — D9),
+ * consistent ≥ 6 weeks (2Q) or ≥ 4 weeks (4-week, Final 12), Final 18 at ≥ 125 km/week and a long run ≥ 120 min
+ * [DANIELS p357–358, p364], Final 12 with 12–17 weeks; default Basic below 40 km/week, the 4-week cycle with 19–26
+ * weeks, 2Q with 12–18 weeks. Windows are weeks to race, both ends included. [CHOSEN; book p319, p357–358]
+ */
+export const FM_SUGGEST = {
+  minRuns: 5,
+  consistent2Q: '6+',
+  consistentOther: '4-5',
+  final18: { km: 125, longMin: 120 },
+  final12Weeks: [12, 17],
+  basicBelowKm: 40,
+  cycle4Weeks: [19, 26],
+  twoQWeeks: [12, 18],
 } as const;

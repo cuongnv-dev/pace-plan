@@ -1,6 +1,7 @@
-import type { IsoDate, Plan, PlanInput, SessionKind, Step, Week } from '@paceplan/core';
+import { DEFAULT_FM_PLAN, mOverCap, TIME_PLANS, type IsoDate, type Plan, type PlanInput, type Session, type SessionKind, type Step, type Week } from '@paceplan/core';
 
-type WeekRow = Omit<Week, 'sessions'>;
+/** A week row (jsonb): the FM week VDOT and the dates of its optional (book bold) and race-slot sessions ride along. */
+type WeekRow = Omit<Week, 'sessions'> & { optionalDates?: IsoDate[]; raceSlotDates?: IsoDate[] };
 type SessionRow = {
   week_index: number;
   session_date: IsoDate;
@@ -8,9 +9,15 @@ type SessionRow = {
   steps: Step[];
 };
 
+/** Dates of the sessions carrying `flag`, left out of the row when none. */
+const flagDates = (sessions: Session[], flag: 'optional' | 'raceSlot', key: 'optionalDates' | 'raceSlotDates') => {
+  const dates = sessions.filter((s) => s[flag]).map((s) => s.date);
+  return dates.length ? { [key]: dates } : {};
+};
+
 /** A plan as `create_plan` takes it: weeks without sessions, sessions flat with their week index. */
 export const toPlanRows = (plan: Plan) => ({
-  p_weeks: plan.weeks.map(({ index, phase, start, days, km, recovery, taper }): WeekRow => ({
+  p_weeks: plan.weeks.map(({ index, phase, start, days, km, recovery, taper, vdot, sessions }): WeekRow => ({
     index,
     phase,
     start,
@@ -18,6 +25,9 @@ export const toPlanRows = (plan: Plan) => ({
     km,
     recovery,
     taper,
+    ...(vdot !== undefined ? { vdot } : {}),
+    ...flagDates(sessions, 'optional', 'optionalDates'),
+    ...flagDates(sessions, 'raceSlot', 'raceSlotDates'),
   })),
   p_sessions: plan.weeks.flatMap((w) =>
     w.sessions.map((s): SessionRow => ({
@@ -47,10 +57,10 @@ export const fromPlanRows = (
   }[],
 ): Plan => {
   const sorted = [...sessions].sort((a, b) => a.session_date.localeCompare(b.session_date));
-  return {
+  const built = {
     goal: plan.input.goal,
     raceDate: plan.input.raceDate,
-    weeks: plan.weeks.map((w) => ({
+    weeks: plan.weeks.map(({ optionalDates = [], raceSlotDates = [], ...w }) => ({
       ...w,
       sessions: sorted
         .filter((s) => s.week_index === w.index)
@@ -58,9 +68,16 @@ export const fromPlanRows = (
           date: s.session_date,
           kind: s.kind as SessionKind,
           steps: s.steps,
+          ...(optionalDates.includes(s.session_date) ? { optional: true as const } : {}),
+          ...(raceSlotDates.includes(s.session_date) ? { raceSlot: true as const } : {}),
         })),
     })),
     peakKm: plan.peak_km,
     maxLongRunKm: plan.max_long_run_km,
+    ...(plan.input.goal === 'FM' ? { fmPlan: plan.input.fmPlan ?? DEFAULT_FM_PLAN } : {}),
   };
+  // The time plans' warning is derived, not stored (no schema change).
+  return built.fmPlan && TIME_PLANS.includes(built.fmPlan) && mOverCap(built)
+    ? { ...built, warnings: ['mOverCap'] }
+    : built;
 };

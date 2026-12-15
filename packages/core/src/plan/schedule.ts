@@ -1,27 +1,11 @@
-import { DAY_PATTERN, RACE_RECOVERY } from '../rules';
-import { daysBetween, sessionKm, shiftWeekday } from './dates';
-import { easyRun, longRun } from './templates';
-import type { IsoDate, Week, Weekday } from './types';
-
-
-/**
- * Days of a week as offsets from the long-run day (D2r): Q at long+2 and long+4 (one Q: long+3);
- * rest days taken in DAY_PATTERN.restOrder until `runsPerWeek` runs remain; the others are E.
- */
-export const weekPattern = (longRunDay: Weekday, runsPerWeek: number, qCount: 0 | 1 | 2): { long: Weekday; q: Weekday[]; easy: Weekday[] } => {
-  const offsets = qCount === 2 ? DAY_PATTERN.twoQ : qCount === 1 ? DAY_PATTERN.oneQ : [];
-  const q = offsets.map((o) => shiftWeekday(longRunDay, o)).sort((a, b) => a - b);
-  const rest = DAY_PATTERN.restOrder
-    .map((o) => shiftWeekday(longRunDay, o))
-    .filter((d) => !q.includes(d))
-    .slice(0, 7 - runsPerWeek);
-  const easy = ([0, 1, 2, 3, 4, 5, 6] as Weekday[]).filter((d) => d !== longRunDay && !q.includes(d) && !rest.includes(d));
-  return { long: longRunDay, q, easy };
-};
+import { RACE_RECOVERY } from '../rules';
+import { daysBetween, sessionKm } from './dates';
+import { easyRun } from './templates';
+import type { IsoDate, Week } from './types';
 
 /**
  * After a race, 1 E day per 3 km raced (rounded up) before the next Q: those Q become E runs of the same km,
- * and an FM long run with M (it counts as a Q) loses its M. Kept for user-added races (spec 7.3, backlog UI).
+ * and a long run with M (it counts as a Q) loses its M. Kept for user-added races (spec 7.3, backlog UI).
  */
 export const applyPostRaceRecovery = (weeks: Week[], raceDate: IsoDate, distanceM: number): Week[] => {
   const recoveryDays = Math.ceil(distanceM / 1000 / RACE_RECOVERY.kmPerEasyDay);
@@ -31,7 +15,7 @@ export const applyPostRaceRecovery = (weeks: Week[], raceDate: IsoDate, distance
       const after = daysBetween(raceDate, s.date);
       if (after < 1 || after > recoveryDays) return s;
       if (s.kind === 'quality') return { date: s.date, kind: 'easy' as const, steps: easyRun(sessionKm(s), false) };
-      if (s.kind === 'long' && s.steps.some((st) => st.zone === 'M')) return { ...s, steps: longRun(sessionKm(s), {}) };
+      if (s.kind === 'long' && s.steps.some((st) => st.zone === 'M')) return { ...s, steps: easyRun(sessionKm(s), false) };
       return s;
     }),
   }));

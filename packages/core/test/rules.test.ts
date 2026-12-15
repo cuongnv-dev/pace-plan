@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as core from '../src/index';
-import { PHASE_PRIORITY, PLAN_WEEKS, RESULT_AGE, RESULT_LIMITS, VDOT_LIMITS, VOLUME } from '../src/index';
+import { PLAN_WEEKS, RESULT_AGE, RESULT_LIMITS, VDOT_LIMITS, VOLUME } from '../src/index';
 import rulesSource from '../src/rules.ts?raw';
 
 describe('rules', () => {
@@ -36,10 +36,5 @@ describe('rules', () => {
       const comment = (chunks[i] ?? '').trimEnd().split('\n').slice(-6).join('\n');
       expect(comment, name).toMatch(/\[(DANIELS|OTHER|CHOSEN)/);
     });
-  });
-
-  it('gives each of the 24 priority numbers to exactly one phase (spec 7.3)', () => {
-    const all = Object.values(PHASE_PRIORITY).flat().sort((a, b) => a - b);
-    expect(all).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
   });
 });
