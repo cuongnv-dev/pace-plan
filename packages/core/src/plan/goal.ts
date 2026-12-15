@@ -62,9 +62,9 @@ export const checkMinimums = (input: PlanInput, plan: Plan | null): MinimumCheck
     if (plan && plan.peakKm < m.warnPeakKm) warn.push('lowPeak');
     if (plan && plan.maxLongRunKm < m.warnLongRunKm) warn.push('shortLongRun');
     if (input.runsPerWeek < m.fewRunsBelow) warn.push('hmFewRuns');
-    // shortcut: "consistent ≥ 4 weeks" of the book's Phase I skip joins when the profile asks it (Plan 3a).
     const n = raceCalendar(input.today, input.raceDate).weeks.length;
-    if (n <= m.noPhaseIMaxWeeks && !(input.runsPerWeek >= m.noPhaseIRuns && km >= m.noPhaseIKm)) warn.push('hmNoPhaseI');
+    const consistent = (m.noPhaseIConsistent as readonly string[]).includes(input.consistentWeeks ?? '<4'); // missing = least fit (owner 2026-12-15, D5e)
+    if (n <= m.noPhaseIMaxWeeks && !(input.runsPerWeek >= m.noPhaseIRuns && km >= m.noPhaseIKm && consistent)) warn.push('hmNoPhaseI');
     return { block, warn, finishGoal: false, fmOverPredicts: false };
   }
   const m = MINIMUMS.FM;

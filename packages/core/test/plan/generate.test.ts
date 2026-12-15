@@ -30,7 +30,7 @@ describe('generatePlan', () => {
   });
 
   it('caps E runs at the long run; the excess is not run (FM 2Q, 45 km, 3 runs; owner 2026-12-11)', () => {
-    const plan = generatePlan({ ...base, goal: 'FM', raceDate: '2027-04-04', currentKmPerWeek: 45, longestRunKm: 15, runsPerWeek: 3 });
+    const plan = generatePlan({ ...base, goal: 'FM', goalTimeS: 4 * 3600, raceDate: '2027-04-04', currentKmPerWeek: 45, longestRunKm: 15, runsPerWeek: 3 });
     const withLong = plan.weeks.filter((w) => w.sessions.some((s) => s.kind === 'long'));
     expect(withLong.length).toBeGreaterThan(0);
     for (const w of withLong) {

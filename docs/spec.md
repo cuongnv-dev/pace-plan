@@ -98,6 +98,7 @@ VDOT     = VO2 / %VO2max
 - The result's VDOT must be 30 to 85 (both included); otherwise the result is rejected [DANIELS Table 5.2 starts at 30; Table 5.3 (20–29) has no E paces]. A blocked result shows a message only (no 5K time-trial guide), saying the app does not support this result yet (owner 2026-12-11).
 - Result age: up to 6 weeks is normal. 6–12 weeks: accepted with a warning that paces may be off. Older or no result: show a 5K time-trial guide; the calculator still works.
 - "Can run 5K without stopping" = no → plan creation is blocked. A 1500 m result does not count as proof.
+- Goal time: same duration bounds; a time faster than VDOT 85 for the goal distance is also rejected (owner 2026-12-15), e.g. `430` read as 4 min 30 s instead of 4 h 30.
 - Race date: 12–26 weeks out [owner 2026-12-14: 12 = the shortest book plan, 26 = the longest]. Below 12 weeks plan creation is blocked with the reason.
 - Create-plan bounds [CHOSEN, owner 2026-12-13, D2v]: current km/week 0–200; longest run in the last 6 weeks 5–50 km and at most the current km/week (window changed from 30 days to 6 weeks to match the book's runner profile, owner 2026-12-14). 5 km matches "can run 5K without stopping"; below it the 110% long-run cap never grows past the 0.5 km rounding.
 - One active plan per user. Creating a new plan archives the active one; an archived plan and its sessions are kept, read-only. Logged runs are kept, tied to their date; a run logged against a session still points to it after the plan is archived. [CHOSEN, owner 2026-12-12, D3; confirmed 2026-12-13]
@@ -108,7 +109,7 @@ Rules come from *Daniels' Running Formula* chapters 4, 13 (HM) and 14 (FM); full
 
 Status (Plan 2d, 2026-12-14): shared book rules are in code (12–26 weeks, step every 4 weeks, no 10% / 80%-easy rule, no mid-plan test, session limits of Fig 4.1, 30-min E minimum, 10-min warm-up for Q only). HM follows ch.13 since Plan 2d (race-anchored weeks, the book's week table fitted to 12–26 weeks). FM follows Ch.14 2Q (Table 14.3, all 7 bands) since Plan 2e-a, the 4-week cycle (Table 14.4) and the Final 12 weeks (Table 14.9) since Plan 2e-b, Final 18 by km and by time (Tables 14.7, 14.8) and the 5-week cycle (Table 14.5) since Plan 2e-c, Basic (Table 14.2, by minutes with run/walk) since Plan 2e-d; FM suggestion in core since 2e-e; screen in Plan 3a.
 
-**Plans.** HM has one framework (Ch.13, native 24 weeks, Phases I–IV of ~6 weeks, 3 Q days a week in Phases II–III). FM has six (Ch.14): Basic (18 weeks, 3–5 runs, run/walk then time-based), 2Q (18 weeks), 4-week cycle (26 weeks, every 4th week E only), 5-week cycle (repeatable), Final 18 weeks (km or time variant, for ≥ 125 km/week), Final 12 weeks. Each plan's week pattern (fraction of peak P, Q type per week) is approved by the owner before it is coded.
+**Plans.** HM has one framework (Ch.13, native 24 weeks, Phases I–IV of ~6 weeks, 3 Q days a week in Phases II–III). FM has six (Ch.14): Basic (18 weeks, 3–5 runs, run/walk then time-based), 2Q (18 weeks), 4-week cycle (26 weeks, every 4th week E only), 5-week cycle (repeatable), Final 18 weeks (km or time variant, for ≥ 125 km/week), Final 12 weeks. The suggestion also returns the rule that chose the default (no fast workouts, low km, Final 18, 4-week window, 2Q window, fallback), so the choice screen can say why each other plan is not the main one (owner 2026-12-15). Each plan's week pattern (fraction of peak P, Q type per week) is approved by the owner before it is coded.
 
 **Fitting the race date** [DANIELS p300–309, p334–335, p357]: fewer weeks than a plan's length → take its last N weeks; HM shortens Phase I first, then II–IV, each ≥ 4 weeks (Phase I may be skipped only with ≥ 5 runs, ≥ 48 km/week, consistent ≥ 4 weeks; otherwise a warning). More weeks → prepend base weeks (E + strides, staircase volume); Basic repeats its first block instead. A plan whose fit breaks its minimum is not offered.
 
@@ -165,6 +166,7 @@ Status (Plan 2d, 2026-12-14): shared book rules are in code (12–26 weeks, step
 | gap > N/4 | Unrealistic; suggest the time at VDOT_now + the Achievable threshold (N/6, or N/6 × 1.5 below VDOT 40) |
 
 - If VDOT < 40, multiply both thresholds by 1.5.
+- HM "no Phase I" warning (plans of ≤ 18 weeks): skipped only with ≥ 5 runs, ≥ 48 km/week **and** consistent running ≥ 4 weeks; a missing answer counts as < 4 (owner 2026-12-15).
 - FM: if peak km < 60, add "VDOT from shorter races often over-predicts the marathon".
 - All paces come from VDOT_now, never from the goal time.
 
@@ -307,7 +309,7 @@ Computed over the last 3 weeks (week 0 excluded). [CHOSEN unless noted]
 
 If M1 runs late: reduce the Plan screen to a simple list; never reduce pace accuracy.
 
-Status 2026-12-14: Plans 1, 2a, 2b (except Apple sign-in) and Plan 3a Tasks 1–2 are merged. The book check added work before the create-plan screens: Plan 2c (book paces), 2d (shared rules + HM), 2e (six FM plans + suggestion), then Plan 3a Tasks 3–6 rewritten with the runner profile. The owner chose this scope over the ~10/01 date; the dates above shift once 2e is planned. Live status: the roadmap table in `docs/superpowers/plans/2026-12-11-pace-plan-roadmap-and-foundation.md`.
+Status 2026-12-15: Plans 1, 2a, 2b (except Apple sign-in), 2c (book paces), 2d (shared rules + HM), 2e (six FM plans + suggestion) and Plan 3a Tasks 1–2 are merged. Next: Plan 3a Tasks 3–9 (runner profile, plan choice, Today and Plan screens). The owner chose the book scope over the ~10/01 date, so the dates above shift. Live status: the roadmap table in `docs/superpowers/plans/2026-12-11-pace-plan-roadmap-and-foundation.md`.
 
 ## 12. Metrics
 

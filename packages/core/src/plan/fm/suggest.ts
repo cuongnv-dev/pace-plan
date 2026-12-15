@@ -8,8 +8,11 @@ import { fmCalendar } from './calendar';
 export type SuggestReason =
   | 'newRunner' | 'lowVolume' | 'highVolume' | 'longRunTwoHours' | 'longWindow' | 'shortWindow'
   | 'consistent' | 'fiveRuns' | 'fallback';
+export type PickedBy = 'noFast' | 'lowKm' | 'final18' | 'longWindow' | 'shortWindow' | 'fallback';
 export type FmSuggestion = {
   default: FmPlanId;
+  /** The rule that chose `default`, in the order they are checked (owner 2026-12-15, D5h). */
+  pickedBy: PickedBy;
   /** Basic first, then book order: 2Q, cycle4, cycle5, final18, final18Time, final12. */
   offered: { id: FmPlanId; reasons: SuggestReason[] }[];
   hidden: { id: FmPlanId; why: 'conditions' | 'cannotFit' }[];
@@ -68,11 +71,12 @@ export const suggestFmPlan = (input: PlanInputDraft): FmSuggestion => {
   }
 
   const has = (id: FmPlanId) => offered.some((o) => o.id === id);
-  const pick: FmPlanId =
-    noFast || lowKm ? 'basic'
-      : has('final18') ? 'final18'
-        : inRange(weeks, R.cycle4Weeks) && has('cycle4') ? 'cycle4'
-          : inRange(weeks, R.twoQWeeks) && consistent2Q && has('2Q') ? '2Q'
-            : 'basic';
-  return { default: pick, offered, hidden };
+  const [pick, pickedBy]: [FmPlanId, PickedBy] =
+    noFast ? ['basic', 'noFast']
+      : lowKm ? ['basic', 'lowKm']
+        : has('final18') ? ['final18', 'final18']
+          : inRange(weeks, R.cycle4Weeks) && has('cycle4') ? ['cycle4', 'longWindow']
+            : inRange(weeks, R.twoQWeeks) && consistent2Q && has('2Q') ? ['2Q', 'shortWindow']
+              : ['basic', 'fallback'];
+  return { default: pick, pickedBy, offered, hidden };
 };

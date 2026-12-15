@@ -76,7 +76,10 @@ describe('checkMinimums', () => {
     expect(checkMinimums(hm24, null).warn).toEqual([]);
     const hm16: PlanInput = { ...hm24, raceDate: addDays(hm24.today, 7 * 16) };
     expect(checkMinimums({ ...hm16, currentKmPerWeek: 40 }, null).warn).toContain('hmNoPhaseI');
-    expect(checkMinimums(hm16, null).warn).not.toContain('hmNoPhaseI');
+    expect(checkMinimums({ ...hm16, consistentWeeks: '4-5' }, null).warn).not.toContain('hmNoPhaseI');
+    expect(checkMinimums({ ...hm16, consistentWeeks: '6+' }, null).warn).not.toContain('hmNoPhaseI');
+    expect(checkMinimums({ ...hm16, consistentWeeks: '<4' }, null).warn).toContain('hmNoPhaseI');
+    expect(checkMinimums(hm16, null).warn).toContain('hmNoPhaseI'); // a missing answer counts as the least fit
     expect(checkMinimums({ ...hm24, currentKmPerWeek: 40 }, null).warn).not.toContain('hmNoPhaseI');
   });
 

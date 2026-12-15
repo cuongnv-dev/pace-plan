@@ -18,6 +18,15 @@ const fit = { ...base, runsPerWeek: 6 as const, currentKmPerWeek: 80, longestRun
 const ids = (list: { id: string }[]) => list.map((o) => o.id);
 
 describe('suggestFmPlan (spec 7.3)', () => {
+  it('says which rule picked the default (D5h)', () => {
+    expect(suggestFmPlan(fit).pickedBy).toBe('shortWindow');
+    expect(suggestFmPlan({ ...fit, today: '2026-11-29' }).pickedBy).toBe('longWindow');
+    expect(suggestFmPlan({ ...fit, currentKmPerWeek: 130, longestRunKm: 32 }).pickedBy).toBe('final18');
+    expect(suggestFmPlan({ ...fit, fastWorkouts6w: false, currentKmPerWeek: 35, longestRunKm: 15 }).pickedBy).toBe('noFast');
+    expect(suggestFmPlan({ ...fit, currentKmPerWeek: 35, longestRunKm: 15 }).pickedBy).toBe('lowKm');
+    expect(suggestFmPlan({ ...fit, consistentWeeks: '4-5' }).pickedBy).toBe('fallback');
+  });
+
   it('suggests 2Q for a consistent 6-run runner, 18 weeks, offering Basic, 2Q, 4-week, 5-week', () => {
     const s = suggestFmPlan(fit);
     expect(s.default).toBe('2Q');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, completeLongestRun, validateLongestRunDraft, validatePlanInput, type PlanInput } from '../../src/index';
+import { addDays, completeLongestRun, validateGoal, validateLongestRunDraft, validatePlanInput, type PlanInput } from '../../src/index';
 
 const TODAY = '2026-12-14';
 const valid: PlanInput = {
@@ -78,7 +78,7 @@ describe('validatePlanInput', () => {
 });
 
 describe('runner-profile fields (Plan 2e-e, Q-e1)', () => {
-  const fm: PlanInput = { ...valid, goal: 'FM', raceDate: addDays(TODAY, 140), currentKmPerWeek: 60, longestRunKm: 30, vdot: 50 };
+  const fm: PlanInput = { ...valid, goal: 'FM', goalTimeS: 4 * 3600, raceDate: addDays(TODAY, 140), currentKmPerWeek: 60, longestRunKm: 30, vdot: 50 };
   const draft = (vdot: number, longest: { longestRunKm?: number; longestRunMin?: number }) => ({ ...fm, vdot, longestRunKm: undefined, ...longest });
 
   it('accepts the profile fields on a complete input', () => {
@@ -124,5 +124,24 @@ describe('runner-profile fields (Plan 2e-e, Q-e1)', () => {
 
   it('does not need the fields (HM, old plans)', () => {
     expect(validatePlanInput(valid)).toEqual([]);
+  });
+});
+
+describe('validateGoal (D5f)', () => {
+  it('checks the goal step alone', () => {
+    const g = { goal: 'FM' as const, today: '2026-12-15', raceDate: '2027-04-20', goalTimeS: 4 * 3600 };
+    expect(validateGoal(g)).toEqual([]);
+    expect(validateGoal({ ...g, raceDate: addDays(g.today, 83) })).toEqual(['raceTooSoon']);
+    expect(validateGoal({ ...g, raceDate: addDays(g.today, 183) })).toEqual(['raceTooFar']);
+  });
+
+  it('rejects a goal time no runner can run: 4:30 read as 4 min 30 s (Review Focus 1)', () => {
+    const g = { today: '2026-12-15', raceDate: '2027-04-20', goalTimeS: 270 };
+    expect(validateGoal({ ...g, goal: 'FM' })).toEqual(['goalTimeOutOfRange']);
+    expect(validateGoal({ ...g, goal: 'HM' })).toEqual(['goalTimeOutOfRange']);
+  });
+
+  it('validatePlanInput reports the same goal errors', () => {
+    expect(validatePlanInput({ ...valid, goalTimeS: 270 })).toEqual(['goalTimeOutOfRange']);
   });
 });
