@@ -1,0 +1,134 @@
+import { describe, expect, it, vi } from 'vitest';
+
+// The generators fit every sample runner, so the cannotFit path is forced: plans of `broken.id` get one violation.
+const broken = vi.hoisted(() => ({ id: undefined as string | undefined }));
+vi.mock('../../../src/plan/validate', async (importOriginal) => {
+  const m = await importOriginal<typeof import('../../../src/plan/validate')>();
+  return { ...m, validatePlan: (...a: Parameters<typeof m.validatePlan>) =>
+    a[0].fmPlan === broken.id ? [{ week: 1, rule: 'longRunCap' as const }] : m.validatePlan(...a) };
+});
+import { generatePlan, suggestFmPlan, validatePlan, type PlanInput } from '../../../src/index';
+
+const base: PlanInput = {
+  goal: 'FM', today: '2026-12-27', raceDate: '2027-05-02', goalTimeS: 3 * 3600 + 30 * 60, runsPerWeek: 6, longRunDay: 6,
+  currentKmPerWeek: 80, longestRunKm: 26, canRun5k: true, vdot: 50,
+};
+// 18 weeks to race.
+const fit = { ...base, runsPerWeek: 6 as const, currentKmPerWeek: 80, longestRunMin: 150, fastWorkouts6w: true, consistentWeeks: '6+' as const };
+const ids = (list: { id: string }[]) => list.map((o) => o.id);
+
+describe('suggestFmPlan (spec 7.3)', () => {
+  it('suggests 2Q for a consistent 6-run runner, 18 weeks, offering Basic, 2Q, 4-week, 5-week', () => {
+    const s = suggestFmPlan(fit);
+    expect(s.default).toBe('2Q');
+    expect(ids(s.offered)).toEqual(['basic', '2Q', 'cycle4', 'cycle5']);
+    expect(ids(s.hidden)).toEqual(['final18', 'final18Time', 'final12']);
+    expect(s.offered.find((o) => o.id === '2Q')?.reasons).toEqual(['fiveRuns', 'consistent', 'shortWindow']);
+  });
+
+  it('suggests Basic with no fast workouts or under 40 km', () => {
+    expect(suggestFmPlan({ ...fit, fastWorkouts6w: false }).default).toBe('basic');
+    expect(suggestFmPlan({ ...fit, fastWorkouts6w: false }).offered[0]?.reasons).toEqual(['newRunner']);
+    expect(suggestFmPlan({ ...fit, currentKmPerWeek: 35, longestRunKm: 15 }).default).toBe('basic');
+    expect(suggestFmPlan({ ...fit, currentKmPerWeek: 35, longestRunKm: 15 }).offered[0]?.reasons).toEqual(['lowVolume']);
+  });
+
+  it('suggests Final 18 at 130 km and a 2 h 30 min long run; the time variant offered, not default', () => {
+    const s = suggestFmPlan({ ...fit, currentKmPerWeek: 130, longestRunKm: 32 });
+    expect(s.default).toBe('final18');
+    expect(ids(s.offered)).toContain('final18Time');
+    expect(s.offered.find((o) => o.id === 'final18')?.reasons).toEqual(['highVolume', 'longRunTwoHours']);
+  });
+
+  it('suggests the 4-week cycle for 22 weeks', () => {
+    const s = suggestFmPlan({ ...fit, today: '2026-11-29' });
+    expect(s.default).toBe('cycle4');
+    expect(s.offered.find((o) => o.id === 'cycle4')?.reasons).toEqual(['fiveRuns', 'longWindow']);
+  });
+
+  it('offers Final 12 only with 12–17 weeks', () => {
+    const s = suggestFmPlan({ ...fit, today: '2027-01-31' }); // 13 weeks
+    expect(ids(s.offered)).toContain('final12');
+    expect(s.offered.find((o) => o.id === 'final12')?.reasons).toEqual(['shortWindow', 'consistent']);
+    expect(suggestFmPlan({ ...fit, today: '2026-12-20' }).hidden).toContainEqual({ id: 'final12', why: 'conditions' }); // 19 weeks
+  });
+
+  it('offers 4-week but not 2Q with 4–5 consistent weeks', () => {
+    const s = suggestFmPlan({ ...fit, consistentWeeks: '4-5' });
+    expect(ids(s.offered)).toEqual(['basic', 'cycle4', 'cycle5']);
+    expect(s.hidden).toContainEqual({ id: '2Q', why: 'conditions' });
+    expect(s.default).toBe('basic'); // 18 weeks: neither the 4-week window nor 2Q's consistency
+  });
+
+  it('hides 2Q, 4-week, 5-week and Final 12 below 5 runs (D9)', () => {
+    const s = suggestFmPlan({ ...fit, runsPerWeek: 4, today: '2027-01-31' });
+    expect(ids(s.offered)).toEqual(['basic']);
+    expect(s.default).toBe('basic');
+  });
+
+  // Review Focus
+  it('throws for an HM input', () => {
+    expect(() => suggestFmPlan({ ...fit, goal: 'HM' })).toThrow();
+  });
+
+  it('throws for an input plan creation rejects, instead of hiding every plan as cannotFit', () => {
+    expect(() => suggestFmPlan({ ...fit, canRun5k: false })).toThrow(/cannotRun5k/);
+  });
+
+  it('defaults to Basic when the profile fields are missing', () => {
+    const old: PlanInput = { ...fit, longestRunMin: undefined, fastWorkouts6w: undefined, consistentWeeks: undefined };
+    const s = suggestFmPlan(old);
+    expect(s.default).toBe('basic');
+    expect(ids(s.offered)).toEqual(['basic', 'cycle5']); // missing consistency = '<4'
+  });
+
+  it('hides Final 18 below 120 min long run even at 130 km', () => {
+    // Minutes only: km wins when both are given, so km is left out to test the minutes.
+    expect(suggestFmPlan({ ...fit, currentKmPerWeek: 130, longestRunKm: undefined, longestRunMin: 110 }).hidden)
+      .toContainEqual({ id: 'final18', why: 'conditions' });
+  });
+
+  it('offers Final 18 (km and time) from a 120 min long run given in minutes only, at 130 km', () => {
+    const s = suggestFmPlan({ ...fit, currentKmPerWeek: 130, longestRunKm: undefined, longestRunMin: 120 });
+    expect(ids(s.offered)).toEqual(expect.arrayContaining(['final18', 'final18Time']));
+    expect(s.default).toBe('final18');
+  });
+
+  it('Basic, always offered, builds a valid plan at the edge (5 km/week, 3 runs, 12 weeks, VDOT 30)', () => {
+    const edge: PlanInput = { ...base, today: '2027-02-07', currentKmPerWeek: 5, longestRunKm: 5, runsPerWeek: 3, vdot: 30 };
+    const s = suggestFmPlan(edge);
+    expect(s.default).toBe('basic');
+    const i = { ...edge, fmPlan: 'basic' as const };
+    expect(validatePlan(generatePlan(i), i)).toEqual([]);
+  });
+
+  it('hides both Final 18 variants below 125 km/week (time cells are uncapped, 2e-c)', () => {
+    const s = suggestFmPlan({ ...fit, currentKmPerWeek: 120, longestRunKm: 32 });
+    expect(s.hidden).toContainEqual({ id: 'final18', why: 'conditions' });
+    expect(s.hidden).toContainEqual({ id: 'final18Time', why: 'conditions' });
+  });
+
+  it('hides a plan that cannot fit, and falls back past it to Basic', () => {
+    broken.id = '2Q';
+    try {
+      const s = suggestFmPlan(fit);
+      expect(s.hidden).toContainEqual({ id: '2Q', why: 'cannotFit' });
+      expect(s.default).toBe('basic');
+    } finally {
+      broken.id = undefined;
+    }
+  });
+
+  it('never defaults to a hidden plan (22 weeks, 4 runs → Basic)', () => {
+    expect(suggestFmPlan({ ...fit, today: '2026-11-29', runsPerWeek: 4 }).default).toBe('basic');
+  });
+
+  it('every offered plan generates a valid plan for sample runners', () => {
+    for (const input of [fit, { ...fit, currentKmPerWeek: 130, longestRunKm: 32 }, { ...fit, today: '2027-01-31' }]) {
+      for (const { id } of suggestFmPlan(input).offered) {
+        const i = { ...input, fmPlan: id };
+        expect(validatePlan(generatePlan(i), i)).toEqual([]);
+      }
+    }
+  });
+});

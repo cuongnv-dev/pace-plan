@@ -1,5 +1,5 @@
-import { SESSION_TEMPLATES as TPL } from '../rules';
-import { addDays, sessionKm } from './dates';
+import { DAY_PATTERN, SESSION_TEMPLATES as TPL } from '../rules';
+import { addDays, daysBetween, sessionKm } from './dates';
 import { floorTo } from './limits';
 import { easyRun } from './templates';
 import type { IsoDate, PlanInput, Session, Week } from './types';
@@ -7,6 +7,13 @@ import type { IsoDate, PlanInput, Session, Week } from './types';
 /** Longest E run allowed: the long run (this week's, else the last one), else the input's longest run. */
 export const easyCapKm = (longRef: Session | undefined, input: PlanInput): number =>
   TPL.easyMaxOfLongRun * (longRef ? sessionKm(longRef) : input.longestRunKm);
+
+/**
+ * A race-week E run at the book's minutes (`km` its estimate), not capped by the last long run (owner 2026-12-14);
+ * under `minKm` (30 min) it is dropped.
+ */
+export const bookEasyRun = (date: IsoDate, km: number, minKm: number, durationS: number): Session[] =>
+  km < minKm ? [] : [{ date, kind: 'easy', steps: [{ zone: 'E', durationS, distanceM: km * 1000 }] }];
 
 /**
  * E runs on `days` sharing what is left of `km` (D2t): even split rounded down to 0.5 km, at most `maxKm` each
@@ -37,6 +44,13 @@ export const buildWeek0 = ({ start, days }: { start: IsoDate; days: number }, in
     strides: i + 1 >= TPL.week0StridesFromRun,
   }));
   const sessions = easyFill(km, runDays, minKm, easyCapKm(undefined, input));
-  return { index: 0, phase: 'pre', start, days, km, recovery: false, taper: false, sessions };
+  // Week km = its runs (a run under 30 min is dropped, leaving fewer km than the budget).
+  return { index: 0, phase: 'pre', start, days, km: Math.floor(sessions.reduce((a, s) => a + sessionKm(s), 0)), recovery: false, taper: false, sessions };
 };
 
+/** E days of a week: the days most often run in DAY_PATTERN (the reverse of its rest order), from the anchor. */
+export const easyDays = (free: IsoDate[], anchor: IsoDate, count: number): IsoDate[] => {
+  const prefer = [...DAY_PATTERN.restOrder].reverse();
+  const rank = (d: IsoDate) => prefer.indexOf((((daysBetween(anchor, d) % 7) + 7) % 7) as (typeof prefer)[number]);
+  return [...free].sort((a, b) => rank(a) - rank(b)).slice(0, Math.max(0, count));
+};

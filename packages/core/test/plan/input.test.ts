@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, validatePlanInput, type PlanInput } from '../../src/index';
+import { addDays, completeLongestRun, validateLongestRunDraft, validatePlanInput, type PlanInput } from '../../src/index';
 
 const TODAY = '2026-12-14';
 const valid: PlanInput = {
@@ -74,5 +74,55 @@ describe('validatePlanInput', () => {
 
   it('reports every problem at once', () => {
     expect(validatePlanInput({ ...valid, canRun5k: false, raceDate: addDays(TODAY, 10) })).toEqual(['raceTooSoon', 'cannotRun5k']);
+  });
+});
+
+describe('runner-profile fields (Plan 2e-e, Q-e1)', () => {
+  const fm: PlanInput = { ...valid, goal: 'FM', raceDate: addDays(TODAY, 140), currentKmPerWeek: 60, longestRunKm: 30, vdot: 50 };
+  const draft = (vdot: number, longest: { longestRunKm?: number; longestRunMin?: number }) => ({ ...fm, vdot, longestRunKm: undefined, ...longest });
+
+  it('accepts the profile fields on a complete input', () => {
+    expect(validatePlanInput({ ...fm, longestRunMin: 120, fastWorkouts6w: true, consistentWeeks: '6+' })).toEqual([]);
+  });
+
+  it('checks the minutes bounds on the entered field', () => {
+    expect(validateLongestRunDraft(draft(50, { longestRunMin: 120 }))).toBeNull();
+    expect(validateLongestRunDraft(draft(50, { longestRunMin: 19 }))).toBe('longestRunMin');
+    expect(validateLongestRunDraft(draft(50, { longestRunMin: 301 }))).toBe('longestRunMin');
+  });
+
+  it('accepts a derived minutes value above 300 (km 50 at VDOT 35)', () => {
+    const d = draft(35, { longestRunKm: 50 });
+    expect(validateLongestRunDraft(d)).toBeNull();
+    expect(completeLongestRun(d).longestRunMin).toBeGreaterThan(300);
+  });
+
+  it('reports a derived km outside 5-50 on the minutes field', () => {
+    expect(validateLongestRunDraft(draft(30, { longestRunMin: 25 }))).toBe('longestRunMin');
+    expect(validateLongestRunDraft(draft(85, { longestRunMin: 300 }))).toBe('longestRunMin');
+  });
+
+  it('fills km from minutes and minutes from km at E slow pace (hard-coded for VDOT 50)', () => {
+    // E slow at VDOT 50 is about 5:34/km: 150 min -> 26.5 km (floored to 0.5), 32 km -> 178 min
+    expect(completeLongestRun(draft(50, { longestRunMin: 150 })).longestRunKm).toBe(26.5);
+    expect(completeLongestRun(draft(50, { longestRunKm: 32 })).longestRunMin).toBe(178);
+  });
+
+  it('reaches the Final 18 long-run condition from km alone (32 km at VDOT 50 >= 120 min)', () => {
+    expect(completeLongestRun(draft(50, { longestRunKm: 32 })).longestRunMin).toBeGreaterThanOrEqual(120);
+  });
+
+  it('lets km win when both are given: minutes recomputed from km', () => {
+    const both = completeLongestRun(draft(50, { longestRunKm: 30, longestRunMin: 200 }));
+    expect([both.longestRunKm, both.longestRunMin]).toEqual([30, 167]);
+  });
+
+  it('throws when neither is given', () => {
+    expect(() => completeLongestRun(draft(50, {}))).toThrow(RangeError);
+    expect(() => validateLongestRunDraft(draft(50, {}))).toThrow(RangeError);
+  });
+
+  it('does not need the fields (HM, old plans)', () => {
+    expect(validatePlanInput(valid)).toEqual([]);
   });
 });

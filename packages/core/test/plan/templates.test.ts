@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { easyRun, kmForMinutes, longRun, minEasyRunKm, pacesForVdot, qualitySession, repLengthM, sessionKm, strides, type Step } from '../../src/index';
+import { easyRun, kmForMinutes, minEasyRunKm, pacesForVdot, qualitySession, repLengthM, sessionKm, strides, type Step } from '../../src/index';
 
 const km = (steps: Step[]) => sessionKm({ date: '2027-01-01', kind: 'quality', steps });
 
@@ -35,32 +35,6 @@ describe('qualitySession', () => {
 
   it('splits longer T into 1600 m cruise reps with 1 min rest', () => {
     expect(qualitySession('T', 8, P50)[1]).toEqual({ zone: 'T', distanceM: 1600, repeat: 5, recoveryS: 60 });
-  });
-});
-
-describe('longRun', () => {
-  it('is all E without extras', () => {
-    expect(longRun(18, {})).toEqual([{ zone: 'E', distanceM: 18000 }]);
-  });
-
-  it('places FM M after the first 30%, the rest E', () => {
-    const steps = longRun(20, { mKm: 5 });
-    expect(steps).toEqual([
-      { zone: 'E', distanceM: 6000 },
-      { zone: 'M', distanceM: 5000 },
-      { zone: 'E', distanceM: 9000 },
-    ]);
-    expect(km(steps)).toBe(20);
-  });
-
-  it('splits M above 8 km into 2 equal segments with 1 km E between', () => {
-    const steps = longRun(20, { mKm: 10 });
-    expect(steps).toEqual([
-      { zone: 'E', distanceM: 6000 },
-      { zone: 'M', distanceM: 5000, repeat: 2, recoveryM: 1000 },
-      { zone: 'E', distanceM: 3000 },
-    ]);
-    expect(km(steps)).toBe(20);
   });
 });
 

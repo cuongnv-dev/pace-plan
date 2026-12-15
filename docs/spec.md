@@ -49,7 +49,7 @@ Anything outside the steps of the **current milestone** goes to the backlog (sec
 1. **VDOT calculator, no login.** Enter distance (5K, 10K, HM, FM or custom) and time. Show VDOT and the five zone paces.
 2. **Login** with Google or Apple, no email login (owner 2026-12-12; Apple is required by App Store Guideline 4.8 when Google is offered, owner 2026-12-11), only when the user taps "Create plan". The result entered in step 1 carries into the plan flow.
 3. **View VDOT and paces:** E, M, T, I, R in min/km and km/h, each with one sentence on what it is for.
-4. **Create plan:** goal distance (HM/FM), race date (12–26 weeks out), goal time, then a runner profile modelled on the book's "Hồ sơ người chạy" (owner 2026-12-14): average km/week over the last 6 weeks, longest run in the last 6 weeks (km and minutes), runs per week (3–6), long-run day, free time per day (hours), fast workouts in the last 6 weeks (yes/no), consistent running (< 4 / 4–5 / ≥ 6 weeks), "I can run 5K without stopping" (yes/no); optional name, birth year, sex, weight, height (stored for a later profile screen). FM: the app suggests one of six plans (7.3) with its reasons and the user may switch to another offered plan. Disclaimer checkbox. The app generates the plan by week.
+4. **Create plan:** goal distance (HM/FM), race date (12–26 weeks out), goal time, then a runner profile modelled on the book's "Hồ sơ người chạy" (owner 2026-12-14): average km/week over the last 6 weeks, longest run in the last 6 weeks (km or minutes, one of the two; core fills the other at E slow pace; minutes over 60 shown as hours and minutes, e.g. 2 h 30 min), runs per week (3–6), long-run day, fast workouts in the last 6 weeks (yes/no), consistent running (< 4 / 4–5 / ≥ 6 weeks), "I can run 5K without stopping" (yes/no); optional name, birth year, sex, weight, height (stored for a later profile screen). FM: the app suggests one of six plans (7.3) with its reasons and the user may switch to another offered plan. Disclaimer checkbox. The app generates the plan by week.
 5. **Log a run:** mark done, distance, duration, feel (easy / ok / hard), "bad conditions" checkbox (heat, hills, wind, sick), notes.
 6. **Update VDOT:** from a new result (Pace screen, or the log of a plan session marked "may be replaced by a race"). The app proposes a new VDOT; on confirm, paces of future sessions change.
 
@@ -104,9 +104,9 @@ VDOT     = VO2 / %VO2max
 
 ### 7.3 Plan generation (R§1–6, R§10; book chapters 13–14)
 
-Rules come from *Daniels' Running Formula* chapters 4, 13 (HM) and 14 (FM); full decisions and page references in `docs/superpowers/specs/2026-12-14-daniels-book-alignment-design.md` (section 5). The app digitizes the method, so the book wins where it has a rule; our own rules are [CHOSEN] and only fill gaps (owner 2026-12-14). Sessions are generated from rules and limits; no book table or workout text is copied (the app is published).
+Rules come from *Daniels' Running Formula* chapters 4, 13 (HM) and 14 (FM); full decisions and page references in `docs/superpowers/specs/2026-12-14-daniels-book-alignment-design.md` (section 5). The app digitizes the method, so the book wins where it has a rule; our own rules are [CHOSEN] and only fill gaps (owner 2026-12-14). Book cells are stored as numbers (zone, distance, reps, rest) with a page label, not as book text, and the zone limits cut them (owner 2026-12-14, D11).
 
-Status (Plan 2d, 2026-12-14): shared book rules are in code (12–26 weeks, step every 4 weeks, no 10% / 80%-easy rule, no mid-plan test, session limits of Fig 4.1, 30-min E minimum, 10-min warm-up for Q only). HM follows ch.13 since Plan 2d (race-anchored weeks, the book's week table fitted to 12–26 weeks). FM still uses the v0.2 generator until Plan 2e.
+Status (Plan 2d, 2026-12-14): shared book rules are in code (12–26 weeks, step every 4 weeks, no 10% / 80%-easy rule, no mid-plan test, session limits of Fig 4.1, 30-min E minimum, 10-min warm-up for Q only). HM follows ch.13 since Plan 2d (race-anchored weeks, the book's week table fitted to 12–26 weeks). FM follows Ch.14 2Q (Table 14.3, all 7 bands) since Plan 2e-a, the 4-week cycle (Table 14.4) and the Final 12 weeks (Table 14.9) since Plan 2e-b, Final 18 by km and by time (Tables 14.7, 14.8) and the 5-week cycle (Table 14.5) since Plan 2e-c, Basic (Table 14.2, by minutes with run/walk) since Plan 2e-d; FM suggestion in core since 2e-e; screen in Plan 3a.
 
 **Plans.** HM has one framework (Ch.13, native 24 weeks, Phases I–IV of ~6 weeks, 3 Q days a week in Phases II–III). FM has six (Ch.14): Basic (18 weeks, 3–5 runs, run/walk then time-based), 2Q (18 weeks), 4-week cycle (26 weeks, every 4th week E only), 5-week cycle (repeatable), Final 18 weeks (km or time variant, for ≥ 125 km/week), Final 12 weeks. Each plan's week pattern (fraction of peak P, Q type per week) is approved by the owner before it is coded.
 
@@ -115,14 +115,14 @@ Status (Plan 2d, 2026-12-14): shared book rules are in code (12–26 weeks, step
 **Weekly volume.**
 
 - Staircase [DANIELS p85, p302]: one step every **4** weeks, `step = min(1.6 km × runs/week, 16 km, 10% × level)`.
-- Peak caps [CHOSEN]: 3/4/5/6 runs → 45/65/85/110 km (FM). HM [DANIELS p301–302]: keep the runner's km, step (+1.6 km a run, ≤ 16 km, no 10% limit) only when starting at ≤ 80 km, ≤ 129 km; no cap by runs/week (owner 2026-12-14).
+- Peak caps [CHOSEN]: 3/4/5/6 runs → 45/65/85/110 km (FM); the cap only limits growth: a runner above it keeps their current km (owner Q-a1, 2026-12-14). HM [DANIELS p301–302]: keep the runner's km, step (+1.6 km a run, ≤ 16 km, no 10% limit) only when starting at ≤ 80 km, ≤ 129 km; no cap by runs/week (owner 2026-12-14).
 - FM plans with P patterns: P = the staircase peak; week km = min(fraction × P, staircase level that week) (owner 2026-12-14).
 - No 10% rule (Daniels does not use it; the book's P patterns break it; owner 2026-12-14).
-- Time-based plans (FM Basic, Final 18 time variant): sessions are durations; staircase and caps do not apply; km is an estimate at the slow E pace.
+- Time-based plans (FM Basic, Final 18 time variant): sessions are durations; the zone caps do not cut them (D19, owner 2026-12-14). Basic has no staircase: week km = its sessions. Final 18 time: the staircase only budgets the E runs; week km = its sessions, and when the E runs cannot fill the budget it shrinks until the long-run caps hold for the real week (owner 2026-12-15). Basic long runs keep only the 110% rule below, against any earlier run (owner 2026-12-15); km is an estimate, each piece at its own zone's pace (E at the slow end, walk at 6 km/h) (owner 2026-12-14). An M session over min(29 km, 110 min) only shows the `mOverCap` warning.
 
 **Training-block VDOT** [DANIELS p321, p336]: 2Q runs its first 6 weeks at VDOT_now − 2, the next 6 at − 1; the 4-week cycle runs 8 weeks at − 3, then + 1 per 8 weeks. Other plans use VDOT_now. Offsets follow weeks to race; the base is always VDOT_now (7.4).
 
-**Long run.** FM: ≤ 30% of the week below 64 km, else ≤ 25%; ≤ 150 min [DANIELS p85, p354]. HM: ≤ min(25% of the week, 120 min) [DANIELS Ch.13]. The time cap uses the slow end of E. [OTHER, Frandsen et al. BJSM 2025] ≤ 110% of the longest run in the last 6 weeks.
+**Long run.** FM: ≤ 30% of the week below 64 km, else ≤ 25%; ≤ 150 min [DANIELS p85, p354]. HM: ≤ min(25% of the week, 120 min) [DANIELS Ch.13]. The time cap uses the slow end of E. [OTHER, Frandsen et al. BJSM 2025] ≤ 110% of the longest run in the last 6 weeks (42 days; owner 2026-12-15, code used 30 days before). FM Basic: this rule only, counting any earlier run; a long run over it is cut and loses its book minutes (owner 2026-12-15).
 
 **Quality limits per session** (fast portion only) [DANIELS Fig 4.1, p303–308, p353–354]:
 
@@ -139,16 +139,17 @@ Status (Plan 2d, 2026-12-14): shared book rules are in code (12–26 weeks, step
 
 **Week structure.**
 
-- Q days: FM 2 a week on most plans, Q1 on the race weekday (Sunday default), Q2 Wed/Thu, 2–3 E days between [DANIELS p319–320, p335]. HM follows Ch.13's day pattern. HM with 3–4 runs [CHOSEN, owner 2026-12-14]: allowed with a warning "sách khuyên từ 5 buổi"; 3 runs → long run + 1 Q, 4 runs → long run + 2 Q with ≥ 1 E day between.
+- Q days: FM 2Q: Q1 on the long-run day, Q2 three days later (2 E days before Q2, 3 after) [DANIELS p319–320; owner 2026-12-14, D5]. HM follows Ch.13's day pattern. HM with 3–4 runs [CHOSEN, owner 2026-12-14]: allowed with a warning "sách khuyên từ 5 buổi"; 3 runs → long run + 1 Q, 4 runs → long run + 2 Q with ≥ 1 E day between.
 - Minimum E run [DANIELS p83]: 30 min at the slow E pace, rounded up to 0.5 km; fewer runs when the week cannot fill them, race week included.
-- An E run is never longer than that week's long run [CHOSEN, owner 2026-12-11].
+- An E run is never longer than that week's long run [CHOSEN, owner 2026-12-11]. Race-week E runs keep the book's minutes and are exempt (owner 2026-12-14).
 - Strides [DANIELS p300–302, p320, p355]: 6–8 × 10–20 s on two E days a week (10 on three days in HM Phase I); none in the last 2–3 weeks.
-- Warm-up and cool-down in every Q session: 10 min E each, 15 min for FM Q1 [CHOSEN within the book's sessions].
+- Warm-up and cool-down: 10 min E each in HM sessions and in `qualitySession`; FM book cells carry their own printed E pieces and get none added [CHOSEN within the book's sessions].
 - Max 1 session per day.
+- FM 5-week cycle [DANIELS p355–356; owner 2026-12-14]: T on long-run day + 3 and R / I the next day, and M weeks hold 3 Q (M run, T, R); this plan alone is exempt from the FM "no hard days in a row" and "2 Q a week" rules. FM Basic allows 3 Q a week too (weeks 13–12 of Table 14.2 hold 3 T runs) (owner 2026-12-14).
 
 **Races inside the plan.** No automatic mid-plan test (owner 2026-12-14). Plans keep the book's suggested race slots as normal sessions marked "may be replaced by a race". Core holds the book's race rule for later (user-added races are backlog): a race replaces that week's Q1, 3 E days before, one moderate T session 4 days before a weekend race, then 1 E day per 3 km raced [DANIELS p309, p320, p354].
 
-**Plan suggestion (FM)** [CHOSEN thresholds; book p319, p357–358 where noted]. Offered: Basic always; 2Q with ≥ 5 runs and consistent ≥ 6 weeks; 4-week cycle with ≥ 5 runs and consistent ≥ 4 weeks; 5-week cycle with ≥ 5 runs; Final 18 with ≥ 125 km/week, longest run ≥ 120 min and ≥ 2 h free a day; Final 12 with 12–17 weeks and consistent ≥ 4 weeks. A plan is hidden when its fit is impossible or a weekday session exceeds the free time (Basic exempt). Default, first offered match: no fast workouts in 6 weeks or < 40 km/week → Basic; Final 18 conditions → Final 18; 19–26 weeks → 4-week cycle; 12–18 weeks and consistent ≥ 6 weeks → 2Q; otherwise Basic. The screen shows the default with its reasons and the other offered plans with 1–2 sentences each, in our own words.
+**Plan suggestion (FM)** [CHOSEN thresholds; book p319, p357–358 where noted]. Offered: Basic always; 2Q with ≥ 5 runs and consistent ≥ 6 weeks; 4-week cycle with ≥ 5 runs and consistent ≥ 4 weeks; 5-week cycle with ≥ 5 runs; Final 18 (km and time) with ≥ 125 km/week and longest run ≥ 120 min; Final 12 with 12–17 weeks, consistent ≥ 4 weeks and ≥ 5 runs (D9). A plan is hidden when its fit is impossible (Basic exempt). No free-time question (owner 2026-12-14, Q-e1); missing profile fields count as the least fit answer. Default, first offered match: no fast workouts in 6 weeks or < 40 km/week → Basic; Final 18 conditions → Final 18 (km; the time variant is offered, never the default); 19–26 weeks → 4-week cycle; 12–18 weeks and consistent ≥ 6 weeks → 2Q; otherwise Basic. The screen shows the default with its reasons and the other offered plans with 1–2 sentences each, in our own words.
 
 **Session model.** A session is an ordered list of steps `{ zone, distance | duration, repeat?, recoveryM? }` stored as JSON; zone `W` (walk) is added for the Basic plan. Changing VDOT recomputes paces from steps; it never rewrites the structure.
 

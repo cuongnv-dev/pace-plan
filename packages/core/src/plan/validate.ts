@@ -1,8 +1,11 @@
-import { HM_Q_PER_WEEK, PHASE_Q, Q_PER_WEEK, QUALITY_LIMITS } from '../rules';
+import { BASIC, FM_2Q, FM_CYCLE5, HM_Q_PER_WEEK, QUALITY_LIMITS } from '../rules';
 import { pacesForVdot } from '../paces';
 import { daysBetween, HARD_KINDS, sessionKm, zoneKm } from './dates';
-import { KM_EPS, longestRecentKm, longRunKm, zoneLimitKm } from './limits';
-import type { Goal, IsoDate, Plan, PlanInput, Session, Week } from './types';
+import { KM_EPS, longestRecentKm, longRunKm, recentLongCapKm, zoneLimitKm } from './limits';
+import type { FmPlanId, Goal, IsoDate, Plan, PlanInput, Session, Week } from './types';
+
+/** FM plans by time (D19): the book's minutes stand over the zone caps; M over its limit is the `mOverCap` warning. */
+export const TIME_PLANS: readonly FmPlanId[] = ['final18Time', 'basic'];
 
 export type ViolationRule =
   | 'oneSessionPerDay'
@@ -16,13 +19,13 @@ export type ViolationRule =
 export type Violation = { week: number; date?: IsoDate; rule: ViolationRule };
 
 /**
- * Most Q a week may hold (spec 7.3): none in Phase I, week 0 or a recovery week. FM: the runs/week table, ≤ 2.
- * HM: 3, or 2 with 3 runs (book Ch.13 weeks, the long-run-day code counting).
+ * Most Q a week may hold (spec 7.3): none in Phase I (FM base weeks), week 0 or a recovery week. FM: 2 (book 2Q).
+ * HM: 3, or 2 with 3 runs (book Ch.13 weeks, the long-run-day code counting). FM 5-week cycle and Basic: 3 (Tables 14.5, 14.2).
  */
-export const maxQualityPerWeek = (w: Pick<Week, 'phase' | 'recovery' | 'taper'>, runsPerWeek: PlanInput['runsPerWeek'], goal: Goal): number => {
+export const maxQualityPerWeek = (w: Pick<Week, 'phase' | 'recovery' | 'taper'>, runsPerWeek: PlanInput['runsPerWeek'], goal: Goal, fmPlan?: FmPlanId): number => {
   if (w.phase === 'I' || w.phase === 'pre' || w.recovery) return 0;
   if (goal === 'HM') return runsPerWeek === 3 ? HM_Q_PER_WEEK.threeRuns : HM_Q_PER_WEEK.max;
-  return Math.min(PHASE_Q.maxPerWeek, Q_PER_WEEK[runsPerWeek][w.taper ? 'taper' : w.phase]);
+  return fmPlan === 'cycle5' ? FM_CYCLE5.maxQPerWeek : fmPlan === 'basic' ? BASIC.maxQPerWeek : FM_2Q.maxQPerWeek;
 };
 /** A Q session; a long run counts when it holds M (both goals) or T (HM combos). */
 const isQ = (s: Session, goal: Goal) =>
@@ -34,7 +37,6 @@ const isQ = (s: Session, goal: Goal) =>
  */
 export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
   const out: Violation[] = [];
-  const paces = pacesForVdot(input.vdot);
   const all = plan.weeks.flatMap((w) => w.sessions.map((s) => ({ s, week: w.index })));
   const longRuns = all.filter(({ s }) => s.kind === 'long').map(({ s }) => s);
   const byDate = new Map<IsoDate, number>();
@@ -48,10 +50,13 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
   }
 
   for (const w of plan.weeks) {
+    // Paces of the week's training VDOT (FM book blocks), else the input's.
+    const paces = pacesForVdot(w.vdot ?? input.vdot);
 
     // Fast km per session against this week's caps; a continuous T run ≤ 20 min.
     for (const s of w.sessions) {
-      const tooFast = (['T', 'I', 'R', 'M'] as const).some((zone) => zoneKm(s, zone) > zoneLimitKm(zone, w.km, paces[zone]) + KM_EPS);
+      // Time plans keep the book's minutes over the zone caps (D19); the 20-min continuous T rule still holds.
+      const tooFast = !TIME_PLANS.includes(plan.fmPlan as FmPlanId) && (['T', 'I', 'R', 'M'] as const).some((zone) => zoneKm(s, zone) > zoneLimitKm(zone, w.km, paces[zone]) + KM_EPS);
       const tooLongT = s.steps.some(
         (st) => st.zone === 'T' && !st.repeat && ((st.distanceM ?? 0) / 1000) * paces.T > QUALITY_LIMITS.T.maxContinuousMinutes * 60 + KM_EPS,
       );
@@ -60,7 +65,7 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
 
     // Q per week by runs/week and phase.
     const q = w.sessions.filter((s) => isQ(s, plan.goal)).length;
-    if (q > maxQualityPerWeek(w, input.runsPerWeek, plan.goal)) out.push({ week: w.index, rule: 'qualityPerWeek' });
+    if (q > maxQualityPerWeek(w, input.runsPerWeek, plan.goal, plan.fmPlan)) out.push({ week: w.index, rule: 'qualityPerWeek' });
 
     // A week with a long run and two Q sessions: one Q sits 2–3 days from a long run (before or after).
     const long = w.sessions.find((s) => s.kind === 'long');
@@ -74,20 +79,23 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
       out.push({ week: w.index, date: s.date, rule: 'easyLongerThanLong' });
     }
 
-    // Long-run caps, with the longest run of the previous 30 days.
+    // Long-run caps, with the longest run of the previous 6 weeks. Basic: the 110% rule only (D19, owner 2026-12-15).
     for (const s of w.sessions.filter((x) => x.kind === 'long')) {
-      const longest = longestRecentKm(longRuns, s.date, input);
-      const cap = longRunKm({ goal: plan.goal, weekKm: w.km, eSlowSecPerKm: paces.E.slow, longestRecentKm: longest });
+      // Basic counts any earlier run (its M and E runs outgrow its few long runs).
+      const longest = longestRecentKm(plan.fmPlan === 'basic' ? all.map(({ s: o }) => o).filter((o) => o.kind !== 'race') : longRuns, s.date, input);
+      const cap = plan.fmPlan === 'basic'
+        ? recentLongCapKm(longest)
+        : longRunKm({ goal: plan.goal, weekKm: w.km, eSlowSecPerKm: paces.E.slow, longestRecentKm: longest });
       if (sessionKm(s) > cap + KM_EPS) out.push({ week: w.index, date: s.date, rule: 'longRunCap' });
     }
   }
 
   // FM only (the book's HM weeks have Q on consecutive days, and week 9 has T + R the day before week 10's long run):
-  // no hard days in a row, no R or I the day before the long run.
+  // no hard days in a row (5-week cycle exempt: T then R/I the next day, Table 14.5), no R or I the day before the long run.
   const hardDays = all.filter(({ s }) => HARD_KINDS.includes(s.kind)).sort((a, b) => a.s.date.localeCompare(b.s.date));
   hardDays.forEach(({ s, week }, i) => {
     const prev = hardDays[i - 1];
-    if (plan.goal === 'FM' && prev && daysBetween(prev.s.date, s.date) === 1) out.push({ week, date: s.date, rule: 'qSpacing' });
+    if (plan.goal === 'FM' && plan.fmPlan !== 'cycle5' && prev && daysBetween(prev.s.date, s.date) === 1) out.push({ week, date: s.date, rule: 'qSpacing' });
   });
   for (const { s, week } of all) {
     if (plan.goal !== 'FM' || s.kind !== 'quality' || zoneKm(s, 'I') + zoneKm(s, 'R') === 0) continue;

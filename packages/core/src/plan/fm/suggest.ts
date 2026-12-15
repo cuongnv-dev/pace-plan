@@ -1,0 +1,78 @@
+import { FM_SUGGEST } from '../../rules';
+import { generatePlan } from '../generate';
+import { completeLongestRun, validatePlanInput, type PlanInputDraft } from '../input';
+import type { ConsistentWeeks, FmPlanId, PlanInput } from '../types';
+import { validatePlan } from '../validate';
+import { fmCalendar } from './calendar';
+
+export type SuggestReason =
+  | 'newRunner' | 'lowVolume' | 'highVolume' | 'longRunTwoHours' | 'longWindow' | 'shortWindow'
+  | 'consistent' | 'fiveRuns' | 'fallback';
+export type FmSuggestion = {
+  default: FmPlanId;
+  /** Basic first, then book order: 2Q, cycle4, cycle5, final18, final18Time, final12. */
+  offered: { id: FmPlanId; reasons: SuggestReason[] }[];
+  hidden: { id: FmPlanId; why: 'conditions' | 'cannotFit' }[];
+};
+
+const ORDER: readonly FmPlanId[] = ['basic', '2Q', 'cycle4', 'cycle5', 'final18', 'final18Time', 'final12'];
+const RANK: Record<ConsistentWeeks, number> = { '<4': 0, '4-5': 1, '6+': 2 };
+const inRange = (n: number, [lo, hi]: readonly [number, number]) => n >= lo && n <= hi;
+
+const fits = (input: PlanInput, id: FmPlanId): boolean => {
+  const i = { ...input, fmPlan: id };
+  return validatePlan(generatePlan(i), i).length === 0;
+};
+
+/**
+ * Which FM programs are offered, hidden and suggested for this runner (spec 7.3, Plan 2e-e). Missing profile fields
+ * count as the least fit answer; the longest run may be given in km or minutes (draft). A program whose plan breaks a rule is hidden. Throws for HM and for an input `validatePlanInput` rejects.
+ */
+export const suggestFmPlan = (input: PlanInputDraft): FmSuggestion => {
+  if (input.goal !== 'FM') throw new Error('suggestFmPlan is for FM plans only');
+  const full = completeLongestRun(input);
+  // An input plan creation rejects is an error, not a plan that cannot fit (a generator error stays an error too).
+  const errors = validatePlanInput(full);
+  if (errors.length) throw new RangeError(`Invalid FM plan input: ${errors.join(', ')}`);
+  const R = FM_SUGGEST;
+  const weeks = fmCalendar(full.today, full.raceDate).weeks.length;
+  const runs = full.runsPerWeek >= R.minRuns;
+  const consistency = RANK[full.consistentWeeks ?? '<4'];
+  const consistent2Q = consistency >= RANK[R.consistent2Q];
+  const consistentOther = consistency >= RANK[R.consistentOther];
+  const final18 = full.currentKmPerWeek >= R.final18.km && (full.longestRunMin ?? 0) >= R.final18.longMin;
+  const noFast = !full.fastWorkouts6w;
+  const lowKm = full.currentKmPerWeek < R.basicBelowKm;
+
+  // Reasons per program when its conditions hold, null when they do not (Basic: always).
+  const basicReasons: SuggestReason[] = noFast || lowKm ? [...(noFast ? ['newRunner' as const] : []), ...(lowKm ? ['lowVolume' as const] : [])] : ['fallback'];
+  const final18Reasons: SuggestReason[] | null = final18 ? ['highVolume', 'longRunTwoHours'] : null;
+  const rows: Record<FmPlanId, SuggestReason[] | null> = {
+    basic: basicReasons,
+    '2Q': runs && consistent2Q ? ['fiveRuns', 'consistent', ...(inRange(weeks, R.twoQWeeks) ? ['shortWindow' as const] : [])] : null,
+    cycle4: runs && consistentOther ? ['fiveRuns', ...(inRange(weeks, R.cycle4Weeks) ? ['longWindow' as const] : [])] : null,
+    cycle5: runs ? ['fiveRuns'] : null,
+    final18: final18Reasons,
+    final18Time: final18Reasons,
+    final12: runs && consistentOther && inRange(weeks, R.final12Weeks) ? ['shortWindow', 'consistent'] : null,
+  };
+
+  const offered: FmSuggestion['offered'] = [];
+  const hidden: FmSuggestion['hidden'] = [];
+  for (const id of ORDER) {
+    const reasons = rows[id];
+    // Basic is always offered (spec 7.3): it is the fallback default.
+    if (id !== 'basic' && !reasons) hidden.push({ id, why: 'conditions' });
+    else if (id !== 'basic' && !fits(full, id)) hidden.push({ id, why: 'cannotFit' });
+    else offered.push({ id, reasons: reasons ?? [] });
+  }
+
+  const has = (id: FmPlanId) => offered.some((o) => o.id === id);
+  const pick: FmPlanId =
+    noFast || lowKm ? 'basic'
+      : has('final18') ? 'final18'
+        : inRange(weeks, R.cycle4Weeks) && has('cycle4') ? 'cycle4'
+          : inRange(weeks, R.twoQWeeks) && consistent2Q && has('2Q') ? '2Q'
+            : 'basic';
+  return { default: pick, offered, hidden };
+};
