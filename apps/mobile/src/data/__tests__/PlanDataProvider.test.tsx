@@ -6,7 +6,7 @@ import { PlanDataProvider, usePlanData } from '../PlanDataProvider';
 
 jest.mock('../planApi', () => ({ loadPlanData: jest.fn() }));
 const load = jest.mocked(loadPlanData);
-const EMPTY = { vdot: null, active: null };
+const EMPTY = { vdot: null, active: null, profile: null };
 
 const wrapper = (userId: string | null) =>
   function Wrapper({ children }: { children: ReactNode }) {
@@ -28,13 +28,13 @@ describe('usePlanData', () => {
   });
 
   it('reload reads again', async () => {
-    load.mockResolvedValueOnce({ ok: true, data: EMPTY }).mockResolvedValueOnce({ ok: true, data: { vdot: 52, active: null } });
+    load.mockResolvedValueOnce({ ok: true, data: EMPTY }).mockResolvedValueOnce({ ok: true, data: { vdot: 52, active: null, profile: null } });
     const { result } = await renderHook(() => usePlanData(), {
       wrapper: wrapper('u1'),
     });
     await act(() => result.current.reload());
     expect(load).toHaveBeenCalledTimes(2);
-    expect(result.current.data).toEqual({ vdot: 52, active: null });
+    expect(result.current.data).toEqual({ vdot: 52, active: null, profile: null });
   });
 
   it('a failed load is an error', async () => {

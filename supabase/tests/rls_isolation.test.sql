@@ -1,7 +1,7 @@
 -- User A never sees or touches user B's rows (Review Focus 1). Run: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(17);
 
 -- A = ...a, B = ...b. Rows of B are inserted as the owner (RLS bypassed), before switching to A.
 insert into auth.users (id, email) values
@@ -18,6 +18,7 @@ insert into public.planned_sessions (id, user_id, plan_id, week_index, session_d
   values (901, '00000000-0000-0000-0000-00000000000b', 900, 1, '2027-01-04', 'easy', '[]');
 insert into public.run_logs (user_id, session_id, run_date, distance_m, duration_s, feel)
   values ('00000000-0000-0000-0000-00000000000b', 901, '2027-01-04', 8000, 2880, 'ok');
+insert into public.profiles (user_id, display_name) values ('00000000-0000-0000-0000-00000000000b', 'B');
 
 -- Act as A.
 set local role authenticated;
@@ -53,6 +54,16 @@ select lives_ok(
     values ('00000000-0000-0000-0000-00000000000a', 10000, 2400, '2026-12-01', 'pace')$$,
   'A can add their own result');
 select is((select count(*) from public.results), 1::bigint, 'A sees their own result');
+
+select is((select count(*) from public.profiles), 0::bigint, 'A sees none of B''s profiles');
+select throws_ok(
+  $$insert into public.profiles (user_id, display_name) values ('00000000-0000-0000-0000-00000000000b', 'x')$$,
+  '42501', null, 'A cannot write a profile owned by B');
+select lives_ok(
+  $$insert into public.profiles (user_id, display_name) values ('00000000-0000-0000-0000-00000000000a', 'A')
+    on conflict (user_id) do update set display_name = excluded.display_name$$,
+  'A can upsert their own profile');
+select is((select count(*) from public.profiles), 1::bigint, 'A reads their own profile');
 
 -- Signed out: no access at all.
 reset role;

@@ -3,7 +3,7 @@ import { generatePlan, type PlanInput } from '@paceplan/core';
 import { fakeQuery } from '@/auth/__mocks__/supabase';
 import { supabase } from '@/auth/supabase';
 
-import { loadPlanData, savePlan } from '../planApi';
+import { loadPlanData, savePlan, saveProfile } from '../planApi';
 import { toPlanRows } from '../planRows.logic';
 
 const db = jest.mocked(supabase);
@@ -73,7 +73,11 @@ describe('savePlan', () => {
 
   it('create_plan failing for lack of network is a network error (Review Focus 3)', async () => {
     db.rpc.mockReturnValue(fakeQuery(NETWORK) as never);
-    expect(await savePlan({ userId: 'u1', input, plan, firstResult: null })).toEqual({ ok: false, error: 'network' });
+    expect(await savePlan({ userId: 'u1', input, plan, firstResult: null })).toEqual({
+      ok: false,
+      error: 'network',
+      firstResultSaved: false,
+    });
   });
 
   it('a refused write is failed, and nothing after it runs', async () => {
@@ -83,22 +87,49 @@ describe('savePlan', () => {
         status: 403,
       }) as never,
     );
-    expect(await savePlan({ userId: 'u1', input, plan, firstResult: result })).toEqual({ ok: false, error: 'failed' });
+    expect(await savePlan({ userId: 'u1', input, plan, firstResult: result })).toEqual({
+      ok: false,
+      error: 'failed',
+      firstResultSaved: false,
+    });
     expect(db.from).toHaveBeenCalledTimes(1);
+    expect(db.rpc).not.toHaveBeenCalled();
+  });
+
+  it('create_plan failing after the result and VDOT were stored says so (Review Focus 4)', async () => {
+    db.from.mockImplementation(((t: string) => fakeQuery(t === 'results' ? { data: { id: 7 } } : {})) as never);
+    db.rpc.mockReturnValue(fakeQuery(NETWORK) as never);
+    expect(await savePlan({ userId: 'u1', input, plan, firstResult: result })).toEqual({
+      ok: false,
+      error: 'network',
+      firstResultSaved: true,
+    });
+  });
+
+  it('the VDOT insert failing leaves firstResultSaved false', async () => {
+    db.from.mockImplementation(((t: string) => fakeQuery(t === 'results' ? { data: { id: 7 } } : NETWORK)) as never);
+    expect(await savePlan({ userId: 'u1', input, plan, firstResult: result })).toEqual({
+      ok: false,
+      error: 'network',
+      firstResultSaved: false,
+    });
     expect(db.rpc).not.toHaveBeenCalled();
   });
 });
 
 describe('loadPlanData', () => {
+  const profileRow = { display_name: 'An', birth_year: 1990, sex: 'female', weight_kg: 58.5, height_cm: 165 };
+  const profile = { displayName: 'An', birthYear: 1990, sex: 'female', weightKg: 58.5, heightCm: 165 };
+
   it('with no rows, has no VDOT and no plan', async () => {
     db.from.mockImplementation((() => fakeQuery({ data: null })) as never);
     expect(await loadPlanData()).toEqual({
       ok: true,
-      data: { vdot: null, active: null },
+      data: { vdot: null, active: null, profile: null },
     });
   });
 
-  it('reads the latest VDOT and the active plan with its sessions', async () => {
+  it('reads the latest VDOT, the active plan with its sessions, and the profile', async () => {
     const rows = toPlanRows(plan);
     const vdots = fakeQuery({ data: { vdot: 52 } });
     const plans = fakeQuery({
@@ -111,19 +142,55 @@ describe('loadPlanData', () => {
       },
     });
     const sessions = fakeQuery({ data: rows.p_sessions });
-    db.from.mockImplementation(((t: string) => ({ vdot_history: vdots, plans, planned_sessions: sessions })[t]) as never);
+    const profiles = fakeQuery({ data: profileRow });
+    db.from.mockImplementation(((t: string) => ({ vdot_history: vdots, plans, planned_sessions: sessions, profiles })[t]) as never);
 
     expect(await loadPlanData()).toEqual({
       ok: true,
-      data: { vdot: 52, active: { id: 5, input, plan } },
+      data: { vdot: 52, active: { id: 5, input, plan }, profile },
     });
     expect(vdots.calls).toContainEqual(['order', ['applied_at', { ascending: false }]]);
     expect(plans.calls).toContainEqual(['eq', ['status', 'active']]);
     expect(sessions.calls).toContainEqual(['eq', ['plan_id', 5]]);
   });
 
+  it('reads the profile without an active plan', async () => {
+    db.from.mockImplementation(((t: string) => fakeQuery({ data: t === 'profiles' ? profileRow : null })) as never);
+    expect(await loadPlanData()).toEqual({ ok: true, data: { vdot: null, active: null, profile } });
+  });
+
+  it('a failed profile read fails the load', async () => {
+    db.from.mockImplementation(((t: string) => fakeQuery(t === 'profiles' ? NETWORK : { data: null })) as never);
+    expect(await loadPlanData()).toEqual({ ok: false, error: 'network' });
+  });
+
   it('no network is a network error', async () => {
     db.from.mockImplementation((() => fakeQuery(NETWORK)) as never);
     expect(await loadPlanData()).toEqual({ ok: false, error: 'network' });
+  });
+});
+
+describe('saveProfile', () => {
+  const profile = { displayName: 'An', birthYear: 1990, sex: 'female' as const, weightKg: 58.5, heightCm: 165 };
+
+  it('upserts the snake_case columns on user_id', async () => {
+    const q = fakeQuery({});
+    db.from.mockReturnValue(q as never);
+    expect(await saveProfile('u1', profile)).toEqual({ ok: true });
+    expect(db.from).toHaveBeenCalledWith('profiles');
+    expect(q.calls[0]).toEqual([
+      'upsert',
+      [
+        { user_id: 'u1', display_name: 'An', birth_year: 1990, sex: 'female', weight_kg: 58.5, height_cm: 165 },
+        { onConflict: 'user_id' },
+      ],
+    ]);
+  });
+
+  it('status 0 is a network error, anything else failed', async () => {
+    db.from.mockReturnValue(fakeQuery(NETWORK) as never);
+    expect(await saveProfile('u1', profile)).toEqual({ ok: false, error: 'network' });
+    db.from.mockReturnValue(fakeQuery({ error: { message: 'denied', code: '42501' }, status: 403 }) as never);
+    expect(await saveProfile('u1', profile)).toEqual({ ok: false, error: 'failed' });
   });
 });
