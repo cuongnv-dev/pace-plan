@@ -100,11 +100,11 @@ describe('planSummary', () => {
 });
 
 describe('spoken labels', () => {
-  const session = { title: 'Ngưỡng (T)', km: '10 km', zone: 'T' as const };
+  const session = { title: 'Threshold (T)', km: '10 km', zone: 'T' as const };
   const day = { date: '2026-12-16', weekday: 'T4', day: '16', isToday: false, session, label: '' };
 
   it('a day is one phrase, today said in words', () => {
-    expect(spokenDay(day, t)).toBe('Thứ Tư 16 tháng 12, Ngưỡng (T), 10 km');
+    expect(spokenDay(day, t)).toBe('Thứ Tư 16 tháng 12, Threshold (T), 10 km');
     expect(spokenDay({ ...day, isToday: true, session: null }, t)).toBe('Hôm nay, Thứ Tư 16 tháng 12, Nghỉ');
   });
 

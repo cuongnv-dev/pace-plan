@@ -71,7 +71,7 @@ If M2 runs late, cut 9c first, then 9b. Steps 7 and 8 stay.
 | Profile | Goal, runs/week, name, birth year, sex, weight, height (optional, from the runner profile), delete account. M2: HRmax (optional), AI opt-in | Account deletion is required by the App Store |
 | Coach (M2) | AI chat, streaming answers, agent suggestions to accept/reject | Only after AI opt-in |
 
-Km only. UI in Vietnamese; all strings live in one file. Zone letters stay E/M/T/I/R; pace is written `5:12/km`.
+Km only. UI in Vietnamese; all strings live in one file. Zone letters stay E/M/T/I/R, with the zone's name beside them (Threshold, Interval, ...); pace is written `5:12/km`, a duration `3 phút 30 giây` (never `3:30`), a distance in m under 1000 m and in km from there (owner 2026-12-16).
 
 ## 7. Business rules
 

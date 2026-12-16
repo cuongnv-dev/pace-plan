@@ -18,6 +18,7 @@ export function SessionCard({ title, date, km, tags, lines }: SessionCardProps) 
       key={key}
       leading={line.zone === 'W' ? <View style={styles.noBadge} /> : line.zone === 'race' ? null : <ZoneBadge zone={line.zone} />}
       label={lineLabel(line, t).replace(/ (?=(k?m|phút|giây)\b)/g, '\u00a0')} // a number and its unit stay on one line
+      detail={line.name ?? undefined}
       value={line.pace ?? undefined}
       accessibilityLabel={spokenLine(line, t)}
     />

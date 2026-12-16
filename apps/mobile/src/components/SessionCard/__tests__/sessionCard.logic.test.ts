@@ -34,17 +34,19 @@ const plans: [string, PlanInput][] = [
 
 describe('sessionLines', () => {
   it.each<[string, Step, string]>([
-    ['reps by distance with a timed jog', { zone: 'I', distanceM: 1000, repeat: 5, recoveryS: 180, recovery: 'jog' }, '5 × 1000 m, chạy nhẹ 3 phút'],
+    ['reps by distance with a timed jog', { zone: 'I', distanceM: 1000, repeat: 5, recoveryS: 180, recovery: 'jog' }, '5 × 1 km, chạy nhẹ 3 phút'],
     ['reps with a jog by distance', { zone: 'R', distanceM: 400, repeat: 4, recoveryM: 400 }, '4 × 400 m, chạy nhẹ 400 m'],
     ['minutes win over the derived distance', { zone: 'T', durationS: 1200, distanceM: 4700 }, '20 phút'],
-    ['minutes and seconds', { zone: 'T', durationS: 287, distanceM: 1132, repeat: 6, recoveryS: 60, recovery: 'rest' }, '6 × 4:47, nghỉ hoàn toàn 1 phút'],
+    ['minutes and seconds', { zone: 'T', durationS: 287, distanceM: 1132, repeat: 6, recoveryS: 60, recovery: 'rest' }, '6 × 4 phút 47 giây, nghỉ hoàn toàn 1 phút'],
     ['strides', STRIDES, '6 × 20 giây, nghỉ hoàn toàn 1 phút'],
     ['a T rep with a jog', { zone: 'T', distanceM: 800, repeat: 5, recoveryS: 120, recovery: 'jog' }, '5 × 800 m, chạy nhẹ 2 phút'],
     ['a plan saved before the kind of recovery', { zone: 'T', distanceM: 800, repeat: 5, recoveryS: 120 }, '5 × 800 m, nghỉ 2 phút'],
     ['a short distance', { zone: 'E', distanceM: 200 }, '200 m'],
     ['run and walk', { zone: 'E', durationS: 60, distanceM: 179, repeat: 15, recoveryS: 60, recovery: 'walk' }, '15 × 1 phút, đi bộ 1 phút'],
-    ['one rep keeps its rest before another step', { zone: 'T', distanceM: 3200, repeat: 1, recoveryS: 120, recovery: 'rest' }, '3200 m, nghỉ hoàn toàn 2 phút'],
-    ['a rest of 0 s is not shown', { zone: 'T', distanceM: 1000, repeat: 3, recoveryS: 0 }, '3 × 1000 m'],
+    ['one rep keeps its rest before another step', { zone: 'T', distanceM: 3200, repeat: 1, recoveryS: 120, recovery: 'rest' }, '3,2 km, nghỉ hoàn toàn 2 phút'],
+    ['a rest of 0 s is not shown', { zone: 'T', distanceM: 1000, repeat: 3, recoveryS: 0 }, '3 × 1 km'],
+    ['999 m stays in metres, 1200 m and 1600 m reps are km', { zone: 'I', distanceM: 1200, repeat: 3, recoveryM: 1600 }, '3 × 1,2 km, chạy nhẹ 1,6 km'],
+    ['a recovery of minutes and seconds', { zone: 'T', distanceM: 999, repeat: 3, recoveryS: 210, recovery: 'jog' }, '3 × 999 m, chạy nhẹ 3 phút 30 giây'],
   ])('%s', (_n, step, text) => {
     expect(lines([step, E2])[0]?.text).toBe(text);
   });
@@ -55,6 +57,11 @@ describe('sessionLines', () => {
     expect(lines([{ zone: 'W', durationS: 300, distanceM: 500 }])[0]).toMatchObject({ text: '5 phút', pace: null });
     expect(lines([{ zone: 'race', distanceM: 21097.5 }])[0]).toMatchObject({ text: '21,1 km', pace: null });
     expect(lines([{ zone: 'race', distanceM: 42195 }])[0]?.text).toBe('42,2 km');
+  });
+
+  it('names every zone; strides are not R reps', () => {
+    const names = lines([E2, { zone: 'M', distanceM: 5000 }, { zone: 'T', distanceM: 5000 }, { zone: 'I', distanceM: 800 }, { zone: 'R', distanceM: 200 }, { zone: 'W', durationS: 300 }, STRIDES]);
+    expect(names.map((l) => l.name)).toEqual(['Easy', 'Marathon', 'Threshold', 'Interval', 'Repetition', null, 'Strides, chạy nhanh mà thả lỏng']);
   });
 
   it('a repeated block is written once, with its times and its length on the first line', () => {
@@ -71,8 +78,8 @@ describe('a rest at the end', () => {
   it('is left out after the last step, kept before another one, between reps and inside a repeated block', () => {
     expect(texts([E2, T])).toEqual(['2 km', '3,2 km']);
     expect(texts([T, E2])[0]).toBe('3,2 km, nghỉ hoàn toàn 2 phút');
-    expect(texts([{ ...T, repeat: 1 }])).toEqual(['3200 m']);
-    expect(texts([{ ...T, repeat: 2 }])).toEqual(['2 × 3200 m, nghỉ hoàn toàn 2 phút']);
+    expect(texts([{ ...T, repeat: 1 }])).toEqual(['3,2 km']);
+    expect(texts([{ ...T, repeat: 2 }])).toEqual(['2 × 3,2 km, nghỉ hoàn toàn 2 phút']);
     expect(texts([E2, T, E2, T])).toEqual(['2 km', '3,2 km, nghỉ hoàn toàn 2 phút']);
   });
 });
@@ -112,6 +119,7 @@ describe.each(plans)('every session of a %s plan', (_id, input) => {
       expect(card.lines.length).toBeGreaterThan(0);
       expect(card.lines.length).toBeLessThanOrEqual(10);
       for (const text of [card.title, card.km, ...card.lines.flatMap((l) => [l.text, spokenLine(l, t)])]) {
+        expect(text).not.toMatch(/\d:\d\d|\d{4} m\b/); // a duration never looks like a pace
         expect(text).not.toMatch(/NaN|undefined|session\.|\{\{|(^|[^\d,])0 (km|m|phút)|^$/);
       }
     }
@@ -123,13 +131,13 @@ describe('sessionTitle, mainZones and barZone', () => {
   const M: Step = { zone: 'M', distanceM: 8000 };
   const R: Step = { zone: 'R', distanceM: 200, repeat: 4, recoveryM: 200 };
   it.each<[string, Session, string, string | null]>([
-    ['T and 200 m reps', session([E2, T, R, E2]), 'T + R', 'T'],
+    ['T and 200 m reps', session([E2, T, R, E2]), 'Threshold + Repetition', 'T'],
     ['M', session([E2, M]), 'Pace marathon (M)', 'M'],
-    ['T with strides', session([E2, T, STRIDES]), 'Ngưỡng (T)', 'T'],
+    ['T with strides', session([E2, T, STRIDES]), 'Threshold (T)', 'T'],
     ['I', session([E2, { zone: 'I', distanceM: 1000, repeat: 5 }]), 'Interval (I)', 'I'],
-    ['R', session([E2, R]), 'Tốc độ (R)', 'R'],
-    ['a long run with M and T', session([E2, T, M, T], { kind: 'long' }), 'Chạy dài (T + M)', 'T'],
-    ['a long run with more M', session([E2, M, { zone: 'T', distanceM: 1000 }, M], { kind: 'long' }), 'Chạy dài (M + T)', 'M'],
+    ['R', session([E2, R]), 'Repetition (R)', 'R'],
+    ['a long run with M and T', session([E2, T, M, T], { kind: 'long' }), 'Chạy dài (Threshold + Marathon)', 'T'],
+    ['a long run with more M', session([E2, M, { zone: 'T', distanceM: 1000 }, M], { kind: 'long' }), 'Chạy dài (Marathon + Threshold)', 'M'],
     ['a plain long run', session([E2], { kind: 'long' }), 'Chạy dài', 'E'],
     ['an easy run with strides', session([E2, STRIDES], { kind: 'easy' }), 'Chạy nhẹ', 'E'],
     ['a test', session([E2, T], { kind: 'test' }), 'Chạy test', 'E'],
@@ -154,11 +162,11 @@ describe('sessionCard', () => {
 
 describe('spokenLine', () => {
   it('reads the zone, the text and the pace in words', () => {
-    expect(spokenLine({ zone: 'I', text: '5 × 1000 m, chạy nhẹ 3 phút', pace: '3:55/km' }, t)).toBe(
-      'I, Interval, 5 lần 1000 m, chạy nhẹ 3 phút, 3 phút 55 giây mỗi km');
-    expect(spokenLine({ zone: 'E', text: '8,5 km', pace: '5:07–5:53/km' }, t)).toBe('E, Easy, 8,5 km, 5 phút 7 giây đến 5 phút 53 giây mỗi km');
-    expect(spokenLine({ zone: 'T', text: '6 × 4:47', pace: null }, t)).toBe('T, Threshold, 6 lần 4 phút 47 giây');
-    expect(spokenLine({ zone: 'W', text: '5 phút', pace: null }, t)).toBe('Đi bộ 5 phút');
-    expect(spokenLine({ zone: 'race', text: '21,1 km', pace: null }, t)).toBe('21,1 km');
+    expect(spokenLine({ zone: 'I', name: 'Interval', text: '5 × 1 km, chạy nhẹ 3 phút', pace: '3:55/km' }, t)).toBe(
+      'I, Interval, 5 lần 1 km, chạy nhẹ 3 phút, 3 phút 55 giây mỗi km');
+    expect(spokenLine({ zone: 'E', name: 'Easy', text: '8,5 km', pace: '5:07–5:53/km' }, t)).toBe('E, Easy, 8,5 km, 5 phút 7 giây đến 5 phút 53 giây mỗi km');
+    expect(spokenLine({ zone: 'T', name: 'Threshold', text: '6 × 4 phút 47 giây', pace: null }, t)).toBe('T, Threshold, 6 lần 4 phút 47 giây');
+    expect(spokenLine({ zone: 'W', name: null, text: '5 phút', pace: null }, t)).toBe('Đi bộ 5 phút');
+    expect(spokenLine({ zone: 'race', name: null, text: '21,1 km', pace: null }, t)).toBe('21,1 km');
   });
 });
