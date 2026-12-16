@@ -27,11 +27,13 @@ const failure = (res: { status: number }) => ({
 
 /** The current VDOT (latest applied_at) and the active plan with its sessions. RLS keeps it to the signed-in user. */
 export async function loadPlanData(): Promise<{ ok: true; data: PlanData } | { ok: false; error: DataError }> {
-  const vdot = await supabase.from('vdot_history').select('vdot').order('applied_at', { ascending: false }).limit(1).maybeSingle();
+  const [vdot, plan, profileRow] = await Promise.all([
+    supabase.from('vdot_history').select('vdot').order('applied_at', { ascending: false }).limit(1).maybeSingle(),
+    supabase.from('plans').select('id, input, weeks, peak_km, max_long_run_km').eq('status', 'active').maybeSingle(),
+    supabase.from('profiles').select('display_name, birth_year, sex, weight_kg, height_cm').maybeSingle(),
+  ]);
   if (vdot.error) return failure(vdot);
-  const plan = await supabase.from('plans').select('id, input, weeks, peak_km, max_long_run_km').eq('status', 'active').maybeSingle();
   if (plan.error) return failure(plan);
-  const profileRow = await supabase.from('profiles').select('display_name, birth_year, sex, weight_kg, height_cm').maybeSingle();
   if (profileRow.error) return failure(profileRow);
   const current = vdot.data?.vdot ?? null;
   const p = profileRow.data;

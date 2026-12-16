@@ -154,6 +154,13 @@ describe('loadPlanData', () => {
     expect(sessions.calls).toContainEqual(['eq', ['plan_id', 5]]);
   });
 
+  it('asks for the VDOT, the plan and the profile at once, not one after another', async () => {
+    db.from.mockImplementation((() => fakeQuery({ data: null })) as never);
+    const loading = loadPlanData();
+    expect(db.from.mock.calls.map(([table]) => table)).toEqual(['vdot_history', 'plans', 'profiles']);
+    await loading;
+  });
+
   it('reads the profile without an active plan', async () => {
     db.from.mockImplementation(((t: string) => fakeQuery({ data: t === 'profiles' ? profileRow : null })) as never);
     expect(await loadPlanData()).toEqual({ ok: true, data: { vdot: null, active: null, profile } });

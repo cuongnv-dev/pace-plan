@@ -42,8 +42,9 @@ async function googleFlow(): Promise<SignInResult> {
   return exchange.error ? failure(exchange.error) : { ok: true };
 }
 
+/** Signs out this phone only: the session is removed first, so it works offline. */
 export async function signOut(): Promise<void> {
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: 'local' });
 }
 
 export type DeleteAccountResult = { ok: true } | { ok: false; error: 'network' | 'failed' };
