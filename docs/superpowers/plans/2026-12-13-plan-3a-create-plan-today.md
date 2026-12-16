@@ -399,7 +399,7 @@ All bounds in the texts come from core constants (`PLAN_WEEKS`, `PLAN_INPUT_LIMI
 | `distanceM`, with `repeat` or under 1000 m | "400 m" |
 | other `distanceM` | `formatKm` + " km" |
 | `repeat` > 1 | "5 × " before the text |
-| `recoveryM` / `recoveryS` | ", chạy nhẹ 400 m" for a distance. For a time: zone E "đi bộ", zone I "chạy nhẹ", others "nghỉ" |
+| `recoveryM` / `recoveryS` | ", chạy nhẹ 400 m" for a distance. For a time: zone E "đi bộ", zone I "chạy nhẹ", others "nghỉ". Left out after the last step of a session |
 
 - Pace: E is `formatMinSec(E.fast)–formatPace(E.slow)`, M/T/I/R `formatPace`, `W` and `race` null. `W` shows "Đi bộ" and no ZoneBadge.
 - `SessionCard` props: `{ title: string; date: string; km: string; tags: string[]; lines: SessionLine[] }`. Tags: "Tuỳ chọn" for `optional`, "Có thể thay bằng một cuộc đua" for `raceSlot`. Km is `sessionKm`, one decimal.

@@ -27,6 +27,7 @@ export function PlanDataProvider({ userId, children }: { userId: string | null; 
   const [loaded, setLoaded] = useState<{ userId: string | null; state: Loaded }>({ userId: null, state: LOADING });
 
   const reload = async () => {
+    setLoaded((prev) => (prev.state.status === 'error' ? { ...prev, state: LOADING } : prev)); // a retry must be seen; ready data stays on screen
     const state = toState(await loadPlanData());
     // The account may have changed meanwhile: never replace the next one's data.
     setLoaded((prev) => (prev.userId === userId ? { userId, state } : prev));

@@ -1,0 +1,40 @@
+import { render, screen, within } from '@testing-library/react-native';
+
+import { SessionCard, type SessionCardProps } from '../SessionCard';
+
+const card: SessionCardProps = {
+  title: 'Tốc độ (R)',
+  date: 'Thứ Hai 4 tháng 1',
+  km: '8 km',
+  tags: ['Tuỳ chọn'],
+  lines: [
+    { zone: 'E', text: '2 km', pace: '5:12–5:58/km' },
+    { zone: 'R', text: '2 × 200 m, chạy nhẹ 200 m', pace: '3:32/km', times: 3, blockLines: 2 },
+    { zone: 'E', text: '400 m', pace: '5:12–5:58/km' },
+    { zone: 'W', text: '5 phút', pace: null },
+  ],
+};
+
+describe('SessionCard', () => {
+  it('reads the heading as one phrase', async () => {
+    await render(<SessionCard {...card} />);
+    expect(screen.getByRole('header', { name: 'Tốc độ (R), Thứ Hai 4 tháng 1, 8 km, Tuỳ chọn' })).toBeOnTheScreen();
+  });
+
+  it('keeps only the lines of the repeated block under its label', async () => {
+    await render(<SessionCard {...card} />);
+    expect(screen.getByLabelText('Lặp lại 3 lượt, gồm 2 dòng tiếp theo')).toHaveTextContent('Lặp lại 3 lượt');
+    const block = within(screen.getByTestId('session-block'));
+    expect(block.getByText('2 × 200 m, chạy nhẹ 200 m')).toBeOnTheScreen();
+    expect(block.getByText('400 m')).toBeOnTheScreen();
+    expect(block.queryByText('2 km')).toBeNull();
+    expect(block.queryByText('Đi bộ 5 phút')).toBeNull();
+  });
+
+  it('shows a zone badge on every line but walking, each line one phrase', async () => {
+    await render(<SessionCard {...card} />);
+    expect(screen.getAllByText(/^[EMTIR]$/).map((n) => n.props.children)).toEqual(['E', 'R', 'E']);
+    expect(screen.getByLabelText('Đi bộ 5 phút')).toBeOnTheScreen();
+    expect(screen.getByLabelText('E, Easy, 400 m, 5 phút 12 giây đến 5 phút 58 giây mỗi km')).toBeOnTheScreen();
+  });
+});

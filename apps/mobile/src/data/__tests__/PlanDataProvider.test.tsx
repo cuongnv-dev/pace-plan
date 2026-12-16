@@ -48,6 +48,17 @@ describe('usePlanData', () => {
     expect(result.current.status).toBe('error');
   });
 
+  it('a retry after a failed load shows loading again, so the tap is seen to do something', async () => {
+    load.mockResolvedValueOnce({ ok: false, error: 'network' });
+    const { result } = await renderHook(() => usePlanData(), { wrapper: wrapper('u1') });
+    let finish: (v: Awaited<ReturnType<typeof loadPlanData>>) => void = () => {};
+    load.mockReturnValueOnce(new Promise((r) => (finish = r)));
+    await act(async () => void result.current.reload());
+    expect(result.current.status).toBe('loading');
+    await act(async () => finish({ ok: true, data: EMPTY }));
+    expect(result.current.status).toBe('ready');
+  });
+
   it('signed out, reads nothing', async () => {
     await renderHook(() => usePlanData(), { wrapper: wrapper(null) });
     expect(load).not.toHaveBeenCalled();

@@ -1,0 +1,128 @@
+import { addDays, formatPace, generatePlan, pacesForVdot, type Plan, type PlanInput } from '@paceplan/core';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AppState } from 'react-native';
+
+import { sessionTitle } from '@/components';
+import i18n from '@/i18n';
+import { formatDate } from '@/i18n/formatDate';
+
+import TodayScreen from '../TodayScreen';
+
+const mockRouter = { navigate: jest.fn() };
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
+jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
+
+const HEAT = 'Trên 28°C, chạy theo cảm giác, không theo pace.';
+const hm: PlanInput = {
+  goal: 'HM', today: '2026-12-16', raceDate: '2027-04-21', goalTimeS: 6300, runsPerWeek: 5, longRunDay: 6, currentKmPerWeek: 60, longestRunKm: 22,
+  canRun5k: true, vdot: 50, consistentWeeks: '6+',
+};
+const fm: PlanInput = { ...hm, goal: 'FM', goalTimeS: 14400, fastWorkouts6w: true, fmPlan: '2Q' };
+
+const goTo = (date: string) => {
+  const [y, m, d] = date.split('-').map(Number);
+  jest.setSystemTime(new Date(y, m - 1, d, 9));
+};
+const load = (input: PlanInput, vdot: number | null = input.vdot): Plan => {
+  const plan = generatePlan(input);
+  mockPlanData = { status: 'ready', data: { vdot, active: { id: 1, input, plan }, profile: null }, reload: jest.fn(async () => {}) };
+  return plan;
+};
+/** First quality session with a T step: T shows one pace. */
+const firstT = (plan: Plan) => {
+  for (const week of plan.weeks)
+    for (const session of week.sessions) if (session.kind === 'quality' && session.steps.some((s) => s.zone === 'T')) return { week, session };
+  throw new Error('no T session');
+};
+const tPace = (vdot: number) => formatPace(pacesForVdot(vdot).T);
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.clearAllMocks();
+});
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
+
+describe('TodayScreen', () => {
+  it('2Q in its first 6 weeks shows paces at VDOT − 2, not the current VDOT', async () => {
+    const { week, session } = firstT(load(fm));
+    expect(week.vdot).toBe(48);
+    goTo(session.date);
+    await render(<TodayScreen />);
+    expect(screen.getByRole('header', { name: 'Hôm nay' })).toBeOnTheScreen();
+    expect(screen.getAllByText(tPace(48)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(tPace(50))).toBeNull();
+    expect(screen.getByText(HEAT)).toBeOnTheScreen();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it.each([
+    ['the current VDOT when the week has none', 52, 52],
+    ['the plan input when there is no current VDOT', null, 50],
+  ])('uses %s', async (_n, vdot, shown) => {
+    goTo(firstT(load(hm, vdot)).session.date);
+    await render(<TodayScreen />);
+    expect(screen.getAllByText(tPace(shown)).length).toBeGreaterThan(0);
+  });
+
+  it('a rest day shows the next session', async () => {
+    const plan = load(hm);
+    const dates = plan.weeks.flatMap((w) => w.sessions);
+    const next = dates.find((s, i) => i > 0 && addDays(dates[i - 1].date, 1) < s.date);
+    if (!next) throw new Error('no rest day');
+    goTo(addDays(next.date, -1));
+    await render(<TodayScreen />);
+    expect(screen.getByRole('header', { name: 'Hôm nay nghỉ' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Buổi tiếp theo' })).toBeOnTheScreen();
+    expect(screen.getByText(formatDate(next.date))).toBeOnTheScreen();
+    expect(screen.getByText(sessionTitle(next, i18n.t))).toBeOnTheScreen();
+    expect(screen.getByText(HEAT)).toBeOnTheScreen();
+  });
+
+  it('race day', async () => {
+    load(hm);
+    goTo(hm.raceDate);
+    await render(<TodayScreen />);
+    expect(screen.getByRole('header', { name: 'Ngày thi đấu, Thứ Tư 21 tháng 4, 21,1 km' })).toBeOnTheScreen();
+  });
+
+  it('left open overnight: the next day shows when the app comes to the front (Review Focus 2)', async () => {
+    const listen = jest.spyOn(AppState, 'addEventListener');
+    const days = load(hm).weeks.flatMap((w) => w.sessions);
+    const i = days.findIndex((s, n) => days[n + 1]?.date === addDays(s.date, 1));
+    goTo(days[i].date);
+    await render(<TodayScreen />);
+    expect(screen.getByText(formatDate(days[i].date))).toBeOnTheScreen();
+    goTo(days[i + 1].date);
+    await act(async () => listen.mock.calls.forEach(([, onChange]) => onChange('active')));
+    expect(screen.getByText(formatDate(days[i + 1].date))).toBeOnTheScreen();
+    expect(screen.queryByText(formatDate(days[i].date))).toBeNull();
+    expect(screen.getByRole('header', { name: 'Hôm nay' })).toBeOnTheScreen();
+  });
+
+  it.each([
+    ['no plan', 'Chưa có giáo án', () => (mockPlanData = { ...mockPlanData, data: { vdot: 50, active: null, profile: null } })],
+    ['a finished plan', 'Giáo án đã kết thúc.', () => goTo(addDays(hm.raceDate, 1))],
+  ])('%s offers to create one, without the heat note', async (_n, text, setUp) => {
+    load(hm);
+    setUp();
+    await render(<TodayScreen />);
+    expect(screen.getByText(text)).toBeOnTheScreen();
+    expect(screen.queryByText(HEAT)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Tạo giáo án' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/create-plan');
+  });
+
+  it('loading, then a failed load with a retry', async () => {
+    mockPlanData = { status: 'loading', data: null, reload: jest.fn(async () => {}) };
+    const view = await render(<TodayScreen />);
+    expect(screen.getByText('Đang tải…')).toBeOnTheScreen();
+    mockPlanData = { ...mockPlanData, status: 'error' };
+    await view.rerender(<TodayScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Thử lại' }));
+    expect(mockPlanData.reload).toHaveBeenCalledTimes(1);
+  });
+});
