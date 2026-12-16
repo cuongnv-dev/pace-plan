@@ -5,7 +5,7 @@ import { setPendingResult } from '@/data/pendingResult';
 
 import CreatePlanScreen from '../CreatePlanScreen';
 
-const mockRouter = { replace: jest.fn(), navigate: jest.fn() };
+const mockRouter = { replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock } = { status: 'ready', data: null, reload: jest.fn() };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
@@ -96,7 +96,7 @@ describe('CreatePlanScreen', () => {
     expect(screen.getByText(/App cần một kết quả thi đấu/)).toBeOnTheScreen();
     expect(screen.queryByLabelText('Thời gian mục tiêu')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Về Pace' }));
-    expect(mockRouter.navigate).toHaveBeenCalledWith('/pace');
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/pace');
   });
 
   it('loading shows "Đang tải…", an error offers "Thử lại"', async () => {

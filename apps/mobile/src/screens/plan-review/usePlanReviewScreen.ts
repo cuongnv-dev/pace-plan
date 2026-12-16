@@ -31,7 +31,7 @@ export function usePlanReviewScreen() {
   const onCreate = async () => {
     if (busy.current) return;
     // The live draft: a retry must not see a first result that is already stored. Cleared: the account changed.
-    const { personal, firstResult = null, savedResult, checked: live } = getPlanDraft();
+    const { personal, firstResult = null, savedResult, profileSaved, checked: live } = getPlanDraft();
     if (!session || !input || !checked || live !== checked) return router.replace('/create-plan');
     if (input.today !== toIsoDate(new Date())) return router.replace('/create-plan/generating');
 
@@ -44,10 +44,11 @@ export function usePlanReviewScreen() {
       setError(t(code === 'network' ? 'errors.saveNetwork' : 'errors.saveFailed'));
     };
     const userId = session.user.id;
-    if (personal && (data?.profile || Object.values(personal).some((v) => v !== null))) {
+    if (personal && (data?.profile || profileSaved || Object.values(personal).some((v) => v !== null))) {
       const profile = await saveProfile(userId, personal);
       if (getPlanDraft().checked !== checked) return; // signed out meanwhile: the draft and the route are not ours now
       if (!profile.ok) return fail(profile.error);
+      patchPlanDraft({ profileSaved: true });
     }
     const firstResultId = JSON.stringify(savedResult?.result) === JSON.stringify(firstResult) ? savedResult?.id : undefined;
     const saved = await savePlan({ userId, input, plan: checked.plan, firstResult, firstResultId });

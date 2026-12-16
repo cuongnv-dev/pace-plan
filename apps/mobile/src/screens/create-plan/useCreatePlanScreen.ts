@@ -50,7 +50,7 @@ export function useCreatePlanScreen() {
     status: planData.status === 'ready' ? null : planData.status,
     onRetry: planData.reload,
     hasVdot,
-    onToPace: () => router.navigate('/pace'),
+    onToPace: () => router.dismissTo('/pace'), // navigate would stack a second set of tabs
     form: {
       goalOptions,
       goal: values.goal,

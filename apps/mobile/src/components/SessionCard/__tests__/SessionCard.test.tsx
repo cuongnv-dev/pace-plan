@@ -21,6 +21,11 @@ describe('SessionCard', () => {
     expect(screen.getByRole('header', { name: 'Tốc độ (R), Thứ Hai 4 tháng 1, 8 km, Tuỳ chọn' })).toBeOnTheScreen();
   });
 
+  it('keeps a number and its unit on one line', async () => {
+    await render(<SessionCard {...card} />);
+    expect(screen.getByText('2 × 200 m, chạy nhẹ 200 m').props.children).toBe('2 × 200\u00a0m, chạy nhẹ 200\u00a0m');
+  });
+
   it('keeps only the lines of the repeated block under its label', async () => {
     await render(<SessionCard {...card} />);
     expect(screen.getByLabelText('Lặp lại 3 lượt, gồm 2 dòng tiếp theo')).toHaveTextContent('Lặp lại 3 lượt');

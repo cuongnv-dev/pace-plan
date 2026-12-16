@@ -5,14 +5,14 @@ import { getPendingResult, setPendingResult } from '@/data/pendingResult';
 
 import PaceScreen from '../PaceScreen';
 
-const mockRouter = { push: jest.fn() };
+const mockRouter = { navigate: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 let mockSession: object | null = null;
 jest.mock('@/auth/SessionProvider', () => ({ useSession: () => ({ session: mockSession, loading: false }) }));
 beforeEach(() => {
   jest.useFakeTimers();
   mockSession = null;
-  mockRouter.push.mockClear();
+  mockRouter.navigate.mockClear();
   setPendingResult(null);
 });
 
@@ -124,7 +124,7 @@ describe('PaceScreen', () => {
     expect(screen.queryByRole('button', { name: 'Tạo giáo án' })).toBeNull();
     await pressCalculate();
     await fireEvent.press(screen.getByRole('button', { name: 'Tạo giáo án' }));
-    expect(mockRouter.push).toHaveBeenCalledWith('/sign-in');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/sign-in');
   });
 
   it('signed in, "Tạo giáo án" carries the result into create-plan (spec 5 step 2)', async () => {
@@ -133,7 +133,7 @@ describe('PaceScreen', () => {
     await pressCalculate();
     await fireEvent.press(screen.getByRole('button', { name: 'Tạo giáo án' }));
     expect(getPendingResult()).toMatchObject({ distanceM: 5000, durationS: 1157 });
-    expect(mockRouter.push).toHaveBeenCalledWith('/create-plan');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/create-plan');
   });
 
   it('signed out, the result is kept for after sign-in', async () => {

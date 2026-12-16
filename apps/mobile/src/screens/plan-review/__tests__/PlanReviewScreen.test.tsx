@@ -147,6 +147,20 @@ describe('PlanReviewScreen: saving', () => {
     expect(saveP).toHaveBeenCalledWith('u1', EMPTY);
   });
 
+  it('fields emptied after a failed try that had stored them are saved again, so they are really removed', async () => {
+    save.mockResolvedValueOnce({ ok: false, error: 'network', firstResultSaved: false });
+    draft(hm(), { personal: { ...EMPTY, weightKg: 62 } });
+    const first = await render(<PlanReviewScreen />);
+    await tick();
+    await fireEvent.press(create());
+    await first.unmount();
+    draft();
+    await render(<PlanReviewScreen />);
+    await tick();
+    await fireEvent.press(create());
+    expect(saveP).toHaveBeenLastCalledWith('u1', EMPTY);
+  });
+
   it('a failed profile save shows the error and stops before the plan', async () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     saveP.mockResolvedValueOnce({ ok: false, error: 'failed' });

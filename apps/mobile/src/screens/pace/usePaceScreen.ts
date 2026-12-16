@@ -21,7 +21,7 @@ export function usePaceScreen() {
   // Login is asked for only here (spec 5 step 2); the result rides along to create-plan (D4c).
   const onCreatePlan = () => {
     setPendingResult(outcome?.result ?? null);
-    router.push(session ? '/create-plan' : '/sign-in');
+    router.navigate(session ? '/create-plan' : '/sign-in'); // not push: a double tap must not stack the form twice
   };
 
   const onCalculate = () => {

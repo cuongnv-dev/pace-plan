@@ -4,12 +4,16 @@ import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import { fakeQuery } from '@/auth/__mocks__/supabase';
+import { signInWithGoogle } from '@/auth/auth';
 import { supabase } from '@/auth/supabase';
 import { toIsoDate } from '@/components';
+import { setPendingResult } from '@/data/pendingResult';
 import { getPlanDraft, patchPlanDraft } from '@/data/planDraft';
 import { toPlanRows } from '@/data/planRows.logic';
 import { formatDate } from '@/i18n/formatDate';
 import { checkPlan } from '@/screens/plan-generating/generating.logic';
+
+jest.mock('@/auth/auth', () => ({ ...jest.requireActual('@/auth/auth'), signInWithGoogle: jest.fn() }));
 
 // The real src/app routes with the supabase mock: the session decides which routes exist (D4b).
 const APP_DIR = './src/app'; // relative to the app root, where jest runs
@@ -48,6 +52,38 @@ describe('routes', () => {
     await renderRouter(APP_DIR, { initialUrl: '/' });
     await screen.findAllByText('Hôm nay');
     expect(screen).toHavePathname('/today');
+  });
+
+  it('signing in with a pace result opens create-plan on top of Today, so there is a way out', async () => {
+    let emit: (e: AuthChangeEvent, s: Session | null) => void = () => {};
+    auth.onAuthStateChange.mockImplementation((cb) => {
+      emit = cb as typeof emit;
+      emit('INITIAL_SESSION', null);
+      return { data: { subscription: { unsubscribe: jest.fn() } } } as never;
+    });
+    jest.mocked(signInWithGoogle).mockImplementation(async () => {
+      emit('SIGNED_IN', { access_token: 't', user: { id: 'u1' } } as Session);
+      return { ok: true };
+    });
+    await renderRouter(APP_DIR, { initialUrl: '/pace' });
+    setPendingResult({ distanceM: 5000, durationS: 1200, date: toIsoDate(new Date()) });
+    await act(async () => router.navigate('/sign-in'));
+    await fireEvent.press(await screen.findByRole('button', { name: /Google/ }));
+    await act(async () => {});
+    expect(screen).toHavePathname('/create-plan');
+    expect(router.canGoBack()).toBe(true);
+    await act(async () => router.back());
+    expect(screen).toHavePathname('/today');
+    setPendingResult(null);
+  });
+
+  it('with no pace yet, "Về Pace" goes back to the Pace tab, with no second set of tabs', async () => {
+    signedIn({ access_token: 't', user: { id: 'u1' } } as Session);
+    await renderRouter(APP_DIR, { initialUrl: '/today' });
+    await act(async () => router.navigate('/create-plan'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Về Pace' }));
+    expect(screen).toHavePathname('/pace');
+    expect(router.canDismiss()).toBe(false);
   });
 
   it('saving a plan lands on Today, and swiping back cannot reopen the form', async () => {
