@@ -6,7 +6,7 @@ import { clearPlanDraft, getPlanDraft, patchPlanDraft } from '@/data/planDraft';
 
 import PlanChoiceScreen from '../PlanChoiceScreen';
 
-const mockRouter = { push: jest.fn(), replace: jest.fn() };
+const mockRouter = { navigate: jest.fn(), replace: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 
 const day = (offset: number) => {
@@ -71,7 +71,7 @@ describe('PlanChoiceScreen', () => {
     expect(getPlanDraft().input?.fmPlan).toBe('basic'); // kept at once: going back before "Tiếp tục" loses nothing
     await fireEvent.press(screen.getByRole('button', { name: 'Tiếp tục' }));
     expect(getPlanDraft().input?.fmPlan).toBe('basic');
-    expect(mockRouter.push).toHaveBeenCalledWith('/create-plan/generating');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/create-plan/generating');
   });
 
   it('keeps the plan chosen before when the runner comes back and it is still offered', async () => {

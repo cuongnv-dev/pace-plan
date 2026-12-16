@@ -80,31 +80,37 @@ export async function saveProfile(userId: string, profile: Profile): Promise<{ o
 
 /**
  * Saves a new plan. With `firstResult` (no VDOT yet, D4d) the result and its VDOT go first; they are true facts even
- * if the plan write fails, so a retry passes `firstResult: null` once the VDOT exists (D4g).
+ * if the plan write fails, so a retry passes `firstResult: null` once the VDOT exists (D4g). When only the result was
+ * stored, the failure carries its id and the retry passes it back, so no second result is added.
  */
 export async function savePlan(args: {
   userId: string;
   input: PlanInput;
   plan: Plan;
   firstResult: RaceResult | null;
-}): Promise<{ ok: true; planId: number } | { ok: false; error: DataError; firstResultSaved: boolean }> {
+  firstResultId?: number;
+}): Promise<{ ok: true; planId: number } | { ok: false; error: DataError; firstResultSaved: boolean; firstResultId?: number }> {
   const { userId, input, plan, firstResult } = args;
+  let { firstResultId } = args;
   const fail = (res: { status: number }, firstResultSaved: boolean) => ({ ...failure(res), firstResultSaved });
   if (firstResult) {
-    const result = await supabase
-      .from('results')
-      .insert({
-        user_id: userId,
-        distance_m: firstResult.distanceM,
-        duration_s: firstResult.durationS,
-        result_date: firstResult.date,
-        source: 'pace',
-      })
-      .select('id')
-      .single();
-    if (result.error) return fail(result, false);
-    const vdot = await supabase.from('vdot_history').insert({ user_id: userId, vdot: input.vdot, result_id: result.data.id });
-    if (vdot.error) return fail(vdot, false);
+    if (firstResultId === undefined) {
+      const result = await supabase
+        .from('results')
+        .insert({
+          user_id: userId,
+          distance_m: firstResult.distanceM,
+          duration_s: firstResult.durationS,
+          result_date: firstResult.date,
+          source: 'pace',
+        })
+        .select('id')
+        .single();
+      if (result.error) return fail(result, false);
+      firstResultId = result.data.id;
+    }
+    const vdot = await supabase.from('vdot_history').insert({ user_id: userId, vdot: input.vdot, result_id: firstResultId });
+    if (vdot.error) return { ...fail(vdot, false), firstResultId };
   }
   const rows = toPlanRows(plan) as unknown as {
     p_weeks: Json;

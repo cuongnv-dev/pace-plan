@@ -1,4 +1,4 @@
-import { vdotFromResult, type ConsistentWeeks, type Goal, type PlanInput, type RaceResult, type RunsPerWeek, type Weekday } from '@paceplan/core';
+import { vdotFromResult, type ConsistentWeeks, type Goal, type goalCheck, type MinimumCheck, type Plan, type PlanInput, type RaceResult, type RunsPerWeek, type Weekday } from '@paceplan/core';
 
 import type { Profile } from './planApi';
 
@@ -26,6 +26,10 @@ export type PlanDraft = {
   input?: PlanInput;
   personal?: Profile;
   firstResult?: RaceResult | null;
+  /** Set by the generating step: the plan of `input` and what the review says about it. */
+  checked?: { plan: Plan; goal: ReturnType<typeof goalCheck>; minimums: MinimumCheck };
+  /** A first result already stored by a save that failed after it: the retry reuses its row. */
+  savedResult?: { id: number; result: RaceResult };
 };
 
 // Create-plan state across the steps. Memory only: it holds a name and a weight, so PlanDataProvider clears it on sign-out.

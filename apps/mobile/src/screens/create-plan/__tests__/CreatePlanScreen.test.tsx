@@ -5,7 +5,7 @@ import { setPendingResult } from '@/data/pendingResult';
 
 import CreatePlanScreen from '../CreatePlanScreen';
 
-const mockRouter = { push: jest.fn(), replace: jest.fn(), navigate: jest.fn() };
+const mockRouter = { replace: jest.fn(), navigate: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock } = { status: 'ready', data: null, reload: jest.fn() };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
@@ -68,7 +68,7 @@ describe('CreatePlanScreen', () => {
     await render(<CreatePlanScreen />);
     await typeTime('14500');
     await next();
-    expect(mockRouter.push).toHaveBeenCalledWith('/create-plan/profile');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/create-plan/profile');
     expect(getPlanDraft().goal).toMatchObject({ goal: 'HM', goalTime: '1:45:00' });
   });
 

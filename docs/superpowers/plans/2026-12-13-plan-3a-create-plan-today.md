@@ -341,7 +341,7 @@ All bounds in the texts come from core constants (`PLAN_WEEKS`, `PLAN_INPUT_LIMI
 - Generating screen: runs `checkPlan` once on mount and reveals one step per second (spinner while current, check when done). After the 5th step it calls `router.replace('/create-plan/review')`. Timers are cleared on unmount. With Reduce Motion the spinner does not animate. It announces the start and the end. Without `draft.input` it replaces to `/create-plan`.
 - Step copy: "Tính pace 5 vùng từ VDOT {{vdot}}" · "Chia {{weeks}} tuần theo khung giáo án" · "Xếp khối lượng từng tuần" · "Sắp các buổi tập" · "Kiểm tra mục tiêu và mức an toàn". The old "tăng tối đa 10%" is gone: core has no 10% rule.
 - New in core (`plan/dates.ts`, tests first): `weekSessionsKm(week: Week): number`, the km of its sessions without the race, as `floorTo(sum, 1)` (a plain `Math.floor` turns a float sum of 45.9999… into 45).
-- Review shows the plan name (FM), the goal label, one line per warning, the summary "{{weeks}} tuần · đỉnh {{peakKm}} km/tuần · chạy dài nhất {{longKm}} km" and the disclaimer checkbox. `{{peakKm}}` is the largest `weekSessionsKm` of the plan's weeks, not `plan.peakKm` (D5k). Without `draft.checked` it replaces to `/create-plan`.
+- Review shows the plan name (FM), the goal label, one line per warning, the summary "{{weeks}} tuần · đỉnh {{peakKm}} km/tuần · chạy dài nhất {{longKm}} km" and the disclaimer checkbox. `{{peakKm}}` is the largest `weekSessionsKm` of the plan's weeks, not `plan.peakKm` (D5k); `{{longKm}}` is the longest session without the race, not `plan.maxLongRunKm`, which counts `long` sessions only. Without `draft.checked` it replaces to `/create-plan`.
 - "Tạo giáo án" is enabled once ticked and disabled while saving. The order is fixed:
   1. `saveProfile`, when any personal field is filled or `data.profile` exists. On failure: show the error and stop.
   2. `savePlan` with `draft.firstResult`. On failure with `firstResultSaved`: set `draft.firstResult` to null, call `reload()`, show the error.
@@ -360,7 +360,7 @@ All bounds in the texts come from core constants (`PLAN_WEEKS`, `PLAN_INPUT_LIMI
 | fmOverPredicts | VDOT từ cự ly ngắn thường đoán marathon nhanh hơn thực tế. |
 | lowKm | Số km mỗi tuần hiện tại còn thấp so với cự ly này. |
 | lowPeak | Tuần cao nhất của giáo án còn ít km so với cự ly này. |
-| shortLongRun | Buổi chạy dài nhất còn ngắn so với cự ly này. |
+| shortLongRun | Các buổi "Chạy dài" còn ngắn so với cự ly này. (the rule looks at `long` sessions only, so the text names them) |
 | threeRuns | 3 buổi mỗi tuần là ít cho marathon. |
 | hmFewRuns | Sách khuyên từ 5 buổi mỗi tuần. |
 | hmNoPhaseI | Giáo án này bỏ qua giai đoạn xây nền. Hãy chạy nhẹ nếu thấy quá sức. |

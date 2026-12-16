@@ -106,14 +106,29 @@ describe('savePlan', () => {
     });
   });
 
-  it('the VDOT insert failing leaves firstResultSaved false', async () => {
+  it('the VDOT insert failing leaves firstResultSaved false and gives the id of the saved result', async () => {
     db.from.mockImplementation(((t: string) => fakeQuery(t === 'results' ? { data: { id: 7 } } : NETWORK)) as never);
     expect(await savePlan({ userId: 'u1', input, plan, firstResult: result })).toEqual({
       ok: false,
       error: 'network',
       firstResultSaved: false,
+      firstResultId: 7,
     });
     expect(db.rpc).not.toHaveBeenCalled();
+  });
+
+  it('a retry with that id stores the VDOT for it and adds no second result', async () => {
+    const vdots = fakeQuery({});
+    db.from.mockReturnValue(vdots as never);
+    db.rpc.mockReturnValue(fakeQuery({ data: 99 }) as never);
+    expect(await savePlan({ userId: 'u1', input, plan, firstResult: result, firstResultId: 7 })).toEqual({ ok: true, planId: 99 });
+    expect(db.from.mock.calls).toEqual([['vdot_history']]);
+    expect(vdots.calls[0]).toEqual(['insert', [{ user_id: 'u1', vdot: 52, result_id: 7 }]]);
+  });
+
+  it('a retry whose VDOT insert fails again still gives the id', async () => {
+    db.from.mockReturnValue(fakeQuery(NETWORK) as never);
+    expect(await savePlan({ userId: 'u1', input, plan, firstResult: result, firstResultId: 7 })).toMatchObject({ ok: false, firstResultId: 7 });
   });
 });
 

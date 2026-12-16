@@ -6,7 +6,7 @@ import { setPendingResult } from '@/data/pendingResult';
 
 import RunnerProfileScreen from '../RunnerProfileScreen';
 
-const mockRouter = { push: jest.fn(), replace: jest.fn() };
+const mockRouter = { navigate: jest.fn(), replace: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
@@ -60,7 +60,7 @@ describe('RunnerProfileScreen', () => {
     await render(<RunnerProfileScreen />);
     await fillHm();
     await next();
-    expect(mockRouter.push).toHaveBeenCalledWith('/create-plan/generating');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/create-plan/generating');
     expect(getPlanDraft()).toMatchObject({ input: { goal: 'HM', currentKmPerWeek: 40, vdot: 50 }, personal: { displayName: null }, firstResult: null });
   });
 
@@ -73,7 +73,7 @@ describe('RunnerProfileScreen', () => {
     await choose(CONSISTENT, 'Từ 6 tuần');
     await choose(CAN5K, 'Có');
     await next();
-    expect(mockRouter.push).toHaveBeenCalledWith('/create-plan/plans');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/create-plan/plans');
 
     // Back from the plan choice and forward again: the chosen plan is still there.
     patchPlanDraft({ input: { ...(getPlanDraft().input as PlanInput), fmPlan: 'cycle5' } });

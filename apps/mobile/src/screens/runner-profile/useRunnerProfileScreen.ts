@@ -1,5 +1,5 @@
 import { hmBlockKm, MINIMUMS, PLAN_INPUT_LIMITS, PLAN_WEEKS, type ConsistentWeeks, type RunsPerWeek, type Weekday } from '@paceplan/core';
-import { useRouter, type Href } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard } from 'react-native';
@@ -109,8 +109,7 @@ export function useRunnerProfileScreen() {
     const { fmPlan, ...before } = getPlanDraft().input ?? {};
     const same = fmPlan && JSON.stringify(before) === JSON.stringify(latest.input);
     patchPlanDraft({ input: same ? { ...latest.input, fmPlan } : latest.input, personal: latest.personal, firstResult: start.firstResult });
-    // The generating route comes in Task 7, so the typed-routes list does not have it yet.
-    router.push((goal.goal === 'FM' ? '/create-plan/plans' : '/create-plan/generating') as Href);
+    router.navigate(goal.goal === 'FM' ? '/create-plan/plans' : '/create-plan/generating');
   };
 
   const yesNo: ChipOption<YesNo>[] = [

@@ -1,5 +1,5 @@
 import { PLAN_WEEKS } from '@paceplan/core';
-import { useRouter, type Href } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Keyboard } from 'react-native';
 
@@ -36,7 +36,7 @@ export function useCreatePlanScreen() {
     Keyboard.dismiss();
     if (!readGoal(getValues(), toIsoDate(new Date())).ok) return; // the latest values, not this render's
     patchPlanDraft({ goal: getValues() });
-    router.push('/create-plan/profile' as Href); // typed routes regenerate on `expo start`
+    router.navigate('/create-plan/profile'); // not push: a double tap must not stack the step twice
   };
 
   const goalOptions: ChipOption<'HM' | 'FM'>[] = [

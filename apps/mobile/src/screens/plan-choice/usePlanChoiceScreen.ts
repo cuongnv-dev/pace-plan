@@ -1,5 +1,5 @@
 import { suggestFmPlan, type FmPlanId } from '@paceplan/core';
-import { useRouter, type Href } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -35,7 +35,7 @@ export function usePlanChoiceScreen() {
   const onContinue = () => {
     if (!selected) return;
     save(selected);
-    router.push('/create-plan/generating' as Href); // the route comes in Task 7
+    router.navigate('/create-plan/generating');
   };
 
   return {
