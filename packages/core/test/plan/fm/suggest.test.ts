@@ -7,7 +7,7 @@ vi.mock('../../../src/plan/validate', async (importOriginal) => {
   return { ...m, validatePlan: (...a: Parameters<typeof m.validatePlan>) =>
     a[0].fmPlan === broken.id ? [{ week: 1, rule: 'longRunCap' as const }] : m.validatePlan(...a) };
 });
-import { generatePlan, suggestFmPlan, validatePlan, type PlanInput } from '../../../src/index';
+import { completeLongestRun, generatePlan, suggestFmPlan, validatePlan, type PlanInput } from '../../../src/index';
 
 const base: PlanInput = {
   goal: 'FM', today: '2026-12-27', raceDate: '2027-05-02', goalTimeS: 3 * 3600 + 30 * 60, runsPerWeek: 6, longRunDay: 6,
@@ -101,6 +101,14 @@ describe('suggestFmPlan (spec 7.3)', () => {
     const s = suggestFmPlan({ ...fit, currentKmPerWeek: 130, longestRunKm: undefined, longestRunMin: 120 });
     expect(ids(s.offered)).toEqual(expect.arrayContaining(['final18', 'final18Time']));
     expect(s.default).toBe('final18');
+  });
+
+  it('keeps the entered minutes of a completed input: 120 min is not recomputed from the floored km', () => {
+    const draft = { ...fit, currentKmPerWeek: 130, longestRunKm: undefined, longestRunMin: 120, vdot: 45 };
+    const full = completeLongestRun(draft);
+    expect(full).toMatchObject({ longestRunKm: 19.5, longestRunMin: 120 }); // 19.5 km alone is 118 min
+    expect(suggestFmPlan(full)).toEqual(suggestFmPlan(draft));
+    expect(suggestFmPlan(full).default).toBe('final18');
   });
 
   it('offers Final 18 by time only from 5 runs a week; the km variant stays (owner 2026-12-16)', () => {

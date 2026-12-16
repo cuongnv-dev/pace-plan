@@ -33,7 +33,9 @@ const fits = (input: PlanInput, id: FmPlanId): boolean => {
  */
 export const suggestFmPlan = (input: PlanInputDraft): FmSuggestion => {
   if (input.goal !== 'FM') throw new Error('suggestFmPlan is for FM plans only');
-  const full = completeLongestRun(input);
+  // A completed input keeps its minutes: recomputing them from the floored km would turn an entered 120 min into 118.
+  const { longestRunKm, longestRunMin } = input;
+  const full = longestRunKm !== undefined && longestRunMin !== undefined ? { ...input, longestRunKm } : completeLongestRun(input);
   // An input plan creation rejects is an error, not a plan that cannot fit (a generator error stays an error too).
   const errors = validatePlanInput(full);
   if (errors.length) throw new RangeError(`Invalid FM plan input: ${errors.join(', ')}`);
