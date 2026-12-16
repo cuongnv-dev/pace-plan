@@ -3,12 +3,13 @@ import { ScrollView, View } from 'react-native';
 
 import { ActionBar, AppText, Button, ScreenHeader, SessionCard, StatusView } from '@/components';
 
+import { WeekStrip } from './components/WeekStrip/WeekStrip';
 import { styles } from './TodayScreen.styles';
 import { useTodayScreen } from './useTodayScreen';
 
 export default function TodayScreen() {
   const { t } = useTranslation();
-  const { status, onRetry, kind, card, onCreatePlan } = useTodayScreen();
+  const { status, onRetry, kind, card, week, onOpenDay, onCreatePlan } = useTodayScreen();
   if (status) {
     return (
       <View style={styles.screen}>
@@ -22,6 +23,7 @@ export default function TodayScreen() {
       {/* "automatic" clears the floating tab bar: without an ActionBar the content scrolls behind it. */}
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <ScreenHeader title={t(kind === 'rest' ? 'today.rest' : 'today.title')} description={noSession ? t(`today.${kind}`) : undefined} />
+        {week ? <WeekStrip week={week} onOpenDay={onOpenDay} /> : null}
         {card ? (
           <>
             <View style={styles.next}>

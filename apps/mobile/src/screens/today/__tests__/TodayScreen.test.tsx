@@ -56,7 +56,7 @@ describe('TodayScreen', () => {
     expect(screen.getAllByText(tPace(48)).length).toBeGreaterThan(0);
     expect(screen.queryByText(tPace(50))).toBeNull();
     expect(screen.getByText(HEAT)).toBeOnTheScreen();
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Tạo giáo án' })).toBeNull();
   });
 
   it.each([
@@ -80,6 +80,23 @@ describe('TodayScreen', () => {
     expect(screen.getByText(formatDate(next.date))).toBeOnTheScreen();
     expect(screen.getByText(sessionTitle(next, i18n.t))).toBeOnTheScreen();
     expect(screen.getByText(HEAT)).toBeOnTheScreen();
+  });
+
+  it('the week strip shows Monday to Sunday; a day with a session opens it, a rest day does nothing', async () => {
+    const plan = load(hm);
+    goTo('2027-01-13'); // a Wednesday
+    await render(<TodayScreen />);
+    expect(screen.getByText(/^Tuần 5 · Tổng: \d+ km$/)).toBeOnTheScreen();
+    const dates = Array.from({ length: 7 }, (_, i) => addDays('2027-01-11', i));
+    const withRun = new Set(plan.weeks.flatMap((w) => w.sessions).map((s) => s.date));
+    expect(dates.filter((d) => withRun.has(d)).length).toBeGreaterThan(2);
+    for (const date of dates) {
+      const day = screen.getByLabelText(new RegExp(`^(Hôm nay, )?${formatDate(date)}, `), { exact: false });
+      mockRouter.navigate.mockClear();
+      await fireEvent.press(day);
+      if (withRun.has(date)) expect(mockRouter.navigate).toHaveBeenCalledWith(`/session/${date}`);
+      else expect(mockRouter.navigate).not.toHaveBeenCalled();
+    }
   });
 
   it('race day', async () => {

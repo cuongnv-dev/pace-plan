@@ -1,9 +1,10 @@
-import type { Session, Week } from '@paceplan/core';
+import type { IsoDate, Session, Week } from '@paceplan/core';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { sessionCard } from '@/components';
 import { usePlanData } from '@/data/PlanDataProvider';
+import { planWeeks } from '@/data/planWeeks.logic';
 import { weekPaces } from '@/data/weekPaces.logic';
 import { useToday } from '@/hooks/useToday';
 
@@ -26,6 +27,8 @@ export function useTodayScreen() {
     onRetry: reload,
     kind: view.kind,
     card: view.kind === 'session' ? card(view.session, view.week) : view.kind === 'rest' ? card(view.next, view.week) : null,
+    week: active ? (planWeeks(active.plan, today, t).find((w) => w.isCurrent) ?? null) : null,
+    onOpenDay: (date: IsoDate) => router.navigate(`/session/${date}`), // not push: a double tap must not open it twice
     onCreatePlan: () => router.navigate('/create-plan'), // not push: a double tap must not open it twice
   };
 }

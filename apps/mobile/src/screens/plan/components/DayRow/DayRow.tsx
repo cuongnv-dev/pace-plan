@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { AppText } from '@/components';
+import type { PlanDayView } from '@/data/planWeeks.logic';
 
-import type { PlanDayView } from '../../plan.logic';
 import { styles } from './DayRow.styles';
 
 export type DayRowProps = { day: PlanDayView; onOpenDay: (date: string) => void };

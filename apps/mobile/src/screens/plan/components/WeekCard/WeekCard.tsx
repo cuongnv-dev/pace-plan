@@ -1,8 +1,8 @@
 import { View, type LayoutChangeEvent } from 'react-native';
 
 import { AppText, Section } from '@/components';
+import type { PlanWeekView } from '@/data/planWeeks.logic';
 
-import type { PlanWeekView } from '../../plan.logic';
 import { DayRow } from '../DayRow/DayRow';
 import { styles } from './WeekCard.styles';
 

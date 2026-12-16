@@ -7,9 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUnistyles } from 'react-native-unistyles';
 
 import { usePlanData } from '@/data/PlanDataProvider';
+import { planWeeks } from '@/data/planWeeks.logic';
 import { useToday } from '@/hooks/useToday';
 
-import { planSummary, planWeeks } from './plan.logic';
+import { planSummary } from './plan.logic';
 
 /** Plan: the active plan by week, opened at the current week. */
 export function usePlanScreen() {

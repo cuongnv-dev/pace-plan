@@ -9,7 +9,7 @@ export const styles = StyleSheet.create((theme) => ({
     borderRadius: theme.radius.sm,
     backgroundColor: theme.color.surfaceRaised,
   },
-  partTitle: { paddingHorizontal: theme.space.md, paddingTop: theme.space.md, paddingBottom: theme.space.xs, backgroundColor: theme.color.surfaceRaised },
+  partTitle: { paddingHorizontal: theme.space.md, paddingVertical: theme.space.sm, backgroundColor: theme.color.surfaceRaised },
   block: { paddingVertical: theme.space.sm },
   blockLabel: { paddingHorizontal: theme.space.md },
   // The rail beside the lines shows where the repeated block starts and ends.
