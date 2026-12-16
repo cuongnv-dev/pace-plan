@@ -1,4 +1,4 @@
-import { formatOneDecimal, trainingWeekCount } from '@paceplan/core';
+import { formatOneDecimal, planVolume } from '@paceplan/core';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -44,7 +44,7 @@ export function usePlanGeneratingScreen() {
   }, [finished, router, t]);
 
   if (!('checked' in start)) return { steps: [], spins };
-  const params = { vdot: formatOneDecimal(start.input.vdot), weeks: trainingWeekCount(start.checked.plan) };
+  const params = { vdot: formatOneDecimal(start.input.vdot), weeks: planVolume(start.checked.plan).weeks };
   return {
     steps: GENERATING_STEPS.slice(0, done + 1).map((key, i) => ({ key, text: t(`generating.${key}`, params), done: i < done })),
     spins,

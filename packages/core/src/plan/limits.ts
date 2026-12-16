@@ -10,7 +10,7 @@ export const KM_EPS = 1e-6;
 export const floorTo = (km: number, step: number) => Math.floor(km / step + 1e-9) * step;
 
 /** Whole km of a week's sessions without the race: the week km shown on screen (spec 6, D5k). `week.km` is the planned budget. */
-export const weekSessionsKm = (week: Week): number =>
+export const weekSessionsKm = (week: Pick<Week, 'sessions'>): number =>
   floorTo(week.sessions.filter((s) => s.kind !== 'race').reduce((sum, s) => sum + sessionKm(s), 0), 1);
 
 /** Training weeks of a plan: week 0 (the leftover days before week 1) is not counted. */

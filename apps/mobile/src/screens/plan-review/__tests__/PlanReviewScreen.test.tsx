@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { formatKm, sessionKm, weekSessionsKm, type PlanInput } from '@paceplan/core';
+import { formatKm, mondayWeeks, sessionKm, weekSessionsKm, type PlanInput } from '@paceplan/core';
 import { AccessibilityInfo } from 'react-native';
 
 import { formatDuration, toIsoDate } from '@/components';
@@ -64,13 +64,13 @@ describe('PlanReviewScreen: what it shows', () => {
     const input = hm({ runsPerWeek: 3, currentKmPerWeek: 60, longestRunKm: 18 });
     draft(input);
     const { plan } = checkPlan(input);
-    const peak = Math.max(...plan.weeks.map(weekSessionsKm));
+    const calendar = mondayWeeks(plan);
+    const peak = Math.max(...calendar.map(weekSessionsKm));
     expect(peak).toBeLessThan(plan.peakKm);
     await render(<PlanReviewScreen />);
     expect(screen.getByRole('header', { name: 'Xem lại giáo án' })).toBeOnTheScreen();
-    const weeks = plan.weeks.filter((w) => w.index > 0).length;
     const longest = formatKm(Math.round(Math.max(...plan.weeks.flatMap((w) => w.sessions).filter((s) => s.kind !== 'race').map(sessionKm)) * 10) * 100);
-    expect(screen.getByText(`${weeks} tuần · đỉnh ${peak} km/tuần · chạy dài nhất ${longest} km`)).toBeOnTheScreen();
+    expect(screen.getByText(`${calendar.length} tuần · đỉnh ${peak} km/tuần · chạy dài nhất ${longest} km`)).toBeOnTheScreen();
     expect(screen.getByText('Sách khuyên từ 5 buổi mỗi tuần.')).toBeOnTheScreen();
   });
 

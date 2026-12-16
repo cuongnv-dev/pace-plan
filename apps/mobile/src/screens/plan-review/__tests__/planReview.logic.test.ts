@@ -34,7 +34,7 @@ describe('reviewView', () => {
     const run = (kind: 'long' | 'quality' | 'race', m: number) => ({ date: '2027-01-04', kind, steps: [{ zone: 'E' as const, distanceM: m }] });
     const sessions = [run('long', 18_000), run('quality', 25_460), run('race', 42_195)];
     const week = { index: 1, phase: 'I' as const, start: '2027-01-04', days: 7, km: 50, recovery: false, taper: false, sessions };
-    const { summary } = reviewView({ plan: { ...plan, weeks: [week] }, goal: { label: 'achievable' }, minimums: none }, t);
+    const { summary } = reviewView({ plan: { ...plan, raceDate: '2027-01-10', weeks: [week] }, goal: { label: 'achievable' }, minimums: none }, t);
     expect(summary).toBe('1 tuần · đỉnh 43 km/tuần · chạy dài nhất 25,5 km');
   });
 

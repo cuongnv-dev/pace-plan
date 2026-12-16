@@ -1,4 +1,4 @@
-import { addDays, generatePlan, type Plan, type PlanInput } from '@paceplan/core';
+import { addDays, daysBetween, generatePlan, mondayWeeks, type Plan, type PlanInput } from '@paceplan/core';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ScrollView } from 'react-native';
 
@@ -28,6 +28,8 @@ const load = (input: PlanInput, id = 1): Plan => {
   return plan;
 };
 const scrollTo = jest.mocked(ScrollView.prototype.scrollTo);
+/** The number of the calendar week of `date`: hm starts in the week of Monday 14/12. */
+const weekOf = (date: string) => Math.floor(daysBetween('2026-12-14', date) / 7) + 1;
 /** iOS reports where the week's card is. */
 const layout = (week: number, y: number) => fireEvent(screen.getByText(`Tuần ${week}`), 'layout', { nativeEvent: { layout: { x: 0, y, width: 300, height: 400 } } });
 
@@ -45,7 +47,7 @@ describe('PlanScreen', () => {
     expect(screen.getByRole('header', { name: 'Giáo án' })).toBeOnTheScreen();
     expect(screen.getByText('Marathon · Hai buổi chính mỗi tuần')).toBeOnTheScreen();
     expect(screen.getByText('Ngày đua 21/04/2027 · Mục tiêu 4:00:00')).toBeOnTheScreen();
-    for (const { index } of plan.weeks) expect(screen.getByText(`Tuần ${index}`)).toBeOnTheScreen();
+    for (const { index } of mondayWeeks(plan)) expect(screen.getByText(`Tuần ${index}`)).toBeOnTheScreen();
     expect(screen.queryByText('Không có buổi chạy')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Tạo giáo án' })).toBeNull();
   });
@@ -66,7 +68,7 @@ describe('PlanScreen', () => {
   it('a week with no session says so (D5d)', async () => {
     const plan = load({ ...fm, raceDate: addDays(fm.today, 84), currentKmPerWeek: 20, longestRunKm: 5, vdot: 70 });
     await render(<PlanScreen />);
-    expect(screen.getAllByText('Không có buổi chạy')).toHaveLength(plan.weeks.filter((w) => !w.sessions.length).length);
+    expect(screen.getAllByText('Không có buổi chạy')).toHaveLength(mondayWeeks(plan).filter((w) => !w.sessions.length).length);
   });
 
   it('scrolls the current week into view once, without an animation', async () => {
@@ -74,44 +76,44 @@ describe('PlanScreen', () => {
     const week = plan.weeks[5];
     goTo(addDays(week.start, 2));
     const view = await render(<PlanScreen />);
-    await layout(week.index, 2400);
+    await layout(weekOf(addDays(week.start, 2)), 2400);
     expect(scrollTo).toHaveBeenCalledTimes(1);
     expect(scrollTo).toHaveBeenCalledWith({ y: 2384, animated: false }); // a gap of space.md above the card
     await view.rerender(<PlanScreen />);
-    await layout(week.index, 2500);
+    await layout(weekOf(addDays(week.start, 2)), 2500);
     expect(scrollTo).toHaveBeenCalledTimes(1);
   });
 
   it('a second plan scrolls to its own current week: the tab stays mounted', async () => {
     const week = load(hm).weeks[5];
-    goTo(week.start);
+    goTo(addDays(week.start, 2));
     const view = await render(<PlanScreen />);
-    await layout(week.index, 2400);
+    await layout(weekOf(addDays(week.start, 2)), 2400);
     load({ ...hm, currentKmPerWeek: 50 }, 2); // same dates, so the same week is the current one
     await view.rerender(<PlanScreen />);
-    await layout(week.index, 2300);
+    await layout(weekOf(addDays(week.start, 2)), 2300);
     expect(scrollTo).toHaveBeenCalledTimes(2);
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 2284, animated: false });
   });
 
   it('loaded again after an error, it scrolls again: the list is a new one', async () => {
     const week = load(hm).weeks[5];
-    goTo(week.start);
+    goTo(addDays(week.start, 2));
     const ready = mockPlanData;
     const view = await render(<PlanScreen />);
-    await layout(week.index, 2400);
+    await layout(weekOf(addDays(week.start, 2)), 2400);
     mockPlanData = { ...ready, status: 'error', data: null };
     await view.rerender(<PlanScreen />);
     mockPlanData = ready;
     await view.rerender(<PlanScreen />);
-    await layout(week.index, 2400);
+    await layout(weekOf(addDays(week.start, 2)), 2400);
     expect(scrollTo).toHaveBeenCalledTimes(2);
   });
 
   it('stays at the top, summary in view, when the first week is the current one', async () => {
-    const plan = load(hm);
+    load(hm);
     await render(<PlanScreen />);
-    await layout(plan.weeks[0].index, 200);
+    await layout(1, 200);
     expect(scrollTo).not.toHaveBeenCalled();
   });
 

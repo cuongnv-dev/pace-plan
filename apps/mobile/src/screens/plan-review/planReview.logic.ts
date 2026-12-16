@@ -1,4 +1,4 @@
-import { formatKm, sessionKm, trainingWeekCount, weekSessionsKm } from '@paceplan/core';
+import { formatKm, planVolume, sessionKm } from '@paceplan/core';
 import type { TFunction } from 'i18next';
 
 import { formatDuration } from '@/components';
@@ -17,8 +17,7 @@ export function reviewView({ plan, goal, minimums }: NonNullable<PlanDraft['chec
   return {
     name: plan.fmPlan ? t(`planChoice.plans.${plan.fmPlan}.name`) : null,
     summary: t('planReview.summary', {
-      weeks: trainingWeekCount(plan),
-      peakKm: Math.max(...plan.weeks.map(weekSessionsKm)), // km of the sessions, not plan.peakKm (D5k)
+      ...planVolume(plan),
       longKm: formatKm(Math.round(longest * 10) * 100), // one decimal
     }),
     goal: t(`planReview.goal.${goal.label}`, { time: formatDuration(Math.round(goal.suggestedTimeS ?? 0)) }),

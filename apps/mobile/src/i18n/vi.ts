@@ -23,6 +23,7 @@ const vi = {
     recovery: 'Tuần hồi phục',
     taper: 'Giảm tải',
     rest: 'Nghỉ',
+    outside: 'Ngoài giáo án',
   },
   createPlan: {
     title: 'Tạo giáo án',

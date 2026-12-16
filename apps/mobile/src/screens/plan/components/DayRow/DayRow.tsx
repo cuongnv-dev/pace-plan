@@ -11,7 +11,7 @@ export type DayRowProps = { day: PlanDayView; onOpenDay: (date: string) => void 
 /** One day of a week: a session opens its detail, a rest day does nothing. */
 export function DayRow({ day, onOpenDay }: DayRowProps) {
   const { t } = useTranslation();
-  const { date, weekday, isToday, session, label } = day;
+  const { date, weekday, isToday, outside, session, label } = day;
   const content = (
     <>
       <View style={styles.weekday}>
@@ -20,14 +20,14 @@ export function DayRow({ day, onOpenDay }: DayRowProps) {
         </AppText>
       </View>
       <View style={styles.day(isToday)}>
-        <AppText variant="number" tone={isToday ? 'onAccent' : undefined}>
+        <AppText variant="number" tone={isToday ? 'onAccent' : outside ? 'muted' : undefined}>
           {day.day}
         </AppText>
       </View>
       <View style={session ? styles.bar(session.zone) : styles.noBar} />
       <View style={styles.body}>
         <View style={styles.title}>
-          <AppText tone={session ? undefined : 'muted'}>{session ? session.title : t('plan.rest')}</AppText>
+          <AppText tone={session ? undefined : 'muted'}>{session ? session.title : outside ? '–' : t('plan.rest')}</AppText>
         </View>
         {session ? <AppText variant="number">{session.km}</AppText> : null}
       </View>

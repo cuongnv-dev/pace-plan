@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react-native';
-import type { PlanInput } from '@paceplan/core';
+import { mondayWeeks, type PlanInput } from '@paceplan/core';
 import { AccessibilityInfo } from 'react-native';
 
 import { toIsoDate } from '@/components';
@@ -51,7 +51,8 @@ describe('PlanGeneratingScreen', () => {
     patchPlanDraft({ input: input() });
     await render(<PlanGeneratingScreen />);
     await wait(1000);
-    const weeks = getPlanDraft().checked?.plan.weeks.filter((w) => w.index > 0).length;
+    const plan = getPlanDraft().checked?.plan;
+    const weeks = plan && mondayWeeks(plan).length;
     expect(weeks).toBeGreaterThan(12);
     expect(screen.getByText('Tính pace 5 vùng từ VDOT 47,3')).toBeOnTheScreen();
     expect(screen.getByText(`Chia ${weeks} tuần theo khung giáo án`)).toBeOnTheScreen();

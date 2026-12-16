@@ -1,4 +1,4 @@
-import { addDays, daysBetween, generatePlan, sessionKm, weekday, type FmPlanId, type Plan, type PlanInput } from '@paceplan/core';
+import { addDays, daysBetween, generatePlan, sessionKm, type FmPlanId, type Plan, type PlanInput } from '@paceplan/core';
 
 import { sessionTitle } from '@/components';
 import i18n from '@/i18n';
@@ -18,18 +18,20 @@ const views = (plan: Plan, today = '2026-12-16') => planWeeks(plan, today, t);
 const kmNumber = (total: string) => Number(/^Tổng: (\d+) km$/.exec(total)?.[1] ?? 0);
 
 describe('planWeeks', () => {
-  it('HM with a Saturday race: every range ends on a Saturday, the last one on race day', () => {
-    const weeks = views(generatePlan(hm));
-    for (const { days } of weeks) expect(weekday(days[days.length - 1].date)).toBe(5);
+  it('every week is Monday to Sunday; the days before the plan and after the race are outside it', () => {
+    const weeks = views(generatePlan(hm)); // Wednesday 16/12 to Saturday 24/04
+    for (const { days } of weeks) expect(days.map((d) => d.weekday)).toEqual(['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']);
+    expect(weeks[0]).toMatchObject({ title: 'Tuần 1', range: '14/12 – 20/12', isCurrent: true });
+    expect(weeks[0].days.map((d) => d.outside)).toEqual([true, true, false, false, false, false, false]);
+    expect(weeks[0].days[0].label).toBe('Thứ Hai 14 tháng 12, Ngoài giáo án');
     const last = weeks[weeks.length - 1];
-    expect(last.range).toBe('18/04 – 24/04');
-    expect(last.days[6]).toMatchObject({ date: hm.raceDate, weekday: 'T7', day: '24', session: { title: 'Ngày thi đấu', km: '21,1 km', zone: null } });
+    expect(last).toMatchObject({ title: `Tuần ${weeks.length}`, range: '19/04 – 25/04', tags: ['Giảm tải'] });
+    expect(last.days[5]).toMatchObject({ date: hm.raceDate, day: '24', outside: false, session: { title: 'Ngày thi đấu', km: '21,1 km', zone: null } });
+    expect(last.days[6]).toMatchObject({ outside: true, session: null });
   });
 
-  it('FM: the last week has 8 days, the race last', () => {
-    const { days } = views(generatePlan(fm)).at(-1) ?? { days: [] };
-    expect(days).toHaveLength(8);
-    expect(days[7]).toMatchObject({ date: fm.raceDate, label: 'Thứ Ba 20 tháng 4, Ngày thi đấu, 42,2 km', session: { title: 'Ngày thi đấu', km: '42,2 km', zone: null } });
+  it('a week that holds only the race does not say 0 km', () => {
+    expect(views(generatePlan({ ...fm, raceDate: '2027-04-19' })).at(-1)?.total).toBe('Ngày thi đấu');
   });
 
   it.each<[string, PlanInput]>([
@@ -40,7 +42,7 @@ describe('planWeeks', () => {
       { ...fm, fmPlan, currentKmPerWeek: fmPlan.startsWith('final18') ? 130 : 60, ...(fmPlan === 'final12' ? { raceDate: addDays(fm.today, 84) } : {}) },
     ]),
     ['weeks with no session', sparse],
-  ])('%s: the days run on without a gap, each session shows once, every other day is a rest day', (_n, input) => {
+  ])('%s: the days run on without a gap, each session shows once, no day is missing', (_n, input) => {
     const plan = generatePlan(input);
     const days = views(plan).flatMap((w) => w.days);
     days.forEach((d, i) => expect(d.date).toBe(addDays(days[0].date, i)));
@@ -52,19 +54,18 @@ describe('planWeeks', () => {
 
   it('the total is the km of the sessions without the race, floored; the summary shows the largest', () => {
     const plan = generatePlan(hm);
-    const totals = plan.weeks.map((w) => Math.floor(w.sessions.filter((s) => s.kind !== 'race').reduce((sum, s) => sum + sessionKm(s), 0) + 1e-9));
-    expect(views(plan).map((w) => kmNumber(w.total))).toEqual(totals);
-    expect(planSummary({ input: hm, plan }, t).volume).toBe(`${plan.weeks.filter((w) => w.index > 0).length} tuần · cao nhất ${Math.max(...totals)} km/tuần`);
+    const sessions = plan.weeks.flatMap((w) => w.sessions).filter((s) => s.kind !== 'race');
+    const weeks = views(plan);
+    const totals = weeks.map(({ days }) =>
+      Math.floor(sessions.filter((s) => days.some((d) => d.date === s.date)).reduce((sum, s) => sum + sessionKm(s), 0) + 1e-9));
+    expect(weeks.map((w) => kmNumber(w.total))).toEqual(totals);
+    expect(planSummary({ input: hm, plan }, t).volume).toBe(`${weeks.length} tuần · cao nhất ${Math.max(...totals)} km/tuần`);
   });
 
   it('a week with no session says so and has only rest days (D5d)', () => {
-    const plan = generatePlan(sparse);
-    const empty = views(plan).filter((_, i) => plan.weeks[i].sessions.length === 0);
+    const empty = views(generatePlan(sparse)).filter((w) => w.days.every((d) => !d.session));
     expect(empty.length).toBeGreaterThan(0);
-    for (const { total, days } of empty) {
-      expect(total).toBe('Không có buổi chạy');
-      expect(days.map((d) => d.session)).toEqual(Array(7).fill(null));
-    }
+    for (const { total } of empty) expect(total).toBe('Không có buổi chạy');
   });
 
   it('marks one current week and one today, also on a rest day; none after race day', () => {
@@ -80,12 +81,11 @@ describe('planWeeks', () => {
     expect(after.some((w) => w.isCurrent || w.days.some((d) => d.isToday))).toBe(false);
   });
 
-  it('titles and tags come from the week, without a phase name (D5i)', () => {
-    const plan = generatePlan(fm);
-    views({ ...plan, weeks: plan.weeks.map((w, i) => ({ ...w, recovery: i === 1, taper: i === 2 })) }).forEach(({ title, tags }, i) => {
-      expect(title).toBe(`Tuần ${plan.weeks[i].index}`);
-      expect(tags).toEqual(i === 1 ? ['Tuần hồi phục'] : i === 2 ? ['Giảm tải'] : []);
-    });
+  it('a week has at most one tag', () => {
+    const plan = generatePlan({ ...fm, fmPlan: 'cycle4', raceDate: '2027-06-08' });
+    const tags = views(plan).map((w) => w.tags);
+    expect(new Set(tags.flat())).toEqual(new Set(['Tuần hồi phục', 'Giảm tải']));
+    for (const list of tags) expect(list.length).toBeLessThanOrEqual(1);
   });
 });
 
@@ -101,7 +101,7 @@ describe('planSummary', () => {
 
 describe('spoken labels', () => {
   const session = { title: 'Threshold (T)', km: '10 km', zone: 'T' as const };
-  const day = { date: '2026-12-16', weekday: 'T4', day: '16', isToday: false, session, label: '' };
+  const day = { date: '2026-12-16', weekday: 'T4', day: '16', isToday: false, outside: false, session, label: '' };
 
   it('a day is one phrase, today said in words', () => {
     expect(spokenDay(day, t)).toBe('Thứ Tư 16 tháng 12, Threshold (T), 10 km');
