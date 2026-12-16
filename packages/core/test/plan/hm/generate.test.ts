@@ -87,7 +87,7 @@ describe('generatePlan HM (book chapter 13)', () => {
       const r = at(2);
       const tr = at(5);
       expect(r?.steps.slice(1, 5)).toEqual([{ zone: 'R', distanceM: 200, repeat: 2, recoveryM: 200 }, { zone: 'E', distanceM: 400 }, { zone: 'R', distanceM: 400 }, { zone: 'E', distanceM: 200 }]);
-      expect(tr?.steps.slice(1, -1)).toEqual([{ zone: 'T', distanceM: 1600, repeat: 1 }, { zone: 'R', distanceM: 200, repeat: 4, recoveryM: 200 }]);
+      expect(tr?.steps.slice(1, -1)).toEqual([{ zone: 'T', distanceM: 1600, repeat: 1, recoveryS: 60, recovery: 'rest' }, { zone: 'R', distanceM: 200, repeat: 4, recoveryM: 200 }]);
     });
 
     it('week 13: H and T on consecutive days', () => {

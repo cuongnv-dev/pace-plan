@@ -85,7 +85,7 @@ describe('hmSession', () => {
     });
 
     it('weeks 7 and 12: one 1600 m T, then 4 × 200 R', () => {
-      expect(main('TR1')).toEqual([{ zone: 'T', distanceM: 1600, repeat: 1 }, r200(4)]);
+      expect(main('TR1')).toEqual([{ zone: 'T', distanceM: 1600, repeat: 1, recoveryS: 60, recovery: 'rest' }, r200(4)]);
     });
 
     it('weeks 8 and 11: 3200 m T reps (2 min) for half the T cap, then 4 × 200 R (p308)', () => {
@@ -97,7 +97,7 @@ describe('hmSession', () => {
     });
 
     it('week 10: 4 × 200 R, one 1600 m T, 4 × 200 R', () => {
-      expect(main('RTR')).toEqual([r200(4), { zone: 'T', distanceM: 1600, repeat: 1 }, r200(4)]);
+      expect(main('RTR')).toEqual([r200(4), { zone: 'T', distanceM: 1600, repeat: 1, recoveryS: 60, recovery: 'rest' }, r200(4)]);
     });
 
     it('H 2/1, 3/2, 4/3, 5/4 min (rep / jog), total ≤ the time of min(10 km, 8%) at 5K race pace (p306)', () => {

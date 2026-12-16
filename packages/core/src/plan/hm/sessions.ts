@@ -70,7 +70,8 @@ export const hmSession = (code: HmCode, { weekKm, paces, vdot, longCapKm }: HmCt
   const cap = (zone: 'M' | 'T' | 'I' | 'R') => zoneLimitKm(zone, weekKm, paces[zone]);
   const eSlow = paces.E.slow;
   const mStep = (km: number): Step => ({ zone: 'M', distanceM: Math.round(km * 1000) });
-  const t1600 = () => reps('T', 1600, 1, cap('T'), cf.T, {});
+  // "1600 T w/ 1 min rest" before the R reps (wk 7, 10, 12; p303–305).
+  const t1600 = () => reps('T', 1600, 1, cap('T'), cf.T, { recoveryS: HM.t.rep1600RestS, recovery: 'rest' });
   const halfT = (repM: number, restS: number) => {
     const k = Math.max(1, Math.floor((cap('T') * HM.combo.tShare * 1000) / repM));
     return reps('T', repM, k, cap('T'), cf.T, { recoveryS: restS, recovery: 'rest' });
