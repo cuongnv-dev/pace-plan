@@ -1,6 +1,6 @@
 import { EASY, LONG_RUN, QUALITY_LIMITS, REP_CAPS } from '../rules';
 import { daysBetween, sessionKm } from './dates';
-import type { Goal, IsoDate, PlanInput, Session } from './types';
+import type { Goal, IsoDate, PlanInput, Session, Week } from './types';
 
 /** Float tolerance for km and seconds sums: a value equal to a limit stays within it. */
 export const KM_EPS = 1e-6;
@@ -8,6 +8,10 @@ export const KM_EPS = 1e-6;
 
 /** Round `km` down to a multiple of `step`; 1e-9 keeps 2.9999999 (float error) from dropping a whole step. */
 export const floorTo = (km: number, step: number) => Math.floor(km / step + 1e-9) * step;
+
+/** Whole km of a week's sessions without the race: the week km shown on screen (spec 6, D5k). `week.km` is the planned budget. */
+export const weekSessionsKm = (week: Week): number =>
+  floorTo(week.sessions.filter((s) => s.kind !== 'race').reduce((sum, s) => sum + sessionKm(s), 0), 1);
 
 /** Km covered in `minutes` at `paceSecPerKm`, rounded up to 0.5 km. */
 export const kmForMinutes = (minutes: number, paceSecPerKm: number): number =>
