@@ -141,11 +141,14 @@ const vi = {
     seconds: '{{s}} giây',
     reps: '{{times}} × {{text}}',
     recovery: {
-      jog: '{{text}}, chạy nhẹ {{rest}}',
-      walk: '{{text}}, đi bộ {{rest}}',
-      rest: '{{text}}, nghỉ hoàn toàn {{rest}}',
-      unknown: '{{text}}, nghỉ {{rest}}', // a plan saved before steps kept the kind of recovery
+      jog: 'Chạy nhẹ {{rest}}',
+      walk: 'Đi bộ {{rest}}',
+      rest: 'Nghỉ hoàn toàn {{rest}}',
+      unknown: 'Nghỉ {{rest}}', // a plan saved before steps kept the kind of recovery
     },
+    betweenReps: '{{rest}} giữa các lần',
+    part: { before: 'Chạy nhẹ đầu buổi', main: 'Phần chính', after: 'Chạy nhẹ cuối buổi' },
+    about: 'Khoảng {{time}}',
     walk: 'Đi bộ {{text}}',
     repeat: 'Lặp lại {{times}} lượt',
     spokenRepeat: 'Lặp lại {{times}} lượt, gồm {{lines}} dòng tiếp theo',

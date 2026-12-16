@@ -1,15 +1,18 @@
 import {
-  formatKm, formatMinSec, formatOneDecimal, formatPace, sessionKm, zoneKm, type Session, type Step, type StepZone, type ZonePaces,
+  formatKm, formatMinSec, formatOneDecimal, formatPace, sessionKm, sessionMinutes, zoneKm, type Session, type Step, type StepZone, type ZonePaces,
 } from '@paceplan/core';
 import type { TFunction } from 'i18next';
 
 import { formatDate } from '@/i18n/formatDate';
+import { formatMinutes } from '@/i18n/formatMinutes';
 
 import type { Zone } from '../ZoneBadge/ZoneBadge';
 import type { SessionCardProps } from './SessionCard';
 
-/** `name` says what the zone letter stands for. `times` and `blockLines` are set on the first line of a repeated block: how often it repeats and how many lines it holds. */
-export type SessionLine = { zone: StepZone; name: string | null; text: string; pace: string | null; times?: number; blockLines?: number };
+/** `name` says what the zone letter stands for, `rest` what to do between the reps. `times` and `blockLines` are set on the first line of a repeated block: how often it repeats and how many lines it holds. */
+export type SessionLine = { zone: StepZone; name: string | null; text: string; rest: string | null; pace: string | null; times?: number; blockLines?: number };
+/** A part of a session; `title` null when the session is all one part. */
+export type SessionPart = { title: string | null; lines: SessionLine[] };
 type MainZone = Exclude<Zone, 'E'>;
 
 const STEP_KEYS = ['zone', 'distanceM', 'durationS', 'repeat', 'recoveryM', 'recoveryS', 'recovery'] as const satisfies readonly (keyof Step)[];
@@ -44,13 +47,19 @@ const durationText = (s: number, t: TFunction) =>
 
 const distanceText = (m: number, t: TFunction) => (m < 1000 ? t('session.metres', { m }) : t('session.km', { km: formatKm(m) }));
 
-function stepText({ zone, distanceM = 0, durationS, repeat, recoveryM, recoveryS, recovery }: Step, t: TFunction): string {
+function stepText({ zone, distanceM = 0, durationS, repeat }: Step, t: TFunction): string {
   if (zone === 'race') return t('session.km', { km: formatOneDecimal(distanceM / 1000) });
   const size = durationS ? durationText(durationS, t) : distanceText(distanceM, t);
-  const text = repeat && repeat > 1 ? t('session.reps', { times: repeat, text: size }) : size;
-  if (recoveryM) return t('session.recovery.jog', { text, rest: distanceText(recoveryM, t) });
-  if (!recoveryS) return text;
-  return t(`session.recovery.${recovery ?? 'unknown'}`, { text, rest: durationText(recoveryS, t) });
+  return repeat && repeat > 1 ? t('session.reps', { times: repeat, text: size }) : size;
+}
+
+/** "Nghỉ hoàn toàn 1 phút giữa các lần"; null when the step has no recovery. */
+function restText({ repeat = 1, recoveryM, recoveryS, recovery }: Step, t: TFunction): string | null {
+  if (!recoveryM && !recoveryS) return null;
+  const rest = recoveryM
+    ? t('session.recovery.jog', { rest: distanceText(recoveryM, t) })
+    : t(`session.recovery.${recovery ?? 'unknown'}`, { rest: durationText(recoveryS ?? 0, t) });
+  return repeat > 1 ? t('session.betweenReps', { rest }) : rest;
 }
 
 const paceText = (zone: StepZone, paces: ZonePaces): string | null =>
@@ -60,16 +69,15 @@ const paceText = (zone: StepZone, paces: ZonePaces): string | null =>
 const zoneName = ({ zone, distanceM }: Step, t: TFunction): string | null =>
   zone === 'W' || zone === 'race' ? null : zone === 'R' && !distanceM ? t('session.strides') : t(`zones.${zone}.name`);
 
-/** The last step of a session has nothing to recover for. */
-const withoutRecovery = (step: Step): Step => ({ ...step, recoveryM: undefined, recoveryS: undefined, recovery: undefined });
-
 /** One line per step, a repeated block written once. */
 export const sessionLines = (session: Session, paces: ZonePaces, t: TFunction): SessionLine[] =>
   groupSteps(session.steps).flatMap(({ times, steps }, g, groups) =>
     steps.map((step, i) => ({
       zone: step.zone,
       name: zoneName(step, t),
-      text: stepText(times === 1 && g === groups.length - 1 && (step.repeat ?? 1) === 1 ? withoutRecovery(step) : step, t),
+      text: stepText(step, t),
+      // The last step of a session has nothing to recover for.
+      rest: times === 1 && g === groups.length - 1 && (step.repeat ?? 1) === 1 ? null : restText(step, t),
       pace: paceText(step.zone, paces),
       ...(times > 1 && i === 0 ? { times, blockLines: steps.length } : {}),
     })),
@@ -85,6 +93,30 @@ export function lineBlocks(lines: SessionLine[]): SessionLine[][] {
     at += size;
   }
   return blocks;
+}
+
+/** Easy running before and after the fast part, each under its own title; one part when there is no fast zone or nothing around it. */
+export function sessionParts(session: Session, lines: SessionLine[], t: TFunction): SessionPart[] {
+  const isFast = ({ zone }: SessionLine) => zone !== 'E' && zone !== 'W';
+  const blocks = lineBlocks(lines);
+  const first = blocks.findIndex((b) => b.some(isFast));
+  const last = blocks.findLastIndex((b) => b.some(isFast));
+  if (!mainZones(session).length || (first === 0 && last === blocks.length - 1)) return [{ title: null, lines }];
+  return [
+    { title: t('session.part.before'), lines: blocks.slice(0, first).flat() },
+    { title: t('session.part.main'), lines: blocks.slice(first, last + 1).flat() },
+    { title: t('session.part.after'), lines: blocks.slice(last + 1).flat() },
+  ].filter((part) => part.lines.length);
+}
+
+/** "Khoảng 50–55 phút" or "Khoảng 55 phút – 1 giờ 5 phút", to the nearest 5 minutes; null for the race. */
+export function sessionTimeText(session: Session, paces: ZonePaces, t: TFunction): string | null {
+  const { min, max } = sessionMinutes(session, paces);
+  if (!max) return null;
+  const [from, to] = [min, max].map((m) => Math.max(5, Math.round(m / 5) * 5));
+  if (from === to) return t('session.about', { time: formatMinutes(to) });
+  const time = to < 60 ? t('time.minutes', { m: `${from}–${to}` }) : `${formatMinutes(from)} – ${formatMinutes(to)}`;
+  return t('session.about', { time });
 }
 
 /** Fast zones of a quality or long session in step order, each once; strides (R without a distance) do not count. */
@@ -118,8 +150,9 @@ export const sessionCard = (session: Session, paces: ZonePaces, t: TFunction): S
   title: sessionTitle(session, t),
   date: formatDate(session.date),
   km: sessionKmText(session, t),
+  time: sessionTimeText(session, paces, t),
   tags: [...(session.optional ? [t('session.optional')] : []), ...(session.raceSlot ? [t('session.raceSlot')] : [])],
-  lines: sessionLines(session, paces, t),
+  parts: sessionParts(session, sessionLines(session, paces, t), t),
 });
 
 /** A walk has no zone badge, so its text says it. */
@@ -127,7 +160,7 @@ export const lineLabel = ({ zone, text }: SessionLine, t: TFunction): string => 
 
 /** The line as VoiceOver reads it: no "×", "4:47", "–" or "/km", which it reads badly. */
 export function spokenLine(line: SessionLine, t: TFunction): string {
-  const { zone, name, pace } = line;
+  const { zone, name, rest, pace } = line;
   const words = (text: string) =>
     text
       .replace('×', t('session.spokenTimes'))
@@ -136,6 +169,7 @@ export function spokenLine(line: SessionLine, t: TFunction): string {
   return [
     ...(name ? [zone, name] : []),
     words(lineLabel(line, t)),
+    ...(rest ? [rest] : []),
     ...(pace ? [t('session.spokenPace', { pace: to ? t('zones.spokenRange', { from, to }) : from })] : []),
   ].join(', ');
 }

@@ -2,6 +2,7 @@ export * from './types';
 export * from './dates';
 export * from './calendar';
 export * from './mondayWeeks';
+export * from './sessionMinutes';
 export * from './input';
 export * from './volume';
 export * from './limits';
