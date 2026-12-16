@@ -1,15 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppText, Button, ResultForm, ScreenHeader, StatValue, ZoneTable } from '@/components';
+import { ActionBar, AppText, Button, FieldError, ResultForm, ScreenHeader, StatValue, ZoneTable } from '@/components';
 
 import { styles } from './PaceScreen.styles';
 import { usePaceScreen } from './usePaceScreen';
 
 export default function PaceScreen() {
   const { t } = useTranslation();
-  const { resultRange, form, onCalculate, onCreatePlan, result } = usePaceScreen();
+  const { resultRange, form, canCalculate, onCalculate, onCreatePlan, result } = usePaceScreen();
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
@@ -26,14 +25,11 @@ export default function PaceScreen() {
           </View>
         ) : null}
       </ScrollView>
-      {/* Pinned outside the scroll view (UI-RULES "Action buttons"); the keyboard pushes it up.
-          SafeAreaView reads this screen's native safe area, which includes the floating tab bar. */}
-      <SafeAreaView edges={['bottom']}>
-        <View style={styles.footer}>
-          <Button label={t('pace.calculate')} onPress={onCalculate} />
-          {result ? <Button label={t('pace.createPlan')} onPress={onCreatePlan} variant="secondary" /> : null}
-        </View>
-      </SafeAreaView>
+      <ActionBar>
+        {form.resultError ? <FieldError text={form.resultError} /> : null}
+        <Button label={t('pace.calculate')} onPress={onCalculate} disabled={!canCalculate} />
+        {result ? <Button label={t('pace.createPlan')} onPress={onCreatePlan} variant="secondary" /> : null}
+      </ActionBar>
     </KeyboardAvoidingView>
   );
 }

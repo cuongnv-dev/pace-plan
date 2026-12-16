@@ -23,3 +23,12 @@ describe('ChipGroup', () => {
     expect(screen.getByText('Cự ly')).toBeOnTheScreen();
   });
 });
+
+describe('ChipGroup with no answer', () => {
+  it('selects nothing for a null value and shows its error', async () => {
+    await render(<ChipGroup label="Cự ly" options={options} value={null} onChange={jest.fn()} error="Chọn một câu trả lời" />);
+    expect(screen.getByRole('radio', { name: '5K' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: '10K' })).not.toBeChecked();
+    expect(screen.getByText('Chọn một câu trả lời')).toBeOnTheScreen();
+  });
+});

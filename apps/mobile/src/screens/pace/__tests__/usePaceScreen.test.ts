@@ -21,11 +21,13 @@ describe('usePaceScreen', () => {
   });
 
   it('formats the duration range error with the bounds from core', async () => {
+    jest.useFakeTimers();
     const { result } = await renderHook(() => usePaceScreen());
     await act(() => result.current.form.onDurationChange('3:00'));
-    await act(() => result.current.onCalculate());
+    await act(() => jest.advanceTimersByTime(1000)); // the typing pause
     expect(result.current.form.durationError).toMatch(/3:30.*6:00:00/);
-    expect(result.current.result).toBeNull();
+    expect(result.current.canCalculate).toBe(false);
+    jest.useRealTimers();
   });
 
   it('announces the result for VoiceOver, with the warning when there is one', async () => {

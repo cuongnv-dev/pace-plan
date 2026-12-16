@@ -1,16 +1,52 @@
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
-import { ScreenHeader } from '@/components';
+import { ActionBar, AppText, Button, ChipGroup, DateField, ScreenHeader, StatusView, TextField } from '@/components';
 
 import { styles } from './CreatePlanScreen.styles';
+import { useCreatePlanScreen } from './useCreatePlanScreen';
 
-// Placeholder until Plan 3a builds this screen.
 export default function CreatePlanScreen() {
   const { t } = useTranslation();
+  const { status, onRetry, hasVdot, onToPace, form, canContinue, onContinue } = useCreatePlanScreen();
+  if (status) {
+    return (
+      <View style={styles.screen}>
+        <StatusView status={status} onRetry={onRetry} />
+      </View>
+    );
+  }
   return (
-    <View style={styles.screen}>
-      <ScreenHeader title={t('createPlan.title')} />
-    </View>
+    <KeyboardAvoidingView behavior="padding" style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+        <ScreenHeader title={t('createPlan.title')} />
+        {hasVdot ? (
+          <>
+            <ChipGroup label={t('createPlan.goal')} options={form.goalOptions} value={form.goal} onChange={form.onGoalChange} />
+            <DateField
+              label={t('createPlan.raceDate')}
+              testID="race-date"
+              value={form.raceDate}
+              min={form.minDate}
+              onChange={form.onRaceDateChange}
+              error={form.raceDateError}
+            />
+            <TextField
+              label={t('createPlan.goalTime')}
+              hint={t('form.durationHint')}
+              error={form.goalTimeError}
+              value={form.goalTime}
+              onChangeText={form.onGoalTimeChange}
+              keyboardType="number-pad"
+            />
+          </>
+        ) : (
+          <AppText tone="muted">{t('createPlan.noVdot')}</AppText>
+        )}
+      </ScrollView>
+      <ActionBar>
+        <Button label={hasVdot ? t('createPlan.next') : t('createPlan.toPace')} onPress={hasVdot ? onContinue : onToPace} disabled={hasVdot && !canContinue} />
+      </ActionBar>
+    </KeyboardAvoidingView>
   );
 }

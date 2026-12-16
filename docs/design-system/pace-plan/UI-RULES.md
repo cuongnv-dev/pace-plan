@@ -24,12 +24,12 @@ The owner's reference screens decide the look. `MASTER.md` (ui-ux-pro-max) is ke
 | Danger | Coral red, always with text | Errors |
 | Warning | Yellow, same family as zone T, always with its text and never inside a zone row | No free hue left; accepted overlap |
 | Selection | Lime pill with black text | Not shown by weight alone |
-| Action buttons | Every screen action button (primary, and secondary when present) is full width and pinned at the bottom, above the home indicator / tab bar, outside the scroll view; content scrolls behind it and the keyboard pushes it up | Owner rule, as in the reference screens; reachable with the thumb, always visible |
+| Action buttons | Every screen action button (primary, and secondary when present) is full width and pinned at the bottom, above the home indicator / tab bar, outside the scroll view; content scrolls behind it and the keyboard pushes it up, right above the keys (`ActionBar`). A form's button is disabled until the form is valid; a field shows its error 1 s after the last key, a date or chip at once, an unanswered question shows none (owner 2026-12-16) | Owner rule, as in the reference screens; reachable with the thumb, always visible |
 | Dynamic Type | All text grows at most 1.5x (`maxFontScale` in `themes.ts`, applied in `AppText`/`TextField`/`ZoneBadge`); native SwiftUI views use `dynamicTypeSize({ max: 'xxxLarge' })`. From 1.3x, side-by-side rows (`ListRow`, date row) stack: label above, value below | Owner 2026-12-11: layouts are checked up to one size only; a lower cap would take larger text from users who only raised it a little |
 
 ## 3. Components (`apps/mobile/src/components`)
 
-`AppText` (variants title, headline, body, caption, number, display, unit; tones muted, accent, danger, warning, onAccent), `Button` (primary lime, secondary grey), `ChipGroup` (pick one: distance, difficulty), `TextField` (label, hint, error, focus outline), `ZoneBadge`, `ScreenHeader`, `Section` + `ListRow` (grouped list), `StatValue` (number + unit + label).
+`AppText` (variants title, headline, body, caption, number, display, unit; tones muted, accent, danger, warning, onAccent), `Button` (primary lime, secondary grey), `ActionBar` (the pinned buttons), `ChipGroup` (pick one: distance, difficulty), `TextField` (label, hint, error, focus outline), `ZoneBadge`, `ScreenHeader`, `Section` + `ListRow` (grouped list), `StatValue` (number + unit + label).
 
 Backlog until a screen needs them: iOS-style segmented control (km / miles), link button, zone bar with percentage, week strip, charts.
 

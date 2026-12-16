@@ -1,6 +1,9 @@
-import { act, renderHook } from '@testing-library/react-native';
+import { act, render, renderHook, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { Text } from 'react-native';
 
+import { getPendingResult, setPendingResult } from '../pendingResult';
+import { getPlanDraft, patchPlanDraft } from '../planDraft';
 import { loadPlanData } from '../planApi';
 import { PlanDataProvider, usePlanData } from '../PlanDataProvider';
 
@@ -48,5 +51,81 @@ describe('usePlanData', () => {
   it('signed out, reads nothing', async () => {
     await renderHook(() => usePlanData(), { wrapper: wrapper(null) });
     expect(load).not.toHaveBeenCalled();
+  });
+
+  it('forgets the plan draft when the user signs out, so the next account never sees it', async () => {
+    load.mockResolvedValue({ ok: true, data: EMPTY });
+    const view = await render(<PlanDataProvider userId="u1">{null}</PlanDataProvider>);
+    patchPlanDraft({ personal: { displayName: 'Lan', birthYear: null, sex: null, weightKg: 60, heightCm: null } });
+    await view.rerender(<PlanDataProvider userId="u1">{null}</PlanDataProvider>);
+    expect(getPlanDraft().personal).toBeDefined();
+    await view.rerender(<PlanDataProvider userId={null}>{null}</PlanDataProvider>);
+    expect(getPlanDraft()).toEqual({});
+  });
+
+  describe('when the account changes', () => {
+    type Loaded = Awaited<ReturnType<typeof loadPlanData>>;
+    const ready = (vdot: number): Loaded => ({ ok: true, data: { ...EMPTY, vdot } });
+    let reload: () => Promise<void> = async () => {};
+    function Probe() {
+      const plan = usePlanData();
+      reload = plan.reload;
+      return <Text>{`${plan.status} ${plan.data?.vdot}`}</Text>;
+    }
+    const tree = (userId: string | null) => (
+      <PlanDataProvider userId={userId}>
+        <Probe />
+      </PlanDataProvider>
+    );
+
+    it("never shows the previous account's data, signed out or while the next one loads", async () => {
+      load.mockResolvedValueOnce(ready(45));
+      const view = await render(tree('a'));
+      expect(screen.getByText('ready 45')).toBeTruthy();
+      await view.rerender(tree(null));
+      expect(screen.getByText('loading undefined')).toBeTruthy();
+
+      let finish: (v: Loaded) => void = () => {};
+      load.mockReturnValueOnce(new Promise((r) => (finish = r)));
+      await view.rerender(tree('b'));
+      expect(screen.getByText('loading undefined')).toBeTruthy();
+      await act(async () => finish(ready(60)));
+      expect(screen.getByText('ready 60')).toBeTruthy();
+    });
+
+    it("drops a reload of the previous account that ends after the next one's data arrived", async () => {
+      load.mockResolvedValueOnce(ready(45));
+      const view = await render(tree('a'));
+      let finish: (v: Loaded) => void = () => {};
+      load.mockReturnValueOnce(new Promise((r) => (finish = r)));
+      const late = reload();
+      load.mockResolvedValueOnce(ready(60));
+      await view.rerender(tree('b'));
+      await act(async () => {
+        finish(ready(46));
+        await late;
+      });
+      expect(screen.getByText('ready 60')).toBeTruthy();
+    });
+
+    it('loads again when the same account signs back in, never showing the old data as ready', async () => {
+      load.mockResolvedValueOnce(ready(45));
+      const view = await render(tree('a'));
+      await view.rerender(tree(null));
+      load.mockReturnValueOnce(new Promise(() => {}));
+      await view.rerender(tree('a'));
+      expect(screen.getByText('loading undefined')).toBeTruthy();
+    });
+
+    it('forgets the pending race result on sign-out, but keeps it through sign-in (D4c)', async () => {
+      load.mockResolvedValue(ready(45));
+      const result = { distanceM: 5000, durationS: 1157, date: '2026-12-01' };
+      setPendingResult(result);
+      const view = await render(tree(null));
+      await view.rerender(tree('a'));
+      expect(getPendingResult()).toEqual(result);
+      await view.rerender(tree(null));
+      expect(getPendingResult()).toBeNull();
+    });
   });
 });

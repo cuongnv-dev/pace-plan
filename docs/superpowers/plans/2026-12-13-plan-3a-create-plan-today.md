@@ -45,6 +45,7 @@ D4i (book gate) is closed: the book check is done. D4j (form defaults) is replac
 | h | On the FM choice screen, each offered plan that is not the suggested one has **one line saying why it is not the main choice**. The line comes from the rule that picked the default, so no new training rule is made. | Owner's choice. Core returns that rule as `pickedBy` (Task 3); the texts are in Task 6. |
 | i | **No phase names (I–IV) on any screen**, HM included. | Owner's choice. |
 | j | **Plan screen layout like Runna's calendar:** a summary on top, then one card per week with all its days open, one row per day, rest days included. A bar in the color of the session's main pace zone, with the zone letter in the title. Rows show the title and km only. | Owner's choice. Not taken: COROS circles and expand/collapse, estimated time, session shape, strength, training load, "Add", drag. The weekly km chart waits for 3b, when there is km run to show. |
+| k | **Km on screen is the km of the sessions, not `week.km`** (owner 2026-12-16): week totals, the peak in the review and the Plan summary. The race is not counted. The warnings (`lowPeak`, `fmOverPredicts`) and all plan rules keep `week.km` / `peakKm`. | `week.km` is the planned budget. With few runs the sessions can hold much less: an HM plan with 3 runs at 60 km/week has a week of 64 planned km with 33 km of sessions. |
 
 ## Global Constraints
 
@@ -243,14 +244,14 @@ export const clearPlanDraft: () => void;
 | km | "Km mỗi tuần, trung bình 6 tuần qua" |
 | longest | "Lần chạy dài nhất trong 6 tuần qua", chips Km / Phút; from 60 minutes the hint shows `formatMinutes` |
 | runs, day | "Số buổi mỗi tuần" 3–6 · "Ngày chạy dài" T2…T7, CN |
-| fast workouts (FM) | "6 tuần qua có tập bài nhanh không?" Có / Không |
+| fast workouts (FM) | "6 tuần qua có tập bài tốc độ không?" Có / Không |
 | consistent | "Bạn đã chạy đều được bao lâu?" Dưới 4 tuần / 4–5 tuần / Từ 6 tuần |
 | 5K | "Bạn chạy được 5 km không nghỉ không?" Có / Không |
 | optional section | "Thông tin thêm (không bắt buộc)": Tên, Năm sinh, Giới tính, Cân nặng (kg), Chiều cao (cm) |
 
 | Code | Text |
 | --- | --- |
-| required | "Chọn một câu trả lời" |
+| required | no text: the button stays disabled until answered (owner 2026-12-16) |
 | raceTooSoon / raceTooFar | "Ngày thi đấu phải cách hôm nay ít nhất 12 tuần" / "…nhiều nhất 26 tuần" |
 | goalTimeOutOfRange | "Thời gian chưa hợp lý. Gõ cả giờ, ví dụ 43000 thành 4:30:00" |
 | kmOutOfRange | "Nhập từ {{min}} đến {{max}} km" |
@@ -297,7 +298,7 @@ All bounds in the texts come from core constants (`PLAN_WEEKS`, `PLAN_INPUT_LIMI
 
 | Reason | Text |
 | --- | --- |
-| newRunner | 6 tuần qua chưa tập bài nhanh |
+| newRunner | 6 tuần qua chưa tập bài tốc độ |
 | lowVolume, highVolume | Đang chạy {{km}} km mỗi tuần |
 | longRunTwoHours | Đã có buổi chạy dài {{duration}} (from `longestRunMin`, with `formatMinutes`) |
 | longWindow, shortWindow | Còn {{weeks}} tuần đến ngày đua |
@@ -309,7 +310,7 @@ All bounds in the texts come from core constants (`PLAN_WEEKS`, `PLAN_INPUT_LIMI
 
 | When | Text |
 | --- | --- |
-| `pickedBy` is `noFast` | 6 tuần qua bạn chưa tập bài nhanh, giáo án này có thể nặng. |
+| `pickedBy` is `noFast` | 6 tuần qua bạn chưa tập bài tốc độ, giáo án này có thể nặng. |
 | `pickedBy` is `lowKm` | Bạn đang chạy {{km}} km mỗi tuần, giáo án này có thể nặng. |
 | `pickedBy` is `fallback` | Bạn chưa chạy đều đủ lâu, nên giáo án Cơ bản được ưu tiên. |
 | the plan is `basic` | Nhẹ hơn mức bạn đang tập. |
@@ -339,7 +340,8 @@ All bounds in the texts come from core constants (`PLAN_WEEKS`, `PLAN_INPUT_LIMI
 - `generating.logic.ts`: `GENERATING_STEP_MS = 1000`; `GENERATING_STEPS = ['vdot', 'phases', 'volume', 'sessions', 'safety'] as const`; `checkPlan(input: PlanInput)` returns that `checked` value from `generatePlan`, `goalCheck(input, n)` and `checkMinimums(input, plan)`, with `n` = the number of plan weeks with `index > 0`.
 - Generating screen: runs `checkPlan` once on mount and reveals one step per second (spinner while current, check when done). After the 5th step it calls `router.replace('/create-plan/review')`. Timers are cleared on unmount. With Reduce Motion the spinner does not animate. It announces the start and the end. Without `draft.input` it replaces to `/create-plan`.
 - Step copy: "Tính pace 5 vùng từ VDOT {{vdot}}" · "Chia {{weeks}} tuần theo khung giáo án" · "Xếp khối lượng từng tuần" · "Sắp các buổi tập" · "Kiểm tra mục tiêu và mức an toàn". The old "tăng tối đa 10%" is gone: core has no 10% rule.
-- Review shows the plan name (FM), the goal label, one line per warning, the summary "{{weeks}} tuần · đỉnh {{peakKm}} km/tuần · chạy dài nhất {{longKm}} km" and the disclaimer checkbox. Without `draft.checked` it replaces to `/create-plan`.
+- New in core (`plan/dates.ts`, tests first): `weekSessionsKm(week: Week): number`, the km of its sessions without the race, as `floorTo(sum, 1)` (a plain `Math.floor` turns a float sum of 45.9999… into 45).
+- Review shows the plan name (FM), the goal label, one line per warning, the summary "{{weeks}} tuần · đỉnh {{peakKm}} km/tuần · chạy dài nhất {{longKm}} km" and the disclaimer checkbox. `{{peakKm}}` is the largest `weekSessionsKm` of the plan's weeks, not `plan.peakKm` (D5k). Without `draft.checked` it replaces to `/create-plan`.
 - "Tạo giáo án" is enabled once ticked and disabled while saving. The order is fixed:
   1. `saveProfile`, when any personal field is filled or `data.profile` exists. On failure: show the error and stop.
   2. `savePlan` with `draft.firstResult`. On failure with `firstResultSaved`: set `draft.firstResult` to null, call `reload()`, show the error.
@@ -369,6 +371,7 @@ All bounds in the texts come from core constants (`PLAN_WEEKS`, `PLAN_INPUT_LIMI
 - [ ] **Step 1: Write the failing tests** (fake timers for generating):
   - At 4999 ms: no navigation, 4 steps done. At 5000 ms: replaces to review. Unmounting at 2000 ms leaves no timer.
   - The VDOT and the week count in the steps are the draft's real values.
+  - Review of an HM plan with 3 runs at 60 km/week: the peak shown is the largest week of sessions, not `plan.peakKm`.
   - Review: the button is disabled until ticked. An unrealistic goal shows the suggested time. An FM Basic plan shows its name.
   - Save succeeds: `saveProfile` runs before `savePlan`, then `/today` shows and `router.canGoBack()` is false (routes test with `renderRouter`).
   - All personal fields empty and no stored profile: `saveProfile` is not called.
@@ -468,7 +471,7 @@ type PlanWeekView = { index: number; title: string; range: string; km: string | 
 
   - `title` "Tuần 3" (week 0: "Tuần 0"), no phase name (D5i); `range` "15/12 – 21/12"; `weekday` "T2"…"T7", "CN".
   - `days` holds every day from `week.start` for `week.days` days, in date order.
-  - `km` "42 km" from `week.km`, or null when the week has no session; the card then shows "Không có buổi chạy" in place of the total (D5d).
+  - `km` "42 km" from `weekSessionsKm` (Task 7, D5k), or null when the week has no session. A row's km has at most one decimal ("16,5 km", "8 km"), so the rows can add up to a little more than the total. With no session the card shows "Không có buổi chạy" in place of the total (D5d).
   - `tags`: recovery "Tuần hồi phục", taper "Giảm tải".
 - `DayRow`: a day with a session is a button (pressed state, ≥ 44 pt) read as one phrase, e.g. "Thứ Tư 16 tháng 12, Ngưỡng (T), 10 km"; a rest day shows "Nghỉ" and cannot be tapped. The bar uses the zone tokens; a race has a bar in the text color. The current-week outline and the today circle use the lime accent.
 - The current week is scrolled into view once, through a ref and an `onLayout` handler owned by the hook.
@@ -480,6 +483,7 @@ type PlanWeekView = { index: number; title: string; range: string; km: string | 
   - `planWeeks` on an HM plan with a Saturday race: each range ends on a Saturday, and the last one ends on race day.
   - On an FM plan: the last week has 8 days, the race last.
   - Every plan session appears exactly once, and every other day is a rest day.
+  - The week total is the sum of its sessions' km without the race, rounded down to a whole km; the summary's "cao nhất" is the largest of these totals.
   - On an FM 2Q plan at 20 km/week, longest 5 km, VDOT 70, 12 weeks and 5 runs: the weeks with no session have `km: null` and 7 rest days, and the screen shows "Không có buổi chạy".
   - `isCurrent` marks one week and `isToday` one day, also on a rest day; after race day neither marks any.
   - Plan screen: every week is listed; tapping a session pushes its route; tapping a rest day pushes nothing.
@@ -498,7 +502,7 @@ type PlanWeekView = { index: number; title: string; range: string; km: string | 
 
 **Left for 3b**
 - Logging, VDOT updates, Pace history and "Enter new result", completion %, the weekly km chart on the Plan screen, the 5K time-trial guide.
-- Profile screen with sign out and delete account. On sign-out, also clear the plan draft, the pending result and the loaded plan data: `PlanDataProvider` keeps the old user's data until the next load ends.
+- Profile screen with sign out and delete account. Sign-out already clears the plan draft, the pending result and the loaded plan data (`PlanDataProvider`, 2026-12-16).
 - After a VDOT update, weeks with their own VDOT must move by the same amount (`week.vdot − input.vdot + new VDOT`, spec 7.5).
 
 Apple sign-in stays Plan 2b Task 6.

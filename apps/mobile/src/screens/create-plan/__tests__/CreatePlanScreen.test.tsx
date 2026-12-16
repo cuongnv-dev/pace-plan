@@ -1,0 +1,112 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+
+import { clearPlanDraft, getPlanDraft } from '@/data/planDraft';
+import { setPendingResult } from '@/data/pendingResult';
+
+import CreatePlanScreen from '../CreatePlanScreen';
+
+const mockRouter = { push: jest.fn(), replace: jest.fn(), navigate: jest.fn() };
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+let mockPlanData: { status: string; data: object | null; reload: jest.Mock } = { status: 'ready', data: null, reload: jest.fn() };
+jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
+
+const READY = { status: 'ready', data: { vdot: 50, active: null, profile: null }, reload: jest.fn() };
+const PENDING = { distanceM: 5000, durationS: 1157, date: '2026-12-01' };
+const daysFromNow = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return d;
+};
+const pickDate = (days: number) =>
+  fireEvent(screen.getByTestId('race-date'), 'dateChange', { nativeEvent: { date: daysFromNow(days).toISOString() } });
+const typeTime = (text: string) => fireEvent.changeText(screen.getByLabelText('Thời gian mục tiêu'), text);
+const nextButton = () => screen.getByRole('button', { name: 'Tiếp tục' });
+const next = () => fireEvent.press(nextButton());
+const pause = () => act(() => jest.advanceTimersByTime(1000)); // the typing pause that brings errors out
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.clearAllMocks();
+  mockPlanData = { ...READY };
+  setPendingResult(null);
+  clearPlanDraft();
+});
+
+afterEach(() => jest.useRealTimers());
+
+describe('CreatePlanScreen', () => {
+  it('shows the goal form with HM chosen and no VDOT notice', async () => {
+    await render(<CreatePlanScreen />);
+    expect(screen.getByRole('header', { name: 'Tạo giáo án' })).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'HM' })).toBeChecked();
+    expect(screen.queryByText('Về Pace')).toBeNull();
+  });
+
+  it.each([
+    [83, 'Ngày thi đấu phải cách hôm nay ít nhất 12 tuần'],
+    [183, 'Ngày thi đấu phải cách hôm nay nhiều nhất 26 tuần'],
+  ])('a race date %i days out shows the error at once and disables "Tiếp tục"', async (days, text) => {
+    await render(<CreatePlanScreen />);
+    await typeTime('14500');
+    expect(nextButton()).toBeEnabled();
+    await pickDate(days);
+    expect(screen.getByText(text)).toBeOnTheScreen();
+    expect(nextButton()).toBeDisabled();
+  });
+
+  it('430 for a marathon asks for the hours after a pause, "Tiếp tục" stays disabled (Review Focus 1)', async () => {
+    await render(<CreatePlanScreen />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'FM' }));
+    await typeTime('430');
+    expect(screen.getByLabelText('Thời gian mục tiêu')).toBeOnTheScreen(); // no error while typing
+    await pause();
+    expect(screen.getByLabelText(/^Thời gian mục tiêu, Thời gian chưa hợp lý. Gõ cả giờ/)).toBeOnTheScreen();
+    expect(nextButton()).toBeDisabled();
+  });
+
+  it('a valid goal is kept in the draft and goes to the profile step', async () => {
+    await render(<CreatePlanScreen />);
+    await typeTime('14500');
+    await next();
+    expect(mockRouter.push).toHaveBeenCalledWith('/create-plan/profile');
+    expect(getPlanDraft().goal).toMatchObject({ goal: 'HM', goalTime: '1:45:00' });
+  });
+
+  it('comes back with what was typed', async () => {
+    const first = await render(<CreatePlanScreen />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'FM' }));
+    await typeTime('34500');
+    await next();
+    await first.unmount();
+    await render(<CreatePlanScreen />);
+    expect(screen.getByRole('radio', { name: 'FM' })).toBeChecked();
+    expect(screen.getByDisplayValue('3:45:00')).toBeOnTheScreen();
+  });
+
+  it('a pending result stands in for the VDOT: the form shows, no notice', async () => {
+    mockPlanData = { status: 'ready', data: { vdot: null, active: null, profile: null }, reload: jest.fn() };
+    setPendingResult(PENDING);
+    await render(<CreatePlanScreen />);
+    expect(screen.getByLabelText('Thời gian mục tiêu')).toBeOnTheScreen();
+  });
+
+  it('no VDOT and no pending result: a notice with "Về Pace" in place of the form', async () => {
+    mockPlanData = { status: 'ready', data: { vdot: null, active: null, profile: null }, reload: jest.fn() };
+    await render(<CreatePlanScreen />);
+    expect(screen.getByText(/App cần một kết quả thi đấu/)).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Thời gian mục tiêu')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Về Pace' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/pace');
+  });
+
+  it('loading shows "Đang tải…", an error offers "Thử lại"', async () => {
+    mockPlanData = { status: 'loading', data: null, reload: jest.fn() };
+    const view = await render(<CreatePlanScreen />);
+    expect(screen.getByText('Đang tải…')).toBeOnTheScreen();
+    await view.unmount();
+    mockPlanData = { status: 'error', data: null, reload: jest.fn() };
+    await render(<CreatePlanScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Thử lại' }));
+    expect(mockPlanData.reload).toHaveBeenCalled();
+  });
+});
