@@ -1,8 +1,8 @@
 import { pacesForVdot } from '../../paces';
 import { FM_2Q, FM_CYCLE4, FM_CYCLE5, FM_FINAL12 } from '../../rules';
 import { addDays, daysBetween, sessionKm, weekday } from '../dates';
-import { bookEasyRun, buildWeek0, easyCapKm, easyDays, easyFill } from '../fill';
-import { kmForMinutes, longestRecentKm, longRunKm, minEasyRunKm } from '../limits';
+import { addStridesNear, bookEasyRun, buildWeek0, easyCapKm, easyDays, easyFill, type EDay } from '../fill';
+import { KM_EPS, kmForMinutes, longestRecentKm, longRunKm, minEasyRunKm } from '../limits';
 import type { FmPlanId, IsoDate, Phase, Plan, PlanInput, Session, Week } from '../types';
 import { levelAt } from '../volume';
 import { fmCalendar, weeksToRace } from './calendar';
@@ -45,7 +45,6 @@ export type FmSource = {
 
 /** Phase field by VDOT block (label only, CHOSEN). */
 const BLOCK_PHASE: readonly Phase[] = ['II', 'III', 'IV'];
-type EDay = { date: IsoDate; strides: boolean; count?: number; durationS?: number };
 type RaceDay = keyof RaceWeek2Q['minutes'];
 const isEDay = (d: number): d is RaceDay => d !== FM_2Q.raceWeekQ2Day;
 
@@ -134,12 +133,12 @@ export const generateFm = (input: PlanInput, program: FmSource): Plan => {
       const slotDate = { long: q1Date, day4: after(FM_2Q.q2AfterQ1Days), day5: after(FM_CYCLE5.fastOffset) };
       const qs = (cells?.sessions ?? []).map((c) => [slotDate[c.slot], c] as const).filter(([d]) => d >= cw.start && d <= end);
 
-      // The week's sessions for a budget of `budget` km: the book cells, then E runs filling what is left.
-      const build = (budget: number): Session[] => {
+      // The week's sessions: the book cells, the long run capped for a week of `capKm`, then E runs filling what is left of `km`.
+      const build = (capKm: number): Session[] => {
         const out: Session[] = [];
         const eRuns: EDay[] = [];
         for (const [date, { cell, raceSlot }] of qs) {
-          const ctx: FmCtx = { weekKm: budget, paces, longCapKm: longCap(date, budget), byTime: !!program.byTime };
+          const ctx: FmCtx = { weekKm: km, paces, longCapKm: longCap(date, capKm), byTime: !!program.byTime };
           const s = typeof cell === 'function' ? cell(ctx) : fmSession(cell, ctx);
           if (s.kind === 'easy') eRuns.push(eDay(date, strides));
           else out.push({ date, kind: s.kind, steps: s.steps, ...(s.optional ? { optional: true as const } : {}), ...(raceSlot ? { raceSlot } : {}) });
@@ -149,26 +148,20 @@ export const generateFm = (input: PlanInput, program: FmSource): Plan => {
         easyDays(free, q1Date, runs - qs.length).forEach((d) => eRuns.push(eDay(d, false)));
         // Strides on the E days nearest Q1 + 1 and Q1 + 6 [DANIELS p320, p355].
         const offsets = strides ? FM_2Q.strides.q1Offsets.slice(0, isBase ? FM_2Q.baseWeekStridesDays : undefined) : [];
-        for (const o of offsets) {
-          const target = addDays(q1Date, o);
-          const dist = (d: IsoDate) => Math.abs(daysBetween(target, d));
-          const pick = eRuns.filter((r) => !r.strides).sort((a, b) => dist(a.date) - dist(b.date) || a.date.localeCompare(b.date))[0];
-          if (pick) pick.strides = true;
-        }
+        offsets.forEach((o) => addStridesNear(eRuns, addDays(q1Date, o), FM_2Q.strides.count));
         const used = out.reduce((a, s) => a + sessionKm(s), 0);
         const longRef = out.find((s) => s.kind === 'long') ?? longs.at(-1);
-        return [...out, ...easyFill(budget - used, eRuns, minE, easyCapKm(longRef, input))];
+        return [...out, ...easyFill(km - used, eRuns, minE, easyCapKm(longRef, input))];
       };
 
       let built = build(km);
       if (program.byTime) {
         // Time plans: the staircase only budgets the E runs; the week's km is what its sessions hold (owner 2026-12-15).
-        // E runs that cannot fill the budget shrink it, until the long run's share cap is taken from the real week (as D10).
-        for (let real = Math.floor(built.reduce((a, s) => a + sessionKm(s), 0)); real < km; real = Math.floor(built.reduce((a, s) => a + sessionKm(s), 0))) {
-          km = real;
-          built = build(km);
-        }
-        km = Math.floor(built.reduce((a, s) => a + sessionKm(s), 0));
+        // E runs that cannot fill the budget make the real week smaller: shorten the long run until it is within that week's cap.
+        const total = () => Math.floor(built.reduce((a, s) => a + sessionKm(s), 0));
+        const longOverCap = () => built.some((s) => s.kind === 'long' && sessionKm(s) > longCap(s.date, total()) + KM_EPS);
+        for (let capKm = km - 1; longOverCap(); capKm--) built = build(capKm);
+        km = total();
       }
       sessions.push(...built);
       longs.push(...built.filter((s) => s.kind === 'long'));

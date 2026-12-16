@@ -114,9 +114,6 @@ export const QUALITY_LIMITS = {
 /** HM Q per week, the long-run-day code counting when it holds M or T. [DANIELS Ch.13 Tables 13.1–13.3] spec 7.3 */
 export const HM_Q_PER_WEEK = { max: 3, threeRuns: 2 } as const;
 
-/** After a race, 1 E day per 3 km raced before the next Q. No automatic mid-plan test (owner 2026-12-14). [DANIELS p309, p320, p354] spec 7.3 */
-export const RACE_RECOVERY = { kmPerEasyDay: 3 } as const;
-
 /**
  * Rep length by pace: the long rep unless it takes longer than the book's cap, then the short one. R jogs the rep
  * distance; I jogs for the rep time at most. [DANIELS Fig 4.1 rep caps I 5 min, R 2 min; Table 5.2 blanks] spec 7.3
@@ -368,7 +365,8 @@ export const BASIC = {
 } as const;
 
 /**
- * FM plan suggestion (spec 7.3, Plan 2e-e): offered when runs ≥ `minRuns` (2Q, 4-week, 5-week, Final 12 — D9),
+ * FM plan suggestion (spec 7.3, Plan 2e-e): offered when runs ≥ `minRuns` (2Q, 4-week, 5-week, Final 12 — D9; Final 18
+ * by time, owner 2026-12-16: with fewer runs the long-run caps leave about half of the runner's km or less),
  * consistent ≥ 6 weeks (2Q) or ≥ 4 weeks (4-week, Final 12), Final 18 at ≥ 125 km/week and a long run ≥ 120 min
  * [DANIELS p357–358, p364], Final 12 with 12–17 weeks; default Basic below 40 km/week, the 4-week cycle with 19–26
  * weeks, 2Q with 12–18 weeks. Windows are weeks to race, both ends included. [CHOSEN; book p319, p357–358]

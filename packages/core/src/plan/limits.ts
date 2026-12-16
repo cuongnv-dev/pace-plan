@@ -61,9 +61,3 @@ export const zoneLimitKm = (zone: 'M' | 'T' | 'I' | 'R', weekKm: number, paceSec
   const { share, maxKm } = QUALITY_LIMITS[zone];
   return Math.min(share * weekKm, maxKm);
 };
-
-/** Fast km for a quality session of `zone` (spec 7.3); null below the T/I/R floor (M has none). */
-export const qualityFastKm = (zone: 'M' | 'T' | 'I' | 'R', weekKm: number, paceSecPerKm: number): number | null => {
-  const km = zoneLimitKm(zone, weekKm, paceSecPerKm);
-  return zone !== 'M' && km < QUALITY_LIMITS.floorKm[zone] ? null : km;
-};

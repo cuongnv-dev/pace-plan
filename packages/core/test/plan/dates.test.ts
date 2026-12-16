@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, daysBetween, mondayOf, stepKm, weekday } from '../../src/index';
+import { addDays, daysBetween, stepKm, weekday } from '../../src/index';
 
 describe('plan dates', () => {
   it('adds days across a DST change without shifting the date', () => {
@@ -15,8 +15,6 @@ describe('plan dates', () => {
   it('numbers weekdays from Monday = 0 to Sunday = 6', () => {
     expect(weekday('2026-12-14')).toBe(0);
     expect(weekday('2026-12-20')).toBe(6);
-    expect(mondayOf('2026-12-17')).toBe('2026-12-14');
-    expect(mondayOf('2026-12-14')).toBe('2026-12-14');
   });
 });
 

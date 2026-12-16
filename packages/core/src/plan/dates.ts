@@ -17,9 +17,6 @@ export const addDays = (d: IsoDate, n: number): IsoDate => fromMs(toMs(d) + n * 
 export const daysBetween = (a: IsoDate, b: IsoDate): number => Math.round((toMs(b) - toMs(a)) / DAY_MS);
 export const SUNDAY: Weekday = 6;
 export const weekday = (d: IsoDate): Weekday => ((new Date(toMs(d)).getUTCDay() + 6) % 7) as Weekday;
-export const mondayOf = (d: IsoDate): IsoDate => addDays(d, -weekday(d));
-/** Weekday `offset` days from `day`, wrapping within the week (negative offsets too). */
-export const shiftWeekday = (day: Weekday, offset: number): Weekday => ((((day + offset) % 7) + 7) % 7) as Weekday;
 
 /** Session kinds that count as hard days for spacing (spec 7.3). */
 export const HARD_KINDS: readonly SessionKind[] = ['quality', 'long', 'test', 'race'];
@@ -31,5 +28,3 @@ export const sessionKm = (s: Session): number => s.steps.reduce((sum, step) => s
 /** Km of `zone` reps in a session (jogs between reps are E). */
 export const zoneKm = (s: Session, zone: StepZone): number =>
   s.steps.filter((st) => st.zone === zone).reduce((sum, st) => sum + ((st.distanceM ?? 0) * (st.repeat ?? 1)) / 1000, 0);
-/** Km at T, I or R: the hard part of spec 7.3's 80% easy rule (M counts as easy). */
-export const fastKm = (s: Session): number => zoneKm(s, 'T') + zoneKm(s, 'I') + zoneKm(s, 'R');

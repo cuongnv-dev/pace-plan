@@ -56,7 +56,7 @@ export const suggestFmPlan = (input: PlanInputDraft): FmSuggestion => {
     cycle4: runs && consistentOther ? ['fiveRuns', ...(inRange(weeks, R.cycle4Weeks) ? ['longWindow' as const] : [])] : null,
     cycle5: runs ? ['fiveRuns'] : null,
     final18: final18Reasons,
-    final18Time: final18Reasons,
+    final18Time: runs ? final18Reasons : null,
     final12: runs && consistentOther && inRange(weeks, R.final12Weeks) ? ['shortWindow', 'consistent'] : null,
   };
 

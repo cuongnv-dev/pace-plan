@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { longestRecentKm, longRunKm, qualityFastKm, zoneLimitKm, type Session } from '../../src/index';
+import { longestRecentKm, longRunKm, zoneLimitKm, type Session } from '../../src/index';
 
 describe('longRunKm', () => {
   it('HM: 25% of the week and 120 min at E slow, ≤ 110% of the recent longest (DANIELS Ch.13 p303)', () => {
@@ -27,18 +27,18 @@ describe('longRunKm', () => {
   });
 });
 
-describe('qualityFastKm', () => {
+describe('zoneLimitKm', () => {
   it('limits T to 10% of the week', () => {
-    expect(qualityFastKm('T', 40, 255)).toBe(4);
+    expect(zoneLimitKm('T', 40, 255)).toBe(4);
   });
 
   it('limits I to 8% of the week and 10 km', () => {
-    expect(qualityFastKm('I', 50, 240)).toBe(4);
-    expect(qualityFastKm('I', 150, 240)).toBe(10);
+    expect(zoneLimitKm('I', 50, 240)).toBe(4);
+    expect(zoneLimitKm('I', 150, 240)).toBe(10);
   });
 
   it('limits R to 5% of the week and 8 km', () => {
-    expect(qualityFastKm('R', 200, 225)).toBe(8);
+    expect(zoneLimitKm('R', 200, 225)).toBe(8);
   });
 
   it('limits M to 30% of a week under 64 km, else 20% and 29 km; always 110 min (DANIELS p88, p354)', () => {
@@ -50,13 +50,6 @@ describe('qualityFastKm', () => {
 
   it('limits T to 10% of the week and 24 km (DANIELS p354)', () => {
     expect(zoneLimitKm('T', 300, 200)).toBe(24);
-  });
-
-  it('returns null below the floor (T 3, I 2.4, R 1.6 km)', () => {
-    expect(qualityFastKm('R', 20, 225)).toBeNull();
-    expect(qualityFastKm('I', 29, 240)).toBeNull(); // 2.32
-    expect(qualityFastKm('T', 29, 255)).toBeNull();
-    expect(qualityFastKm('T', 30, 255)).toBe(3);
   });
 });
 

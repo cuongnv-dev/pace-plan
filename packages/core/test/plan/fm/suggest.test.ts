@@ -103,6 +103,16 @@ describe('suggestFmPlan (spec 7.3)', () => {
     expect(s.default).toBe('final18');
   });
 
+  it('offers Final 18 by time only from 5 runs a week; the km variant stays (owner 2026-12-16)', () => {
+    const high = { ...fit, currentKmPerWeek: 130, longestRunKm: 32 };
+    for (const runsPerWeek of [3, 4] as const) {
+      const s = suggestFmPlan({ ...high, runsPerWeek });
+      expect(s.hidden).toContainEqual({ id: 'final18Time', why: 'conditions' });
+      expect(s.default).toBe('final18');
+    }
+    expect(ids(suggestFmPlan({ ...high, runsPerWeek: 5 }).offered)).toContain('final18Time');
+  });
+
   it('Basic, always offered, builds a valid plan at the edge (5 km/week, 3 runs, 12 weeks, VDOT 30)', () => {
     const edge: PlanInput = { ...base, today: '2027-02-07', currentKmPerWeek: 5, longestRunKm: 5, runsPerWeek: 3, vdot: 30 };
     const s = suggestFmPlan(edge);
