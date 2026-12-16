@@ -66,7 +66,7 @@ If M2 runs late, cut 9c first, then 9b. Steps 7 and 8 stay.
 | Screen | Content | Notes |
 | --- | --- | --- |
 | Today | Today's session, target paces, log button; static heat note ("above 28°C, run by effort, not pace") | Opens the app |
-| Plan | Weeks Mon–Sun, completion % per week | No drag-to-reschedule. Week km and peak km shown = km of the sessions, without the race, not the planned week km (owner 2026-12-16) |
+| Plan | A summary (goal, FM plan name, race date, goal time, weeks, highest week km), then one card per week: date range, week km, every day with its session or "Nghỉ". Opens at the current week; tapping a session shows its steps and paces. Completion % per week comes with logging | Weeks are the plan's own (HM ends on the race weekday; the FM race week has 8 days), not Mon–Sun (owner 2026-12-15). No phase names; a training week may have no session, shown as "Không có buổi chạy" (owner 2026-12-15). No drag-to-reschedule. Week km and peak km shown = km of the sessions, without the race, not the planned week km (owner 2026-12-16) |
 | Pace | Current VDOT, 5-zone table (min/km and km/h), VDOT history, "Enter new result" | Calculator works without login |
 | Profile | Goal, runs/week, name, birth year, sex, weight, height (optional, from the runner profile), delete account. M2: HRmax (optional), AI opt-in | Account deletion is required by the App Store |
 | Coach (M2) | AI chat, streaming answers, agent suggestions to accept/reject | Only after AI opt-in |

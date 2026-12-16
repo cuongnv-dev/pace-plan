@@ -1,16 +1,43 @@
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { ScreenHeader } from '@/components';
+import { ActionBar, AppText, Button, ScreenHeader, StatusView } from '@/components';
 
+import { WeekCard } from './components/WeekCard/WeekCard';
 import { styles } from './PlanScreen.styles';
+import { usePlanScreen } from './usePlanScreen';
 
-// Placeholder until Plan 3a builds this screen.
 export default function PlanScreen() {
   const { t } = useTranslation();
+  const { status, onRetry, planId, summary, weeks, scrollRef, insets, onCurrentWeekLayout, onOpenDay, onCreatePlan } = usePlanScreen();
+  if (status) {
+    return (
+      <View style={styles.screen}>
+        <StatusView status={status} onRetry={onRetry} />
+      </View>
+    );
+  }
   return (
     <View style={styles.screen}>
-      <ScreenHeader title={t('plan.title')} />
+      {/* The key gives a new plan a new list, back at the top. Padding clears the tab bar, not iOS: scrollTo ignores an inset that iOS adds. */}
+      <ScrollView key={planId} ref={scrollRef} contentInsetAdjustmentBehavior="never" contentContainerStyle={styles.content(insets.top, insets.bottom)}>
+        <ScreenHeader title={t('plan.title')} description={summary ? undefined : t('today.noPlan')} />
+        {summary ? (
+          <View style={styles.summary}>
+            <AppText variant="headline">{summary.name}</AppText>
+            <AppText tone="muted">{summary.race}</AppText>
+            <AppText tone="muted">{summary.volume}</AppText>
+          </View>
+        ) : null}
+        {weeks.map((week) => (
+          <WeekCard key={week.index} week={week} onLayout={week.isCurrent ? onCurrentWeekLayout : undefined} onOpenDay={onOpenDay} />
+        ))}
+      </ScrollView>
+      {summary ? null : (
+        <ActionBar>
+          <Button label={t('today.createPlan')} onPress={onCreatePlan} />
+        </ActionBar>
+      )}
     </View>
   );
 }

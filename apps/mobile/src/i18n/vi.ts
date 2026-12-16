@@ -10,7 +10,20 @@ const vi = {
     createPlan: 'Tạo giáo án',
     heatNote: 'Trên 28°C, chạy theo cảm giác, không theo pace.',
   },
-  plan: { title: 'Giáo án' },
+  plan: {
+    title: 'Giáo án',
+    hm: 'Half marathon',
+    fm: 'Marathon · {{plan}}',
+    race: 'Ngày đua {{date}} · Mục tiêu {{time}}',
+    volume: '{{weeks}} tuần · cao nhất {{peakKm}} km/tuần',
+    week: 'Tuần {{week}}',
+    thisWeek: 'Tuần này',
+    total: 'Tổng: {{km}}',
+    noRuns: 'Không có buổi chạy',
+    recovery: 'Tuần hồi phục',
+    taper: 'Giảm tải',
+    rest: 'Nghỉ',
+  },
   createPlan: {
     title: 'Tạo giáo án',
     goal: 'Mục tiêu',
@@ -105,6 +118,9 @@ const vi = {
     weekday6: 'Chủ Nhật',
   },
   session: {
+    screenTitle: 'Buổi tập',
+    none: 'Không có buổi tập ngày này',
+    close: 'Đóng',
     title: {
       easy: 'Chạy nhẹ',
       test: 'Chạy test',

@@ -107,11 +107,15 @@ export function sessionTitle(session: Session, t: TFunction): string {
   return zones.length > 1 ? joined : t(`session.title.${zones[0] ?? 'easy'}`);
 }
 
+/** The session's km, one decimal at most: "16,5 km". */
+export const sessionKmText = (session: Session, t: TFunction): string =>
+  t('session.km', { km: formatKm(Math.round(sessionKm(session) * 10) * 100) });
+
 /** Everything a SessionCard shows for a session at these paces. */
 export const sessionCard = (session: Session, paces: ZonePaces, t: TFunction): SessionCardProps => ({
   title: sessionTitle(session, t),
   date: formatDate(session.date),
-  km: t('session.km', { km: formatKm(Math.round(sessionKm(session) * 10) * 100) }), // one decimal at most
+  km: sessionKmText(session, t),
   tags: [...(session.optional ? [t('session.optional')] : []), ...(session.raceSlot ? [t('session.raceSlot')] : [])],
   lines: sessionLines(session, paces, t),
 });

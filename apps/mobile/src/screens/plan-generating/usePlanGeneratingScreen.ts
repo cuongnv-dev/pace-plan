@@ -1,4 +1,4 @@
-import { formatOneDecimal } from '@paceplan/core';
+import { formatOneDecimal, trainingWeekCount } from '@paceplan/core';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,7 +7,7 @@ import { AccessibilityInfo } from 'react-native';
 import { toIsoDate } from '@/components';
 import { getPlanDraft, patchPlanDraft } from '@/data/planDraft';
 
-import { GENERATING_STEP_MS, GENERATING_STEPS, planWeeks, startGenerating } from './generating.logic';
+import { GENERATING_STEP_MS, GENERATING_STEPS, startGenerating } from './generating.logic';
 
 /** Generating step of create-plan: builds the plan once, then shows what was done, one step a second. Saves nothing. */
 export function usePlanGeneratingScreen() {
@@ -44,7 +44,7 @@ export function usePlanGeneratingScreen() {
   }, [finished, router, t]);
 
   if (!('checked' in start)) return { steps: [], spins };
-  const params = { vdot: formatOneDecimal(start.input.vdot), weeks: planWeeks(start.checked.plan) };
+  const params = { vdot: formatOneDecimal(start.input.vdot), weeks: trainingWeekCount(start.checked.plan) };
   return {
     steps: GENERATING_STEPS.slice(0, done + 1).map((key, i) => ({ key, text: t(`generating.${key}`, params), done: i < done })),
     spins,

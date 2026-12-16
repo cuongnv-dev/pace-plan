@@ -1,17 +1,14 @@
-import { checkMinimums, generatePlan, goalCheck, suggestFmPlan, validatePlanInput, type IsoDate, type Plan, type PlanInput } from '@paceplan/core';
+import { checkMinimums, generatePlan, goalCheck, suggestFmPlan, trainingWeekCount, validatePlanInput, type IsoDate, type PlanInput } from '@paceplan/core';
 
 import type { PlanDraft } from '@/data/planDraft';
 
 export const GENERATING_STEP_MS = 1000;
 export const GENERATING_STEPS = ['vdot', 'phases', 'volume', 'sessions', 'safety'] as const;
 
-/** Training weeks of a plan: week 0 (the leftover days before week 1) is not counted. */
-export const planWeeks = (plan: Plan): number => plan.weeks.filter((w) => w.index > 0).length;
-
 /** The plan of a valid input, with what the review says about it (spec 7.4). */
 export function checkPlan(input: PlanInput): NonNullable<PlanDraft['checked']> {
   const plan = generatePlan(input);
-  return { plan, goal: goalCheck(input, planWeeks(plan)), minimums: checkMinimums(input, plan) };
+  return { plan, goal: goalCheck(input, trainingWeekCount(plan)), minimums: checkMinimums(input, plan) };
 }
 
 type Start =

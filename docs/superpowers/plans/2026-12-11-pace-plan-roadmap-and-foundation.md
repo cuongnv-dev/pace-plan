@@ -39,7 +39,7 @@
 
 Each plan below is written as its own file under `docs/superpowers/plans/` when its week starts, after the previous plan is merged. Gates are hard stops that need the user.
 
-| Plan | Spec scope | Status (2026-12-15) | Gates before start |
+| Plan | Spec scope | Status (2026-12-16) | Gates before start |
 | --- | --- | --- | --- |
 | **1. Foundation + VDOT + Pace screen** (this file) | 5.1, 5.3; 7.1; 7.2 input bounds and result age | Done (Tasks 1–8) | Decision D1 below |
 | 2a. Plan generator + goal checks (core) — `2026-12-11-plan-2a-plan-generator.md` | 7.3, 7.4 | Done (Tasks 1–10). Its D2 rules are replaced by the book design through 2c–2e | — |
@@ -47,7 +47,7 @@ Each plan below is written as its own file under `docs/superpowers/plans/` when 
 | 2c. Book paces — `2026-12-14-plan-2c-book-paces.md` | 7.1, 7.2 (design 5.1) | Done (PR #29) | — |
 | 2d. Shared rules + HM generator (ch.13) — `2026-12-14-plan-2d-shared-rules-hm.md` | 7.3 shared rules and HM (design 5.2–5.4, 5.5 HM) | Done (PR #30) | — |
 | 2e. FM plans (ch.14, six options) + plan suggestion (core) — `2026-12-14-plan-2e-fm-book.md` | 7.3 FM, plan suggestion (design 5.5, 5.6) | Done (PR #31) | — |
-| 3a. Create plan + Today — `2026-12-13-plan-3a-create-plan-today.md` | 5.4; Today and Plan screens; runner profile step, `profiles` table, plan choice (design 5.6–5.7) | Tasks 1–2 done (PR #26, #27). Tasks 3–9 rewritten 2026-12-15, approved | — |
+| 3a. Create plan + Today — `2026-12-13-plan-3a-create-plan-today.md` | 5.4; Today and Plan screens; runner profile step, `profiles` table, plan choice (design 5.6–5.7) | Done (Tasks 1–9; Tasks 1–2 in PR #26, #27) | — |
 | 3b. Logging, VDOT update, Pace history, Profile | 5.5–5.6; 7.5 (M1 rows); 7.6; 7.10 | Not written | 3a done |
 | 4. M1 release | EAS Build/Update, TestFlight, Maestro E2E for the main flow, Sentry, PostHog events (spec 12) | Not written | Apple Developer account; Sentry/PostHog projects |
 | 5. M2 sync + evaluation | Section 8 HealthKit config plugin + matching; 7.7, 7.8, 7.9; 7.5 (M2 rows) | — | Schema for HR/age/HRmax/workout IDs approved; Ch.9 table verified or dropped |

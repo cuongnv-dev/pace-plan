@@ -1,9 +1,10 @@
-import { pacesForVdot, type Session, type Week } from '@paceplan/core';
+import type { Session, Week } from '@paceplan/core';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { sessionCard } from '@/components';
 import { usePlanData } from '@/data/PlanDataProvider';
+import { weekPaces } from '@/data/weekPaces.logic';
 import { useToday } from '@/hooks/useToday';
 
 import { todayView } from './today.logic';
@@ -17,9 +18,7 @@ export function useTodayScreen() {
   const active = data?.active ?? null;
   const view = todayView(active?.plan ?? null, today);
 
-  // A block of the plan may train below the current VDOT (spec 7.3), so the week's own VDOT wins.
-  const card = (session: Session, week: Week) =>
-    active && sessionCard(session, pacesForVdot(week.vdot ?? data?.vdot ?? active.input.vdot), t);
+  const card = (session: Session, week: Week) => active && sessionCard(session, weekPaces(week, data?.vdot, active.input), t);
 
   return {
     // Not ready yet: the screen shows loading or the retry.
