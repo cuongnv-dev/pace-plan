@@ -9,10 +9,10 @@ import { getPendingResult } from '@/data/pendingResult';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { getPlanDraft, patchPlanDraft, resolveStart, type ProfileValues } from '@/data/planDraft';
 import { useFormState } from '@/hooks/useFormState';
+import { formatMinutes } from '@/i18n/formatMinutes';
 
 import {
   birthYearRange,
-  formatMinutes,
   parseNumber,
   PERSONAL_LIMITS,
   readProfile,
@@ -105,8 +105,11 @@ export function useRunnerProfileScreen() {
     Keyboard.dismiss();
     const latest = readProfile(getValues(), goal, start.vdot, toIsoDate(new Date())); // not this render's values
     if (!latest.ok) return;
-    patchPlanDraft({ input: latest.input, personal: latest.personal, firstResult: start.firstResult });
-    // The plans and generating routes come in Tasks 6-7, so the typed-routes list does not have them yet.
+    // Same answers as before: keep the FM plan chosen then. Other answers start from their own suggestion.
+    const { fmPlan, ...before } = getPlanDraft().input ?? {};
+    const same = fmPlan && JSON.stringify(before) === JSON.stringify(latest.input);
+    patchPlanDraft({ input: same ? { ...latest.input, fmPlan } : latest.input, personal: latest.personal, firstResult: start.firstResult });
+    // The generating route comes in Task 7, so the typed-routes list does not have it yet.
     router.push((goal.goal === 'FM' ? '/create-plan/plans' : '/create-plan/generating') as Href);
   };
 

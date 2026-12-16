@@ -1,6 +1,6 @@
 import { PLAN_WEEKS } from '@paceplan/core';
 
-import { formatMinutes, readProfile } from '../runnerProfile.logic';
+import { readProfile } from '../runnerProfile.logic';
 import type { GoalValues, ProfileValues } from '@/data/planDraft';
 
 const TODAY = '2026-12-15';
@@ -85,13 +85,5 @@ describe('readProfile', () => {
     ['birthYear', '1800'], ['birthYear', '2020'], ['weightKg', '20'], ['weightKg', 'abc'], ['heightCm', '250'], ['heightCm', '170,5'],
   ] as const)('%s "%s" is an error on that field', (key, value) => {
     expect(read({ [key]: value })).toMatchObject({ ok: false, errors: { [key]: expect.any(String) } });
-  });
-});
-
-describe('formatMinutes', () => {
-  it('writes minutes, hours and minutes, or whole hours', () => {
-    expect(formatMinutes(45)).toBe('45 phút');
-    expect(formatMinutes(150)).toBe('2 giờ 30 phút');
-    expect(formatMinutes(120)).toBe('2 giờ');
   });
 });

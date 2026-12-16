@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import type { PlanInput } from '@paceplan/core';
 
 import { clearPlanDraft, patchPlanDraft, getPlanDraft } from '@/data/planDraft';
 import { setPendingResult } from '@/data/pendingResult';
@@ -73,6 +74,16 @@ describe('RunnerProfileScreen', () => {
     await choose(CAN5K, 'Có');
     await next();
     expect(mockRouter.push).toHaveBeenCalledWith('/create-plan/plans');
+
+    // Back from the plan choice and forward again: the chosen plan is still there.
+    patchPlanDraft({ input: { ...(getPlanDraft().input as PlanInput), fmPlan: 'cycle5' } });
+    await next();
+    expect(getPlanDraft().input?.fmPlan).toBe('cycle5');
+
+    // Other answers: the choice was made for other ones, so the next screen starts from its suggestion.
+    await choose(FAST, 'Không');
+    await next();
+    expect(getPlanDraft().input).not.toHaveProperty('fmPlan');
   });
 
   it('with only a pending result, its VDOT (1 decimal) is used and it travels as the first result', async () => {

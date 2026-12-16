@@ -313,7 +313,7 @@ All bounds in the texts come from core constants (`PLAN_WEEKS`, `PLAN_INPUT_LIMI
 | `pickedBy` is `noFast` | 6 tuần qua bạn chưa tập bài tốc độ, giáo án này có thể nặng. |
 | `pickedBy` is `lowKm` | Bạn đang chạy {{km}} km mỗi tuần, giáo án này có thể nặng. |
 | `pickedBy` is `fallback` | Bạn chưa chạy đều đủ lâu, nên giáo án Cơ bản được ưu tiên. |
-| the plan is `basic` | Nhẹ hơn mức bạn đang tập. |
+| the plan is `basic` | Với nền tập hiện tại, "{{plan}}" được ưu tiên. |
 | `final18Time`, with `final18` suggested | Cùng khung với gợi ý chính, nhưng tính theo phút. |
 | `pickedBy` is `final18` | Với {{km}} km mỗi tuần, "{{plan}}" được ưu tiên. |
 | `longWindow`, `shortWindow` | Còn {{weeks}} tuần đến ngày đua, "{{plan}}" được ưu tiên. |
@@ -322,7 +322,7 @@ All bounds in the texts come from core constants (`PLAN_WEEKS`, `PLAN_INPUT_LIMI
 
 - [ ] **Step 1: Write the failing tests**, with the real core:
   - 80 km/week, 6 runs, consistent `6+`, fast workouts, 18 weeks: "Hai buổi chính mỗi tuần" is first, tagged and checked; Cơ bản, Chu kỳ 4 tuần and Chu kỳ 5 tuần also show; "12 tuần cuối" does not.
-  - In that case Cơ bản shows "Nhẹ hơn mức bạn đang tập." and Chu kỳ 4 tuần names the suggested plan. With `fastWorkouts6w: false`, Cơ bản is suggested and the others show the `noFast` line.
+  - In that case Cơ bản and Chu kỳ 4 tuần each name the suggested plan in their line. With `fastWorkouts6w: false`, Cơ bản is suggested and the others show the `noFast` line.
   - Picking "Cơ bản" and continuing stores `fmPlan: 'basic'` and pushes the generating route.
   - Every `FmPlanId` and every `SuggestReason` has a text: build both maps as `Record<…>` so typecheck fails when one is missing.
   - Without a draft the screen replaces to `/create-plan`.

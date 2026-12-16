@@ -19,6 +19,7 @@ function Routes() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="create-plan/index" />
           <Stack.Screen name="create-plan/profile" />
+          <Stack.Screen name="create-plan/plans" />
         </Stack.Protected>
       </Stack>
     </PlanDataProvider>

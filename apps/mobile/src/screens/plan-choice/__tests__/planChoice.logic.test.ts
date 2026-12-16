@@ -1,0 +1,65 @@
+import type { FmPlanId, FmSuggestion, PlanInput, SuggestReason } from '@paceplan/core';
+import i18n from '@/i18n';
+
+import { planOptions } from '../planChoice.logic';
+
+// Typecheck fails when a plan or reason is added to core and not listed here; the test then needs a text for it.
+const PLANS: Record<FmPlanId, true> = { basic: true, '2Q': true, cycle4: true, cycle5: true, final18: true, final18Time: true, final12: true };
+const REASONS: Record<SuggestReason, true> = {
+  newRunner: true, lowVolume: true, highVolume: true, longRunTwoHours: true, longWindow: true, shortWindow: true,
+  consistent: true, fiveRuns: true, fallback: true,
+};
+const input = { currentKmPerWeek: 60, longestRunMin: 130, runsPerWeek: 5, today: '2027-01-01', raceDate: '2027-05-01' } as PlanInput;
+const t = i18n.t.bind(i18n);
+
+describe('planOptions', () => {
+  it('has a name, a description and a reason text for every plan and reason', () => {
+    const s: FmSuggestion = {
+      default: 'basic', pickedBy: 'fallback',
+      offered: (Object.keys(PLANS) as FmPlanId[]).map((id, i) => ({ id, reasons: i === 0 ? (Object.keys(REASONS) as SuggestReason[]) : [] })),
+      hidden: [],
+    };
+    const options = planOptions(s, input, t);
+    expect(options).toHaveLength(7);
+    for (const o of options) {
+      expect(o.name).not.toMatch(/planChoice|^$/);
+      expect(o.description).not.toMatch(/planChoice|^$/);
+    }
+    expect(options[0].reasons).toHaveLength(9);
+    for (const r of options[0].reasons) expect(r).not.toMatch(/planChoice|\{\{/);
+  });
+
+  it('puts the suggested plan first, then the rest in offered order', () => {
+    const s: FmSuggestion = {
+      default: 'cycle4', pickedBy: 'longWindow',
+      offered: [{ id: 'basic', reasons: [] }, { id: 'cycle4', reasons: ['fiveRuns'] }, { id: 'cycle5', reasons: [] }],
+      hidden: [{ id: 'final12', why: 'conditions' }],
+    };
+    expect(planOptions(s, input, t).map((o) => [o.id, o.suggested])).toEqual([['cycle4', true], ['basic', false], ['cycle5', false]]);
+  });
+
+  it('final18Time next to the suggested final18 says it is the same frame in minutes', () => {
+    const s: FmSuggestion = {
+      default: 'final18', pickedBy: 'final18',
+      offered: [{ id: 'final18', reasons: [] }, { id: 'final18Time', reasons: [] }],
+      hidden: [],
+    };
+    expect(planOptions(s, input, t)[1].notMain).toBe('Cùng khung với gợi ý chính, nhưng tính theo phút.');
+  });
+
+  it.each([
+    ['fallback', 'basic', 'Bạn chưa chạy đều đủ lâu, nên giáo án Cơ bản được ưu tiên.'],
+    ['final18', 'final18', 'Với 60 km mỗi tuần, "18 tuần cuối, theo km" được ưu tiên.'],
+    ['longWindow', 'cycle4', 'Còn 17 tuần đến ngày đua, "Chu kỳ 4 tuần" được ưu tiên.'],
+  ] as const)('picked by %s, another plan says why it is not the main choice', (pickedBy, suggested, text) => {
+    const s: FmSuggestion = { default: suggested, pickedBy, offered: [{ id: suggested, reasons: [] }, { id: 'cycle5', reasons: [] }], hidden: [] };
+    expect(planOptions(s, input, t)[1].notMain).toBe(text);
+  });
+
+  it('a suggested plan has no notMain line, and the others have none of reasons', () => {
+    const s: FmSuggestion = { default: 'basic', pickedBy: 'lowKm', offered: [{ id: 'basic', reasons: ['lowVolume'] }, { id: 'cycle5', reasons: ['fiveRuns'] }], hidden: [] };
+    const [a, b] = planOptions(s, input, t);
+    expect(a).toMatchObject({ notMain: null, reasons: ['Đang chạy 60 km mỗi tuần'] });
+    expect(b).toMatchObject({ notMain: 'Bạn đang chạy 60 km mỗi tuần, giáo án này có thể nặng.', reasons: [] });
+  });
+});

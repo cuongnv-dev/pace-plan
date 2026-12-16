@@ -15,7 +15,6 @@ import {
 import { toIsoDate } from '@/components';
 import type { Profile } from '@/data/planApi';
 import type { GoalValues, ProfileValues } from '@/data/planDraft';
-import i18n from '@/i18n';
 
 /** Bounds of the optional personal fields. Weight and height follow the profiles table (numeric(4,1), integer). */
 export const PERSONAL_LIMITS = {
@@ -120,13 +119,4 @@ export function readProfile(v: ProfileValues, goal: GoalValues, vdot: number, to
   if (!Object.keys(errors).length && !blocks.length) blocks.push(...checkMinimums(input, null).block);
   Object.assign(errors, personalErrors); // last: a bad optional field does not hide the plan's own problems
   return Object.keys(errors).length || blocks.length ? { ok: false, errors, blocks } : { ok: true, input, personal };
-}
-
-/** Minutes → "45 phút", "2 giờ 30 phút", "2 giờ". */
-export function formatMinutes(min: number): string {
-  const total = Math.round(min);
-  const h = Math.floor(total / 60);
-  const m = total % 60;
-  if (h === 0) return i18n.t('time.minutes', { m });
-  return m === 0 ? i18n.t('time.hours', { h }) : i18n.t('time.hoursMinutes', { h, m });
 }
