@@ -138,9 +138,12 @@ const vi = {
     metres: '{{m}} m',
     seconds: '{{s}} giây',
     reps: '{{times}} × {{text}}',
-    recoveryWalk: '{{text}}, đi bộ {{rest}}',
-    recoveryJog: '{{text}}, chạy nhẹ {{rest}}',
-    recoveryRest: '{{text}}, nghỉ {{rest}}',
+    recovery: {
+      jog: '{{text}}, chạy nhẹ {{rest}}',
+      walk: '{{text}}, đi bộ {{rest}}',
+      rest: '{{text}}, nghỉ hoàn toàn {{rest}}',
+      unknown: '{{text}}, nghỉ {{rest}}', // a plan saved before steps kept the kind of recovery
+    },
     walk: 'Đi bộ {{text}}',
     repeat: 'Lặp lại {{times}} lượt',
     spokenRepeat: 'Lặp lại {{times}} lượt, gồm {{lines}} dòng tiếp theo',

@@ -10,7 +10,7 @@ const session = (steps: Step[], over: Partial<Session> = {}): Session => ({ date
 const lines = (steps: Step[]) => sessionLines(session(steps), p, t);
 
 const E2: Step = { zone: 'E', distanceM: 2000 };
-const STRIDES: Step = { zone: 'R', durationS: 20, repeat: 6 };
+const STRIDES: Step = { zone: 'R', durationS: 20, repeat: 6, recoveryS: 60, recovery: 'rest' };
 const SET: Step[] = [
   { zone: 'R', distanceM: 200, repeat: 2, recoveryM: 200 },
   { zone: 'E', distanceM: 400 },
@@ -34,14 +34,16 @@ const plans: [string, PlanInput][] = [
 
 describe('sessionLines', () => {
   it.each<[string, Step, string]>([
-    ['reps by distance with a timed jog', { zone: 'I', distanceM: 1000, repeat: 5, recoveryS: 180 }, '5 × 1000 m, chạy nhẹ 3 phút'],
+    ['reps by distance with a timed jog', { zone: 'I', distanceM: 1000, repeat: 5, recoveryS: 180, recovery: 'jog' }, '5 × 1000 m, chạy nhẹ 3 phút'],
     ['reps with a jog by distance', { zone: 'R', distanceM: 400, repeat: 4, recoveryM: 400 }, '4 × 400 m, chạy nhẹ 400 m'],
     ['minutes win over the derived distance', { zone: 'T', durationS: 1200, distanceM: 4700 }, '20 phút'],
-    ['minutes and seconds', { zone: 'T', durationS: 287, distanceM: 1132, repeat: 6, recoveryS: 60 }, '6 × 4:47, nghỉ 1 phút'],
-    ['strides', STRIDES, '6 × 20 giây'],
+    ['minutes and seconds', { zone: 'T', durationS: 287, distanceM: 1132, repeat: 6, recoveryS: 60, recovery: 'rest' }, '6 × 4:47, nghỉ hoàn toàn 1 phút'],
+    ['strides', STRIDES, '6 × 20 giây, nghỉ hoàn toàn 1 phút'],
+    ['a T rep with a jog', { zone: 'T', distanceM: 800, repeat: 5, recoveryS: 120, recovery: 'jog' }, '5 × 800 m, chạy nhẹ 2 phút'],
+    ['a plan saved before the kind of recovery', { zone: 'T', distanceM: 800, repeat: 5, recoveryS: 120 }, '5 × 800 m, nghỉ 2 phút'],
     ['a short distance', { zone: 'E', distanceM: 200 }, '200 m'],
-    ['run and walk', { zone: 'E', durationS: 60, distanceM: 179, repeat: 15, recoveryS: 60 }, '15 × 1 phút, đi bộ 1 phút'],
-    ['one rep keeps its rest before another step', { zone: 'T', distanceM: 3200, repeat: 1, recoveryS: 120 }, '3200 m, nghỉ 2 phút'],
+    ['run and walk', { zone: 'E', durationS: 60, distanceM: 179, repeat: 15, recoveryS: 60, recovery: 'walk' }, '15 × 1 phút, đi bộ 1 phút'],
+    ['one rep keeps its rest before another step', { zone: 'T', distanceM: 3200, repeat: 1, recoveryS: 120, recovery: 'rest' }, '3200 m, nghỉ hoàn toàn 2 phút'],
     ['a rest of 0 s is not shown', { zone: 'T', distanceM: 1000, repeat: 3, recoveryS: 0 }, '3 × 1000 m'],
   ])('%s', (_n, step, text) => {
     expect(lines([step, E2])[0]?.text).toBe(text);
@@ -64,14 +66,14 @@ describe('sessionLines', () => {
 });
 
 describe('a rest at the end', () => {
-  const T: Step = { zone: 'T', distanceM: 3200, recoveryS: 120 };
+  const T: Step = { zone: 'T', distanceM: 3200, recoveryS: 120, recovery: 'rest' };
   const texts = (steps: Step[]) => lines(steps).map((l) => l.text);
   it('is left out after the last step, kept before another one, between reps and inside a repeated block', () => {
     expect(texts([E2, T])).toEqual(['2 km', '3,2 km']);
-    expect(texts([T, E2])[0]).toBe('3,2 km, nghỉ 2 phút');
+    expect(texts([T, E2])[0]).toBe('3,2 km, nghỉ hoàn toàn 2 phút');
     expect(texts([{ ...T, repeat: 1 }])).toEqual(['3200 m']);
-    expect(texts([{ ...T, repeat: 2 }])).toEqual(['2 × 3200 m, nghỉ 2 phút']);
-    expect(texts([E2, T, E2, T])).toEqual(['2 km', '3,2 km, nghỉ 2 phút']);
+    expect(texts([{ ...T, repeat: 2 }])).toEqual(['2 × 3200 m, nghỉ hoàn toàn 2 phút']);
+    expect(texts([E2, T, E2, T])).toEqual(['2 km', '3,2 km, nghỉ hoàn toàn 2 phút']);
   });
 });
 

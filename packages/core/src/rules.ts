@@ -132,9 +132,9 @@ export const EASY = { minMinutes: 30, roundKm: 0.5 } as const;
  */
 export const WARMUP_MINUTES = 10;
 
-/** Our own session templates (D2d, i–t). Strides: 6 (10 in HM Phase I) × 20 s. [DANIELS p300–302, p320, p355 strides; T cruise reps Fig 4.1, p303; rest CHOSEN] spec 7.3 */
+/** Our own session templates (D2d, i–t). Strides: 6 (10 in HM Phase I) × 20 s, 1 min rest between (p316, p320). [DANIELS p300–302, p320, p355 strides; T cruise reps Fig 4.1, p303; rest CHOSEN] spec 7.3 */
 export const SESSION_TEMPLATES = {
-  strides: { count: 6, phaseICount: 10, durationS: 20 },
+  strides: { count: 6, phaseICount: 10, durationS: 20, restS: 60 },
   /** T cruise reps: 1 min rest per 5–6 min of T. */
   T: { continuousRoundKm: 0.5, repM: 1600, restS: 60 },
   /** An E run is never longer than that week's long run; the excess km are not run (Week.km stays the planned km). (owner 2026-12-11) */
@@ -150,7 +150,7 @@ export const SESSION_TEMPLATES = {
  * session. Rep counts the cell leaves open fill the zone cap; "repeated 3200 / 1600 T + 4 × 200 R" uses ½ the T cap
  * (p308). M day ≤ 10% and ≥ 6 km (p303); last long run ≤ 20% and 110 min (wk 22); H: I-effort reps by time, total ≤
  * the time of min(10 km, 8%) at 5K race pace (p306), rep / jog by cell. TIR, ET, T10: printed reps, the last dropped to
- * fit the T cap. Strides 15 s (p300 10–15 s). A part of a combo needs T ≥ 1.6 km, I ≥ 1 km, R ≥ 0.8 km (owner
+ * fit the T cap. Strides 15 s (p300 10–15 s), in Phase I with 45 s rest (p300). A part of a combo needs T ≥ 1.6 km, I ≥ 1 km, R ≥ 0.8 km (owner
  * 2026-12-14). EMT keeps ≥ 10 min E before its M as a warm-up.
  * [DANIELS Ch.13 p300–311; EMT 10-min E, combo floors, caps cutting printed amounts CHOSEN] spec 7.3
  */
@@ -174,6 +174,7 @@ export const HM_SESSIONS = {
   e90: { minutes: 90 },
   raceT: { repM: 1600, reps: 3, restS: 120 },
   stridesS: 15,
+  phaseIStridesRestS: 45,
 } as const;
 
 /** Rest days of an HM week as offsets from the long-run day, wrapping within the week (D2r). [CHOSEN] spec 7.3 scheduling rules */

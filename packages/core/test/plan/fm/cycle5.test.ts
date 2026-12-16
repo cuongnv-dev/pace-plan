@@ -45,7 +45,7 @@ describe('generatePlan FM (5-week cycle, Table 14.5)', () => {
     // M (wk 2, long-run day): 20% of 80 km = 16 km.
     expect(plan.weeks[1]?.sessions[0]?.steps.filter((st) => st.zone === 'M')).toEqual([{ zone: 'M', distanceM: 16000 }]);
     // T (+3): 10% of 80 = 8 km > 20 min at T pace -> 1600 m cruise reps, 1 min rest.
-    expect(fastSteps(0, 'quality')?.[0]).toEqual({ zone: 'T', distanceM: 1600, repeat: 5, recoveryS: 60 });
+    expect(fastSteps(0, 'quality')?.[0]).toEqual({ zone: 'T', distanceM: 1600, repeat: 5, recoveryS: 60, recovery: 'rest' });
     // I + R (wk 5, 88 km): half each -> I 8% / 2 = 3.52 km -> 3 × 1000 m; R 5% / 2 = 2.2 km -> 5 × 400 m.
     const ir = plan.weeks[4]?.sessions.find((s) => s.date === addDays(plan.weeks[4]?.start ?? '', 4))?.steps.filter((st) => st.zone !== 'E');
     expect(ir?.map((st) => [st.zone, st.distanceM, st.repeat])).toEqual([['I', 1000, 3], ['R', 400, 5]]);

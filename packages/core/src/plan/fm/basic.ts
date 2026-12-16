@@ -18,8 +18,8 @@ const step = (z: 'E' | 'T' | 'M' | 'W', min: number, paces: ZonePaces): Step => 
   zone: z, durationS: min * 60, distanceM: z === 'W' ? walkM(min * 60) : metres(min * 60, z === 'E' ? paces.E.slow : paces[z]),
 });
 const toStep = (p: BasicPiece, paces: ZonePaces): Step =>
-  'st' in p ? { zone: 'R', durationS: BASIC.strideS, repeat: p.st, recoveryS: BASIC.strideWalkS }
-    : 'x' in p ? { ...step(p.run.z, p.run.min, paces), repeat: p.x, recoveryS: p.walkMin * 60 }
+  'st' in p ? { zone: 'R', durationS: BASIC.strideS, repeat: p.st, recoveryS: BASIC.strideWalkS, recovery: 'rest' }
+    : 'x' in p ? { ...step(p.run.z, p.run.min, paces), repeat: p.x, recoveryS: p.walkMin * 60, recovery: 'walk' }
       : step(p.z, p.min, paces);
 
 const session = (date: IsoDate, cell: BasicCell, paces: ZonePaces): Session => {
@@ -71,7 +71,9 @@ export const generateBasic = (input: PlanInput): Plan => {
         const date = addDays(input.raceDate, -d);
         if (d === FM_2Q.raceWeekQ2Day) {
           const q = fmSession(BASIC_RACE.q2, { weekKm: Infinity, paces, longCapKm: Infinity, byTime: true });
-          if (q.kind !== 'easy') sessions.push({ date, kind: q.kind, steps: q.steps });
+          // The shared cell builder calls it a rest; Table 14.2 prints 2:00 W.
+          const steps = q.kind === 'easy' ? [] : q.steps.map((s): Step => (s.recoveryS ? { ...s, recovery: 'walk' } : s));
+          if (q.kind !== 'easy') sessions.push({ date, kind: q.kind, steps });
         } else {
           const min = BASIC_RACE.minutes[d as keyof typeof BASIC_RACE.minutes] ?? BASIC.sixthRunMin;
           sessions.push(...bookEasyRun(date, kmForMinutes(min, paces.E.slow), minE, min * 60));

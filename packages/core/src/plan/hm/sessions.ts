@@ -28,17 +28,17 @@ const tByTime = (km: number, tPace: number, repMaxS: number, minKm: number = flo
   if (km < minKm) return null;
   const count = Math.ceil((km * tPace) / repMaxS - 1e-9);
   const repS = Math.floor((km * tPace) / count);
-  return { zone: 'T', durationS: repS, distanceM: Math.floor((repS / tPace) * 1000), repeat: count, recoveryS: TPL.T.restS };
+  return { zone: 'T', durationS: repS, distanceM: Math.floor((repS / tPace) * 1000), repeat: count, recoveryS: TPL.T.restS, recovery: 'rest' };
 };
 /** `n` reps of `repM` (Infinity: as many as `capKm` holds), at most `capKm`; `null` under `minKm`. */
 const reps = (zone: 'T' | 'I' | 'R', repM: number, n: number, capKm: number, minKm: number, rec: Partial<Step>): Step | null => {
   const k = Math.min(n, Math.floor((capKm * 1000) / repM + 1e-9));
   return k < 1 || (k * repM) / 1000 < minKm - 1e-9 ? null : { zone, distanceM: repM, repeat: k, ...rec };
 };
-/** Reps by time: `n` reps of `repS` at `pace`, at most `capKm`. */
+/** Reps by time: `n` reps of `repS` at `pace`, at most `capKm`; ch.13 jogs between I reps and rests between T reps. */
 const timeReps = (zone: 'T' | 'I', repS: number, n: number, pace: number, capKm: number, minKm: number, recoveryS: number): Step | null => {
   const distanceM = Math.floor((repS / pace) * 1000);
-  const s = reps(zone, distanceM, n, capKm, minKm, { recoveryS });
+  const s = reps(zone, distanceM, n, capKm, minKm, { recoveryS, recovery: zone === 'I' ? 'jog' : 'rest' });
   return s && { ...s, durationS: repS };
 };
 const r200 = (n: number, capKm: number) => reps('R', HM.combo.rRepM, n, capKm, cf.R, { recoveryM: HM.combo.rRepM });
@@ -54,7 +54,7 @@ const printedT = (list: readonly (readonly [number, number, number])[], tPace: n
   const flat = list.flatMap(([s, n, rest]) => Array.from({ length: n }, () => [s, rest] as const));
   while (flat.reduce((a, [s]) => a + Math.floor((s / tPace) * 1000) / 1000, 0) > capKm + 1e-9) flat.pop();
   return list
-    .map(([s, , rest]): Step => ({ zone: 'T', durationS: s, distanceM: Math.floor((s / tPace) * 1000), repeat: flat.filter(([x]) => x === s).length, recoveryS: rest }))
+    .map(([s, , rest]): Step => ({ zone: 'T', durationS: s, distanceM: Math.floor((s / tPace) * 1000), repeat: flat.filter(([x]) => x === s).length, recoveryS: rest, recovery: 'rest' }))
     .filter((st) => (st.repeat ?? 0) > 0);
 };
 const q = (main: (Step | null)[], paces: ZonePaces): HmSession => {
@@ -73,7 +73,7 @@ export const hmSession = (code: HmCode, { weekKm, paces, vdot, longCapKm }: HmCt
   const t1600 = () => reps('T', 1600, 1, cap('T'), cf.T, {});
   const halfT = (repM: number, restS: number) => {
     const k = Math.max(1, Math.floor((cap('T') * HM.combo.tShare * 1000) / repM));
-    return reps('T', repM, k, cap('T'), cf.T, { recoveryS: restS });
+    return reps('T', repM, k, cap('T'), cf.T, { recoveryS: restS, recovery: 'rest' });
   };
   switch (code) {
     case 'L':
@@ -126,11 +126,11 @@ export const hmSession = (code: HmCode, { weekKm, paces, vdot, longCapKm }: HmCt
       return q([timeReps('I', repS, n, paces.I, Infinity, floor.I, jogS)], paces);
     }
     case 'I1000':
-      return q([reps('I', HM.i1000.repM, Infinity, cap('I'), floor.I, { recoveryS: HM.i1000.jogS })], paces);
+      return q([reps('I', HM.i1000.repM, Infinity, cap('I'), floor.I, { recoveryS: HM.i1000.jogS, recovery: 'jog' })], paces);
     case 'T1600':
-      return q([reps('T', 1600, Infinity, cap('T'), floor.T, { recoveryS: HM.t.rep1600RestS })], paces);
+      return q([reps('T', 1600, Infinity, cap('T'), floor.T, { recoveryS: HM.t.rep1600RestS, recovery: 'rest' })], paces);
     case 'T3200':
-      return q([reps('T', 3200, Infinity, cap('T'), floor.T, { recoveryS: HM.t.rep3200RestS })], paces);
+      return q([reps('T', 3200, Infinity, cap('T'), floor.T, { recoveryS: HM.t.rep3200RestS, recovery: 'rest' })], paces);
     case 'T20R6':
     case 'T20R4':
       return tq(tFor(HM.t.cruiseMinutes, paces.T, cap('T'), cf.T), [], [r200(code === 'T20R6' ? HM.combo.rReps.long : HM.combo.rReps.short, cap('R'))], paces);
@@ -162,7 +162,7 @@ export const hmSession = (code: HmCode, { weekKm, paces, vdot, longCapKm }: HmCt
     case 'T1600x3': {
       const n = Math.min(HM.raceT.reps, Math.floor((cap('T') * 1000) / HM.raceT.repM));
       if ((n * HM.raceT.repM) / 1000 < floor.T) return EASY;
-      return q([{ zone: 'T', distanceM: HM.raceT.repM, repeat: n, recoveryS: HM.raceT.restS }], paces);
+      return q([{ zone: 'T', distanceM: HM.raceT.repM, repeat: n, recoveryS: HM.raceT.restS, recovery: 'rest' }], paces);
     }
     case 'MTM': {
       const e = kmForMinutes(HM.mtm.eMinutes, eSlow);

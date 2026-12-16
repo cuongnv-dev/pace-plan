@@ -24,7 +24,7 @@ const kmM = (km: number) => Math.round(km * 10) * 100;
 const tRestS = (repKm: number, tPace: number) => Math.floor((repKm * tPace) / 60 / QUALITY_LIMITS.T.repMinutesPerRestMinute) * 60;
 
 const recOf = (rec?: Rec): Partial<Step> =>
-  !rec ? {} : 'restMin' in rec ? { recoveryS: rec.restMin * 60 } : 'jogMin' in rec ? { recoveryS: rec.jogMin * 60 } : { recoveryM: rec.jogM };
+  !rec ? {} : 'restMin' in rec ? { recoveryS: rec.restMin * 60, recovery: 'rest' } : 'jogMin' in rec ? { recoveryS: rec.jogMin * 60, recovery: 'jog' } : { recoveryM: rec.jogM };
 /** `min` minutes at the zone's pace, distance rounded down to the metre. */
 const timed = (z: Fast, min: number, paces: ZonePaces): Step => ({ zone: z, durationS: min * 60, distanceM: Math.floor(((min * 60) / paces[z]) * 1000) });
 const repStep = (rep: Rep, x: number, paces: ZonePaces): Step =>
@@ -39,15 +39,15 @@ const toSteps = (pieces: Piece[], paces: ZonePaces): Step[] => {
       const prev = steps[steps.length - 1];
       if (!prev) continue;
       // A standing rest follows the last rep only; the reps before it keep their own recovery.
-      if (prev.recoveryS === p.rest * 60) continue; // the reps already rest that long
+      if (prev.recoveryS === p.rest * 60 && prev.recovery === 'rest') continue; // the reps already rest that long
       if ((prev.repeat ?? 1) > 1) {
         const { repeat, ...last } = prev;
-        steps.splice(steps.length - 1, 1, { ...prev, repeat: (repeat ?? 1) - 1 }, { ...last, recoveryS: p.rest * 60 });
-      } else prev.recoveryS = p.rest * 60;
+        steps.splice(steps.length - 1, 1, { ...prev, repeat: (repeat ?? 1) - 1 }, { ...last, recoveryS: p.rest * 60, recovery: 'rest' });
+      } else Object.assign(prev, { recoveryS: p.rest * 60, recovery: 'rest' });
     } else if ('x' in p) {
       const step = { ...repStep(p.rep, p.x, paces), ...recOf(p.rec) };
       // T reps with no printed rest: 1 min per 5 min of rep (DANIELS p354, as the continuous-T split).
-      if (!p.rec && step.zone === 'T') step.recoveryS = tRestS(mToKm(step.distanceM ?? 0), paces.T);
+      if (!p.rec && step.zone === 'T') Object.assign(step, { recoveryS: tRestS(mToKm(step.distanceM ?? 0), paces.T), recovery: 'rest' });
       steps.push(step);
     }
     else if ('tMin' in p) {
@@ -55,11 +55,11 @@ const toSteps = (pieces: Piece[], paces: ZonePaces): Step[] => {
       p.tMin.forEach((min, i) => {
         const prev = steps[steps.length - 1];
         if (i > 0 && prev?.durationS === min * 60) prev.repeat = (prev.repeat ?? 1) + 1;
-        else steps.push({ ...timed('T', min, paces), recoveryS: p.restMin * 60 });
+        else steps.push({ ...timed('T', min, paces), recoveryS: p.restMin * 60, recovery: 'rest' });
       });
     }
     // Printed minutes are maxima (D2): whole reps that fit, e.g. I 15 of 2-min reps -> 7.
-    else if ('totalMin' in p) steps.push({ ...timed(p.z, p.repMin, paces), repeat: Math.floor(p.totalMin / p.repMin), recoveryS: p.jogMin * 60 });
+    else if ('totalMin' in p) steps.push({ ...timed(p.z, p.repMin, paces), repeat: Math.floor(p.totalMin / p.repMin), recoveryS: p.jogMin * 60, recovery: 'jog' });
     else if ('min' in p && p.z === 'M') steps.push(timed('M', p.min, paces));
     else if (p.z === 'L') continue; // a long cell never reaches here: fmSession makes it a long run
     else if ('min' in p) steps.push({ zone: p.z, durationS: p.min * 60, distanceM: kmForMinutes(p.min, paces.E.slow) * 1000 });
@@ -82,7 +82,7 @@ const cut = (steps: Step[], zone: Fast, cap: number): Step[] => {
       const n = Math.floor((allowed * 1000) / (s.distanceM ?? 1) + 1e-9);
       if (n >= 1) next = { ...s, repeat: n };
     } else if (floorTo(allowed, TPL.T.continuousRoundKm) > 0) {
-      next = { zone: s.zone, distanceM: floorTo(allowed, TPL.T.continuousRoundKm) * 1000, ...(s.recoveryS ? { recoveryS: s.recoveryS } : {}) };
+      next = { zone: s.zone, distanceM: floorTo(allowed, TPL.T.continuousRoundKm) * 1000, ...(s.recoveryS ? { recoveryS: s.recoveryS, recovery: s.recovery } : {}) };
     }
     total += (next ? mToKm((next.distanceM ?? 0) * (next.repeat ?? 1)) : 0) - km;
     if (next) out[i] = next;
@@ -98,7 +98,7 @@ const splitT = (s: Step, tPace: number): Step => {
   if (s.zone !== 'T' || s.repeat !== undefined || timeS <= limitS) return s;
   const count = Math.ceil(timeS / limitS - 1e-9);
   const repM = floorTo((s.distanceM ?? 0) / count, 100);
-  return { zone: 'T', distanceM: repM, repeat: count, recoveryS: tRestS(mToKm(repM), tPace) };
+  return { zone: 'T', distanceM: repM, repeat: count, recoveryS: tRestS(mToKm(repM), tPace), recovery: 'rest' };
 };
 
 /** One FM session from a book cell: the cell's shape, cut to this week's zone caps (spec 7.3; Plan 2e-a). */

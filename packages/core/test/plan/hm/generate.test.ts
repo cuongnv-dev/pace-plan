@@ -108,7 +108,7 @@ describe('generatePlan HM (book chapter 13)', () => {
     });
 
     it('race week: T 1600 m reps with 2 min rest 4 days before (2 here: 10% of the week), E runs by the book minutes', () => {
-      expect(on(plan, addDays(base.raceDate, -4))?.steps[1]).toEqual({ zone: 'T', distanceM: 1600, repeat: 2, recoveryS: 120 });
+      expect(on(plan, addDays(base.raceDate, -4))?.steps[1]).toEqual({ zone: 'T', distanceM: 1600, repeat: 2, recoveryS: 120, recovery: 'rest' });
       expect(week(24)?.sessions.map((s) => s.kind)).toEqual(['easy', 'easy', 'quality', 'easy', 'easy', 'race']);
     });
 

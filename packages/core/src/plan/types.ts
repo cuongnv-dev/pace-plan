@@ -11,8 +11,11 @@ export type StepZone = 'E' | 'M' | 'T' | 'I' | 'R' | 'W' | 'race';
 /** Zones of a quality session (spec 7.3). */
 export type QualityZone = 'T' | 'I' | 'R';
 
-/** One step of a session (spec 7.3 session model). Between reps: `recoveryM` an E jog by distance, `recoveryS` rest or jog by time. */
-export type Step = { zone: StepZone; distanceM?: number; durationS?: number; repeat?: number; recoveryM?: number; recoveryS?: number };
+/** What the runner does between reps: easy running, walking, or a full rest, as the book's cell says. */
+export type Recovery = 'jog' | 'walk' | 'rest';
+
+/** One step of a session (spec 7.3 session model). Between reps: `recoveryM` an E jog by distance, or `recoveryS` with its `recovery`. */
+export type Step = { zone: StepZone; distanceM?: number; durationS?: number; repeat?: number; recoveryM?: number; recoveryS?: number; recovery?: Recovery };
 export type SessionKind = 'easy' | 'long' | 'quality' | 'test' | 'race';
 /** FM plans from Daniels Ch.14 (2e-b … 2e-d extend it). */
 export type FmPlanId = '2Q' | 'cycle4' | 'final12' | 'final18' | 'final18Time' | 'cycle5' | 'basic';

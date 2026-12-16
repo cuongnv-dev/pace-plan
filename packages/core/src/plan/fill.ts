@@ -5,7 +5,7 @@ import { easyRun } from './templates';
 import type { IsoDate, PlanInput, Session, Week } from './types';
 
 /** A day that gets an E run, with its strides. */
-export type EDay = { date: IsoDate; strides: boolean; count?: number; durationS?: number };
+export type EDay = { date: IsoDate; strides: boolean; count?: number; durationS?: number; restS?: number };
 
 /** Marks strides on the E day without them nearest `target` (the earlier one on a tie); none left → no change. */
 export const addStridesNear = (days: EDay[], target: IsoDate, count: number): void => {
@@ -42,7 +42,7 @@ export const easyFill = (
     if (per >= minKm) break;
     runs.pop();
   }
-  return runs.map((r) => ({ date: r.date, kind: 'easy', steps: easyRun(per, r.strides, r.count, r.durationS) }));
+  return runs.map((r) => ({ date: r.date, kind: 'easy', steps: easyRun(per, r.strides, r.count, r.durationS, r.restS) }));
 };
 
 /** Week 0 (D2d): E only, on its last days, strides from the 3rd run. */

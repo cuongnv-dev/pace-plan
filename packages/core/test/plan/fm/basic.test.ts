@@ -25,7 +25,7 @@ describe('generatePlan FM (Basic, Table 14.2)', () => {
   });
 
   it('stores run/walk as E and W steps by time', () => {
-    expect(generatePlan(basic).weeks[0]?.sessions[0]?.steps).toEqual([{ zone: 'E', durationS: 60, distanceM: expect.any(Number), repeat: 15, recoveryS: 60 }]);
+    expect(generatePlan(basic).weeks[0]?.sessions[0]?.steps).toEqual([{ zone: 'E', durationS: 60, distanceM: expect.any(Number), repeat: 15, recoveryS: 60, recovery: 'walk' }]);
     const wk14E = generatePlan(basic).weeks[4]?.sessions.at(-1)?.steps.at(-1); // "+ 6:00 W"
     expect(wk14E).toEqual({ zone: 'W', durationS: 360, distanceM: 600 });
   });
