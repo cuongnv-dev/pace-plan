@@ -20,7 +20,7 @@ const SET: Step[] = [
 
 const base: PlanInput = {
   goal: 'FM', today: '2026-12-16', raceDate: '2027-04-21', goalTimeS: 14400, runsPerWeek: 5, longRunDay: 6, currentKmPerWeek: 60,
-  longestRunKm: 22, longestRunMin: 125, canRun5k: true, vdot: 50, fastWorkouts6w: true, consistentWeeks: '6+',
+  longestRunKm: 22, longestRunMin: 125, vdot: 50, fastWorkouts6w: true, consistentWeeks: '6+',
 };
 const high = { currentKmPerWeek: 130, longestRunKm: 28, runsPerWeek: 6 } as const;
 const FM: Record<FmPlanId, Partial<PlanInput>> = {

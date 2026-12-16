@@ -43,7 +43,6 @@ export default function RunnerProfileScreen() {
           value={form.consistentWeeks}
           onChange={form.onConsistentChange}
         />
-        <ChipGroup label={t('profile.canRun5k')} options={form.yesNo} value={form.canRun5k} onChange={form.onCanRun5kChange} error={form.canRun5kError} />
         <AppText variant="headline">{t('profile.optional')}</AppText>
         <TextField label={t('profile.name')} value={form.name} onChangeText={form.onNameChange} />
         <TextField label={t('profile.birthYear')} error={form.birthYearError} value={form.birthYear} onChangeText={form.onBirthYearChange} keyboardType="number-pad" />

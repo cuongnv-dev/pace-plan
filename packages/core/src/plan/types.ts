@@ -46,7 +46,6 @@ export type PlanInput = {
   longRunDay: Weekday;
   currentKmPerWeek: number;
   longestRunKm: number;
-  canRun5k: boolean;
   vdot: number;
   /** Longest run of the last 6 weeks in minutes (FM profile, Q-e1); `completeLongestRun` fills it from km or the reverse. */
   longestRunMin?: number;

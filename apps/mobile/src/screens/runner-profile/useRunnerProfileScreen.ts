@@ -39,7 +39,7 @@ function initialValues(saved: ReturnType<typeof usePlanData>['data']): ProfileVa
   const p = saved?.profile;
   return {
     km: '', longestUnit: 'km', longest: '', runsPerWeek: DEFAULT_RUNS, longRunDay: SUNDAY,
-    fastWorkouts: null, consistentWeeks: null, canRun5k: null,
+    fastWorkouts: null, consistentWeeks: null,
     name: p?.displayName ?? '', birthYear: toDigits(p?.birthYear), sex: p?.sex ?? null,
     weightKg: toDigits(p?.weightKg, true), heightCm: toDigits(p?.heightCm),
   };
@@ -89,8 +89,6 @@ export function useRunnerProfileScreen() {
         return t('errors.weight', PERSONAL_LIMITS.weightKg);
       case 'height':
         return t('errors.height', PERSONAL_LIMITS.heightCm);
-      default:
-        return t(`errors.${code}`);
     }
   };
   const blockText = (code: ProfileBlock) =>
@@ -146,9 +144,6 @@ export function useRunnerProfileScreen() {
     consistentOptions: CONSISTENT.map(([value, key]) => ({ value: value as ConsistentWeeks, label: t(key) })),
     consistentWeeks: values.consistentWeeks,
     onConsistentChange: (consistentWeeks: ConsistentWeeks) => edit({ consistentWeeks }),
-    canRun5k: toYesNo(values.canRun5k),
-    canRun5kError: fieldError('canRun5k'),
-    onCanRun5kChange: (v: YesNo) => edit({ canRun5k: v === 'yes' }),
     name: values.name,
     onNameChange: (name: string) => edit({ name }, 'name'),
     birthYear: values.birthYear,

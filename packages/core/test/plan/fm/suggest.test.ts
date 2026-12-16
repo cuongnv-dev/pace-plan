@@ -11,7 +11,7 @@ import { completeLongestRun, generatePlan, suggestFmPlan, validatePlan, type Pla
 
 const base: PlanInput = {
   goal: 'FM', today: '2026-12-27', raceDate: '2027-05-02', goalTimeS: 3 * 3600 + 30 * 60, runsPerWeek: 6, longRunDay: 6,
-  currentKmPerWeek: 80, longestRunKm: 26, canRun5k: true, vdot: 50,
+  currentKmPerWeek: 80, longestRunKm: 26, vdot: 50,
 };
 // 18 weeks to race.
 const fit = { ...base, runsPerWeek: 6 as const, currentKmPerWeek: 80, longestRunMin: 150, fastWorkouts6w: true, consistentWeeks: '6+' as const };
@@ -81,7 +81,7 @@ describe('suggestFmPlan (spec 7.3)', () => {
   });
 
   it('throws for an input plan creation rejects, instead of hiding every plan as cannotFit', () => {
-    expect(() => suggestFmPlan({ ...fit, canRun5k: false })).toThrow(/cannotRun5k/);
+    expect(() => suggestFmPlan({ ...fit, vdot: 20 })).toThrow(/vdotOutOfRange/);
   });
 
   it('defaults to Basic when the profile fields are missing', () => {

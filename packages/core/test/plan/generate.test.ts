@@ -10,13 +10,12 @@ const base: PlanInput = {
   longRunDay: 6,
   currentKmPerWeek: 30,
   longestRunKm: 10,
-  canRun5k: true,
   vdot: 45,
 };
 
 describe('generatePlan', () => {
   it('throws on an input validatePlanInput rejects', () => {
-    expect(() => generatePlan({ ...base, canRun5k: false })).toThrow(/cannotRun5k/);
+    expect(() => generatePlan({ ...base, vdot: 20 })).toThrow(/vdotOutOfRange/);
   });
 
   it('replaces Q below the floor with E + strides (HM, 20 km/week, 3 runs)', () => {

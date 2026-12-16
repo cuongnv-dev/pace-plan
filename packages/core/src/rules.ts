@@ -198,7 +198,7 @@ export const MINIMUMS = {
 } as const;
 
 /**
- * Create-plan input bounds (D2v). [CHOSEN] Longest run ≥ 5 km: the runner can run 5K without stopping (spec 7.2),
+ * Create-plan input bounds (D2v). [CHOSEN] Longest run ≥ 5 km: the plans need a runner who already runs 5K (spec 7.2),
  * and below 5 km the 110% long-run cap never grows past the 0.5 km rounding.
  */
 export const PLAN_INPUT_LIMITS = {

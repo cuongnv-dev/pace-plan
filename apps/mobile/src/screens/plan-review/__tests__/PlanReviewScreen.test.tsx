@@ -27,7 +27,7 @@ const day = (offset: number) => {
 };
 const hm = (over: Partial<PlanInput> = {}): PlanInput => ({
   goal: 'HM', today: day(0), raceDate: day(126), goalTimeS: 6300, runsPerWeek: 4, longRunDay: 6,
-  currentKmPerWeek: 40, longestRunKm: 15, canRun5k: true, vdot: 50, ...over,
+  currentKmPerWeek: 40, longestRunKm: 15, vdot: 50, ...over,
 });
 const EMPTY = { displayName: null, birthYear: null, sex: null, weightKg: null, heightCm: null };
 const RESULT = { distanceM: 5000, durationS: 1157, date: '2026-12-01' };

@@ -7,7 +7,7 @@ import {
 const START = '2027-01-04'; // Monday
 const input: PlanInput = {
   goal: 'HM', today: START, raceDate: '2027-04-04', goalTimeS: 6300, runsPerWeek: 5, longRunDay: 6,
-  currentKmPerWeek: 40, longestRunKm: 12, canRun5k: true, vdot: 45,
+  currentKmPerWeek: 40, longestRunKm: 12, vdot: 45,
 };
 
 type Day = [offset: number, kind: SessionKind, steps: Step[]];

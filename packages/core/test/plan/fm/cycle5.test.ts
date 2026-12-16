@@ -6,7 +6,7 @@ import {
 
 const base: PlanInput = {
   goal: 'FM', today: '2026-12-27', raceDate: '2027-05-02', goalTimeS: 3 * 3600 + 30 * 60, runsPerWeek: 6, longRunDay: 6,
-  currentKmPerWeek: 80, longestRunKm: 26, canRun5k: true, vdot: 50,
+  currentKmPerWeek: 80, longestRunKm: 26, vdot: 50,
 };
 const c5 = { ...base, fmPlan: 'cycle5' as const };
 /** Fast zones of a session joined by '+' (strides carry no distance); E for a plain long run. */

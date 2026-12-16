@@ -11,7 +11,6 @@ const valid: PlanInput = {
   longRunDay: 6,
   currentKmPerWeek: 30,
   longestRunKm: 12,
-  canRun5k: true,
   vdot: 45,
 };
 
@@ -48,16 +47,12 @@ describe('validatePlanInput', () => {
     expect(runs(3)).toEqual([]);
   });
 
-  it('blocks a runner who cannot run 5K without stopping', () => {
-    expect(validatePlanInput({ ...valid, canRun5k: false })).toEqual(['cannotRun5k']);
-  });
-
   it('bounds km/week to 0–200', () => {
     expect(validatePlanInput({ ...valid, currentKmPerWeek: -1 })).toContain('kmOutOfRange');
     expect(validatePlanInput({ ...valid, currentKmPerWeek: 201, longestRunKm: 12 })).toEqual(['kmOutOfRange']);
   });
 
-  it('needs a longest run of at least 5 km (a 5K without stopping; 110% of less never grows past 0.5 rounding)', () => {
+  it('needs a longest run of at least 5 km (the runner already runs 5K; 110% of less never grows past 0.5 rounding)', () => {
     expect(validatePlanInput({ ...valid, longestRunKm: 4.5 })).toEqual(['longestRunOutOfRange']);
     expect(validatePlanInput({ ...valid, longestRunKm: 5 })).toEqual([]);
   });
@@ -73,7 +68,7 @@ describe('validatePlanInput', () => {
   });
 
   it('reports every problem at once', () => {
-    expect(validatePlanInput({ ...valid, canRun5k: false, raceDate: addDays(TODAY, 10) })).toEqual(['raceTooSoon', 'cannotRun5k']);
+    expect(validatePlanInput({ ...valid, runsPerWeek: 2 as never, raceDate: addDays(TODAY, 10) })).toEqual(['raceTooSoon', 'runsOutOfRange']);
   });
 });
 

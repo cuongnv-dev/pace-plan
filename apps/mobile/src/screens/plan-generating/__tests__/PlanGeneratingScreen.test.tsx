@@ -17,7 +17,7 @@ const day = (offset: number) => {
 };
 const input = (over: Partial<PlanInput> = {}): PlanInput => ({
   goal: 'HM', today: day(0), raceDate: day(126), goalTimeS: 6300, runsPerWeek: 4, longRunDay: 6,
-  currentKmPerWeek: 40, longestRunKm: 15, canRun5k: true, vdot: 47.3, ...over,
+  currentKmPerWeek: 40, longestRunKm: 15, vdot: 47.3, ...over,
 });
 const wait = (ms: number) => act(() => jest.advanceTimersByTime(ms));
 const done = () => screen.queryAllByLabelText(/./).filter((r) => r.props.accessibilityValue?.text === 'Xong');

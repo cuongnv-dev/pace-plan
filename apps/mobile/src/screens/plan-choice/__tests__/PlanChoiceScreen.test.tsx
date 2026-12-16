@@ -16,7 +16,7 @@ const day = (offset: number) => {
 };
 const fm = (over: Partial<PlanInput> = {}): PlanInput => ({
   goal: 'FM', today: day(0), raceDate: day(126), goalTimeS: 3 * 3600 + 45 * 60, runsPerWeek: 6, longRunDay: 6,
-  currentKmPerWeek: 80, longestRunKm: 30, longestRunMin: 150, canRun5k: true, vdot: 50,
+  currentKmPerWeek: 80, longestRunKm: 30, longestRunMin: 150, vdot: 50,
   fastWorkouts6w: true, consistentWeeks: '6+', ...over,
 });
 const TWO_Q = 'Hai buổi chính mỗi tuần';

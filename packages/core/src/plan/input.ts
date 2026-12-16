@@ -9,7 +9,6 @@ import type { PlanInput } from './types';
 export type PlanInputError =
   | 'raceTooSoon'
   | 'raceTooFar'
-  | 'cannotRun5k'
   | 'kmOutOfRange'
   | 'longestRunOutOfRange'
   | 'longestRunMin'
@@ -37,7 +36,6 @@ export const validateGoal = (g: Pick<PlanInput, 'goal' | 'today' | 'raceDate' | 
 export const validatePlanInput = (input: PlanInput): PlanInputError[] => {
   const goalErrors = validateGoal(input);
   const errors: PlanInputError[] = goalErrors.filter((e) => e !== 'goalTimeOutOfRange');
-  if (!input.canRun5k) errors.push('cannotRun5k');
   if (!within(input.currentKmPerWeek, PLAN_INPUT_LIMITS.kmPerWeek)) errors.push('kmOutOfRange');
   if (!within(input.longestRunKm, PLAN_INPUT_LIMITS.longestRunKm) || input.longestRunKm > input.currentKmPerWeek) {
     errors.push('longestRunOutOfRange');

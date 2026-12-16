@@ -11,7 +11,6 @@ export type ProfileValues = {
   longRunDay: Weekday;
   fastWorkouts: boolean | null;
   consistentWeeks: ConsistentWeeks | null;
-  canRun5k: boolean | null;
   name: string;
   birthYear: string;
   sex: 'male' | 'female' | null;

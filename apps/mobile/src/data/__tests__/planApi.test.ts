@@ -16,7 +16,6 @@ const input: PlanInput = {
   longRunDay: 6,
   currentKmPerWeek: 30,
   longestRunKm: 10,
-  canRun5k: true,
   vdot: 52,
 };
 const plan = generatePlan(input);

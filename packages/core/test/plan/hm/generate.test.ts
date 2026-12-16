@@ -6,7 +6,7 @@ import {
 
 const base: PlanInput = {
   goal: 'HM', today: '2026-12-14', raceDate: '2027-05-30', goalTimeS: 6300, runsPerWeek: 5, longRunDay: 6,
-  currentKmPerWeek: 50, longestRunKm: 15, canRun5k: true, vdot: 50,
+  currentKmPerWeek: 50, longestRunKm: 15, vdot: 50,
 };
 const sessions = (p: Plan) => p.weeks.flatMap((w) => w.sessions);
 const on = (p: Plan, date: string) => sessions(p).find((s) => s.date === date);

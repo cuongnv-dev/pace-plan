@@ -30,7 +30,7 @@ const raceDate = new Date();
 raceDate.setDate(raceDate.getDate() + 126);
 const input: PlanInput = {
   goal: 'HM', today: toIsoDate(new Date()), raceDate: toIsoDate(raceDate), goalTimeS: 6300, runsPerWeek: 4, longRunDay: 6,
-  currentKmPerWeek: 40, longestRunKm: 15, canRun5k: true, vdot: 50,
+  currentKmPerWeek: 40, longestRunKm: 15, vdot: 50,
 };
 
 describe('routes', () => {

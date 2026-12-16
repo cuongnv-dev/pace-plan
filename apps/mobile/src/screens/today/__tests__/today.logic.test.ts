@@ -4,7 +4,7 @@ import { todayView } from '../today.logic';
 
 const input: PlanInput = {
   goal: 'HM', today: '2026-12-16', raceDate: '2027-04-21', goalTimeS: 6300, runsPerWeek: 4, longRunDay: 6, currentKmPerWeek: 40, longestRunKm: 15,
-  canRun5k: true, vdot: 50,
+  vdot: 50,
 };
 const plan = generatePlan(input);
 

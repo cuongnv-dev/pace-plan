@@ -16,7 +16,7 @@ jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData })
 const HEAT = 'Trên 28°C, chạy theo cảm giác, không theo pace.';
 const hm: PlanInput = {
   goal: 'HM', today: '2026-12-16', raceDate: '2027-04-21', goalTimeS: 6300, runsPerWeek: 5, longRunDay: 6, currentKmPerWeek: 60, longestRunKm: 22,
-  canRun5k: true, vdot: 50, consistentWeeks: '6+',
+  vdot: 50, consistentWeeks: '6+',
 };
 const fm: PlanInput = { ...hm, goal: 'FM', goalTimeS: 14400, fastWorkouts6w: true, fmPlan: '2Q' };
 

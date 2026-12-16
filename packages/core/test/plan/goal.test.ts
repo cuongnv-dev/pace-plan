@@ -11,7 +11,6 @@ const input: PlanInput = {
   longRunDay: 6,
   currentKmPerWeek: 30,
   longestRunKm: 10,
-  canRun5k: true,
   vdot: 45,
 };
 const withGap = (gap: number, vdot = 45): PlanInput => ({ ...input, vdot, goalTimeS: raceTimeForVdot(HM, vdot + gap) });

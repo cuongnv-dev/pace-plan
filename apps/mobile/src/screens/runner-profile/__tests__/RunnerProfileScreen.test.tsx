@@ -21,7 +21,6 @@ const LONGEST_KM = 'Số km';
 const LONGEST_MIN = 'Số phút';
 const FAST = '6 tuần qua có tập bài tốc độ không?';
 const CONSISTENT = 'Bạn đã chạy đều được bao lâu?';
-const CAN5K = 'Bạn chạy được 5 km không nghỉ không?';
 const choose = (group: string, option: string) => fireEvent.press(within(screen.getByLabelText(group)).getByRole('radio', { name: option }));
 const nextButton = () => screen.getByRole('button', { name: 'Tiếp tục' });
 const next = () => fireEvent.press(nextButton());
@@ -31,7 +30,6 @@ async function fillHm() {
   await fireEvent.changeText(screen.getByLabelText(KM), '40');
   await fireEvent.changeText(screen.getByLabelText(LONGEST_KM), '15');
   await choose(CONSISTENT, '4–5 tuần');
-  await choose(CAN5K, 'Có');
 }
 
 beforeEach(() => {
@@ -71,7 +69,6 @@ describe('RunnerProfileScreen', () => {
     await fireEvent.changeText(screen.getByLabelText(LONGEST_KM), '25');
     await choose(FAST, 'Có');
     await choose(CONSISTENT, 'Từ 6 tuần');
-    await choose(CAN5K, 'Có');
     await next();
     expect(mockRouter.navigate).toHaveBeenCalledWith('/create-plan/plans');
 
@@ -105,9 +102,8 @@ describe('RunnerProfileScreen', () => {
     expect(screen.queryByText(/^(Nhập|Giáo án cần)/)).toBeNull();
     await fireEvent.changeText(screen.getByLabelText(KM), '40');
     await fireEvent.changeText(screen.getByLabelText(LONGEST_KM), '15');
-    await choose(CONSISTENT, '4–5 tuần');
     expect(nextButton()).toBeDisabled();
-    await choose(CAN5K, 'Có');
+    await choose(CONSISTENT, '4–5 tuần');
     expect(nextButton()).toBeEnabled();
   });
 
@@ -132,8 +128,7 @@ describe('RunnerProfileScreen', () => {
     await fireEvent.changeText(screen.getByLabelText(KM), '500');
     await pause();
     expect(screen.getByText('Nhập từ 0 đến 200 km')).toBeOnTheScreen();
-    await choose(CAN5K, 'Không');
-    expect(screen.getByText(/Giáo án cần bạn chạy được 5 km/)).toBeOnTheScreen();
+    expect(nextButton()).toBeDisabled();
   });
 
   it('a new weekly km clears the error of the longest run, which depends on it', async () => {

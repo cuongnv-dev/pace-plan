@@ -1,7 +1,6 @@
 import { Pressable, View } from 'react-native';
 
 import { AppText } from '../AppText/AppText';
-import { FieldError } from '../FieldError/FieldError';
 import { styles } from './ChipGroup.styles';
 
 export type ChipOption<T extends string> = { readonly value: T; readonly label: string };
@@ -13,12 +12,10 @@ export type ChipGroupProps<T extends string> = {
   /** null: nothing answered yet, no chip is selected. */
   value: T | null;
   onChange: (value: T) => void;
-  /** Shown under the chips and announced. */
-  error?: string;
 };
 
 /** Pick one of a few options (distance, difficulty): a row of pills that wraps. */
-export function ChipGroup<T extends string>({ label, options, value, onChange, error }: ChipGroupProps<T>) {
+export function ChipGroup<T extends string>({ label, options, value, onChange }: ChipGroupProps<T>) {
   return (
     <View style={styles.container}>
       {/* Visible label: iOS does not read a label on a non-focusable container. */}
@@ -43,7 +40,6 @@ export function ChipGroup<T extends string>({ label, options, value, onChange, e
         );
       })}
       </View>
-      {error ? <FieldError text={error} /> : null}
     </View>
   );
 }

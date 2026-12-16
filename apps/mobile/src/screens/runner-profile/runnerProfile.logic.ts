@@ -34,13 +34,12 @@ export type ProfileFieldError =
   | 'kmOutOfRange'
   | 'longestRunOutOfRange'
   | 'longestRunMin'
-  | 'cannotRun5k'
   | 'birthYear'
   | 'weight'
   | 'height';
 export type ProfileErrors = Partial<Record<keyof ProfileValues, ProfileFieldError>>;
 /** Form-level codes: no field of this step owns them. */
-export type ProfileBlock = Exclude<PlanInputError, 'kmOutOfRange' | 'longestRunOutOfRange' | 'longestRunMin' | 'cannotRun5k'> | MinimumCheck['block'][number];
+export type ProfileBlock = Exclude<PlanInputError, 'kmOutOfRange' | 'longestRunOutOfRange' | 'longestRunMin'> | MinimumCheck['block'][number];
 export type ProfileRead =
   | { ok: true; input: PlanInput; personal: Profile }
   | { ok: false; errors: ProfileErrors; blocks: ProfileBlock[] };
@@ -82,7 +81,6 @@ export function readProfile(v: ProfileValues, goal: GoalValues, vdot: number, to
   };
   const errors: ProfileErrors = {};
   required('consistentWeeks', errors);
-  required('canRun5k', errors);
   if (goal.goal === 'FM') required('fastWorkouts', errors);
   const km = parseNumber(v.km);
   const longest = parseNumber(v.longest);
@@ -100,7 +98,6 @@ export function readProfile(v: ProfileValues, goal: GoalValues, vdot: number, to
     runsPerWeek: v.runsPerWeek,
     longRunDay: v.longRunDay,
     currentKmPerWeek: km ?? PLAN_INPUT_LIMITS.kmPerWeek.max,
-    canRun5k: v.canRun5k ?? true,
     vdot,
     consistentWeeks: v.consistentWeeks ?? undefined,
     ...(goal.goal === 'FM' ? { fastWorkouts6w: v.fastWorkouts ?? false } : {}),
@@ -113,7 +110,6 @@ export function readProfile(v: ProfileValues, goal: GoalValues, vdot: number, to
   for (const e of validatePlanInput(input)) {
     if (e === 'kmOutOfRange') errors.km = e;
     else if (e === 'longestRunOutOfRange' || e === 'longestRunMin') errors.longest ??= e;
-    else if (e === 'cannotRun5k') errors.canRun5k = e;
     else blocks.push(e);
   }
   if (!Object.keys(errors).length && !blocks.length) blocks.push(...checkMinimums(input, null).block);

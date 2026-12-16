@@ -9,7 +9,7 @@ const t = i18n.t.bind(i18n);
 // 2027-04-24 is a Saturday.
 const hm: PlanInput = {
   goal: 'HM', today: '2026-12-16', raceDate: '2027-04-24', goalTimeS: 6300, runsPerWeek: 5, longRunDay: 6, currentKmPerWeek: 60, longestRunKm: 22,
-  canRun5k: true, vdot: 50, consistentWeeks: '6+',
+  vdot: 50, consistentWeeks: '6+',
 };
 const fm: PlanInput = { ...hm, goal: 'FM', raceDate: '2027-04-20', goalTimeS: 14400, fastWorkouts6w: true, fmPlan: '2Q' };
 /** 2Q with few km: some weeks hold no session (D5d). */

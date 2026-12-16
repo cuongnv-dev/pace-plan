@@ -8,7 +8,7 @@ const hm: GoalValues = { goal: 'HM', raceDate: new Date(2027, 3, 20, 12), goalTi
 const fm: GoalValues = { goal: 'FM', raceDate: new Date(2027, 3, 20, 12), goalTime: '3:45:00' };
 const base: ProfileValues = {
   km: '40', longestUnit: 'km', longest: '15', runsPerWeek: 4, longRunDay: 6,
-  fastWorkouts: null, consistentWeeks: '6+', canRun5k: true,
+  fastWorkouts: null, consistentWeeks: '6+',
   name: '', birthYear: '', sex: null, weightKg: '', heightCm: '',
 };
 const read = (v: Partial<ProfileValues>, goal = hm) => readProfile({ ...base, ...v }, goal, 50, TODAY);
@@ -30,9 +30,9 @@ describe('readProfile', () => {
   });
 
   it('unanswered questions and non-numbers are field errors', () => {
-    expect(read({ consistentWeeks: null, canRun5k: null, km: 'abc', longest: '' })).toMatchObject({
+    expect(read({ consistentWeeks: null, km: 'abc', longest: '' })).toMatchObject({
       ok: false,
-      errors: { consistentWeeks: 'required', canRun5k: 'required', km: 'notNumber', longest: 'notNumber' },
+      errors: { consistentWeeks: 'required', km: 'notNumber', longest: 'notNumber' },
     });
   });
 
@@ -52,10 +52,6 @@ describe('readProfile', () => {
   it('the other block minimums go to blocks too: a short longest run for an HM, few km for an FM', () => {
     expect(readProfile({ ...base, longest: '5' }, hm, 60, TODAY)).toMatchObject({ ok: false, errors: {}, blocks: ['hmLongRunTooShort'] });
     expect(read({ km: '15', longest: '10', fastWorkouts: false }, fm)).toMatchObject({ ok: false, errors: {}, blocks: ['fmKmTooLow'] });
-  });
-
-  it('a runner who cannot run 5 km is an error on that question', () => {
-    expect(read({ canRun5k: false })).toMatchObject({ ok: false, errors: { canRun5k: 'cannotRun5k' } });
   });
 
   it('a date that rolled past the window goes to blocks', () => {

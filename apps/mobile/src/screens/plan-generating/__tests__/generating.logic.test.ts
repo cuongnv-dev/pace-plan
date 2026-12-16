@@ -4,7 +4,7 @@ import { checkPlan, startGenerating } from '../generating.logic';
 
 const hm: PlanInput = {
   goal: 'HM', today: '2026-12-16', raceDate: '2027-04-21', goalTimeS: 6300, runsPerWeek: 4, longRunDay: 6,
-  currentKmPerWeek: 40, longestRunKm: 15, canRun5k: true, vdot: 50,
+  currentKmPerWeek: 40, longestRunKm: 15, vdot: 50,
 };
 const fm: PlanInput = {
   ...hm, goal: 'FM', goalTimeS: 13500, runsPerWeek: 6, currentKmPerWeek: 80, longestRunKm: 30, longestRunMin: 150,
