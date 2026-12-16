@@ -1,5 +1,8 @@
+import { pacesForVdot } from '@paceplan/core';
 import { act, renderHook } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
+
+import { resolveStart } from '@/data/planDraft';
 
 import { usePaceScreen } from '../usePaceScreen';
 
@@ -18,6 +21,17 @@ describe('usePaceScreen', () => {
     await act(() => result.current.onCalculate());
     expect(result.current.result?.vdot).toBe('52,0');
     expect(result.current.result?.warning).toBeUndefined();
+  });
+
+  it('takes its paces from the VDOT a plan of the same result starts from', async () => {
+    const { result } = await renderHook(() => usePaceScreen());
+    for (const duration of ['19:17', '22:41', '25:08', '28:30']) {
+      await act(() => result.current.form.onDurationChange(duration));
+      await act(() => result.current.onCalculate());
+      const [min, sec] = duration.split(':').map(Number);
+      const start = resolveStart(null, { distanceM: 5000, durationS: min * 60 + sec, date: '2026-12-16' } as never);
+      expect(result.current.result?.paces).toEqual(pacesForVdot(start?.vdot ?? 0));
+    }
   });
 
   it('formats the duration range error with the bounds from core', async () => {

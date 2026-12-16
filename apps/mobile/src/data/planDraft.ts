@@ -1,4 +1,4 @@
-import { vdotFromResult, type ConsistentWeeks, type Goal, type goalCheck, type MinimumCheck, type Plan, type PlanInput, type RaceResult, type RunsPerWeek, type Weekday } from '@paceplan/core';
+import { shownVdot, type ConsistentWeeks, type Goal, type goalCheck, type MinimumCheck, type Plan, type PlanInput, type RaceResult, type RunsPerWeek, type Weekday } from '@paceplan/core';
 
 import type { Profile } from './planApi';
 
@@ -52,5 +52,5 @@ export const clearPlanDraft = () => {
 export function resolveStart(dataVdot: number | null, pending: RaceResult | null): { vdot: number; firstResult: RaceResult | null } | null {
   if (dataVdot !== null) return { vdot: dataVdot, firstResult: null };
   if (!pending) return null;
-  return { vdot: Math.round(vdotFromResult(pending.distanceM, pending.durationS) * 10) / 10, firstResult: pending };
+  return { vdot: shownVdot(pending.distanceM, pending.durationS), firstResult: pending };
 }

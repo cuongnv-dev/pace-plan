@@ -1,4 +1,4 @@
-import { formatOneDecimal, pacesForVdot, vdotFromResult, type RaceResult, type ResultWarning, type ZonePaces } from '@paceplan/core';
+import { formatOneDecimal, pacesForVdot, shownVdot, type RaceResult, type ResultWarning, type ZonePaces } from '@paceplan/core';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -29,7 +29,7 @@ export function usePaceScreen() {
     const read = submit();
     if (!read) return;
     const { distanceM, durationS } = read.result;
-    const vdot = vdotFromResult(distanceM, durationS);
+    const vdot = shownVdot(distanceM, durationS);
     const warning = read.warnings[0];
     setOutcome({ result: read.result, vdot, paces: pacesForVdot(vdot), warning });
     // The table appears below the fold: tell VoiceOver what happened.
