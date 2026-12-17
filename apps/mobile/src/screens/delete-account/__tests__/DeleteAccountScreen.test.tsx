@@ -30,10 +30,10 @@ describe('DeleteAccountScreen', () => {
     let finish: (r: DeleteAccountResult) => void = () => {};
     remove.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     await render(<DeleteAccountScreen />);
-    const { onClick } = deleteButton().props;
+    const target = deleteButton();
     await act(async () => {
-      onClick({ stopPropagation() {} });
-      onClick({ stopPropagation() {} });
+      void fireEvent.press(target);
+      void fireEvent.press(target);
     });
     expect(remove).toHaveBeenCalledTimes(1);
     expect(deleteButton()).toBeDisabled();

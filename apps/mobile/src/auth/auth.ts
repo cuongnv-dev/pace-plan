@@ -1,4 +1,4 @@
-import { FunctionsFetchError, isAuthRetryableFetchError } from '@supabase/supabase-js';
+import { FunctionsFetchError, isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import * as WebBrowser from 'expo-web-browser';
 
 import { supabase } from './supabase';
@@ -52,7 +52,12 @@ export type DeleteAccountResult = { ok: true } | { ok: false; error: 'network' |
 /** Deletes the account and all its data on the server (spec 7.10), then signs out. On failure the user stays signed in. */
 export async function deleteAccount(): Promise<DeleteAccountResult> {
   const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
-  if (error) return { ok: false, error: error instanceof FunctionsFetchError ? 'network' : 'failed' };
+  if (error) {
+    // The account may be gone all the same: only the answer was lost, now or on an earlier try.
+    const { error: noUser } = await supabase.auth.getUser();
+    const gone = isAuthApiError(noUser) && noUser.code === 'user_not_found';
+    if (!gone) return { ok: false, error: error instanceof FunctionsFetchError ? 'network' : 'failed' };
+  }
   // Local only: the server already removed the user and their sessions, so this must not depend on the network.
   await supabase.auth.signOut({ scope: 'local' });
   return { ok: true };

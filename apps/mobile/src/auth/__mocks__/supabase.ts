@@ -8,7 +8,7 @@ export function fakeQuery(result: { data?: unknown; error?: unknown; status?: nu
     calls,
     then: (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) => Promise.resolve(done).then(resolve, reject),
   };
-  for (const m of ['select', 'insert', 'upsert', 'update', 'delete', 'eq', 'order', 'limit', 'single', 'maybeSingle'])
+  for (const m of ['select', 'insert', 'upsert', 'update', 'delete', 'eq', 'match', 'order', 'limit', 'single', 'maybeSingle'])
     query[m] = (...args: unknown[]) => {
       calls.push([m, args]);
       return query;
@@ -25,6 +25,7 @@ export const supabase = {
     })),
     signInWithOAuth: jest.fn(),
     exchangeCodeForSession: jest.fn(),
+    getUser: jest.fn(async () => ({ data: { user: { id: 'u1' } }, error: null })),
     signOut: jest.fn(async () => ({ error: null })),
   },
   functions: { invoke: jest.fn() },
