@@ -2,7 +2,7 @@
 
 iPhone app for amateur runners training for a half or full marathon.
 
-User enters a recent race result -> app computes VDOT -> shows E/M/T/I/R paces -> generates a training plan to race day -> user logs runs (manual in M1, Apple Health in M2) -> core evaluates runs and plan feasibility -> opt-in AI coach explains and proposes changes.
+User enters a recent race result -> app computes VDOT -> shows E/M/T/I/R paces -> generates a training plan to race day -> runs come from Apple Health sync in M2 (no manual log) -> core evaluates runs and plan feasibility -> opt-in AI coach explains and proposes changes.
 
 Spec: docs/spec.md. Read it before any feature work.
 Anything outside the steps of the current milestone in spec section 5 goes to the backlog (section 13). Do not build it.
