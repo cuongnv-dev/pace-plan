@@ -88,12 +88,24 @@ describe('sessionParts', () => {
   const T: Step = { zone: 'T', distanceM: 4000 };
   const parts = (steps: Step[], over: Partial<Session> = {}) => {
     const s = session(steps, over);
-    return sessionParts(s, sessionLines(s, p, t), t).map(({ title, lines: l }) => [title, l.length]);
+    return sessionParts(s, sessionLines(s, p, t), p, t).map(({ title, lines: l }) => [title, l.length]);
   };
   it('splits the easy running around the fast part, E between fast steps stays in the main part', () => {
     expect(parts([E2, T, { zone: 'E', distanceM: 1000 }, T, { zone: 'W', durationS: 300 }, E2])).toEqual([['Khởi động', 1], ['Phần chính', 3], ['Thả lỏng', 2]]);
     expect(parts([E2, ...SET, ...SET, E2])).toEqual([['Khởi động', 1], ['Phần chính', 4], ['Thả lỏng', 1]]);
     expect(parts([E2, T], { kind: 'long' })).toEqual([['Khởi động', 1], ['Phần chính', 1]]);
+  });
+  it('calls easy running of 4 km or more an easy run, each end on its own, whatever the fast zone', () => {
+    const E = (distanceM: number): Step => ({ zone: 'E', distanceM });
+    const titles = (steps: Step[]) => parts(steps).map(([title]) => title);
+    expect(titles([E(3900), T, E(4000)])).toEqual(['Khởi động', 'Phần chính', 'Chạy nhẹ']);
+    expect(titles([E(16000), { zone: 'M', distanceM: 8000 }, E2])).toEqual(['Chạy nhẹ', 'Phần chính', 'Thả lỏng']);
+    expect(titles([E2, { zone: 'E', distanceM: 2500 }, T])).toEqual(['Chạy nhẹ', 'Phần chính']);
+  });
+  it('counts timed easy running at the E pace, and a walk as nothing', () => {
+    const min = (zone: 'E' | 'W', m: number): Step => ({ zone, durationS: m * 60 });
+    expect(parts([min('E', 10), T, min('E', 60)]).map(([title]) => title)).toEqual(['Khởi động', 'Phần chính', 'Chạy nhẹ']);
+    expect(parts([min('E', 10), min('W', 60), T]).map(([title]) => title)).toEqual(['Khởi động', 'Phần chính']);
   });
   it('is one part without a title for E, E + strides, a run all at one zone and the race', () => {
     expect(parts([E2], { kind: 'easy' })).toEqual([[null, 1]]);

@@ -1,5 +1,5 @@
 import {
-  formatKm, formatMinSec, formatOneDecimal, formatPace, sessionKm, sessionMinutes, zoneKm, type Session, type Step, type StepZone, type ZonePaces,
+  formatKm, formatMinSec, formatOneDecimal, formatPace, sessionKm, sessionMinutes, WARM_UP_BELOW_KM, zoneKm, type Session, type Step, type StepZone, type ZonePaces,
 } from '@paceplan/core';
 import type { TFunction } from 'i18next';
 
@@ -98,17 +98,27 @@ export function lineBlocks(lines: SessionLine[]): SessionLine[][] {
   return blocks;
 }
 
-/** Easy running before and after the fast part, each under its own title; one part when there is no fast zone or nothing around it. */
-export function sessionParts(session: Session, lines: SessionLine[], t: TFunction): SessionPart[] {
+/** Km of easy running in these steps; a timed step counts at the middle of the E pace, a walk counts nothing. */
+const easyKm = (groups: ReturnType<typeof groupSteps>, { E }: ZonePaces): number =>
+  groups.reduce((sum, { times, steps }) => {
+    const km = steps.map(({ zone, distanceM, durationS = 0, repeat = 1 }) =>
+      zone === 'E' ? (distanceM ? distanceM / 1000 : durationS / ((E.fast + E.slow) / 2)) * repeat : 0);
+    return sum + times * km.reduce((a, b) => a + b, 0);
+  }, 0);
+
+/** Easy running before and after the fast part, each under its own title: a warm-up / cool-down when short, else an easy run; one part when there is no fast zone or nothing around it. */
+export function sessionParts(session: Session, lines: SessionLine[], paces: ZonePaces, t: TFunction): SessionPart[] {
   const isFast = ({ zone }: SessionLine) => zone !== 'E' && zone !== 'W';
   const blocks = lineBlocks(lines);
   const first = blocks.findIndex((b) => b.some(isFast));
   const last = blocks.findLastIndex((b) => b.some(isFast));
   if (!mainZones(session).length || (first === 0 && last === blocks.length - 1)) return [{ title: null, lines }];
+  const groups = groupSteps(session.steps); // one per block
+  const title = (part: typeof groups, short: 'before' | 'after') => t(`session.part.${easyKm(part, paces) < WARM_UP_BELOW_KM ? short : 'easy'}`);
   return [
-    { title: t('session.part.before'), lines: blocks.slice(0, first).flat() },
+    { title: title(groups.slice(0, first), 'before'), lines: blocks.slice(0, first).flat() },
     { title: t('session.part.main'), lines: blocks.slice(first, last + 1).flat() },
-    { title: t('session.part.after'), lines: blocks.slice(last + 1).flat() },
+    { title: title(groups.slice(last + 1), 'after'), lines: blocks.slice(last + 1).flat() },
   ].filter((part) => part.lines.length);
 }
 
@@ -155,7 +165,7 @@ export const sessionCard = (session: Session, paces: ZonePaces, t: TFunction): S
   km: sessionKmText(session, t),
   time: sessionTimeText(session, paces, t),
   tags: [...(session.optional ? [t('session.optional')] : []), ...(session.raceSlot ? [t('session.raceSlot')] : [])],
-  parts: sessionParts(session, sessionLines(session, paces, t), t),
+  parts: sessionParts(session, sessionLines(session, paces, t), paces, t),
 });
 
 /** A walk has no zone badge, so its text says it. */

@@ -382,3 +382,6 @@ export const FM_SUGGEST = {
   cycle4Weeks: [19, 26],
   twoQWeeks: [12, 18],
 } as const;
+
+/** Screen names only: easy running around the fast part is a warm-up / cool-down below this, a plain easy run from it. [CHOSEN; owner 2026-12-17] */
+export const WARM_UP_BELOW_KM = 4;
