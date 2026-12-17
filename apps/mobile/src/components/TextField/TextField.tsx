@@ -7,8 +7,8 @@ import { maxFontScale } from '@/theme/themes';
 import { AppText } from '../AppText/AppText';
 import { styles } from './TextField.styles';
 
-// Non-style prop from the theme: placeholder uses textMuted (4.5:1 on surface, checked in themes.test.ts).
-const ThemedTextInput = withUnistyles(TextInput, (theme) => ({ placeholderTextColor: theme.color.textMuted }));
+// Non-style props from the theme: placeholder uses textMuted (4.5:1 on surface, checked in themes.test.ts); the cursor is iOS blue outside the tabs without selectionColor.
+const ThemedTextInput = withUnistyles(TextInput, (theme) => ({ placeholderTextColor: theme.color.textMuted, selectionColor: theme.color.accent }));
 
 export type TextFieldProps = Pick<TextInputProps, 'value' | 'onChangeText' | 'keyboardType'> & {
   label: string;
