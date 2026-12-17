@@ -10,11 +10,12 @@ function outcomeNote(update: VdotUpdate, correcting: boolean, t: TFunction): str
   if (update.kind !== 'keep') return null;
   switch (update.reason) {
     case 'tooSoon':
+      if (correcting) return t('newResult.tooSoonBefore', { weeks: VDOT_UPDATE.minDaysBeforeRaise / 7 });
       return t('newResult.tooSoon', { weeks: VDOT_UPDATE.minDaysBeforeRaise / 7, date: formatFullDate(update.from) });
     case 'badConditions':
       return t('newResult.conditions');
     case 'old':
-      return t('newResult.old', { weeks: RESULT_AGE.staleAfterDays / 7 });
+      return t(correcting ? 'newResult.oldBefore' : 'newResult.old', { weeks: RESULT_AGE.staleAfterDays / 7 });
     default:
       return t(correcting ? 'newResult.nearBefore' : 'newResult.near');
   }

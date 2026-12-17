@@ -122,14 +122,14 @@ These are drafts, not legal advice. Someone who knows Vietnamese data law should
 
 ### Điều khoản sử dụng
 - **Ứng dụng làm gì:** PacePlan ước tính VDOT từ kết quả chạy của bạn, tính pace tập và tạo giáo án half marathon hoặc marathon, dựa trên phương pháp Jack Daniels. Ứng dụng không liên kết với Jack Daniels hay đơn vị nào sở hữu tên VDOT.
-- **Chỉ để tham khảo:** VDOT, pace và giáo án là ước tính. Chúng không thay cho huấn luyện viên hay lời khuyên y tế, và không bảo đảm thành tích.
+- **Chỉ để tham khảo:** VDOT, pace và giáo án là ước tính, không thay cho huấn luyện viên hay lời khuyên y tế, và không bảo đảm thành tích.
 - **Trách nhiệm của bạn:** Bạn tự quyết định có tập hay không và tập đến mức nào. Hãy đọc Lưu ý sức khỏe trước khi bắt đầu.
 - **Tài khoản:** Bạn cần đăng nhập để lưu giáo án. Bạn có thể xóa tài khoản bất cứ lúc nào trong Hồ sơ.
 - **Thay đổi:** Khi điều khoản thay đổi, ngày cập nhật ở đầu trang cũng thay đổi.
 - **Liên hệ:** [email hỗ trợ]
 
 ### Chính sách quyền riêng tư
-- **Dữ liệu chúng tôi lưu:** Email, tên và ảnh đại diện từ tài khoản Google bạn dùng để đăng nhập; kết quả chạy bạn nhập; VDOT; mục tiêu, thông tin tập luyện và giáo án; thời điểm bạn đồng ý với lưu ý khi tạo giáo án. Tên, năm sinh, giới tính, cân nặng và chiều cao chỉ được lưu khi bạn nhập.
+- **Dữ liệu chúng tôi lưu:** Email, tên và ảnh đại diện từ tài khoản Google bạn dùng để đăng nhập; kết quả chạy bạn nhập, kể cả dấu "Điều kiện xấu (nóng, dốc, gió, ốm)"; VDOT; mục tiêu, thông tin tập luyện và giáo án; thời điểm bạn đồng ý với lưu ý khi tạo giáo án. Tên trong hồ sơ, năm sinh, giới tính, cân nặng và chiều cao chỉ được lưu khi bạn nhập.
 - **Dùng để làm gì:** Để đăng nhập, tính pace, tạo và hiển thị giáo án. Chúng tôi không bán dữ liệu, không dùng cho quảng cáo.
 - **Khi chưa đăng nhập:** Kết quả bạn nhập chỉ nằm trên điện thoại và mất khi bạn đóng ứng dụng.
 - **Lưu ở đâu:** Trên máy chủ của Supabase tại [khu vực máy chủ]. Mỗi tài khoản chỉ đọc được dữ liệu của chính mình.
@@ -149,7 +149,7 @@ These are drafts, not legal advice. Someone who knows Vietnamese data law should
 - **Khi nào nên cập nhật VDOT?** Khi có kết quả mới từ một giải hoặc một lần chạy hết sức. VDOT chỉ tăng sau ít nhất 3 tuần, mỗi lần nhiều nhất 2 điểm.
 - **Vì sao có tuần pace chậm hơn VDOT hiện tại?** Một số giáo án marathon bắt đầu ở mức thấp hơn rồi tăng dần.
 - **Tôi bỏ lỡ một buổi thì sao?** Cứ tiếp tục với buổi kế tiếp. Ứng dụng chưa tự điều chỉnh giáo án.
-- **Tôi đổi mục tiêu hoặc ngày đua được không?** Hãy tạo giáo án mới trong Hồ sơ. Giáo án cũ được lưu trữ.
+- **Tôi đổi mục tiêu hoặc ngày đua được không?** Hãy tạo giáo án mới trong Hồ sơ. Giáo án cũ vẫn được lưu, nhưng hiện chưa xem lại được.
 - **Ứng dụng có lấy buổi chạy từ đồng hồ không?** Chưa. Tính năng đồng bộ sẽ có ở bản sau.
 
 ### Giới thiệu

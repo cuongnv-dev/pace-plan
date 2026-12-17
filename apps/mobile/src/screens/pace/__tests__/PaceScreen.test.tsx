@@ -83,7 +83,7 @@ describe('PaceScreen', () => {
     await calculate({ distance: '5K', time: '32:00' });
     expect(screen.getByRole('button', { name: 'Tính' })).toBeDisabled();
     await pause();
-    expect(screen.getByText(/chưa tính được VDOT/)).toBeOnTheScreen();
+    expect(screen.getByText(/Chưa tính được VDOT/)).toBeOnTheScreen();
     expect(screen.queryByText('T')).toBeNull();
     expect(screen.queryByText(/chạy thử 5K/)).toBeNull();
   });

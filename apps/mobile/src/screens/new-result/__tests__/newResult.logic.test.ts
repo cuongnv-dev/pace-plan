@@ -16,7 +16,7 @@ describe('proposalView', () => {
     ['tooSoon', { kind: 'keep', reason: 'tooSoon', from: '2026-12-18' }, 51.3, KEEP, ['Cần giữ pace ít nhất 3 tuần. Có thể tăng VDOT từ 18/12/2026.'], false],
     ['same', { kind: 'keep', reason: 'same' }, 50, KEEP, [NEAR], false],
     ['noise', { kind: 'keep', reason: 'noise' }, 49.5, KEEP, [NEAR], false],
-    ['badConditions', { kind: 'keep', reason: 'badConditions' }, 47.5, KEEP, ['Điều kiện xấu nên kết quả này không tính.'], false],
+    ['badConditions', { kind: 'keep', reason: 'badConditions' }, 47.5, KEEP, ['Kết quả thấp hơn do điều kiện xấu không được tính.'], false],
     ['old', { kind: 'keep', reason: 'old' }, 54, KEEP, ['Cần một kết quả mới hơn kết quả đang dùng, và không quá 12 tuần.'], false],
   ])('%s', (_name, update, result, title, notes, canApply) => {
     const own = `VDOT của kết quả này: ${result.toFixed(1).replace('.', ',')} (ước tính)`;
@@ -29,6 +29,13 @@ describe('proposalView of a correction', () => {
     const { title, notes } = proposalView({ kind: 'keep', reason }, { from: 38, result: 49.5, back: 50 }, i18n.t);
     expect(title).toBe('VDOT 38,0 → 50,0');
     expect(notes.at(-1)).toBe('Kết quả gần bằng VDOT trước đó.');
+  });
+
+  it.each<[string, VdotUpdate, string]>([
+    ['tooSoon: no date, it may be past', { kind: 'keep', reason: 'tooSoon', from: '2026-11-22' }, 'VDOT trước đó khi ấy chưa dùng đủ 3 tuần. Nếu nay đã đủ, hãy lưu sửa đổi rồi nhập lại như một kết quả mới.'],
+    ['old: compares with the result before the wrong one', { kind: 'keep', reason: 'old' }, 'Ngày chạy phải sau kết quả trước đó và không quá 12 tuần.'],
+  ])('%s', (_name, update, note) => {
+    expect(proposalView(update, { from: 38, result: 51.3, back: 50 }, i18n.t).notes.at(-1)).toBe(note);
   });
 });
 

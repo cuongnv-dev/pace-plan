@@ -23,7 +23,7 @@ export const PAGES: Record<PageName, Page> = {
       },
       {
         heading: 'Chỉ để tham khảo',
-        body: 'VDOT, pace và giáo án là ước tính. Chúng không thay cho huấn luyện viên hay lời khuyên y tế, và không bảo đảm thành tích.',
+        body: 'VDOT, pace và giáo án là ước tính, không thay cho huấn luyện viên hay lời khuyên y tế, và không bảo đảm thành tích.',
       },
       {
         heading: 'Trách nhiệm của bạn',
@@ -49,7 +49,7 @@ export const PAGES: Record<PageName, Page> = {
     sections: [
       {
         heading: 'Dữ liệu chúng tôi lưu',
-        body: 'Email, tên và ảnh đại diện từ tài khoản Google bạn dùng để đăng nhập; kết quả chạy bạn nhập; VDOT; mục tiêu, thông tin tập luyện và giáo án; thời điểm bạn đồng ý với lưu ý khi tạo giáo án. Tên, năm sinh, giới tính, cân nặng và chiều cao chỉ được lưu khi bạn nhập.',
+        body: 'Email, tên và ảnh đại diện từ tài khoản Google bạn dùng để đăng nhập; kết quả chạy bạn nhập, kể cả dấu "Điều kiện xấu (nóng, dốc, gió, ốm)"; VDOT; mục tiêu, thông tin tập luyện và giáo án; thời điểm bạn đồng ý với lưu ý khi tạo giáo án. Tên trong hồ sơ, năm sinh, giới tính, cân nặng và chiều cao chỉ được lưu khi bạn nhập.',
       },
       {
         heading: 'Dùng để làm gì',
@@ -123,7 +123,7 @@ export const PAGES: Record<PageName, Page> = {
       },
       {
         heading: 'Tôi đổi mục tiêu hoặc ngày đua được không?',
-        body: 'Hãy tạo giáo án mới trong Hồ sơ. Giáo án cũ được lưu trữ.',
+        body: 'Hãy tạo giáo án mới trong Hồ sơ. Giáo án cũ vẫn được lưu, nhưng hiện chưa xem lại được.',
       },
       {
         heading: 'Ứng dụng có lấy buổi chạy từ đồng hồ không?',

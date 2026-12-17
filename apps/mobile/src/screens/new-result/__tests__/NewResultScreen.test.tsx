@@ -132,7 +132,7 @@ describe('NewResultScreen: the proposal', () => {
     await type(T47_5);
     await tickBadConditions();
     await fireEvent.press(button('Tính'));
-    expect(screen.getByText('Điều kiện xấu nên kết quả này không tính.')).toBeOnTheScreen();
+    expect(screen.getByText('Kết quả thấp hơn do điều kiện xấu không được tính.')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: UPDATE })).toBeNull();
   });
 
@@ -275,7 +275,7 @@ describe('NewResultScreen: saving', () => {
 
 describe('NewResultScreen: correcting the newest result', () => {
   const SAVE = 'Lưu sửa đổi';
-  const BACK = 'Kết quả đúng không làm đổi VDOT, nên VDOT trước đó được dùng lại.';
+  const BACK = 'Kết quả đã sửa không được áp dụng, nên VDOT trước đó được dùng lại.';
   const entry = (id: number, vdot: number, daysAgo: number, result: Partial<NonNullable<VdotEntry['result']>> = {}): VdotEntry => {
     const date = day(-daysAgo);
     return { id, vdot, appliedOn: date, result: { id: id + 10, distanceM: 5000, durationS: 1196, date, badConditions: false, ...result } };

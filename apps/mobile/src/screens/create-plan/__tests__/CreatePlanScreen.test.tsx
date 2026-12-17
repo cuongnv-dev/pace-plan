@@ -93,7 +93,7 @@ describe('CreatePlanScreen', () => {
   it('no VDOT and no pending result: a notice with "Về Pace" in place of the form', async () => {
     mockPlanData = { status: 'ready', data: { vdot: null, active: null, profile: null }, reload: jest.fn() };
     await render(<CreatePlanScreen />);
-    expect(screen.getByText(/App cần một kết quả thi đấu/)).toBeOnTheScreen();
+    expect(screen.getByText(/Cần một kết quả chạy/)).toBeOnTheScreen();
     expect(screen.queryByLabelText('Thời gian mục tiêu')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Về Pace' }));
     expect(mockRouter.dismissTo).toHaveBeenCalledWith('/pace');
