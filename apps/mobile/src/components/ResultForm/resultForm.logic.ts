@@ -20,6 +20,12 @@ export const resultKmRange = () => ({ minKm: formatKm(RESULT_LIMITS.minDistanceM
 /** Local calendar date as YYYY-MM-DD (the runner's day, not UTC). */
 export const toIsoDate = (d: Date): string => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
+/** Local midnight of an ISO day: the inverse of `toIsoDate`. */
+export const fromIsoDate = (d: string): Date => {
+  const [y, m, day] = d.split('-').map(Number);
+  return new Date(y, m - 1, day);
+};
+
 /** Seconds → "m:ss" under an hour, "h:mm:ss" from an hour (the way the field is typed). */
 export const formatDuration = (seconds: number): string => {
   const s = Math.round(seconds); // before the split, so 59.6 s carries into the minutes

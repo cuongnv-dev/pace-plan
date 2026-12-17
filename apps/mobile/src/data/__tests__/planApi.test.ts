@@ -139,13 +139,37 @@ describe('loadPlanData', () => {
     db.from.mockImplementation((() => fakeQuery({ data: null })) as never);
     expect(await loadPlanData()).toEqual({
       ok: true,
-      data: { vdot: null, active: null, profile: null },
+      data: { vdot: null, vdotHistory: [], active: null, profile: null },
     });
   });
 
-  it('reads the latest VDOT, the active plan with its sessions, and the profile', async () => {
+  it('maps VDOT entries with and without a result, newest first, to the runner\'s local day (Review Focus 5)', async () => {
+    process.env.TZ = 'Asia/Ho_Chi_Minh';
+    const vdots = fakeQuery({
+      data: [
+        { id: 2, vdot: 52, applied_at: '2026-12-16T18:30:00Z', results: { id: 9, distance_m: 10000, duration_s: 2400, result_date: '2026-12-10', bad_conditions: true } },
+        { id: 1, vdot: 50, applied_at: '2026-11-01T03:00:00Z', results: null },
+      ],
+    });
+    db.from.mockImplementation(((t: string) => (t === 'vdot_history' ? vdots : fakeQuery({ data: null }))) as never);
+    expect(await loadPlanData()).toEqual({
+      ok: true,
+      data: {
+        vdot: 52,
+        vdotHistory: [
+          { id: 2, vdot: 52, appliedOn: '2026-12-17', result: { id: 9, distanceM: 10000, durationS: 2400, date: '2026-12-10', badConditions: true } },
+          { id: 1, vdot: 50, appliedOn: '2026-11-01', result: null },
+        ],
+        active: null,
+        profile: null,
+      },
+    });
+    expect(vdots.calls).toContainEqual(['select', ['id, vdot, applied_at, results(id, distance_m, duration_s, result_date, bad_conditions)']]);
+  });
+
+  it('reads the VDOT history, the active plan with its sessions, and the profile', async () => {
     const rows = toPlanRows(plan);
-    const vdots = fakeQuery({ data: { vdot: 52 } });
+    const vdots = fakeQuery({ data: [{ id: 1, vdot: 52, applied_at: '2026-12-10T05:00:00Z', results: null }] });
     const plans = fakeQuery({
       data: {
         id: 5,
@@ -161,7 +185,7 @@ describe('loadPlanData', () => {
 
     expect(await loadPlanData()).toEqual({
       ok: true,
-      data: { vdot: 52, active: { id: 5, input, plan }, profile },
+      data: { vdot: 52, vdotHistory: [{ id: 1, vdot: 52, appliedOn: '2026-12-10', result: null }], active: { id: 5, input, plan }, profile },
     });
     expect(vdots.calls).toContainEqual(['order', ['applied_at', { ascending: false }]]);
     expect(plans.calls).toContainEqual(['eq', ['status', 'active']]);
@@ -177,7 +201,7 @@ describe('loadPlanData', () => {
 
   it('reads the profile without an active plan', async () => {
     db.from.mockImplementation(((t: string) => fakeQuery({ data: t === 'profiles' ? profileRow : null })) as never);
-    expect(await loadPlanData()).toEqual({ ok: true, data: { vdot: null, active: null, profile } });
+    expect(await loadPlanData()).toEqual({ ok: true, data: { vdot: null, vdotHistory: [], active: null, profile } });
   });
 
   it('a failed profile read fails the load', async () => {

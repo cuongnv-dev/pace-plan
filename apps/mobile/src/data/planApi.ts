@@ -1,9 +1,11 @@
-import type { Plan, PlanInput, RaceResult } from '@paceplan/core';
+import type { IsoDate, Plan, PlanInput, RaceResult } from '@paceplan/core';
 
 import type { Json } from '@/auth/database.types';
 import { supabase } from '@/auth/supabase';
+import { toIsoDate } from '@/components/ResultForm/resultForm.logic';
 
 import { fromPlanRows, toPlanRows } from './planRows.logic';
+import { saveVdot } from './vdotApi';
 
 export type Profile = {
   displayName: string | null;
@@ -12,30 +14,54 @@ export type Profile = {
   weightKg: number | null;
   heightCm: number | null;
 };
+export type VdotEntry = {
+  id: number;
+  vdot: number;
+  appliedOn: IsoDate;
+  result: (RaceResult & { id: number; badConditions: boolean }) | null;
+};
 export type PlanData = {
+  /** The current VDOT: the newest entry's. */
   vdot: number | null;
+  /** Newest first. */
+  vdotHistory: VdotEntry[];
   active: { id: number; input: PlanInput; plan: Plan } | null;
   profile: Profile | null;
 };
-type DataError = 'network' | 'failed';
+export type DataError = 'network' | 'failed';
 
 // PostgREST resolves (never throws) on a transport failure, with status 0.
-const failure = (res: { status: number }) => ({
+export const failure = (res: { status: number }) => ({
   ok: false as const,
   error: (res.status === 0 ? 'network' : 'failed') as DataError,
 });
 
-/** The current VDOT (latest applied_at) and the active plan with its sessions. RLS keeps it to the signed-in user. */
+/** The VDOT history (newest first) and the active plan with its sessions. RLS keeps it to the signed-in user. */
 export async function loadPlanData(): Promise<{ ok: true; data: PlanData } | { ok: false; error: DataError }> {
-  const [vdot, plan, profileRow] = await Promise.all([
-    supabase.from('vdot_history').select('vdot').order('applied_at', { ascending: false }).limit(1).maybeSingle(),
+  const [history, plan, profileRow] = await Promise.all([
+    supabase
+      .from('vdot_history')
+      .select('id, vdot, applied_at, results(id, distance_m, duration_s, result_date, bad_conditions)')
+      .order('applied_at', { ascending: false }),
     supabase.from('plans').select('id, input, weeks, peak_km, max_long_run_km').eq('status', 'active').maybeSingle(),
     supabase.from('profiles').select('display_name, birth_year, sex, weight_kg, height_cm').maybeSingle(),
   ]);
-  if (vdot.error) return failure(vdot);
+  if (history.error) return failure(history);
   if (plan.error) return failure(plan);
   if (profileRow.error) return failure(profileRow);
-  const current = vdot.data?.vdot ?? null;
+  const vdotHistory: VdotEntry[] = (history.data ?? []).map((h) => ({
+    id: h.id,
+    vdot: h.vdot,
+    appliedOn: toIsoDate(new Date(h.applied_at)),
+    result: h.results && {
+      id: h.results.id,
+      distanceM: h.results.distance_m,
+      durationS: h.results.duration_s,
+      date: h.results.result_date,
+      badConditions: h.results.bad_conditions,
+    },
+  }));
+  const current = vdotHistory[0]?.vdot ?? null;
   const p = profileRow.data;
   const profile: Profile | null = p && {
     displayName: p.display_name,
@@ -44,7 +70,7 @@ export async function loadPlanData(): Promise<{ ok: true; data: PlanData } | { o
     weightKg: p.weight_kg,
     heightCm: p.height_cm,
   };
-  if (!plan.data) return { ok: true, data: { vdot: current, active: null, profile } };
+  if (!plan.data) return { ok: true, data: { vdot: current, vdotHistory, active: null, profile } };
 
   const sessions = await supabase.from('planned_sessions').select('week_index, session_date, kind, steps').eq('plan_id', plan.data.id);
   if (sessions.error) return failure(sessions);
@@ -56,6 +82,7 @@ export async function loadPlanData(): Promise<{ ok: true; data: PlanData } | { o
     ok: true,
     data: {
       vdot: current,
+      vdotHistory,
       active: { id: row.id, input: row.input, plan: fromPlanRows(row, rows) },
       profile,
     },
@@ -91,26 +118,11 @@ export async function savePlan(args: {
   firstResultId?: number;
 }): Promise<{ ok: true; planId: number } | { ok: false; error: DataError; firstResultSaved: boolean; firstResultId?: number }> {
   const { userId, input, plan, firstResult } = args;
-  let { firstResultId } = args;
+  const { firstResultId } = args;
   const fail = (res: { status: number }, firstResultSaved: boolean) => ({ ...failure(res), firstResultSaved });
   if (firstResult) {
-    if (firstResultId === undefined) {
-      const result = await supabase
-        .from('results')
-        .insert({
-          user_id: userId,
-          distance_m: firstResult.distanceM,
-          duration_s: firstResult.durationS,
-          result_date: firstResult.date,
-          source: 'pace',
-        })
-        .select('id')
-        .single();
-      if (result.error) return fail(result, false);
-      firstResultId = result.data.id;
-    }
-    const vdot = await supabase.from('vdot_history').insert({ user_id: userId, vdot: input.vdot, result_id: firstResultId });
-    if (vdot.error) return { ...fail(vdot, false), firstResultId };
+    const saved = await saveVdot({ userId, result: firstResult, badConditions: false, vdot: input.vdot, resultId: firstResultId });
+    if (!saved.ok) return { ok: false, error: saved.error, firstResultSaved: false, firstResultId: saved.resultId };
   }
   const rows = toPlanRows(plan) as unknown as {
     p_weeks: Json;

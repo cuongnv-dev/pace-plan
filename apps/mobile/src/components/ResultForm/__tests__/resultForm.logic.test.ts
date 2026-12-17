@@ -1,8 +1,16 @@
 import { vdotFromResult } from '@paceplan/core';
-import { formatDuration, formatDurationInput, readForm, toIsoDate, type FormValues } from '../resultForm.logic';
+import { formatDuration, formatDurationInput, fromIsoDate, readForm, toIsoDate, type FormValues } from '../resultForm.logic';
 
 const today = new Date(2026, 11, 11, 9, 30); // local time
 const base: FormValues = { distance: '5K', customKm: '', duration: '19:17', date: today };
+
+describe('fromIsoDate', () => {
+  it('is local midnight of that day, the inverse of toIsoDate', () => {
+    const d = fromIsoDate('2026-01-05');
+    expect([d.getFullYear(), d.getMonth(), d.getDate(), d.getHours()]).toEqual([2026, 0, 5, 0]);
+    expect(toIsoDate(d)).toBe('2026-01-05');
+  });
+});
 
 describe('toIsoDate', () => {
   it('writes the local calendar date as YYYY-MM-DD', () => {

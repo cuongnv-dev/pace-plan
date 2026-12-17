@@ -5,7 +5,7 @@ import type { ScrollViewInstance } from 'react-native';
 
 import { sessionCard } from '@/components';
 import { usePlanData } from '@/data/PlanDataProvider';
-import { weekPaces } from '@/data/weekPaces.logic';
+import { sessionPaces } from '@/data/sessionPaces.logic';
 
 import { adviceKeys, sessionOn } from './session.logic';
 
@@ -19,11 +19,12 @@ export function useSessionScreen() {
   const [adviceOpen, setAdviceOpen] = useState(false);
   const active = data?.active ?? null;
   const found = active && sessionOn(active.plan, date);
+  const paces = data && found && sessionPaces(data, found.week, found.session.date);
 
   return {
     status: status === 'ready' ? null : status,
     onRetry: reload,
-    card: found && sessionCard(found.session, weekPaces(found.week, data?.vdot, active.input), t),
+    card: found && paces && sessionCard(found.session, paces, t),
     advice: found ? adviceKeys(found.session).map((key) => ({ name: t(`session.advice.${key}.name`), text: t(`session.advice.${key}.text`) })) : [],
     adviceOpen,
     onToggleAdvice: () => setAdviceOpen((open) => !open),

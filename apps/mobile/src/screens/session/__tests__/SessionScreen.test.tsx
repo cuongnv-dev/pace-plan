@@ -2,6 +2,7 @@ import { formatPace, generatePlan, pacesForVdot, type Plan, type PlanInput } fro
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ScrollView } from 'react-native';
 
+import { planData } from '@/data/testData';
 import { formatDate } from '@/i18n/formatDate';
 
 import SessionScreen from '../SessionScreen';
@@ -19,7 +20,7 @@ const fm: PlanInput = {
 const EMPTY = 'Không có buổi tập ngày này';
 const load = (): Plan => {
   const plan = generatePlan(fm);
-  mockPlanData = { status: 'ready', data: { vdot: 50, active: { id: 1, input: fm, plan }, profile: null }, reload: jest.fn(async () => {}) };
+  mockPlanData = { status: 'ready', data: planData({ vdot: 50, active: { id: 1, input: fm, plan } }), reload: jest.fn(async () => {}) };
   return plan;
 };
 const close = () => fireEvent.press(screen.getByRole('button', { name: 'Đóng' }));
@@ -81,7 +82,7 @@ describe('SessionScreen', () => {
   it.each([
     ['a date outside the plan', '2028-01-01', () => {}],
     ['a param that is no date', 'abc', () => {}],
-    ['no plan', '2027-01-01', () => (mockPlanData.data = { vdot: 50, active: null, profile: null })],
+    ['no plan', '2027-01-01', () => (mockPlanData.data = planData({ vdot: 50 }))],
   ])('%s shows the empty message and can be closed', async (_n, date, setUp) => {
     load();
     setUp();

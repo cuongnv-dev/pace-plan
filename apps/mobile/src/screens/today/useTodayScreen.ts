@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { sessionCard } from '@/components';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { planWeeks } from '@/data/planWeeks.logic';
-import { weekPaces } from '@/data/weekPaces.logic';
+import { sessionPaces } from '@/data/sessionPaces.logic';
 import { useToday } from '@/hooks/useToday';
 
 import { todayView } from './today.logic';
@@ -19,7 +19,10 @@ export function useTodayScreen() {
   const active = data?.active ?? null;
   const view = todayView(active?.plan ?? null, today);
 
-  const card = (session: Session, week: Week) => active && sessionCard(session, weekPaces(week, data?.vdot, active.input), t);
+  const card = (session: Session, week: Week) => {
+    const paces = data && sessionPaces(data, week, session.date);
+    return paces && sessionCard(session, paces, t);
+  };
 
   return {
     // Not ready yet: the screen shows loading or the retry.

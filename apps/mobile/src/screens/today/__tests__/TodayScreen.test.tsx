@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState } from 'react-native';
 
 import { sessionTitle } from '@/components';
+import { planData } from '@/data/testData';
 import i18n from '@/i18n';
 import { formatDate } from '@/i18n/formatDate';
 
@@ -26,7 +27,7 @@ const goTo = (date: string) => {
 };
 const load = (input: PlanInput, vdot: number | null = input.vdot): Plan => {
   const plan = generatePlan(input);
-  mockPlanData = { status: 'ready', data: { vdot, active: { id: 1, input, plan }, profile: null }, reload: jest.fn(async () => {}) };
+  mockPlanData = { status: 'ready', data: planData({ vdot, vdotHistory: vdot === null ? [] : [{ id: 1, vdot, appliedOn: '2026-01-01', result: null }], active: { id: 1, input, plan } }), reload: jest.fn(async () => {}) };
   return plan;
 };
 /** First quality session with a T step: T shows one pace. */
@@ -121,7 +122,7 @@ describe('TodayScreen', () => {
   });
 
   it.each([
-    ['no plan', 'Chưa có giáo án', () => (mockPlanData = { ...mockPlanData, data: { vdot: 50, active: null, profile: null } })],
+    ['no plan', 'Chưa có giáo án', () => (mockPlanData = { ...mockPlanData, data: planData({ vdot: 50 }) })],
     ['a finished plan', 'Giáo án đã kết thúc.', () => goTo(addDays(hm.raceDate, 1))],
   ])('%s offers to create one, without the heat note', async (_n, text, setUp) => {
     load(hm);
