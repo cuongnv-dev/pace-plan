@@ -2,14 +2,14 @@ import { generatePlan, type PlanInput } from '@paceplan/core';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
-import { signOut } from '@/auth/auth';
+import { deleteAccount, signOut } from '@/auth/auth';
 import { planData } from '@/data/testData';
 
 import ProfileScreen from '../ProfileScreen';
 
 const mockRouter = { navigate: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
-jest.mock('@/auth/auth', () => ({ signOut: jest.fn(async () => {}) }));
+jest.mock('@/auth/auth', () => ({ signOut: jest.fn(async () => {}), deleteAccount: jest.fn() }));
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
 
@@ -81,6 +81,13 @@ describe('ProfileScreen', () => {
     await press('Đăng xuất');
     expect(signOut).toHaveBeenCalledTimes(1);
     expect(alert).not.toHaveBeenCalled();
+  });
+
+  it('"Xóa tài khoản" opens the confirmation screen and deletes nothing', async () => {
+    await render(<ProfileScreen />);
+    await press('Xóa tài khoản');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/delete-account');
+    expect(deleteAccount).not.toHaveBeenCalled();
   });
 
   it('a failed load offers a retry, and signing out and the pages still work', async () => {

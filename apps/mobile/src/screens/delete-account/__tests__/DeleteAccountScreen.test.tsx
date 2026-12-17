@@ -1,0 +1,66 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+
+import { deleteAccount, type DeleteAccountResult } from '@/auth/auth';
+
+import DeleteAccountScreen from '../DeleteAccountScreen';
+
+const mockRouter = { back: jest.fn() };
+const mockScreen = jest.fn<null, [{ options: object }]>(() => null);
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter, Stack: { Screen: (props: { options: object }) => mockScreen(props) } }));
+jest.mock('@/auth/auth', () => ({ deleteAccount: jest.fn() }));
+const remove = jest.mocked(deleteAccount);
+
+const deleteButton = () => screen.getByRole('button', { name: 'Xóa vĩnh viễn' });
+const keepButton = () => screen.getByRole('button', { name: 'Giữ tài khoản' });
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  remove.mockResolvedValue({ ok: true });
+});
+
+describe('DeleteAccountScreen', () => {
+  it('says what is lost and deletes nothing until "Xóa vĩnh viễn"', async () => {
+    await render(<DeleteAccountScreen />);
+    expect(screen.getByRole('header', { name: 'Xóa tài khoản' })).toBeOnTheScreen();
+    expect(screen.getByText('Tài khoản, giáo án, kết quả và hồ sơ của bạn sẽ bị xóa vĩnh viễn. Không thể khôi phục.')).toBeOnTheScreen();
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it('"Xóa vĩnh viễn" tapped twice deletes once, with both buttons and the back gesture off meanwhile', async () => {
+    let finish: (r: DeleteAccountResult) => void = () => {};
+    remove.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await render(<DeleteAccountScreen />);
+    const { onClick } = deleteButton().props;
+    await act(async () => {
+      onClick({ stopPropagation() {} });
+      onClick({ stopPropagation() {} });
+    });
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(deleteButton()).toBeDisabled();
+    expect(keepButton()).toBeDisabled();
+    expect(mockScreen).toHaveBeenLastCalledWith({ options: { gestureEnabled: false } });
+    await act(async () => finish({ ok: true }));
+  });
+
+  it('"Giữ tài khoản" goes back without deleting', async () => {
+    await render(<DeleteAccountScreen />);
+    await fireEvent.press(keepButton());
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['failed', 'Không xóa được tài khoản. Thử lại nhé.'],
+    ['network', 'Không có kết nối mạng. Kiểm tra mạng rồi thử lại.'],
+  ] as const)('a %s error shows its text, and the next tap tries again', async (error, text) => {
+    remove.mockResolvedValueOnce({ ok: false, error });
+    await render(<DeleteAccountScreen />);
+    await fireEvent.press(deleteButton());
+    expect(screen.getByText(text)).toBeOnTheScreen();
+    expect(deleteButton()).toBeEnabled();
+    expect(mockScreen).toHaveBeenLastCalledWith({ options: { gestureEnabled: true } });
+    await fireEvent.press(deleteButton());
+    expect(remove).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(text)).toBeNull();
+  });
+});

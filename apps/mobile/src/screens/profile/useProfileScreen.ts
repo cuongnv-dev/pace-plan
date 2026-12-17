@@ -38,5 +38,6 @@ export function useProfileScreen() {
     help: pageLinks(['help', 'health', 'about']),
     legal: pageLinks(['terms', 'privacy']),
     onSignOut: () => void signOut(),
+    onDeleteAccount: () => router.navigate('/delete-account'),
   };
 }

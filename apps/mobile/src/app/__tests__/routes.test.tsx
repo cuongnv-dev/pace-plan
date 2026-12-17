@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import { fakeQuery } from '@/auth/__mocks__/supabase';
-import { signInWithGoogle } from '@/auth/auth';
+import { deleteAccount, signInWithGoogle } from '@/auth/auth';
 import { supabase } from '@/auth/supabase';
 import { toIsoDate } from '@/components';
 import { PAGES, type PageName } from '@/content/pages';
@@ -14,7 +14,7 @@ import { toPlanRows } from '@/data/planRows.logic';
 import { formatDate } from '@/i18n/formatDate';
 import { checkPlan } from '@/screens/plan-generating/generating.logic';
 
-jest.mock('@/auth/auth', () => ({ ...jest.requireActual('@/auth/auth'), signInWithGoogle: jest.fn() }));
+jest.mock('@/auth/auth', () => ({ ...jest.requireActual('@/auth/auth'), signInWithGoogle: jest.fn(), deleteAccount: jest.fn() }));
 
 // The real src/app routes with the supabase mock: the session decides which routes exist (D4b).
 const APP_DIR = './src/app'; // relative to the app root, where jest runs
@@ -35,7 +35,7 @@ const input: PlanInput = {
 };
 
 describe('routes', () => {
-  it.each(['/today', '/create-plan', '/create-plan/profile', '/create-plan/plans', '/create-plan/generating', '/create-plan/review', '/session/2027-01-03', '/new-result', '/profile', '/personal-info'])('signed out, %s lands on the Pace calculator (Review Focus 5)', async (url) => {
+  it.each(['/today', '/create-plan', '/create-plan/profile', '/create-plan/plans', '/create-plan/generating', '/create-plan/review', '/session/2027-01-03', '/new-result', '/profile', '/personal-info', '/delete-account'])('signed out, %s lands on the Pace calculator (Review Focus 5)', async (url) => {
     signedIn(null);
     await renderRouter(APP_DIR, { initialUrl: url });
     expect(await screen.findByRole('header', { name: 'Pace' })).toBeOnTheScreen();
@@ -168,6 +168,30 @@ describe('routes', () => {
     expect(screen).toHavePathname('/');
     expect(screen.getByRole('header', { name: 'Pace' })).toBeOnTheScreen();
     expect(screen.queryByText('Hồ sơ')).toBeNull();
+    expect(router.canGoBack()).toBe(false);
+  });
+
+  it('deleting the account lands on the signed-out calculator, with no way back', async () => {
+    let emit: (e: AuthChangeEvent, s: Session | null) => void = () => {};
+    auth.onAuthStateChange.mockImplementation((cb) => {
+      emit = cb as typeof emit;
+      emit('INITIAL_SESSION', { access_token: 't', user: { id: 'u1' } } as Session);
+      return { data: { subscription: { unsubscribe: jest.fn() } } } as never;
+    });
+    jest.mocked(deleteAccount).mockImplementation(async () => {
+      emit('SIGNED_OUT', null);
+      return { ok: true };
+    });
+    await renderRouter(APP_DIR, { initialUrl: '/profile' });
+    const row = await screen.findByRole('button', { name: 'Xóa tài khoản' });
+    await fireEvent.press(row);
+    await fireEvent.press(row);
+    expect(screen).toHavePathname('/delete-account');
+    await fireEvent.press(screen.getByRole('button', { name: 'Xóa vĩnh viễn' }));
+    await act(async () => {});
+    expect(deleteAccount).toHaveBeenCalledTimes(1);
+    expect(screen).toHavePathname('/');
+    expect(screen.getByRole('header', { name: 'Pace' })).toBeOnTheScreen();
     expect(router.canGoBack()).toBe(false);
   });
 

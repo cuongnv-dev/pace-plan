@@ -216,6 +216,14 @@ const vi = {
     legal: 'Pháp lý',
     account: 'Tài khoản',
     signOut: 'Đăng xuất',
+    deleteAccount: 'Xóa tài khoản',
+  },
+  deleteAccount: {
+    title: 'Xóa tài khoản',
+    note: 'Tài khoản, giáo án, kết quả và hồ sơ của bạn sẽ bị xóa vĩnh viễn. Không thể khôi phục.',
+    confirm: 'Xóa vĩnh viễn',
+    keep: 'Giữ tài khoản',
+    failed: 'Không xóa được tài khoản. Thử lại nhé.',
   },
   personalInfo: { title: 'Thông tin cá nhân', save: 'Lưu' },
   pace: {

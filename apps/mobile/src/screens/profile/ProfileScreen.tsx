@@ -8,7 +8,7 @@ import { useProfileScreen } from './useProfileScreen';
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
-  const { status, onRetry, personal, goal, onNewPlan, help, legal, onSignOut } = useProfileScreen();
+  const { status, onRetry, personal, goal, onNewPlan, help, legal, onSignOut, onDeleteAccount } = useProfileScreen();
   return (
     <View style={styles.screen}>
       {/* "automatic" clears the floating tab bar: without an ActionBar the content scrolls behind it. */}
@@ -46,6 +46,7 @@ export default function ProfileScreen() {
         </Section>
         <Section title={t('profileTab.account')}>
           <ListRow label={t('profileTab.signOut')} onPress={onSignOut} chevron={false} />
+          <ListRow label={t('profileTab.deleteAccount')} onPress={onDeleteAccount} tone="danger" />
         </Section>
       </ScrollView>
     </View>

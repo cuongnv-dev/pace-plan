@@ -20,17 +20,19 @@ export type ListRowProps = {
   onPress?: () => void;
   /** The chevron of a button row (default true); false when it acts at once instead of opening a screen. */
   chevron?: boolean;
+  /** `danger` colors the label of a destructive row. */
+  tone?: 'danger';
 };
 
 /** One row of a Section; VoiceOver reads it as one element. */
-export function ListRow({ label, detail, value, leading, accessibilityLabel, onPress, chevron = true }: ListRowProps) {
+export function ListRow({ label, detail, value, leading, accessibilityLabel, onPress, chevron = true, tone }: ListRowProps) {
   const { theme } = useUnistyles(); // the symbol takes a color prop, not a style
   const content = (
     <>
       {leading}
       <View style={styles.body}>
         <View style={styles.text}>
-          <AppText>{label}</AppText>
+          <AppText tone={tone}>{label}</AppText>
           {detail ? (
             <AppText variant="caption" tone="muted">
               {detail}
