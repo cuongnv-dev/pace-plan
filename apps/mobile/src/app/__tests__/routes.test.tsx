@@ -34,7 +34,7 @@ const input: PlanInput = {
 };
 
 describe('routes', () => {
-  it.each(['/today', '/create-plan', '/create-plan/profile', '/create-plan/plans', '/create-plan/generating', '/create-plan/review', '/session/2027-01-03'])('signed out, %s lands on the Pace calculator (Review Focus 5)', async (url) => {
+  it.each(['/today', '/create-plan', '/create-plan/profile', '/create-plan/plans', '/create-plan/generating', '/create-plan/review', '/session/2027-01-03', '/new-result'])('signed out, %s lands on the Pace calculator (Review Focus 5)', async (url) => {
     signedIn(null);
     await renderRouter(APP_DIR, { initialUrl: url });
     expect(await screen.findByRole('header', { name: 'Pace' })).toBeOnTheScreen();
@@ -119,6 +119,34 @@ describe('routes', () => {
     expect(screen).toHavePathname(`/session/${date}`);
     await fireEvent.press(screen.getByRole('button', { name: 'Đóng' }));
     expect(screen).toHavePathname('/plan');
+    jest.mocked(supabase.from).mockImplementation((() => fakeQuery({})) as never);
+  });
+
+  it('/new-result without a VDOT goes to the Pace calculator', async () => {
+    signedIn({ access_token: 't', user: { id: 'u1' } } as Session);
+    await renderRouter(APP_DIR, { initialUrl: '/new-result' });
+    expect(await screen.findByRole('button', { name: 'Tính' })).toBeOnTheScreen();
+    expect(screen).toHavePathname('/pace');
+    expect(router.canDismiss()).toBe(false);
+  });
+
+  it('updating the VDOT returns to the Pace tab with nothing stacked above it', async () => {
+    signedIn({ access_token: 't', user: { id: 'u1' } } as Session);
+    const history = [{ id: 1, vdot: 45, applied_at: '2026-01-05T08:00:00Z', results: null }];
+    const tables: Record<string, unknown> = { vdot_history: history, results: { id: 7 } };
+    jest.mocked(supabase.from).mockImplementation(((table: string) => fakeQuery({ data: tables[table] ?? null })) as never);
+    await renderRouter(APP_DIR, { initialUrl: '/today' });
+    await act(async () => router.navigate('/pace'));
+    const open = await screen.findByRole('button', { name: 'Nhập kết quả mới' });
+    await fireEvent.press(open);
+    await fireEvent.press(open);
+    expect(screen).toHavePathname('/new-result');
+    await fireEvent.changeText(screen.getByLabelText('Thời gian'), '20:49');
+    await fireEvent.press(screen.getByRole('button', { name: 'Tính' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cập nhật VDOT' }));
+    await act(async () => {});
+    expect(screen).toHavePathname('/pace');
+    expect(router.canDismiss()).toBe(false);
     jest.mocked(supabase.from).mockImplementation((() => fakeQuery({})) as never);
   });
 });

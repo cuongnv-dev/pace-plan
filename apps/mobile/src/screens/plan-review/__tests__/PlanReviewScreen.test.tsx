@@ -31,7 +31,7 @@ const hm = (over: Partial<PlanInput> = {}): PlanInput => ({
 });
 const EMPTY = { displayName: null, birthYear: null, sex: null, weightKg: null, heightCm: null };
 const RESULT = { distanceM: 5000, durationS: 1157, date: '2026-12-01' };
-const FAILED = 'Không lưu được giáo án. Thử lại nhé.';
+const FAILED = 'Không lưu được. Thử lại nhé.';
 const NETWORK = 'Không có kết nối mạng. Kiểm tra mạng rồi thử lại.';
 const draft = (input = hm(), over = {}) => patchPlanDraft({ input, checked: checkPlan(input), personal: EMPTY, firstResult: null, ...over });
 const create = () => screen.getByRole('button', { name: 'Lưu giáo án' });

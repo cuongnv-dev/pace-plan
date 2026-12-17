@@ -2,9 +2,8 @@ import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
-import { ActionBar, AppText, Button, FieldError, ScreenHeader } from '@/components';
+import { ActionBar, AppText, Button, Checkbox, FieldError, ScreenHeader } from '@/components';
 
-import { Checkbox } from './components/Checkbox/Checkbox';
 import { styles } from './PlanReviewScreen.styles';
 import { usePlanReviewScreen } from './usePlanReviewScreen';
 

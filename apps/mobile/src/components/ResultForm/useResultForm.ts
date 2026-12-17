@@ -16,12 +16,12 @@ import {
 
 /**
  * Race result form state: what ResultForm shows, plus valid and submit() for the screen's pinned button.
- * onEdit runs on every change, so the screen can drop a result computed from older inputs.
+ * onEdit runs on every change, so the screen can drop a result computed from older inputs. `initial` fills fields at the start.
  */
-export function useResultForm({ onEdit }: { onEdit?: () => void } = {}) {
+export function useResultForm({ onEdit, initial }: { onEdit?: () => void; initial?: Partial<FormValues> } = {}) {
   const { t } = useTranslation();
   const { values, getValues, edit, showsError } = useFormState<FormValues>(
-    () => ({ distance: '5K', customKm: '', duration: '', date: new Date() }),
+    () => ({ distance: '5K', customKm: '', duration: '', date: new Date(), ...initial }),
     onEdit,
   );
   const read = readForm(values, new Date());

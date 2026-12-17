@@ -23,6 +23,7 @@ function Routes() {
           <Stack.Screen name="create-plan/generating" />
           <Stack.Screen name="create-plan/review" />
           <Stack.Screen name="session/[date]" />
+          <Stack.Screen name="new-result" />
         </Stack.Protected>
       </Stack>
     </PlanDataProvider>

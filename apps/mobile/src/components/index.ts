@@ -1,12 +1,13 @@
 export { ActionBar } from './ActionBar/ActionBar';
 export { AppText, type AppTextProps } from './AppText/AppText';
 export { Button, type ButtonProps } from './Button/Button';
+export { Checkbox, type CheckboxProps } from './Checkbox/Checkbox';
 export { ChipGroup, type ChipGroupProps, type ChipOption } from './ChipGroup/ChipGroup';
 export { DateField, type DateFieldProps } from './DateField/DateField';
 export { FieldError } from './FieldError/FieldError';
 export { StatusView, type StatusViewProps } from './StatusView/StatusView';
 export { ResultForm, type ResultFormProps } from './ResultForm/ResultForm';
-export { formatDuration, formatDurationInput, resultKmRange, toIsoDate } from './ResultForm/resultForm.logic';
+export { formatDuration, formatDurationInput, fromIsoDate, resultKmRange, toIsoDate, type FormValues } from './ResultForm/resultForm.logic';
 export { useResultForm, type ResultFormModel } from './ResultForm/useResultForm';
 export { ListRow, type ListRowProps } from './ListRow/ListRow';
 export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader/ScreenHeader';
