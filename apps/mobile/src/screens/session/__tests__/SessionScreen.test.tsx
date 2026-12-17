@@ -1,5 +1,6 @@
 import { formatPace, generatePlan, pacesForVdot, type Plan, type PlanInput } from '@paceplan/core';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { ScrollView } from 'react-native';
 
 import { formatDate } from '@/i18n/formatDate';
 
@@ -38,6 +39,42 @@ describe('SessionScreen', () => {
     expect(screen.getAllByText(formatPace(pacesForVdot(48).T)).length).toBeGreaterThan(0);
     expect(screen.queryByText(formatPace(pacesForVdot(50).T))).toBeNull();
     expect(screen.queryByText(EMPTY)).toBeNull();
+  });
+
+  it('the advice stays closed until it is opened, and closes again', async () => {
+    const session = load().weeks.flatMap((w) => w.sessions).find((s) => s.steps.some((step) => step.zone === 'T'));
+    if (!session) throw new Error('no T session');
+    mockDate = session.date;
+    await render(<SessionScreen />);
+    const toggle = () => screen.getByRole('button', { name: 'Lời khuyên cho buổi này' });
+    expect(toggle()).toBeCollapsed();
+    expect(screen.queryByText(/Khó nhưng vẫn kiểm soát được/)).toBeNull();
+    await fireEvent.press(toggle());
+    expect(toggle()).toBeExpanded();
+    expect(screen.getByText(/Khó nhưng vẫn kiểm soát được/)).toBeOnTheScreen();
+    await fireEvent.press(toggle());
+    expect(screen.queryByText(/Khó nhưng vẫn kiểm soát được/)).toBeNull();
+  });
+
+  it('scrolls to the advice when it opens, and only then', async () => {
+    const scrollToEnd = jest.mocked(ScrollView.prototype.scrollToEnd);
+    const session = load().weeks.flatMap((w) => w.sessions)[0];
+    mockDate = session.date;
+    await render(<SessionScreen />);
+    const grow = () => fireEvent(screen.getByTestId('session-scroll'), 'contentSizeChange', 400, 1500);
+    await grow();
+    expect(scrollToEnd).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Lời khuyên cho buổi này' }));
+    await grow();
+    expect(scrollToEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('race day has no advice', async () => {
+    load();
+    mockDate = fm.raceDate;
+    await render(<SessionScreen />);
+    expect(screen.getByRole('header', { name: /Ngày thi đấu/ })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Lời khuyên cho buổi này' })).toBeNull();
   });
 
   it.each([

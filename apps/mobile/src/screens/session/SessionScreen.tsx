@@ -3,20 +3,22 @@ import { ScrollView, View } from 'react-native';
 
 import { ActionBar, Button, ScreenHeader, SessionCard, StatusView } from '@/components';
 
+import { AdviceNote } from './components/AdviceNote/AdviceNote';
 import { styles } from './SessionScreen.styles';
 import { useSessionScreen } from './useSessionScreen';
 
 export default function SessionScreen() {
   const { t } = useTranslation();
-  const { status, onRetry, card, onClose } = useSessionScreen();
+  const { status, onRetry, card, advice, adviceOpen, onToggleAdvice, scrollRef, onContentSizeChange, onClose } = useSessionScreen();
   return (
     <View style={styles.screen}>
       {status ? (
         <StatusView status={status} onRetry={onRetry} />
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView testID="session-scroll" ref={scrollRef} onContentSizeChange={onContentSizeChange} contentContainerStyle={styles.content}>
           <ScreenHeader title={t('session.screenTitle')} description={card ? undefined : t('session.none')} />
           {card ? <SessionCard {...card} /> : null}
+          {advice.length ? <AdviceNote items={advice} open={adviceOpen} onToggle={onToggleAdvice} /> : null}
         </ScrollView>
       )}
       <ActionBar>

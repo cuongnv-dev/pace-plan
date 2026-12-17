@@ -12,7 +12,7 @@ export { ListRow, type ListRowProps } from './ListRow/ListRow';
 export { ScreenHeader, type ScreenHeaderProps } from './ScreenHeader/ScreenHeader';
 export { Section, type SectionProps } from './Section/Section';
 export { SessionCard, type SessionCardProps } from './SessionCard/SessionCard';
-export { barZone, sessionCard, sessionKmText, sessionTitle, type SessionLine } from './SessionCard/sessionCard.logic';
+export { barZone, isStrides, mainZones, sessionCard, sessionKmText, sessionTitle, type SessionLine } from './SessionCard/sessionCard.logic';
 export { StatValue, type StatValueProps } from './StatValue/StatValue';
 export { TextField, type TextFieldProps } from './TextField/TextField';
 export { ZoneBadge, type Zone } from './ZoneBadge/ZoneBadge';

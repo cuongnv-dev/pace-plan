@@ -65,9 +65,12 @@ function restText({ repeat = 1, recoveryM, recoveryS, recovery }: Step, t: TFunc
 const paceText = (zone: StepZone, paces: ZonePaces): string | null =>
   zone === 'W' || zone === 'race' ? null : zone === 'E' ? `${formatMinSec(paces.E.fast)}–${formatPace(paces.E.slow)}` : formatPace(paces[zone]);
 
-/** A walk says it in its text and the race in its title; short fast runs without a distance are strides, not R reps. */
-const zoneName = ({ zone, distanceM }: Step, t: TFunction): string | null =>
-  zone === 'W' || zone === 'race' ? null : zone === 'R' && !distanceM ? t('session.strides') : t(`zones.${zone}.name`);
+/** Short fast runs without a distance are strides, not R reps. */
+export const isStrides = ({ zone, distanceM }: Step): boolean => zone === 'R' && !distanceM;
+
+/** A walk says it in its text and the race in its title. */
+const zoneName = (step: Step, t: TFunction): string | null =>
+  step.zone === 'W' || step.zone === 'race' ? null : isStrides(step) ? t('session.strides') : t(`zones.${step.zone}.name`);
 
 /** One line per step, a repeated block written once. */
 export const sessionLines = (session: Session, paces: ZonePaces, t: TFunction): SessionLine[] =>
@@ -122,7 +125,7 @@ export function sessionTimeText(session: Session, paces: ZonePaces, t: TFunction
 /** Fast zones of a quality or long session in step order, each once; strides (R without a distance) do not count. */
 export function mainZones({ kind, steps }: Session): MainZone[] {
   if (kind !== 'quality' && kind !== 'long') return [];
-  const fast = steps.filter(({ zone, distanceM }) => zone !== 'R' || distanceM).map((s) => s.zone);
+  const fast = steps.filter((s) => !isStrides(s)).map((s) => s.zone);
   return [...new Set(fast.filter((z) => z !== 'E' && z !== 'W' && z !== 'race'))];
 }
 

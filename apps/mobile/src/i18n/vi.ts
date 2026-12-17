@@ -154,6 +154,17 @@ const vi = {
     spokenRepeat: 'Lặp lại {{times}} lượt, gồm {{lines}} dòng tiếp theo',
     spokenTimes: 'lần',
     spokenPace: '{{pace}} mỗi km',
+    // Daniels' Running Formula in our own words; the page of each text is beside it.
+    advice: {
+      title: 'Lời khuyên cho buổi này',
+      easy: { name: 'Easy', text: 'Chạy ở mức vẫn nói chuyện được. Giữ dáng chạy tốt, nhất là khi chạy rất chậm. Nếu quá mệt hoặc sải chân không ổn, nghỉ còn tốt hơn cố.' }, // p. 84–85
+      long: { name: 'Chạy dài', text: 'Giữ tốc độ Easy. Hôm nào không khỏe hoặc điều kiện xấu, cứ chạy ngắn lại.' }, // p. 85
+      M: { name: 'Marathon', text: 'Làm quen với tốc độ marathon và tập uống nước khi đang chạy.' }, // p. 88
+      T: { name: 'Threshold', text: 'Khó nhưng vẫn kiểm soát được. Đừng chạy nhanh hơn pace; nếu thấy dễ, rút ngắn phần nghỉ giữa các lần một chút.' }, // p. 90, 92
+      I: { name: 'Interval', text: 'Đừng chạy quá nhanh ở những lần đầu: không thêm lợi ích, còn làm các lần sau bị chậm.' }, // p. 98
+      R: { name: 'Repetition', text: 'Tập tốc độ với dáng chạy tốt. Nghỉ cho đủ, đừng cắt ngắn phần nghỉ.' }, // p. 105–106
+      strides: { name: 'Strides', text: 'Nhanh, nhẹ và thả lỏng, 10–20 giây mỗi lần.' }, // p. 316, 355
+    },
   },
   time: { minutes: '{{m}} phút', hours: '{{h}} giờ', hoursMinutes: '{{h}} giờ {{m}} phút' },
   profile: {
