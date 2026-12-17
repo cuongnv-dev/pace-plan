@@ -21,8 +21,9 @@ const show = (name: string) => {
 const EMAIL = 'Gửi email góp ý';
 
 beforeEach(() => jest.clearAllMocks());
+const { email } = CONTACT;
 afterEach(() => {
-  CONTACT.email = null;
+  CONTACT.email = email;
 });
 
 describe('PageScreen', () => {
@@ -36,10 +37,10 @@ describe('PageScreen', () => {
     }
   });
 
-  it('a missing contact fact is marked', async () => {
+  it('the privacy page names the operator, the contact and where the data is', async () => {
     await show('privacy');
-    expect(screen.getByText('[chưa điền], [chưa điền]')).toBeOnTheScreen();
-    expect(screen.getByText(/Supabase tại \[chưa điền\]\./)).toBeOnTheScreen();
+    expect(screen.getByText('Nguyen Viet Cuong, paceplanapp@gmail.com')).toBeOnTheScreen();
+    expect(screen.getByText(/Supabase tại Sydney, Úc\./)).toBeOnTheScreen();
   });
 
   it.each(['nope', 'constructor'])('an unknown page (%s) says so and can be closed', async (name) => {
@@ -66,6 +67,7 @@ describe('PageScreen', () => {
   });
 
   it('without an email there is no email button', async () => {
+    CONTACT.email = null;
     await show('about');
     expect(screen.queryByRole('button', { name: EMAIL })).toBeNull();
   });
