@@ -118,10 +118,10 @@ describe('savePlan', () => {
 
   it('a retry with that id stores the VDOT for it and adds no second result', async () => {
     const vdots = fakeQuery({});
-    db.from.mockReturnValue(vdots as never);
+    db.from.mockReturnValueOnce(fakeQuery({ data: [] }) as never).mockReturnValueOnce(vdots as never);
     db.rpc.mockReturnValue(fakeQuery({ data: 99 }) as never);
     expect(await savePlan({ userId: 'u1', input, plan, firstResult: result, firstResultId: 7 })).toEqual({ ok: true, planId: 99 });
-    expect(db.from.mock.calls).toEqual([['vdot_history']]);
+    expect(db.from.mock.calls).toEqual([['vdot_history'], ['vdot_history']]);
     expect(vdots.calls[0]).toEqual(['insert', [{ user_id: 'u1', vdot: 52, result_id: 7 }]]);
   });
 

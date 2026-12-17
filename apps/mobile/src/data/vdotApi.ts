@@ -8,7 +8,7 @@ type Write = { ok: true } | { ok: false; error: DataError };
 
 /**
  * Stores a result and the VDOT it gives. When only the result was stored, the failure carries its id and the retry
- * passes it back, so no second result is added.
+ * passes it back, so no second result or entry is added.
  */
 export async function saveVdot(args: {
   userId: string;
@@ -34,13 +34,24 @@ export async function saveVdot(args: {
       .single();
     if (inserted.error) return failure(inserted);
     resultId = inserted.data.id;
+  } else {
+    // The first try may have stored the entry and lost only the answer; with a second entry a correction would find the wrong one before it.
+    const stored = await supabase.from('vdot_history').select('id').eq('result_id', resultId).limit(1);
+    if (stored.error) return { ...failure(stored), resultId };
+    if (stored.data.length > 0) return { ok: true };
   }
   const entry = await supabase.from('vdot_history').insert({ user_id: userId, vdot, result_id: resultId });
   return entry.error ? { ...failure(entry), resultId } : { ok: true };
 }
 
-/** Rewrites the result and the VDOT of an entry; `applied_at` stays, so its day does not move. Safe to repeat. */
+/**
+ * Rewrites the VDOT of an entry, then its result; `applied_at` stays, so its day does not move. Safe to repeat.
+ * The VDOT goes first: if the second write fails, the paces are already right.
+ */
 export async function correctVdot(entry: VdotEntry, next: { result: RaceResult; badConditions: boolean; vdot: number }): Promise<Write> {
+  const vdot = await supabase.from('vdot_history').update({ vdot: next.vdot }).eq('id', entry.id).select('id');
+  // No row is no error for PostgREST: the entry is already gone.
+  if (vdot.error || vdot.data.length === 0) return failure(vdot);
   if (entry.result) {
     const result = await supabase
       .from('results')
@@ -53,9 +64,7 @@ export async function correctVdot(entry: VdotEntry, next: { result: RaceResult; 
       .eq('id', entry.result.id);
     if (result.error) return failure(result);
   }
-  const vdot = await supabase.from('vdot_history').update({ vdot: next.vdot }).eq('id', entry.id).select('id');
-  // No row is no error for PostgREST: the entry is already gone.
-  return vdot.error || vdot.data.length === 0 ? failure(vdot) : { ok: true };
+  return { ok: true };
 }
 
 /** Deletes the entry, then its result; safe to repeat. */

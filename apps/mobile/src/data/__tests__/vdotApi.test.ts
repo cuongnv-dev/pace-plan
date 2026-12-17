@@ -39,10 +39,26 @@ describe('saveVdot', () => {
   });
 
   it('with the id, only the entry is inserted (Review Focus 3)', async () => {
+    const stored = fakeQuery({ data: [] });
     const vdots = fakeQuery({});
-    db.from.mockReturnValue(vdots as never);
+    db.from.mockReturnValueOnce(stored as never).mockReturnValueOnce(vdots as never);
     expect(await saveVdot({ ...args, resultId: 7 })).toEqual({ ok: true });
-    expect(db.from.mock.calls).toEqual([['vdot_history']]);
+    expect(db.from.mock.calls).toEqual([['vdot_history'], ['vdot_history']]);
+    expect(stored.calls).toContainEqual(['eq', ['result_id', 7]]);
+    expect(vdots.calls[0]).toEqual(['insert', [{ user_id: 'u1', vdot: 52, result_id: 7 }]]);
+  });
+
+  it('a retry after a lost answer finds the entry already stored and adds no second one', async () => {
+    const stored = fakeQuery({ data: [{ id: 3 }] });
+    db.from.mockReturnValue(stored as never);
+    expect(await saveVdot({ ...args, resultId: 7 })).toEqual({ ok: true });
+    expect(stored.calls.map(([method]) => method)).not.toContain('insert');
+  });
+
+  it('a retry that cannot look for the entry inserts nothing and keeps the id', async () => {
+    db.from.mockReturnValue(fakeQuery(NETWORK) as never);
+    expect(await saveVdot({ ...args, resultId: 7 })).toEqual({ ok: false, error: 'network', resultId: 7 });
+    expect(db.from).toHaveBeenCalledTimes(1);
   });
 
   it('a failed result insert has no id', async () => {
@@ -54,11 +70,12 @@ describe('saveVdot', () => {
 describe('correctVdot', () => {
   const next = { result: { distanceM: 10000, durationS: 2400, date: '2026-12-09' }, badConditions: false, vdot: 50.4 };
 
-  it('updates the result, then the VDOT, and never applied_at nor inserts', async () => {
+  it('updates the VDOT, then the result, and never applied_at nor inserts', async () => {
     const results = fakeQuery({});
     const vdots = fakeQuery({ data: [{ id: 3 }] });
     db.from.mockImplementation(((t: string) => (t === 'results' ? results : vdots)) as never);
     expect(await correctVdot(entry, next)).toEqual({ ok: true });
+    expect(db.from.mock.calls).toEqual([['vdot_history'], ['results']]);
     expect(results.calls).toEqual([
       ['update', [{ distance_m: 10000, duration_s: 2400, result_date: '2026-12-09', bad_conditions: false }]],
       ['eq', ['id', 7]],
@@ -71,10 +88,10 @@ describe('correctVdot', () => {
     expect(await correctVdot(entry, next)).toEqual({ ok: false, error: 'failed' });
   });
 
-  it('status 0 is a network error and the VDOT is not touched', async () => {
+  it('status 0 is a network error and the result is not touched', async () => {
     db.from.mockReturnValue(fakeQuery(NETWORK) as never);
     expect(await correctVdot(entry, next)).toEqual({ ok: false, error: 'network' });
-    expect(db.from.mock.calls).toEqual([['results']]);
+    expect(db.from.mock.calls).toEqual([['vdot_history']]);
   });
 });
 
