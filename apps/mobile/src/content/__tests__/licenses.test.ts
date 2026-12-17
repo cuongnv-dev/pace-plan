@@ -18,10 +18,20 @@ describe('licenses.json', () => {
     expect(licenses.map((l) => l.heading)).toEqual(names.map((name) => `${name} ${installedVersion(name)}`));
   });
 
-  it('has a license text, or the license name and the repository when the package ships no file', () => {
+  it('has a license text for each, or the license, its holder and the repository when the package ships no file', () => {
     expect(body('react')).toContain('Permission is hereby granted');
-    expect(body('expo-router')).toBe('MIT\nhttps://github.com/expo/expo.git');
-    expect(body('react-native-unistyles')).toBe('MIT\nhttps://github.com/jpudysz/react-native-unistyles');
+    expect(body('expo-router')).toBe(body('expo')); // the same repository
+    expect(body('react-native-unistyles')).toBe('MIT\nCopyright (c) Jacek Pudysz\nhttps://github.com/jpudysz/react-native-unistyles');
+    for (const { heading, body: text } of licenses) expect([heading, /copyright/i.test(text)]).toEqual([heading, true]);
+  });
+
+  it('holds the license files as installed', () => {
+    const fs = jest.requireActual('fs'); // the app has no node types
+    const files = Object.keys(dependencies).flatMap((name) =>
+      [`node_modules/${name}/LICENSE`, `../../node_modules/${name}/LICENSE`].filter((file) => fs.existsSync(file)).slice(0, 1).map((file) => ({ name, file })),
+    );
+    expect(files.length).toBeGreaterThan(20);
+    for (const { name, file } of files) expect(body(name)).toContain(fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n').trim());
   });
 
   it('has both licenses of the font package', () => {
