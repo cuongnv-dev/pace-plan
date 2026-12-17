@@ -144,7 +144,6 @@ describe('loadPlanData', () => {
   });
 
   it('maps VDOT entries with and without a result, newest first, to the runner\'s local day (Review Focus 5)', async () => {
-    process.env.TZ = 'Asia/Ho_Chi_Minh';
     const vdots = fakeQuery({
       data: [
         { id: 2, vdot: 52, applied_at: '2026-12-16T18:30:00Z', results: { id: 9, distance_m: 10000, duration_s: 2400, result_date: '2026-12-10', bad_conditions: true } },

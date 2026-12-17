@@ -369,7 +369,7 @@ During beta onboarding: a 15-minute talk with 3–5 runners about why they drop 
 | Paces differ from familiar tables | 2 s/km tests against vdoto2.com; shown as estimates |
 | M1 has no run data, so the beta cannot measure adherence | Sync is the first step of M2 |
 | User does not use Apple Health: they cannot add runs | If common, revisit Strava |
-| Plan causes injury | Book rules: staircase, peak caps, long-run caps, quality limits, minimums; disclaimer, 5K check |
+| Plan causes injury | Book rules: staircase, peak caps, long-run caps, quality limits, minimums; disclaimer |
 | LLM invents training rules or wrong paces | Agent only calls core tools; proposals validated by core and accepted by the user; evals |
 | LLM cost | 10 requests/user/day; track cost per user |
 | M2 too big | Cut 9c, then 9b |

@@ -54,6 +54,7 @@
   "private": true,
   "jest": {
     "preset": "jest-expo",
+    "globalSetup": "<rootDir>/jest.global-setup.ts",
     "setupFiles": [
       "react-native-unistyles/mocks",
       "<rootDir>/src/theme/unistyles.ts",

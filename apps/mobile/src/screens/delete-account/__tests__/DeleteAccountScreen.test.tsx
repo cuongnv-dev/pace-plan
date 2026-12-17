@@ -4,7 +4,7 @@ import { deleteAccount, type DeleteAccountResult } from '@/auth/auth';
 
 import DeleteAccountScreen from '../DeleteAccountScreen';
 
-const mockRouter = { back: jest.fn() };
+const mockRouter = { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) };
 const mockScreen = jest.fn<null, [{ options: object }]>(() => null);
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, Stack: { Screen: (props: { options: object }) => mockScreen(props) } }));
 jest.mock('@/auth/auth', () => ({ deleteAccount: jest.fn() }));
@@ -47,6 +47,14 @@ describe('DeleteAccountScreen', () => {
     await fireEvent.press(keepButton());
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
     expect(remove).not.toHaveBeenCalled();
+  });
+
+  it('opened from a link, with nothing to go back to, "Giữ tài khoản" goes to the profile tab', async () => {
+    mockRouter.canGoBack.mockReturnValueOnce(false);
+    await render(<DeleteAccountScreen />);
+    await fireEvent.press(keepButton());
+    expect(mockRouter.replace).toHaveBeenCalledWith('/profile');
+    expect(mockRouter.back).not.toHaveBeenCalled();
   });
 
   it.each([

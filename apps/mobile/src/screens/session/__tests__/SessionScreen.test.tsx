@@ -42,6 +42,29 @@ describe('SessionScreen', () => {
     expect(screen.queryByText(EMPTY)).toBeNull();
   });
 
+  it('a past session keeps the paces of the VDOT in force on its day, not the newer one', async () => {
+    jest.useFakeTimers().setSystemTime(new Date(2027, 2, 1));
+    const plan = load();
+    const sessions = plan.weeks.flatMap((w) => w.sessions);
+    const i = sessions.findIndex((s) => s.steps.some((step) => step.zone === 'T'));
+    const week = plan.weeks.find((w) => w.sessions.includes(sessions[i]));
+    if (i < 0 || !week) throw new Error('no T session');
+    const appliedOn = sessions[i + 1].date; // a newer VDOT that starts after the session
+    mockPlanData.data = planData({
+      vdot: 54,
+      active: { id: 1, input: fm, plan },
+      vdotHistory: [
+        { id: 2, vdot: 54, appliedOn, result: null },
+        { id: 1, vdot: 50, appliedOn: '2026-01-01', result: null },
+      ],
+    });
+    mockDate = sessions[i].date;
+    await render(<SessionScreen />);
+    expect(screen.getAllByText(formatPace(pacesForVdot(week.vdot ?? 50).T)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(formatPace(pacesForVdot((week.vdot ?? 50) + 4).T))).toBeNull();
+    jest.useRealTimers();
+  });
+
   it('the advice stays closed until it is opened, and closes again', async () => {
     const session = load().weeks.flatMap((w) => w.sessions).find((s) => s.steps.some((step) => step.zone === 'T'));
     if (!session) throw new Error('no T session');

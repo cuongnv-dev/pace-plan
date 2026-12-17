@@ -32,5 +32,5 @@ export function useDeleteAccountScreen() {
     setError(t(res.error === 'network' ? 'errors.saveNetwork' : 'deleteAccount.failed'));
   };
 
-  return { deleting, error, onDelete, onKeep: () => router.back() };
+  return { deleting, error, onDelete, onKeep: () => (router.canGoBack() ? router.back() : router.replace('/profile')) };
 }
