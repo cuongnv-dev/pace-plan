@@ -1,8 +1,9 @@
 import { formatOneDecimal, RACE_DISTANCE_M, RESULT_AGE, VDOT_UPDATE, type RaceResult, type VdotUpdate } from '@paceplan/core';
 import type { TFunction } from 'i18next';
 
-import { formatDuration, fromIsoDate, type FormValues } from '@/components';
+import { formatDuration, RACES, type FormValues } from '@/components';
 import { formatFullDate } from '@/i18n/formatDate';
+import { fromIsoDate, toIsoDate } from '@/i18n/isoDate';
 
 function outcomeNote(update: VdotUpdate, correcting: boolean, t: TFunction): string | null {
   if (update.kind === 'raise' && update.capped) return t('newResult.capped', { points: VDOT_UPDATE.maxRaise });
@@ -44,17 +45,19 @@ export function proposalView(
   };
 }
 
-/** The form values a link gives; anything that is not a distance choice or an ISO day is left out. */
+/** The form values a link gives; anything that is not a distance choice or a real ISO day is left out. */
 export function initialValues({ distance = '', date = '' }: { distance?: string; date?: string }): Partial<FormValues> {
+  const choice = [...RACES, 'custom' as const].find((d) => d === distance);
+  const day = fromIsoDate(date);
   return {
-    ...(/^(5K|10K|HM|FM|custom)$/.test(distance) && { distance: distance as FormValues['distance'] }),
-    ...(/^\d{4}-\d{2}-\d{2}$/.test(date) && { date: fromIsoDate(date) }),
+    ...(choice && { distance: choice }),
+    ...(toIsoDate(day) === date && { date: day }), // "2026-02-30" reads back as another day
   };
 }
 
 /** The form values that read back as exactly this saved result. */
 export function resultValues({ distanceM, durationS, date }: RaceResult): FormValues {
-  const distance = (['5K', '10K', 'HM', 'FM'] as const).find((d) => RACE_DISTANCE_M[d] === distanceM) ?? 'custom';
+  const distance = RACES.find((d) => RACE_DISTANCE_M[d] === distanceM) ?? 'custom';
   return {
     distance,
     // Not formatKm: it rounds to whole metres, and the form takes millimetres.

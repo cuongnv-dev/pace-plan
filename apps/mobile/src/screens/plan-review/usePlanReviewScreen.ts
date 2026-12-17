@@ -3,11 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useSession } from '@/auth/SessionProvider';
-import { toIsoDate } from '@/components';
+import { PAGES } from '@/content/pages';
 import { setPendingResult } from '@/data/pendingResult';
 import { savePlan, saveProfile } from '@/data/planApi';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { clearPlanDraft, getPlanDraft, patchPlanDraft } from '@/data/planDraft';
+import { toIsoDate } from '@/i18n/isoDate';
 
 import { reviewView } from './planReview.logic';
 
@@ -31,7 +32,7 @@ export function usePlanReviewScreen() {
   const onCreate = async () => {
     if (busy.current) return;
     // The live draft: a retry must not see a first result that is already stored. Cleared: the account changed.
-    const { personal, firstResult = null, savedResult, profileSaved, checked: live } = getPlanDraft();
+    const { personal, firstResult = null, profileTried, checked: live } = getPlanDraft();
     if (!session || !input || !checked || live !== checked) return router.replace('/create-plan');
     if (input.today !== toIsoDate(new Date())) return router.replace('/create-plan/generating');
 
@@ -44,23 +45,22 @@ export function usePlanReviewScreen() {
       setError(t(code === 'network' ? 'errors.saveNetwork' : 'errors.saveFailed'));
     };
     const userId = session.user.id;
-    if (personal && (data?.profile || profileSaved || Object.values(personal).some((v) => v !== null))) {
+    if (personal && (data?.profile || profileTried || Object.values(personal).some((v) => v !== null))) {
+      patchPlanDraft({ profileTried: true });
       const profile = await saveProfile(userId, personal);
       if (getPlanDraft().checked !== checked) return; // signed out meanwhile: the draft and the route are not ours now
-      if (!profile.ok) return fail(profile.error);
-      patchPlanDraft({ profileSaved: true });
+      if (!profile.ok) {
+        // Without a network answer it may be stored all the same: Profile must not keep the old data.
+        if (profile.error === 'network') await reload();
+        return fail(profile.error);
+      }
     }
-    const firstResultId = JSON.stringify(savedResult?.result) === JSON.stringify(firstResult) ? savedResult?.id : undefined;
-    const saved = await savePlan({ userId, input, plan: checked.plan, firstResult, firstResultId });
+    const saved = await savePlan({ userId, input, plan: checked.plan, firstResult });
     if (getPlanDraft().checked !== checked) return;
     if (!saved.ok) {
-      if (saved.firstResultSaved) {
-        patchPlanDraft({ firstResult: null });
-      } else if (firstResult && saved.firstResultId !== undefined) {
-        patchPlanDraft({ savedResult: { id: saved.firstResultId, result: firstResult } });
-      }
+      if (saved.firstResultSaved) patchPlanDraft({ firstResult: null });
       // Part of it is stored: Profile and Pace must not keep the old data.
-      if (saved.firstResultSaved || getPlanDraft().profileSaved) await reload();
+      if (saved.firstResultSaved || getPlanDraft().profileTried) await reload();
       return fail(saved.error);
     }
     setPendingResult(null);
@@ -78,6 +78,6 @@ export function usePlanReviewScreen() {
     error,
     onCreate,
     onEdit: () => router.dismissTo('/create-plan'),
-    onHealth: () => router.navigate('/page/health'),
+    health: { label: PAGES.health.title, onPress: () => router.navigate('/page/health') },
   };
 }

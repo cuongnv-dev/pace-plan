@@ -6,12 +6,12 @@ import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-librar
 import { fakeQuery } from '@/auth/__mocks__/supabase';
 import { deleteAccount, signInWithGoogle } from '@/auth/auth';
 import { supabase } from '@/auth/supabase';
-import { toIsoDate } from '@/components';
 import { PAGES, type PageName } from '@/content/pages';
 import { setPendingResult } from '@/data/pendingResult';
 import { getPlanDraft, patchPlanDraft } from '@/data/planDraft';
 import { toPlanRows } from '@/data/planRows.logic';
 import { formatDate } from '@/i18n/formatDate';
+import { toIsoDate } from '@/i18n/isoDate';
 import { checkPlan } from '@/screens/plan-generating/generating.logic';
 
 jest.mock('@/auth/auth', () => ({ ...jest.requireActual('@/auth/auth'), signInWithGoogle: jest.fn(), deleteAccount: jest.fn() }));
@@ -134,7 +134,7 @@ describe('routes', () => {
   it('updating the VDOT returns to the Pace tab with nothing stacked above it', async () => {
     signedIn({ access_token: 't', user: { id: 'u1' } } as Session);
     const history = [{ id: 1, vdot: 45, applied_at: '2026-01-05T08:00:00Z', results: null }];
-    const tables: Record<string, unknown> = { vdot_history: history, results: { id: 7 } };
+    const tables: Record<string, unknown> = { vdot_history: history, results: { id: 7, vdot_history: [] } };
     jest.mocked(supabase.from).mockImplementation(((table: string) => fakeQuery({ data: tables[table] ?? null })) as never);
     await renderRouter(APP_DIR, { initialUrl: '/today' });
     await act(async () => router.navigate('/pace'));

@@ -2,8 +2,9 @@ import type { IsoDate, Plan, PlanInput, RaceResult } from '@paceplan/core';
 
 import type { Json } from '@/auth/database.types';
 import { supabase } from '@/auth/supabase';
-import { toIsoDate } from '@/components/ResultForm/resultForm.logic';
+import { toIsoDate } from '@/i18n/isoDate';
 
+import { failure, type DataError, type Write } from './failure';
 import { fromPlanRows, toPlanRows } from './planRows.logic';
 import { saveVdot } from './vdotApi';
 
@@ -28,13 +29,6 @@ export type PlanData = {
   active: { id: number; input: PlanInput; plan: Plan } | null;
   profile: Profile | null;
 };
-export type DataError = 'network' | 'failed';
-
-// PostgREST resolves (never throws) on a transport failure, with status 0.
-export const failure = (res: { status: number }) => ({
-  ok: false as const,
-  error: (res.status === 0 ? 'network' : 'failed') as DataError,
-});
 
 /** The VDOT history (newest first) and the active plan with its sessions. RLS keeps it to the signed-in user. */
 export async function loadPlanData(): Promise<{ ok: true; data: PlanData } | { ok: false; error: DataError }> {
@@ -90,7 +84,7 @@ export async function loadPlanData(): Promise<{ ok: true; data: PlanData } | { o
 }
 
 /** Upserts the optional personal fields (spec 7.10); safe to repeat. */
-export async function saveProfile(userId: string, profile: Profile): Promise<{ ok: true } | { ok: false; error: DataError }> {
+export async function saveProfile(userId: string, profile: Profile): Promise<Write> {
   const res = await supabase.from('profiles').upsert(
     {
       user_id: userId,
@@ -107,22 +101,19 @@ export async function saveProfile(userId: string, profile: Profile): Promise<{ o
 
 /**
  * Saves a new plan. With `firstResult` (no VDOT yet, D4d) the result and its VDOT go first; they are true facts even
- * if the plan write fails, so a retry passes `firstResult: null` once the VDOT exists (D4g). When only the result was
- * stored, the failure carries its id and the retry passes it back, so no second result is added.
+ * if the plan write fails, so a retry passes `firstResult: null` once the VDOT exists (D4g).
  */
 export async function savePlan(args: {
   userId: string;
   input: PlanInput;
   plan: Plan;
   firstResult: RaceResult | null;
-  firstResultId?: number;
-}): Promise<{ ok: true; planId: number } | { ok: false; error: DataError; firstResultSaved: boolean; firstResultId?: number }> {
+}): Promise<{ ok: true; planId: number } | { ok: false; error: DataError; firstResultSaved: boolean }> {
   const { userId, input, plan, firstResult } = args;
-  const { firstResultId } = args;
   const fail = (res: { status: number }, firstResultSaved: boolean) => ({ ...failure(res), firstResultSaved });
   if (firstResult) {
-    const saved = await saveVdot({ userId, result: firstResult, badConditions: false, vdot: input.vdot, resultId: firstResultId });
-    if (!saved.ok) return { ok: false, error: saved.error, firstResultSaved: false, firstResultId: saved.resultId };
+    const saved = await saveVdot({ userId, result: firstResult, badConditions: false, vdot: input.vdot });
+    if (!saved.ok) return { ...saved, firstResultSaved: false };
   }
   const rows = toPlanRows(plan) as unknown as {
     p_weeks: Json;

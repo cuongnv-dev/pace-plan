@@ -11,9 +11,10 @@ import {
   type PlanInputError,
 } from '@paceplan/core';
 
-import { parseNumber, readPersonal, toIsoDate, type PersonalErrors, type PersonalValues } from '@/components';
+import { parseNumber, readPersonal, type PersonalErrors, type PersonalValues } from '@/components';
 import type { Profile } from '@/data/planApi';
 import type { GoalValues, ProfileValues } from '@/data/planDraft';
+import { toIsoDate } from '@/i18n/isoDate';
 
 export type ProfileFieldError =
   | 'required'

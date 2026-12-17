@@ -8,4 +8,5 @@ export const styles = StyleSheet.create((theme, rt) => ({
     paddingBottom: theme.space.lg,
     gap: theme.space.lg,
   },
+  form: { gap: theme.space.lg },
 }));

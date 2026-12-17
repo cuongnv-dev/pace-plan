@@ -2,10 +2,10 @@ import { formatPace, pacesForVdot } from '@paceplan/core';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, ScrollView } from 'react-native';
 
-import { toIsoDate } from '@/components';
 import { planData } from '@/data/testData';
 import type { VdotEntry } from '@/data/planApi';
 import { correctVdot, removeVdot, saveVdot } from '@/data/vdotApi';
+import { toIsoDate } from '@/i18n/isoDate';
 
 import NewResultScreen from '../NewResultScreen';
 
@@ -56,8 +56,8 @@ const calculate = async (time: string) => {
 /** Taps within one render, without waiting for the save as fireEvent.press does. */
 const tapUpdate = (times = 1) =>
   act(async () => {
-    const { onClick } = button(UPDATE).props;
-    for (let i = 0; i < times; i++) onClick({ stopPropagation() {} });
+    const target = button(UPDATE);
+    for (let i = 0; i < times; i++) void fireEvent.press(target);
   });
 const pending = () => {
   let finish: (v: Awaited<ReturnType<typeof saveVdot>>) => void = () => {};
@@ -197,7 +197,7 @@ describe('NewResultScreen: saving', () => {
     await calculate(T51_3);
     await fireEvent.press(button(UPDATE));
     expect(save).toHaveBeenCalledWith({
-      userId: 'u1', result: { distanceM: 5000, durationS: 1170, date: day(0) }, badConditions: false, vdot: 51.3, resultId: undefined,
+      userId: 'u1', result: { distanceM: 5000, durationS: 1170, date: day(0) }, badConditions: false, vdot: 51.3,
     });
     const order = [save, mockPlanData.reload, mockRouter.dismissTo].map((f) => (f as jest.Mock).mock.invocationCallOrder[0]);
     expect(order).toEqual([...order].sort((a, b) => a - b));
@@ -213,41 +213,38 @@ describe('NewResultScreen: saving', () => {
     expect(save.mock.calls[0][0]).toMatchObject({ vdot: 52, badConditions: true });
   });
 
-  it('the entry failing after the result was stored: the retry passes its id (Review Focus 3)', async () => {
-    save.mockResolvedValueOnce({ ok: false, error: 'network', resultId: 7 });
+  it('a failed save keeps the form and the proposal, and the retry saves the same again (Review Focus 3)', async () => {
+    save.mockResolvedValueOnce({ ok: false, error: 'network' });
     await calculate(T51_3);
     await fireEvent.press(button(UPDATE));
     expect(screen.getByText(NETWORK)).toBeOnTheScreen();
     expect(screen.getByDisplayValue(T51_3)).toBeOnTheScreen();
     expect(mockRouter.dismissTo).not.toHaveBeenCalled();
     await fireEvent.press(button(UPDATE));
-    expect(save.mock.calls[1][0]).toMatchObject({ vdot: 51.3, resultId: 7 });
+    expect(save.mock.calls[1]).toEqual(save.mock.calls[0]);
     expect(mockRouter.dismissTo).toHaveBeenCalledWith('/pace');
   });
 
-  it('editing the form after that failure drops the id and the error: it is another result', async () => {
-    save.mockResolvedValueOnce({ ok: false, error: 'network', resultId: 7 });
+  it('editing the form after that failure drops the error', async () => {
+    save.mockResolvedValueOnce({ ok: false, error: 'network' });
     await calculate(T51_3);
     await fireEvent.press(button(UPDATE));
     await type('19:20');
     expect(screen.queryByText(NETWORK)).toBeNull();
-    await fireEvent.press(button('Tính'));
-    await fireEvent.press(button(UPDATE));
-    expect(save.mock.calls[1][0].resultId).toBeUndefined();
   });
 
-  it('a result edited while the save runs never takes the id of the first one', async () => {
+  it('the form cannot be changed while the save runs, and can again after it failed', async () => {
     const finish = pending();
     await calculate(T51_3);
     await tapUpdate();
-    await type('19:20');
-    expect(button('Tính')).toBeDisabled();
-    await finish({ ok: false, error: 'failed', resultId: 7 });
-    expect(screen.getByText('Không lưu được. Thử lại nhé.')).toBeOnTheScreen();
-    await fireEvent.press(button('Tính'));
-    expect(screen.queryByText('Không lưu được. Thử lại nhé.')).toBeNull();
-    await fireEvent.press(button(UPDATE));
-    expect(save.mock.calls[1][0].resultId).toBeUndefined();
+    const pick10K = () => fireEvent.press(screen.getByRole('radio', { name: '10K' }));
+    await pick10K();
+    await tickBadConditions();
+    expect(screen.getByRole('radio', { name: '5K' })).toBeChecked();
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+    await finish({ ok: false, error: 'failed' });
+    await pick10K();
+    expect(screen.getByRole('radio', { name: '10K' })).toBeChecked();
   });
 
   it('a double tap saves once; the buttons and the swipe back are off while saving', async () => {

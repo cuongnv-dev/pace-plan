@@ -3,14 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
 import { ActionBar, AppText, Button, Checkbox, FieldError, ListRow, ScreenHeader, Section } from '@/components';
-import { PAGES } from '@/content/pages';
 
 import { styles } from './PlanReviewScreen.styles';
 import { usePlanReviewScreen } from './usePlanReviewScreen';
 
 export default function PlanReviewScreen() {
   const { t } = useTranslation();
-  const { view, accepted, onToggleAccepted, saving, error, onCreate, onEdit, onHealth } = usePlanReviewScreen();
+  const { view, accepted, onToggleAccepted, saving, error, onCreate, onEdit, health } = usePlanReviewScreen();
   return (
     <View style={styles.screen}>
       {/* Leaving mid-save would let a second save start from the same draft. */}
@@ -35,7 +34,7 @@ export default function PlanReviewScreen() {
             ) : null}
             <Checkbox label={t('planReview.disclaimer')} checked={accepted} onPress={onToggleAccepted} />
             <Section>
-              <ListRow label={PAGES.health.title} onPress={onHealth} />
+              <ListRow {...health} />
             </Section>
           </ScrollView>
           <ActionBar>

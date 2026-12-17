@@ -53,6 +53,6 @@ describe('initialValues', () => {
 
   it('leaves out what is missing or not valid, so the form keeps its defaults', () => {
     expect(initialValues({})).toEqual({});
-    expect(initialValues({ distance: '7K', date: 'hôm qua' })).toEqual({});
+    for (const date of ['hôm qua', '2026-02-30', '2026-13-01', '2026-2-3']) expect(initialValues({ distance: '7K', date })).toEqual({});
   });
 });

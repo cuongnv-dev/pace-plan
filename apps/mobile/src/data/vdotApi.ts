@@ -2,46 +2,26 @@ import type { RaceResult } from '@paceplan/core';
 
 import { supabase } from '@/auth/supabase';
 
-import { failure, type DataError, type VdotEntry } from './planApi';
+import { failure, type Write } from './failure';
+import type { VdotEntry } from './planApi';
 
-type Write = { ok: true } | { ok: false; error: DataError };
-
-/**
- * Stores a result and the VDOT it gives. When only the result was stored, the failure carries its id and the retry
- * passes it back, so no second result or entry is added.
- */
-export async function saveVdot(args: {
-  userId: string;
-  result: RaceResult;
-  badConditions: boolean;
-  vdot: number;
-  resultId?: number;
-}): Promise<{ ok: true } | { ok: false; error: DataError; resultId?: number }> {
+/** Stores a result and the VDOT it gives. Safe to repeat: what an earlier try stored is found again by its values. */
+export async function saveVdot(args: { userId: string; result: RaceResult; badConditions: boolean; vdot: number }): Promise<Write> {
   const { userId, result, badConditions, vdot } = args;
-  let { resultId } = args;
+  const row = { distance_m: result.distanceM, duration_s: result.durationS, result_date: result.date, source: 'pace', bad_conditions: badConditions };
+  // A failed try may have stored the result, or its entry too, and lost only the answer. The same result never counts twice
+  // (core: "old"), so an entry found here is that try's.
+  const stored = await supabase.from('results').select('id, vdot_history(id)').match(row).order('id', { ascending: false }).limit(1).maybeSingle();
+  if (stored.error) return failure(stored);
+  if (stored.data?.vdot_history.length) return { ok: true };
+  let resultId = stored.data?.id;
   if (resultId === undefined) {
-    const inserted = await supabase
-      .from('results')
-      .insert({
-        user_id: userId,
-        distance_m: result.distanceM,
-        duration_s: result.durationS,
-        result_date: result.date,
-        source: 'pace',
-        ...(badConditions && { bad_conditions: true }), // the column defaults to false
-      })
-      .select('id')
-      .single();
+    const inserted = await supabase.from('results').insert({ user_id: userId, ...row }).select('id').single();
     if (inserted.error) return failure(inserted);
     resultId = inserted.data.id;
-  } else {
-    // The first try may have stored the entry and lost only the answer; with a second entry a correction would find the wrong one before it.
-    const stored = await supabase.from('vdot_history').select('id').eq('result_id', resultId).limit(1);
-    if (stored.error) return { ...failure(stored), resultId };
-    if (stored.data.length > 0) return { ok: true };
   }
   const entry = await supabase.from('vdot_history').insert({ user_id: userId, vdot, result_id: resultId });
-  return entry.error ? { ...failure(entry), resultId } : { ok: true };
+  return entry.error ? failure(entry) : { ok: true };
 }
 
 /**

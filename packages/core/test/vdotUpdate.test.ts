@@ -25,6 +25,9 @@ describe('vdotUpdate', () => {
     ['on the date of the current result', run(54, { before: { ...before, resultDate: '2026-12-10' }, result: { vdot: 54, date: '2026-12-10' } }), { kind: 'keep', reason: 'old' }],
     ['a day after the current result', run(54, { before: { ...before, resultDate: '2026-12-10' }, result: { vdot: 54, date: '2026-12-11' } }), { kind: 'raise', vdot: 52, capped: true }],
     ['a result dated after `on` (correction) is not old', run(51.3, { result: { vdot: 51.3, date: '2026-12-20' } }), { kind: 'raise', vdot: 51.3, capped: false }],
+    ['old comes before bad conditions', run(47, { badConditions: true, result: { vdot: 47, date: '2026-09-23' } }), { kind: 'keep', reason: 'old' }],
+    ['old comes before the 3 weeks', run(54, { before: { ...before, appliedOn: '2026-12-16' }, result: { vdot: 54, date: '2026-09-23' } }), { kind: 'keep', reason: 'old' }],
+    ['old comes before the same VDOT', run(50, { result: { vdot: 50, date: '2026-09-23' } }), { kind: 'keep', reason: 'old' }],
     ['no VDOT yet', run(38, { before: null }), { kind: 'first', vdot: 38 }],
   ])('%s', (_name, got, want) => {
     expect(got).toEqual(want);

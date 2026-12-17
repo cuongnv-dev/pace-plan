@@ -7,6 +7,7 @@ import type { ChipOption } from '../ChipGroup/ChipGroup';
 import {
   formatDuration,
   formatDurationInput,
+  RACES,
   readForm,
   resultKmRange,
   type DistanceChoice,
@@ -28,10 +29,7 @@ export function useResultForm({ onEdit, initial }: { onEdit?: () => void; initia
   const errors: FormErrors = read.ok ? {} : read.errors;
 
   const distanceOptions: ChipOption<DistanceChoice>[] = [
-    { value: '5K', label: '5K' },
-    { value: '10K', label: '10K' },
-    { value: 'HM', label: 'HM' },
-    { value: 'FM', label: 'FM' },
+    ...RACES.map((race) => ({ value: race, label: race })),
     { value: 'custom', label: t('form.custom') },
   ];
   const kmRange = resultKmRange();

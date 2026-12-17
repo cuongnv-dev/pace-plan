@@ -115,10 +115,10 @@ describe('PersonalInfoScreen', () => {
     save.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
     await render(<PersonalInfoScreen />);
     await type(WEIGHT, '65');
-    const { onClick } = saveButton().props;
+    const target = saveButton();
     await act(async () => {
-      onClick({ stopPropagation() {} });
-      onClick({ stopPropagation() {} });
+      void fireEvent.press(target);
+      void fireEvent.press(target);
     });
     expect(save).toHaveBeenCalledTimes(1);
     expect(mockScreen.mock.lastCall?.[0].options).toEqual({ gestureEnabled: false });
@@ -131,8 +131,8 @@ describe('PersonalInfoScreen', () => {
     save.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
     const view = await render(<PersonalInfoScreen />);
     await type(WEIGHT, '65');
-    const { onClick } = saveButton().props;
-    await act(async () => onClick({ stopPropagation() {} }));
+    const target = saveButton();
+    await act(async () => void fireEvent.press(target));
     await view.unmount();
     patchPlanDraft({ firstResult: null });
     await act(async () => finish({ ok: true }));

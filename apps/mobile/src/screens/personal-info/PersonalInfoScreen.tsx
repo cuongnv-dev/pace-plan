@@ -17,7 +17,9 @@ export default function PersonalInfoScreen() {
       <Stack.Screen options={{ gestureEnabled: !saving }} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
         <ScreenHeader title={t('personalInfo.title')} />
-        <PersonalFields form={form} />
+        <View style={styles.form} pointerEvents={saving ? 'none' : 'auto'}>
+          <PersonalFields form={form} />
+        </View>
       </ScrollView>
       <ActionBar>
         {error ? <FieldError text={error} /> : null}

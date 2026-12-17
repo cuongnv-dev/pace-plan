@@ -2,8 +2,8 @@ import type { TFunction } from 'i18next';
 
 import { formatDuration, personalValues } from '@/components';
 import type { PlanData, Profile } from '@/data/planApi';
+import { planSummary } from '@/data/planSummary.logic';
 import { formatFullDate } from '@/i18n/formatDate';
-import { planSummary } from '@/screens/plan/plan.logic';
 
 /** The personal card: who, then the body; empty fields are left out, and so is a line without any. */
 export function personalLines(profile: Profile | null, t: TFunction): string[] {

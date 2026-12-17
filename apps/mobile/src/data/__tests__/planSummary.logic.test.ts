@@ -2,7 +2,7 @@ import { generatePlan, mondayWeeks, weekSessionsKm, type PlanInput } from '@pace
 
 import i18n from '@/i18n';
 
-import { planSummary } from '../plan.logic';
+import { planSummary } from '../planSummary.logic';
 
 const t = i18n.t.bind(i18n);
 const hm: PlanInput = {

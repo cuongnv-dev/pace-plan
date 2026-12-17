@@ -7,10 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUnistyles } from 'react-native-unistyles';
 
 import { usePlanData } from '@/data/PlanDataProvider';
+import { planSummary } from '@/data/planSummary.logic';
 import { planWeeks } from '@/data/planWeeks.logic';
+import { useListKey } from '@/hooks/useListKey';
 import { useToday } from '@/hooks/useToday';
-
-import { planSummary } from './plan.logic';
 
 /** Plan: the active plan by week, opened at the current week. */
 export function usePlanScreen() {
@@ -20,6 +20,7 @@ export function usePlanScreen() {
   const insets = useSafeAreaInsets(); // inside a tab, bottom counts the tab bar
   const { status, data, reload } = usePlanData();
   const today = useToday();
+  const listKey = useListKey();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const scrolled = useRef<ScrollViewInstance>(null); // the list already scrolled; a new plan or a reload mounts a new list
   const active = data?.active ?? null;
@@ -28,7 +29,7 @@ export function usePlanScreen() {
   return {
     status: status === 'ready' ? null : status,
     onRetry: reload,
-    planId: active?.id,
+    listKey: `${active?.id}-${listKey}`, // a new plan gets a new list too, back at the top
     summary: active && planSummary(active, t),
     weeks,
     scrollRef,

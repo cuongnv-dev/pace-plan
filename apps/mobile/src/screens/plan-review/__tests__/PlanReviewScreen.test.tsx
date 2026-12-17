@@ -2,10 +2,12 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { formatKm, mondayWeeks, sessionKm, weekSessionsKm, type PlanInput } from '@paceplan/core';
 import { AccessibilityInfo } from 'react-native';
 
-import { formatDuration, toIsoDate } from '@/components';
+import { formatDuration } from '@/components';
 import { getPendingResult, setPendingResult } from '@/data/pendingResult';
 import { savePlan, saveProfile } from '@/data/planApi';
 import { clearPlanDraft, getPlanDraft, patchPlanDraft } from '@/data/planDraft';
+import { toIsoDate } from '@/i18n/isoDate';
+import { planData } from '@/data/testData';
 import { checkPlan } from '@/screens/plan-generating/generating.logic';
 
 import PlanReviewScreen from '../PlanReviewScreen';
@@ -40,8 +42,8 @@ const tick = () => fireEvent.press(screen.getByRole('checkbox'));
 /** Taps within one render, without waiting for the save as fireEvent.press does. */
 const tapCreate = (times = 1) =>
   act(async () => {
-    const { onClick } = create().props;
-    for (let i = 0; i < times; i++) onClick({ stopPropagation() {} });
+    const target = create();
+    for (let i = 0; i < times; i++) void fireEvent.press(target);
   });
 /** A save that stays open until `finish`. */
 const pending = () => {
@@ -54,7 +56,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   clearPlanDraft();
   setPendingResult(null);
-  mockPlanData = { status: 'ready', data: { vdot: 50, active: null, profile: null }, reload: jest.fn(async () => {}) };
+  mockPlanData = { status: 'ready', data: planData({ vdot: 50 }), reload: jest.fn(async () => {}) };
   save.mockResolvedValue({ ok: true, planId: 9 });
   saveP.mockResolvedValue({ ok: true });
 });
@@ -121,7 +123,7 @@ describe('PlanReviewScreen: saving', () => {
     await tick();
     await fireEvent.press(create());
     expect(saveP).toHaveBeenCalledWith('u1', personal);
-    expect(save).toHaveBeenCalledWith({ userId: 'u1', input, plan: checked?.plan, firstResult: RESULT, firstResultId: undefined });
+    expect(save).toHaveBeenCalledWith({ userId: 'u1', input, plan: checked?.plan, firstResult: RESULT });
     const order = [saveP, save, mockPlanData.reload, mockRouter.dismissAll, mockRouter.replace].map((f) => (f as jest.Mock).mock.invocationCallOrder[0]);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(mockRouter.replace.mock.calls).toEqual([['/today']]);
@@ -139,7 +141,7 @@ describe('PlanReviewScreen: saving', () => {
   });
 
   it('emptied fields of a stored profile are saved, so they are really removed', async () => {
-    mockPlanData.data = { vdot: 50, active: null, profile: { ...EMPTY, displayName: 'Lan' } };
+    mockPlanData.data = planData({ vdot: 50, profile: { ...EMPTY, displayName: 'Lan' } });
     draft();
     await render(<PlanReviewScreen />);
     await tick();
@@ -172,6 +174,22 @@ describe('PlanReviewScreen: saving', () => {
     expect(announce).toHaveBeenCalledWith(FAILED);
     expect(save).not.toHaveBeenCalled();
     expect(create()).toBeEnabled();
+  });
+
+  it('a profile save that lost its answer reloads, and fields emptied before the retry are still removed', async () => {
+    mockPlanData.reload.mockImplementation(async () => {
+      mockPlanData = { ...mockPlanData, status: 'error', data: null };
+    });
+    saveP.mockResolvedValueOnce({ ok: false, error: 'network' });
+    draft(hm(), { personal: { ...EMPTY, weightKg: 62 } });
+    await render(<PlanReviewScreen />);
+    await tick();
+    await fireEvent.press(create());
+    expect(screen.getByText(NETWORK)).toBeOnTheScreen();
+    expect(mockPlanData.reload).toHaveBeenCalledTimes(1);
+    patchPlanDraft({ personal: EMPTY });
+    await fireEvent.press(create());
+    expect(saveP).toHaveBeenLastCalledWith('u1', EMPTY);
   });
 
   it('the plan failing after the first result was stored: the retry sends no first result, even when the reload failed (Review Focus 4)', async () => {
@@ -220,32 +238,6 @@ describe('PlanReviewScreen: saving', () => {
     await fireEvent.press(create());
     expect(screen.getByText(NETWORK)).toBeOnTheScreen();
     expect(mockPlanData.reload).not.toHaveBeenCalled();
-  });
-
-  it('the VDOT failing after the result was stored: the retry reuses the stored result, also after editing the form', async () => {
-    save.mockResolvedValueOnce({ ok: false, error: 'network', firstResultSaved: false, firstResultId: 7 });
-    draft(hm(), { firstResult: RESULT });
-    const first = await render(<PlanReviewScreen />);
-    await tick();
-    await fireEvent.press(create());
-    expect(screen.queryByText(NETWORK)).toBeOnTheScreen();
-    await first.unmount();
-    draft(hm({ currentKmPerWeek: 45 }), { firstResult: { ...RESULT } }); // the same race typed again on Pace is a new object
-    await render(<PlanReviewScreen />);
-    await tick();
-    await fireEvent.press(create());
-    expect(save.mock.calls[1][0]).toMatchObject({ firstResult: RESULT, firstResultId: 7 });
-  });
-
-  it('another race result entered after that failure is stored as a new one', async () => {
-    save.mockResolvedValueOnce({ ok: false, error: 'network', firstResultSaved: false, firstResultId: 7 });
-    draft(hm(), { firstResult: RESULT });
-    await render(<PlanReviewScreen />);
-    await tick();
-    await fireEvent.press(create());
-    patchPlanDraft({ firstResult: { ...RESULT, durationS: 1200 } });
-    await fireEvent.press(create());
-    expect(save.mock.calls[1][0].firstResultId).toBeUndefined();
   });
 
   it('a double tap saves once; both buttons and the swipe back are off while saving', async () => {

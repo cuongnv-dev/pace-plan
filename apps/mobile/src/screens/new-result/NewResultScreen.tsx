@@ -27,8 +27,10 @@ export default function NewResultScreen() {
       <Stack.Screen options={{ gestureEnabled: !saving }} />
       <ScrollView ref={scrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
         <ScreenHeader title={t(editing ? 'newResult.editTitle' : 'newResult.title')} />
-        <ResultForm form={form} />
-        <Checkbox label={t('newResult.badConditions')} checked={badConditions} onPress={onToggleBadConditions} />
+        <View style={styles.form} pointerEvents={saving ? 'none' : 'auto'}>
+          <ResultForm form={form} />
+          <Checkbox label={t('newResult.badConditions')} checked={badConditions} onPress={onToggleBadConditions} />
+        </View>
         {proposal ? (
           <View style={styles.proposal} onLayout={onProposalLayout}>
             <AppText variant="headline" accessibilityRole="header">

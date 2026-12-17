@@ -9,7 +9,7 @@ import { usePlanScreen } from './usePlanScreen';
 
 export default function PlanScreen() {
   const { t } = useTranslation();
-  const { status, onRetry, planId, summary, weeks, scrollRef, insets, onCurrentWeekLayout, onOpenDay, onCreatePlan } = usePlanScreen();
+  const { status, onRetry, listKey, summary, weeks, scrollRef, insets, onCurrentWeekLayout, onOpenDay, onCreatePlan } = usePlanScreen();
   if (status) {
     return (
       <View style={styles.screen}>
@@ -19,8 +19,8 @@ export default function PlanScreen() {
   }
   return (
     <View style={styles.screen}>
-      {/* The key gives a new plan a new list, back at the top. Padding clears the tab bar, not iOS: scrollTo ignores an inset that iOS adds. */}
-      <ScrollView key={planId} ref={scrollRef} contentInsetAdjustmentBehavior="never" contentContainerStyle={styles.content(insets.top, insets.bottom)}>
+      {/* Padding clears the tab bar, not iOS: scrollTo ignores an inset that iOS adds. */}
+      <ScrollView key={listKey} ref={scrollRef} contentInsetAdjustmentBehavior="never" contentContainerStyle={styles.content(insets.top, insets.bottom)}>
         <ScreenHeader title={t('plan.title')} description={summary ? undefined : t('today.noPlan')} />
         {summary ? (
           <View style={styles.summary}>

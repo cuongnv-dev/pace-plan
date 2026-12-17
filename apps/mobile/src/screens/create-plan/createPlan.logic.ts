@@ -1,7 +1,7 @@
 import { parseDuration, validateGoal } from '@paceplan/core';
 
-import { toIsoDate } from '@/components';
 import type { GoalValues } from '@/data/planDraft';
+import { toIsoDate } from '@/i18n/isoDate';
 
 export type GoalErrors = { raceDate?: 'raceTooSoon' | 'raceTooFar'; goalTime?: 'durationInvalid' | 'goalTimeOutOfRange' };
 export type GoalRead = { ok: true; goalTimeS: number } | { ok: false; errors: GoalErrors };

@@ -7,9 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUnistyles } from 'react-native-unistyles';
 
 import { useSession } from '@/auth/SessionProvider';
-import { toIsoDate, useResultForm } from '@/components';
+import { useResultForm } from '@/components';
+import type { Write } from '@/data/failure';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { correctVdot, removeVdot, saveVdot } from '@/data/vdotApi';
+import { useSave } from '@/hooks/useSave';
+import { toIsoDate } from '@/i18n/isoDate';
 
 import { initialValues, proposalView, resultValues } from './newResult.logic';
 
@@ -20,8 +23,6 @@ type Proposal = {
   update: VdotUpdate;
   /** The result's age (spec 7.2), unless the `old` outcome says it. */
   warning?: ResultWarning;
-  /** Set when a save stored the result but not its VDOT: the retry must not add a second result. */
-  resultId?: number;
 };
 
 /** New result, or with `edit=1` the newest one corrected: what it does to the VDOT (spec 7.5), and the write once the runner confirms it. */
@@ -39,16 +40,11 @@ export function useNewResultScreen() {
   const [wrong] = useState(() => (editing && data?.vdotHistory[0]?.result ? data.vdotHistory[0] : null));
   const [badConditions, setBadConditions] = useState(wrong?.result?.badConditions ?? false);
   const [proposal, setProposal] = useState<Proposal | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const busy = useRef(false); // `saving` is one render late for a double tap
-  const mounted = useRef(true);
-  // Set by a failed save, which may have written a part. Not reloaded before leaving: `before` would shift under the form.
-  const reloadOnLeave = useRef<typeof reload | null>(null);
+  const { save, saving, error, clearError } = useSave();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const onEdit = () => {
     setProposal(null);
-    setError(null);
+    clearError();
   };
   const { form, valid, submit } = useResultForm({ onEdit, initial: wrong?.result ? resultValues(wrong.result) : initialValues(params) });
   const before = data?.vdotHistory[wrong ? 1 : 0];
@@ -57,14 +53,6 @@ export function useNewResultScreen() {
   useEffect(() => {
     if (nothingToUpdate) router.dismissTo('/pace'); // navigate would stack a second set of tabs
   }, [nothingToUpdate, router]);
-
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      void reloadOnLeave.current?.(); // here, so the back gesture counts too
-    };
-  }, []);
 
   const onCalculate = () => {
     Keyboard.dismiss(); // show the proposal, not the keyboard
@@ -83,34 +71,21 @@ export function useNewResultScreen() {
     const old = update.kind === 'keep' && update.reason === 'old';
     const warning = read.warnings.find((w) => !(old && w === 'resultStale'));
     setProposal({ result, badConditions, shown, update, warning });
-    setError(null); // of a save the form was edited during
+    clearError(); // of a save the form was edited during
     // Tell VoiceOver what happened.
     const { title, notes } = proposalView(update, shown, t);
     AccessibilityInfo.announceForAccessibility([`${title}.`, ...notes, ...(warning ? [t(`warnings.${warning}`)] : [])].join(' '));
   };
 
   const onUpdate = async () => {
-    if (busy.current || !session || !proposal) return;
-    const { result, resultId, update } = proposal;
-    const write = (): ReturnType<typeof saveVdot> | null => {
-      if (update.kind === 'keep') return wrong && removeVdot(wrong);
+    if (!session || !proposal) return;
+    const { result, update } = proposal;
+    const write = async (): Promise<Write> => {
+      if (update.kind === 'keep') return wrong ? removeVdot(wrong) : { ok: true }; // a new result that changes nothing has no button
       const next = { result, badConditions: proposal.badConditions, vdot: update.vdot };
-      return wrong ? correctVdot(wrong, next) : saveVdot({ userId: session.user.id, ...next, resultId });
+      return wrong ? correctVdot(wrong, next) : saveVdot({ userId: session.user.id, ...next });
     };
-    const writing = write();
-    if (!writing) return; // a new result that changes nothing is not saved
-    busy.current = true;
-    setSaving(true);
-    setError(null);
-    const saved = await writing;
-    reloadOnLeave.current = saved.ok ? null : reload;
-    if (saved.ok) await reload();
-    if (!mounted.current) return; // signed out meanwhile: the route is not ours now
-    if (saved.ok) return router.dismissTo('/pace');
-    busy.current = false;
-    setSaving(false);
-    setProposal((now) => now && { ...now, resultId: saved.resultId }); // null: the form was edited meanwhile
-    setError(t(saved.error === 'network' ? 'errors.saveNetwork' : 'errors.saveFailed'));
+    if (await save(write)) router.dismissTo('/pace');
   };
 
   return {

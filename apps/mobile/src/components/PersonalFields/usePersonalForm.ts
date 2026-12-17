@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 
 import type { useFormState } from '@/hooks/useFormState';
+import { toIsoDate } from '@/i18n/isoDate';
 
 import type { ChipOption } from '../ChipGroup/ChipGroup';
-import { toIsoDate } from '../ResultForm/resultForm.logic';
 import { birthYearRange, PERSONAL_LIMITS, type PersonalErrors, type PersonalValues } from './personal.logic';
 
 type Sex = 'male' | 'female' | 'none';

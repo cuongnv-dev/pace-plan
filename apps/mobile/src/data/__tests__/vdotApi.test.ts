@@ -14,56 +14,45 @@ beforeEach(() => jest.clearAllMocks());
 describe('saveVdot', () => {
   const args = { userId: 'u1', result, badConditions: true, vdot: 52 };
 
+  /** The answers of `results` in call order (the lookup first), and one for every `vdot_history` call. */
+  const answers = (results: Parameters<typeof fakeQuery>[0][], vdots: Parameters<typeof fakeQuery>[0] = {}) => {
+    const queries = { results: results.map(fakeQuery), vdots: fakeQuery(vdots) };
+    const next = [...queries.results];
+    db.from.mockImplementation(((t: string) => (t === 'results' ? next.shift() : queries.vdots)) as never);
+    return queries;
+  };
+  const ROW = { distance_m: 5000, duration_s: 1157, result_date: '2026-12-01', source: 'pace', bad_conditions: true };
+  const ENTRY = ['insert', [{ user_id: 'u1', vdot: 52, result_id: 7 }]];
+
   it('inserts the result, then the entry that points at it', async () => {
-    const results = fakeQuery({ data: { id: 7 } });
-    const vdots = fakeQuery({});
-    db.from.mockImplementation(((t: string) => (t === 'results' ? results : vdots)) as never);
+    const { results, vdots } = answers([{}, { data: { id: 7 } }]);
     expect(await saveVdot(args)).toEqual({ ok: true });
-    expect(results.calls[0]).toEqual([
-      'insert',
-      [{ user_id: 'u1', distance_m: 5000, duration_s: 1157, result_date: '2026-12-01', source: 'pace', bad_conditions: true }],
-    ]);
-    expect(vdots.calls[0]).toEqual(['insert', [{ user_id: 'u1', vdot: 52, result_id: 7 }]]);
+    expect(results[0].calls).toContainEqual(['match', [ROW]]);
+    expect(results[1].calls[0]).toEqual(['insert', [{ user_id: 'u1', ...ROW }]]);
+    expect(vdots.calls).toEqual([ENTRY]);
   });
 
-  it('leaves bad_conditions to its default when not ticked', async () => {
-    const results = fakeQuery({ data: { id: 7 } });
-    db.from.mockImplementation(((t: string) => (t === 'results' ? results : fakeQuery({}))) as never);
-    await saveVdot({ ...args, badConditions: false });
-    expect(results.calls[0][1][0]).not.toHaveProperty('bad_conditions');
+  it('a retry finds the result an earlier try stored, and adds only its entry (Review Focus 3)', async () => {
+    const { vdots } = answers([{ data: { id: 7, vdot_history: [] } }]);
+    expect(await saveVdot(args)).toEqual({ ok: true });
+    expect(db.from.mock.calls).toEqual([['results'], ['vdot_history']]);
+    expect(vdots.calls).toEqual([ENTRY]);
   });
 
-  it('a failed entry insert gives the id of the saved result', async () => {
-    db.from.mockImplementation(((t: string) => fakeQuery(t === 'results' ? { data: { id: 7 } } : NETWORK)) as never);
-    expect(await saveVdot(args)).toEqual({ ok: false, error: 'network', resultId: 7 });
+  it('a retry after only the last answer was lost writes nothing more', async () => {
+    answers([{ data: { id: 7, vdot_history: [{ id: 3 }] } }]);
+    expect(await saveVdot(args)).toEqual({ ok: true });
+    expect(db.from.mock.calls).toEqual([['results']]);
   });
 
-  it('with the id, only the entry is inserted (Review Focus 3)', async () => {
-    const stored = fakeQuery({ data: [] });
-    const vdots = fakeQuery({});
-    db.from.mockReturnValueOnce(stored as never).mockReturnValueOnce(vdots as never);
-    expect(await saveVdot({ ...args, resultId: 7 })).toEqual({ ok: true });
-    expect(db.from.mock.calls).toEqual([['vdot_history'], ['vdot_history']]);
-    expect(stored.calls).toContainEqual(['eq', ['result_id', 7]]);
-    expect(vdots.calls[0]).toEqual(['insert', [{ user_id: 'u1', vdot: 52, result_id: 7 }]]);
-  });
-
-  it('a retry after a lost answer finds the entry already stored and adds no second one', async () => {
-    const stored = fakeQuery({ data: [{ id: 3 }] });
-    db.from.mockReturnValue(stored as never);
-    expect(await saveVdot({ ...args, resultId: 7 })).toEqual({ ok: true });
-    expect(stored.calls.map(([method]) => method)).not.toContain('insert');
-  });
-
-  it('a retry that cannot look for the entry inserts nothing and keeps the id', async () => {
-    db.from.mockReturnValue(fakeQuery(NETWORK) as never);
-    expect(await saveVdot({ ...args, resultId: 7 })).toEqual({ ok: false, error: 'network', resultId: 7 });
-    expect(db.from).toHaveBeenCalledTimes(1);
-  });
-
-  it('a failed result insert has no id', async () => {
-    db.from.mockReturnValue(fakeQuery({ error: { message: 'denied', code: '42501' }, status: 403 }) as never);
-    expect(await saveVdot(args)).toEqual({ ok: false, error: 'failed' });
+  it.each<[string, Parameters<typeof answers>, string, number]>([
+    ['the lookup', [[NETWORK]], 'network', 1],
+    ['the result', [[{}, { error: { message: 'denied', code: '42501' }, status: 403 }]], 'failed', 2],
+    ['the entry', [[{}, { data: { id: 7 } }], NETWORK], 'network', 3],
+  ])('%s failing stops there', async (_name, given, error, calls) => {
+    answers(...given);
+    expect(await saveVdot(args)).toEqual({ ok: false, error });
+    expect(db.from).toHaveBeenCalledTimes(calls);
   });
 });
 

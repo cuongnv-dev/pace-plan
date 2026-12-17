@@ -5,12 +5,14 @@ import { Alert } from 'react-native';
 import { signOut } from '@/auth/auth';
 import { PAGES, type PageName } from '@/content/pages';
 import { usePlanData } from '@/data/PlanDataProvider';
+import { useListKey } from '@/hooks/useListKey';
 
 import { goalView, personalLines } from './profile.logic';
 
 /** Profile tab: the personal data, the goal, the reading pages and the account. */
 export function useProfileScreen() {
   const { t } = useTranslation();
+  const listKey = useListKey();
   const router = useRouter();
   const { status, data, reload } = usePlanData();
   // navigate, not push: a double tap must not open a screen twice.
@@ -24,6 +26,7 @@ export function useProfileScreen() {
   };
 
   return {
+    listKey,
     status: status === 'ready' ? null : status,
     onRetry: reload,
     personal: { ...personalCard(), onPress: () => router.navigate('/personal-info') },

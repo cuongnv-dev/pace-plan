@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard } from 'react-native';
 
-import { parseNumber, personalValues, toIsoDate, usePersonalForm, type ChipOption } from '@/components';
+import { parseNumber, personalValues, usePersonalForm, type ChipOption } from '@/components';
 import { getPendingResult } from '@/data/pendingResult';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { getPlanDraft, patchPlanDraft, resolveStart, type ProfileValues } from '@/data/planDraft';
 import { useFormState } from '@/hooks/useFormState';
 import { formatMinutes } from '@/i18n/formatMinutes';
+import { toIsoDate } from '@/i18n/isoDate';
 
 import { readProfile, type ProfileBlock, type ProfileErrors } from './runnerProfile.logic';
 

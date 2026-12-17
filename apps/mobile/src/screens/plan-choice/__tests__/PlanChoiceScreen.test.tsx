@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { PlanInput } from '@paceplan/core';
 
-import { toIsoDate } from '@/components';
 import { clearPlanDraft, getPlanDraft, patchPlanDraft } from '@/data/planDraft';
+import { toIsoDate } from '@/i18n/isoDate';
 
 import PlanChoiceScreen from '../PlanChoiceScreen';
 
