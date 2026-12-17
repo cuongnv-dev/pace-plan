@@ -45,8 +45,8 @@ describe('PlanChoiceScreen', () => {
     await render(<PlanChoiceScreen />);
     expect(within(card(TWO_Q)).getByText('Chạy 6 buổi mỗi tuần')).toBeOnTheScreen();
     expect(within(card(TWO_Q)).getByText('Đã chạy đều từ 4 tuần trở lên')).toBeOnTheScreen();
-    expect(within(card('Cơ bản')).getByText('Với nền tập hiện tại, "Hai buổi chính mỗi tuần" hợp với bạn hơn.')).toBeOnTheScreen();
-    expect(within(card('Chu kỳ 4 tuần')).getByText('Còn 18 tuần đến ngày đua, "Hai buổi chính mỗi tuần" hợp với bạn hơn.')).toBeOnTheScreen();
+    expect(within(card('Cơ bản')).getByText('Với nền tập hiện tại, "Hai buổi chính mỗi tuần" hợp hơn.')).toBeOnTheScreen();
+    expect(within(card('Chu kỳ 4 tuần')).getByText('Còn 18 tuần đến ngày đua, "Hai buổi chính mỗi tuần" hợp hơn.')).toBeOnTheScreen();
   });
 
   it('suggests Cơ bản when there were no fast workouts, and the others say why', async () => {
