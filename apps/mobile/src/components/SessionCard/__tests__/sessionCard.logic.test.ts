@@ -91,9 +91,9 @@ describe('sessionParts', () => {
     return sessionParts(s, sessionLines(s, p, t), t).map(({ title, lines: l }) => [title, l.length]);
   };
   it('splits the easy running around the fast part, E between fast steps stays in the main part', () => {
-    expect(parts([E2, T, { zone: 'E', distanceM: 1000 }, T, { zone: 'W', durationS: 300 }, E2])).toEqual([['Chạy nhẹ đầu buổi', 1], ['Phần chính', 3], ['Chạy nhẹ cuối buổi', 2]]);
-    expect(parts([E2, ...SET, ...SET, E2])).toEqual([['Chạy nhẹ đầu buổi', 1], ['Phần chính', 4], ['Chạy nhẹ cuối buổi', 1]]);
-    expect(parts([E2, T], { kind: 'long' })).toEqual([['Chạy nhẹ đầu buổi', 1], ['Phần chính', 1]]);
+    expect(parts([E2, T, { zone: 'E', distanceM: 1000 }, T, { zone: 'W', durationS: 300 }, E2])).toEqual([['Khởi động', 1], ['Phần chính', 3], ['Thả lỏng', 2]]);
+    expect(parts([E2, ...SET, ...SET, E2])).toEqual([['Khởi động', 1], ['Phần chính', 4], ['Thả lỏng', 1]]);
+    expect(parts([E2, T], { kind: 'long' })).toEqual([['Khởi động', 1], ['Phần chính', 1]]);
   });
   it('is one part without a title for E, E + strides, a run all at one zone and the race', () => {
     expect(parts([E2], { kind: 'easy' })).toEqual([[null, 1]]);

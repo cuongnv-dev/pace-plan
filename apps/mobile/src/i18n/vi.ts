@@ -147,7 +147,7 @@ const vi = {
       unknown: 'Nghỉ {{rest}}', // a plan saved before steps kept the kind of recovery
     },
     betweenReps: '{{rest}} giữa các lần',
-    part: { before: 'Chạy nhẹ đầu buổi', main: 'Phần chính', after: 'Chạy nhẹ cuối buổi' },
+    part: { before: 'Khởi động', main: 'Phần chính', after: 'Thả lỏng' },
     about: 'Khoảng {{time}}',
     walk: 'Đi bộ {{text}}',
     repeat: 'Lặp lại {{times}} lượt',

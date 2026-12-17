@@ -9,7 +9,7 @@ const card: SessionCardProps = {
   tags: ['Tuỳ chọn'],
   time: 'Khoảng 45 phút – 55 phút',
   parts: [
-    { title: 'Chạy nhẹ đầu buổi', lines: [{ zone: 'E', name: 'Easy', text: '2 km', rest: null, pace: '5:12–5:58/km' }] },
+    { title: 'Khởi động', lines: [{ zone: 'E', name: 'Easy', text: '2 km', rest: null, pace: '5:12–5:58/km' }] },
     {
       title: 'Phần chính',
       lines: [
@@ -17,7 +17,7 @@ const card: SessionCardProps = {
         { zone: 'E', name: 'Easy', text: '400 m', rest: null, pace: '5:12–5:58/km' },
       ],
     },
-    { title: 'Chạy nhẹ cuối buổi', lines: [{ zone: 'W', name: null, text: '5 phút', rest: null, pace: null }] },
+    { title: 'Thả lỏng', lines: [{ zone: 'W', name: null, text: '5 phút', rest: null, pace: null }] },
   ],
 };
 
@@ -51,7 +51,7 @@ describe('SessionCard', () => {
 
   it('heads each part', async () => {
     await render(<SessionCard {...card} />);
-    for (const name of ['Chạy nhẹ đầu buổi', 'Phần chính', 'Chạy nhẹ cuối buổi']) expect(screen.getByRole('header', { name })).toBeOnTheScreen();
+    for (const name of ['Khởi động', 'Phần chính', 'Thả lỏng']) expect(screen.getByRole('header', { name })).toBeOnTheScreen();
     expect(screen.getByLabelText('Đi bộ 5 phút')).toBeOnTheScreen();
     expect(screen.getByLabelText('E, Easy, 400 m, 5 phút 12 giây đến 5 phút 58 giây mỗi km')).toBeOnTheScreen();
   });
