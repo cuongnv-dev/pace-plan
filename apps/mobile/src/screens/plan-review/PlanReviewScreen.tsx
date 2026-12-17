@@ -2,14 +2,15 @@ import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
-import { ActionBar, AppText, Button, Checkbox, FieldError, ScreenHeader } from '@/components';
+import { ActionBar, AppText, Button, Checkbox, FieldError, ListRow, ScreenHeader, Section } from '@/components';
+import { PAGES } from '@/content/pages';
 
 import { styles } from './PlanReviewScreen.styles';
 import { usePlanReviewScreen } from './usePlanReviewScreen';
 
 export default function PlanReviewScreen() {
   const { t } = useTranslation();
-  const { view, accepted, onToggleAccepted, saving, error, onCreate, onEdit } = usePlanReviewScreen();
+  const { view, accepted, onToggleAccepted, saving, error, onCreate, onEdit, onHealth } = usePlanReviewScreen();
   return (
     <View style={styles.screen}>
       {/* Leaving mid-save would let a second save start from the same draft. */}
@@ -33,6 +34,9 @@ export default function PlanReviewScreen() {
               </View>
             ) : null}
             <Checkbox label={t('planReview.disclaimer')} checked={accepted} onPress={onToggleAccepted} />
+            <Section>
+              <ListRow label={PAGES.health.title} onPress={onHealth} />
+            </Section>
           </ScrollView>
           <ActionBar>
             {error ? <FieldError text={error} /> : null}

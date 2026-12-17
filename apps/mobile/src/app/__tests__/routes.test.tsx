@@ -7,6 +7,7 @@ import { fakeQuery } from '@/auth/__mocks__/supabase';
 import { signInWithGoogle } from '@/auth/auth';
 import { supabase } from '@/auth/supabase';
 import { toIsoDate } from '@/components';
+import { PAGES, type PageName } from '@/content/pages';
 import { setPendingResult } from '@/data/pendingResult';
 import { getPlanDraft, patchPlanDraft } from '@/data/planDraft';
 import { toPlanRows } from '@/data/planRows.logic';
@@ -148,5 +149,70 @@ describe('routes', () => {
     expect(screen).toHavePathname('/pace');
     expect(router.canDismiss()).toBe(false);
     jest.mocked(supabase.from).mockImplementation((() => fakeQuery({})) as never);
+  });
+
+  describe.each([
+    ['signed out', null, '/'],
+    ['signed in', { access_token: 't', user: { id: 'u1' } } as Session, '/today'],
+  ])('reading pages, %s', (_, session, home) => {
+    it.each(Object.keys(PAGES) as PageName[])('/page/%s opens from a link, and closing it goes home', async (name) => {
+      signedIn(session);
+      await renderRouter(APP_DIR, { initialUrl: `/page/${name}` });
+      expect(await screen.findByRole('header', { name: PAGES[name].title })).toBeOnTheScreen();
+      expect(screen.getByText(PAGES[name].sections[0].body)).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole('button', { name: 'Đóng' }));
+      expect(screen).toHavePathname(home);
+      expect(router.canGoBack()).toBe(false);
+    });
+  });
+
+  it('a page opened from about by a double tap closes back to about, then to the calculator', async () => {
+    signedIn(null);
+    await renderRouter(APP_DIR, { initialUrl: '/' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Giới thiệu' }));
+    const terms = screen.getByRole('button', { name: 'Điều khoản sử dụng' });
+    await fireEvent.press(terms);
+    await fireEvent.press(terms);
+    expect(screen).toHavePathname('/page/terms');
+    await fireEvent.press(screen.getByRole('button', { name: 'Đóng' }));
+    expect(screen).toHavePathname('/page/about');
+    await fireEvent.press(screen.getByRole('button', { name: 'Đóng' }));
+    expect(screen).toHavePathname('/');
+  });
+
+  it('reading the terms from sign-in comes back to sign-in, and signing in still opens Today', async () => {
+    let emit: (e: AuthChangeEvent, s: Session | null) => void = () => {};
+    auth.onAuthStateChange.mockImplementation((cb) => {
+      emit = cb as typeof emit;
+      emit('INITIAL_SESSION', null);
+      return { data: { subscription: { unsubscribe: jest.fn() } } } as never;
+    });
+    jest.mocked(signInWithGoogle).mockImplementation(async () => {
+      emit('SIGNED_IN', { access_token: 't', user: { id: 'u1' } } as Session);
+      return { ok: true };
+    });
+    await renderRouter(APP_DIR, { initialUrl: '/' });
+    await act(async () => router.navigate('/sign-in'));
+    await fireEvent.press(await screen.findByRole('link', { name: 'Điều khoản sử dụng' }));
+    expect(screen).toHavePathname('/page/terms');
+    await fireEvent.press(screen.getByRole('button', { name: 'Đóng' }));
+    expect(screen).toHavePathname('/sign-in');
+    await fireEvent.press(screen.getByRole('button', { name: /Google/ }));
+    await act(async () => {});
+    expect(screen).toHavePathname('/today');
+    expect(router.canGoBack()).toBe(false);
+  });
+
+  it('reading the health note from the plan review keeps the box ticked', async () => {
+    signedIn({ access_token: 't', user: { id: 'u1' } } as Session);
+    await renderRouter(APP_DIR, { initialUrl: '/today' });
+    patchPlanDraft({ input, checked: checkPlan(input), firstResult: null });
+    await act(async () => router.push('/create-plan/review'));
+    await fireEvent.press(screen.getByRole('checkbox'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Lưu ý sức khỏe' }));
+    expect(screen).toHavePathname('/page/health');
+    await fireEvent.press(screen.getByRole('button', { name: 'Đóng' }));
+    expect(screen).toHavePathname('/create-plan/review');
+    expect(screen.getByRole('checkbox')).toBeChecked();
   });
 });

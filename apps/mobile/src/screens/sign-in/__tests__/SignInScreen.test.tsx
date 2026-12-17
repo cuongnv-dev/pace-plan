@@ -88,4 +88,13 @@ describe('SignInScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Để sau' }));
     expect(mockRouter.replace).toHaveBeenCalledWith('/');
   });
+
+  it('both legal names are links to their page', async () => {
+    await render(<SignInScreen />);
+    expect(screen.getByText('Khi tiếp tục, bạn đồng ý với Điều khoản sử dụng và Chính sách quyền riêng tư.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('link', { name: 'Điều khoản sử dụng' }));
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/page/terms');
+    await fireEvent.press(screen.getByRole('link', { name: 'Chính sách quyền riêng tư' }));
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/page/privacy');
+  });
 });

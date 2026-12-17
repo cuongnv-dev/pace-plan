@@ -25,6 +25,8 @@ function Routes() {
           <Stack.Screen name="session/[date]" />
           <Stack.Screen name="new-result" />
         </Stack.Protected>
+        {/* Open to everyone. Last: when a guard closes, the stack falls back to its first screen. */}
+        <Stack.Screen name="page/[name]" />
       </Stack>
     </PlanDataProvider>
   );

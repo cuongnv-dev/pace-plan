@@ -10,7 +10,7 @@ import { checkPlan } from '@/screens/plan-generating/generating.logic';
 
 import PlanReviewScreen from '../PlanReviewScreen';
 
-const mockRouter = { replace: jest.fn(), dismissTo: jest.fn(), dismissAll: jest.fn(), canDismiss: jest.fn(() => true) };
+const mockRouter = { navigate: jest.fn(), replace: jest.fn(), dismissTo: jest.fn(), dismissAll: jest.fn(), canDismiss: jest.fn(() => true) };
 const mockScreen = jest.fn<null, [{ options: object }]>(() => null);
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, Stack: { Screen: (props: { options: object }) => mockScreen(props) } }));
 jest.mock('@/auth/SessionProvider', () => ({ useSession: () => ({ session: { user: { id: 'u1' } }, loading: false }) }));
@@ -300,5 +300,12 @@ describe('PlanReviewScreen: saving', () => {
     await fireEvent.press(edit());
     expect(mockRouter.dismissTo).toHaveBeenCalledWith('/create-plan');
     expect(getPlanDraft().input).toBeDefined();
+  });
+
+  it('"Lưu ý sức khỏe" opens the health note', async () => {
+    draft();
+    await render(<PlanReviewScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Lưu ý sức khỏe' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/page/health');
   });
 });

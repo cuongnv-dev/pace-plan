@@ -1,14 +1,15 @@
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
-import { ActionBar, AppText, Button, FieldError, ResultForm, ScreenHeader, StatValue, ZoneTable } from '@/components';
+import { ActionBar, AppText, Button, FieldError, ListRow, ResultForm, ScreenHeader, Section, StatValue, ZoneTable } from '@/components';
+import { PAGES } from '@/content/pages';
 
 import { styles } from './PaceScreen.styles';
 import { usePaceScreen } from './usePaceScreen';
 
 export default function PaceScreen() {
   const { t } = useTranslation();
-  const { resultRange, form, canCalculate, onCalculate, onCreatePlan, result } = usePaceScreen();
+  const { resultRange, form, canCalculate, onCalculate, onCreatePlan, onAbout, result } = usePaceScreen();
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
@@ -24,6 +25,9 @@ export default function PaceScreen() {
             </AppText>
           </View>
         ) : null}
+        <Section>
+          <ListRow label={PAGES.about.title} onPress={onAbout} />
+        </Section>
       </ScrollView>
       <ActionBar>
         {form.resultError ? <FieldError text={form.resultError} /> : null}

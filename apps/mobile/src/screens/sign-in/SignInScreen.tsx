@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,7 +10,7 @@ import { useSignInScreen } from './useSignInScreen';
 
 export default function SignInScreen() {
   const { t } = useTranslation();
-  const { busy, error, onGoogle, onLater } = useSignInScreen();
+  const { busy, error, onGoogle, onLater, onTerms, onPrivacy } = useSignInScreen();
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -23,6 +23,15 @@ export default function SignInScreen() {
       {/* Pinned outside the scroll view (UI-RULES "Action buttons"). */}
       <SafeAreaView edges={['bottom']}>
         <View style={styles.footer}>
+          <AppText tone="muted">
+            <Trans
+              i18nKey="signIn.agree"
+              components={{
+                terms: <AppText tone="link" accessibilityRole="link" onPress={onTerms} />,
+                privacy: <AppText tone="link" accessibilityRole="link" onPress={onPrivacy} />,
+              }}
+            />
+          </AppText>
           <GoogleButton label={t('signIn.google')} onPress={onGoogle} disabled={busy} />
           <Button label={t('signIn.later')} onPress={onLater} variant="secondary" />
         </View>

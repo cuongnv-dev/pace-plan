@@ -142,4 +142,10 @@ describe('PaceScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Tạo giáo án' }));
     expect(getPendingResult()).toMatchObject({ distanceM: 5000 });
   });
+
+  it('"Giới thiệu" opens the about page', async () => {
+    await render(<PaceScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Giới thiệu' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/page/about');
+  });
 });

@@ -77,5 +77,6 @@ export function usePlanReviewScreen() {
     error,
     onCreate,
     onEdit: () => router.dismissTo('/create-plan'),
+    onHealth: () => router.navigate('/page/health'),
   };
 }

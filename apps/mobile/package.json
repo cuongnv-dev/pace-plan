@@ -48,7 +48,8 @@
     "start": "expo start",
     "ios": "expo run:ios",
     "test": "jest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "licenses": "node scripts/licenses.mjs"
   },
   "private": true,
   "jest": {

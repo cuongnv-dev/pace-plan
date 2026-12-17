@@ -1,0 +1,92 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { openURL } from 'expo-linking';
+
+import { CONTACT } from '@/content/contact';
+import { PAGES } from '@/content/pages';
+
+import PageScreen from '../PageScreen';
+
+const mockRouter = { navigate: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) };
+let mockName: string;
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ name: mockName }) }));
+jest.mock('expo-linking', () => ({ openURL: jest.fn() }));
+// jest-expo leaves expoConfig empty; the app gets it from app.json.
+jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: jest.requireActual('../../../../app.json').expo } }));
+const open = jest.mocked(openURL);
+
+const show = (name: string) => {
+  mockName = name;
+  return render(<PageScreen />);
+};
+const EMAIL = 'Gửi email góp ý';
+
+beforeEach(() => jest.clearAllMocks());
+afterEach(() => {
+  CONTACT.email = null;
+});
+
+describe('PageScreen', () => {
+  it.each(['terms', 'privacy'] as const)('%s shows its title, its date and headed paragraphs', async (name) => {
+    await show(name);
+    expect(screen.getByRole('header', { name: PAGES[name].title })).toBeOnTheScreen();
+    expect(screen.getByText('Cập nhật 17/12/2026')).toBeOnTheScreen();
+    for (const { heading, body } of PAGES[name].sections) {
+      expect(screen.getByRole('header', { name: heading })).toBeOnTheScreen();
+      expect(screen.getByText(body)).toBeOnTheScreen();
+    }
+  });
+
+  it('a missing contact fact is marked', async () => {
+    await show('privacy');
+    expect(screen.getByText('[chưa điền], [chưa điền]')).toBeOnTheScreen();
+    expect(screen.getByText(/Supabase tại \[chưa điền\]\./)).toBeOnTheScreen();
+  });
+
+  it.each(['nope', 'constructor'])('an unknown page (%s) says so and can be closed', async (name) => {
+    await show(name);
+    expect(screen.getByText('Không tìm thấy trang')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Đóng' }));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('"Đóng" goes home when there is nothing to go back to', async () => {
+    mockRouter.canGoBack.mockReturnValueOnce(false);
+    await show('terms');
+    await fireEvent.press(screen.getByRole('button', { name: 'Đóng' }));
+    expect(mockRouter.replace).toHaveBeenCalledWith('/');
+  });
+
+  it('about shows the version and links to the other five pages', async () => {
+    await show('about');
+    expect(screen.getByText('Phiên bản 1.0.0')).toBeOnTheScreen();
+    for (const name of ['terms', 'privacy', 'health', 'help', 'licenses'] as const) {
+      await fireEvent.press(screen.getByRole('button', { name: PAGES[name].title }));
+      expect(mockRouter.navigate).toHaveBeenLastCalledWith(`/page/${name}`);
+    }
+  });
+
+  it('without an email there is no email button', async () => {
+    await show('about');
+    expect(screen.queryByRole('button', { name: EMAIL })).toBeNull();
+  });
+
+  it('with an email the button opens the mail app, on about only', async () => {
+    CONTACT.email = 'help@example.com';
+    open.mockResolvedValue(true);
+    await show('about');
+    await fireEvent.press(screen.getByRole('button', { name: EMAIL }));
+    expect(open).toHaveBeenCalledWith('mailto:help@example.com');
+    expect(screen.queryByText(/help@example.com/)).toBeNull();
+    await screen.unmount();
+    await show('help');
+    expect(screen.queryByRole('button', { name: EMAIL })).toBeNull();
+  });
+
+  it('when no mail app opens, the address is shown', async () => {
+    CONTACT.email = 'help@example.com';
+    open.mockRejectedValue(new Error('no app'));
+    await show('about');
+    await fireEvent.press(screen.getByRole('button', { name: EMAIL }));
+    expect(screen.getByText(/help@example.com/)).toBeOnTheScreen();
+  });
+});

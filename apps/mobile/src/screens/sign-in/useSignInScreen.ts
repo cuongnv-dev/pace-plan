@@ -33,5 +33,5 @@ export function useSignInScreen() {
     AccessibilityInfo.announceForAccessibility(message);
   };
 
-  return { busy, error, onGoogle, onLater: leave };
+  return { busy, error, onGoogle, onLater: leave, onTerms: () => router.navigate('/page/terms'), onPrivacy: () => router.navigate('/page/privacy') };
 }

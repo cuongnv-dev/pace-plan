@@ -247,6 +247,15 @@ const vi = {
     method: 'Dựa trên phương pháp Jack Daniels',
     google: 'Tiếp tục với Google',
     later: 'Để sau',
+    agree: 'Khi tiếp tục, bạn đồng ý với <terms>Điều khoản sử dụng</terms> và <privacy>Chính sách quyền riêng tư</privacy>.',
+  },
+  page: {
+    updated: 'Cập nhật {{date}}',
+    version: 'Phiên bản {{version}}',
+    notFound: 'Không tìm thấy trang',
+    email: 'Gửi email góp ý',
+    emailFailed: 'Không mở được ứng dụng email. Hãy gửi thư đến {{email}}',
+    close: 'Đóng',
   },
   form: {
     distance: 'Cự ly',

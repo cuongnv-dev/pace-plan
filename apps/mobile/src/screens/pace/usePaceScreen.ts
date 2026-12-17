@@ -43,6 +43,7 @@ export function usePaceScreen() {
     canCalculate: valid,
     onCalculate,
     onCreatePlan,
+    onAbout: () => router.navigate('/page/about'),
     result: outcome && {
       vdot: formatOneDecimal(outcome.vdot),
       paces: outcome.paces,
