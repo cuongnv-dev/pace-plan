@@ -158,8 +158,8 @@ describe.each(plans)('every session of a %s plan', (_id, input) => {
       const card = sessionCard(s, p, t);
       expect(card.km).toMatch(/^\d+(,\d)? km$/);
       const shown = card.parts.flatMap((part) => part.lines);
-      expect(shown).toEqual(sessionLines(s, p, t));
-      expect(shown.length).toBeGreaterThan(0);
+      expect(shown).toEqual(s.kind === 'race' ? [] : sessionLines(s, p, t)); // the race is its title and km
+      expect(shown.length > 0).toBe(s.kind !== 'race');
       expect(shown.length).toBeLessThanOrEqual(10);
       expect(card.time === null).toBe(s.kind === 'race');
       for (const text of [card.title, card.km, card.time ?? '-', ...shown.flatMap((l) => [l.text, l.rest ?? '-', spokenLine(l, t)])]) {

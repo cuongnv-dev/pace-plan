@@ -74,6 +74,7 @@ describe('SessionScreen', () => {
     mockDate = fm.raceDate;
     await render(<SessionScreen />);
     expect(screen.getByRole('header', { name: /Ngày đua/ })).toBeOnTheScreen();
+    expect(screen.getAllByText(/km$/)).toHaveLength(1); // not again as a line
     expect(screen.queryByRole('button', { name: 'Lời khuyên cho buổi này' })).toBeNull();
   });
 

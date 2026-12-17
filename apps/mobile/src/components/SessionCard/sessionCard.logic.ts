@@ -165,7 +165,7 @@ export const sessionCard = (session: Session, paces: ZonePaces, t: TFunction): S
   km: sessionKmText(session, t),
   time: sessionTimeText(session, paces, t),
   tags: [...(session.optional ? [t('session.optional')] : []), ...(session.raceSlot ? [t('session.raceSlot')] : [])],
-  parts: sessionParts(session, sessionLines(session, paces, t), paces, t),
+  parts: session.kind === 'race' ? [] : sessionParts(session, sessionLines(session, paces, t), paces, t), // the race is its title and km
 });
 
 /** A walk has no zone badge, so its text says it. */
