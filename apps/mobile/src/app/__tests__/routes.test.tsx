@@ -35,17 +35,17 @@ const input: PlanInput = {
 };
 
 describe('routes', () => {
-  it.each(['/today', '/create-plan', '/create-plan/profile', '/create-plan/plans', '/create-plan/generating', '/create-plan/review', '/session/2027-01-03', '/new-result'])('signed out, %s lands on the Pace calculator (Review Focus 5)', async (url) => {
+  it.each(['/today', '/create-plan', '/create-plan/profile', '/create-plan/plans', '/create-plan/generating', '/create-plan/review', '/session/2027-01-03', '/new-result', '/profile', '/personal-info'])('signed out, %s lands on the Pace calculator (Review Focus 5)', async (url) => {
     signedIn(null);
     await renderRouter(APP_DIR, { initialUrl: url });
     expect(await screen.findByRole('header', { name: 'Pace' })).toBeOnTheScreen();
     expect(screen.queryByText('Hôm nay')).toBeNull();
   });
 
-  it('signed in, / shows the three tabs', async () => {
+  it('signed in, / shows the four tabs', async () => {
     signedIn({ access_token: 't', user: { id: 'u1' } } as Session);
     await renderRouter(APP_DIR, { initialUrl: '/' });
-    for (const label of ['Hôm nay', 'Giáo án', 'Pace']) expect(await screen.findAllByText(label)).not.toHaveLength(0);
+    for (const label of ['Hôm nay', 'Giáo án', 'Pace', 'Hồ sơ']) expect(await screen.findAllByText(label)).not.toHaveLength(0);
   });
 
   it('signed in, the app opens on Today (D4b)', async () => {
@@ -149,6 +149,47 @@ describe('routes', () => {
     expect(screen).toHavePathname('/pace');
     expect(router.canDismiss()).toBe(false);
     jest.mocked(supabase.from).mockImplementation((() => fakeQuery({})) as never);
+  });
+
+  it('signing out from Profile lands on the signed-out calculator, with no way back', async () => {
+    let emit: (e: AuthChangeEvent, s: Session | null) => void = () => {};
+    auth.onAuthStateChange.mockImplementation((cb) => {
+      emit = cb as typeof emit;
+      emit('INITIAL_SESSION', { access_token: 't', user: { id: 'u1' } } as Session);
+      return { data: { subscription: { unsubscribe: jest.fn() } } } as never;
+    });
+    auth.signOut.mockImplementationOnce(async () => {
+      emit('SIGNED_OUT', null);
+      return { error: null };
+    });
+    await renderRouter(APP_DIR, { initialUrl: '/profile' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Đăng xuất' }));
+    await act(async () => {});
+    expect(screen).toHavePathname('/');
+    expect(screen.getByRole('header', { name: 'Pace' })).toBeOnTheScreen();
+    expect(screen.queryByText('Hồ sơ')).toBeNull();
+    expect(router.canGoBack()).toBe(false);
+  });
+
+  it('personal info saves and goes back to Profile, opened once by a double tap', async () => {
+    signedIn({ access_token: 't', user: { id: 'u1' } } as Session);
+    await renderRouter(APP_DIR, { initialUrl: '/profile' });
+    const card = await screen.findByRole('button', { name: 'Thêm thông tin cá nhân' });
+    await fireEvent.press(card);
+    await fireEvent.press(card);
+    expect(screen).toHavePathname('/personal-info');
+    await fireEvent.changeText(screen.getByLabelText('Tên'), 'Minh');
+    await fireEvent.press(screen.getByRole('button', { name: 'Lưu' }));
+    await act(async () => {});
+    expect(screen).toHavePathname('/profile');
+    expect(router.canDismiss()).toBe(false);
+  });
+
+  it('a link to personal info opens Profile: the data is not there yet', async () => {
+    signedIn({ access_token: 't', user: { id: 'u1' } } as Session);
+    await renderRouter(APP_DIR, { initialUrl: '/personal-info' });
+    expect(await screen.findByRole('button', { name: 'Thêm thông tin cá nhân' })).toBeOnTheScreen();
+    expect(screen).toHavePathname('/profile');
   });
 
   describe.each([

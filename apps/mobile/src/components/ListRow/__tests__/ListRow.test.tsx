@@ -2,6 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ListRow, ZoneBadge } from '@/components';
 
+const mockSymbol = jest.fn<null, [{ name: string }]>(() => null);
+jest.mock('expo-symbols', () => ({ SymbolView: (props: { name: string }) => mockSymbol(props) }));
+
 describe('ListRow', () => {
   it('shows label, detail, value and a leading element', async () => {
     await render(<ListRow leading={<ZoneBadge zone="M" />} label="Marathon" detail="Pace mục tiêu" value="4:52 /km" />);
@@ -22,5 +25,14 @@ describe('ListRow', () => {
     await render(<ListRow label="Sửa" accessibilityLabel="Sửa kết quả" onPress={onPress} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Sửa kết quả' }));
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('has a chevron as a button, unless it acts at once', async () => {
+    const { rerender } = await render(<ListRow label="Trợ giúp" onPress={jest.fn()} />);
+    expect(mockSymbol).toHaveBeenCalledWith(expect.objectContaining({ name: 'chevron.right' }));
+    mockSymbol.mockClear();
+    await rerender(<ListRow label="Đăng xuất" onPress={jest.fn()} chevron={false} />);
+    expect(screen.getByRole('button', { name: 'Đăng xuất' })).toBeOnTheScreen();
+    expect(mockSymbol).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,6 @@
 // All UI strings (Vietnamese, the only locale). `as const` keeps literal types so i18next type-checks keys and {{params}}.
 const vi = {
-  tabs: { today: 'Hôm nay', plan: 'Giáo án', pace: 'Pace' },
+  tabs: { today: 'Hôm nay', plan: 'Giáo án', pace: 'Pace', profile: 'Hồ sơ' },
   today: {
     title: 'Hôm nay',
     rest: 'Hôm nay nghỉ',
@@ -202,6 +202,22 @@ const vi = {
     weight: 'Cân nặng (kg)',
     height: 'Chiều cao (cm)',
   },
+  profileTab: {
+    title: 'Hồ sơ',
+    addPersonal: 'Thêm thông tin cá nhân',
+    weight: '{{kg}} kg',
+    height: '{{cm}} cm',
+    goal: 'Mục tiêu',
+    runs: '{{runs}} buổi mỗi tuần',
+    newPlan: 'Tạo giáo án mới',
+    newPlanNote: 'Giáo án hiện tại sẽ được lưu trữ khi bạn lưu giáo án mới.',
+    cancel: 'Hủy',
+    help: 'Trợ giúp',
+    legal: 'Pháp lý',
+    account: 'Tài khoản',
+    signOut: 'Đăng xuất',
+  },
+  personalInfo: { title: 'Thông tin cá nhân', save: 'Lưu' },
   pace: {
     title: 'Pace',
     resultRange: 'Nhập kết quả từ {{minKm}} km đến {{maxKm}} km',

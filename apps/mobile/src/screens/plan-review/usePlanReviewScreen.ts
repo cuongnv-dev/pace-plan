@@ -56,10 +56,11 @@ export function usePlanReviewScreen() {
     if (!saved.ok) {
       if (saved.firstResultSaved) {
         patchPlanDraft({ firstResult: null });
-        await reload();
       } else if (firstResult && saved.firstResultId !== undefined) {
         patchPlanDraft({ savedResult: { id: saved.firstResultId, result: firstResult } });
       }
+      // Part of it is stored: Profile and Pace must not keep the old data.
+      if (saved.firstResultSaved || getPlanDraft().profileSaved) await reload();
       return fail(saved.error);
     }
     setPendingResult(null);

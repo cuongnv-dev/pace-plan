@@ -191,6 +191,37 @@ describe('PlanReviewScreen: saving', () => {
     expect(mockRouter.replace).toHaveBeenCalledWith('/today');
   });
 
+  it.each([
+    ['works', async () => {}],
+    ['fails too', async () => { mockPlanData = { ...mockPlanData, status: 'error', data: null }; }],
+  ])('the plan failing after the profile was stored: it reloads once, so Profile is not old, and the retry works when the reload %s', async (_n, reload) => {
+    mockPlanData.reload.mockImplementation(reload);
+    save.mockResolvedValueOnce({ ok: false, error: 'network', firstResultSaved: false });
+    const personal = { ...EMPTY, weightKg: 70 };
+    draft(hm(), { personal });
+    await render(<PlanReviewScreen />);
+    await tick();
+    await fireEvent.press(create());
+    expect(mockPlanData.reload).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(NETWORK)).toBeOnTheScreen();
+    expect(screen.getByRole('checkbox')).toBeChecked();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+    await fireEvent.press(create());
+    expect(saveP).toHaveBeenLastCalledWith('u1', personal);
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(mockRouter.replace.mock.calls).toEqual([['/today']]);
+  });
+
+  it('the plan failing with nothing stored does not reload', async () => {
+    save.mockResolvedValueOnce({ ok: false, error: 'network', firstResultSaved: false });
+    draft();
+    await render(<PlanReviewScreen />);
+    await tick();
+    await fireEvent.press(create());
+    expect(screen.getByText(NETWORK)).toBeOnTheScreen();
+    expect(mockPlanData.reload).not.toHaveBeenCalled();
+  });
+
   it('the VDOT failing after the result was stored: the retry reuses the stored result, also after editing the form', async () => {
     save.mockResolvedValueOnce({ ok: false, error: 'network', firstResultSaved: false, firstResultId: 7 });
     draft(hm(), { firstResult: RESULT });

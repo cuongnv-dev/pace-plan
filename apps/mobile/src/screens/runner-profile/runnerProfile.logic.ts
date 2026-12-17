@@ -2,7 +2,6 @@ import {
   checkMinimums,
   completeLongestRun,
   parseDuration,
-  parseKm,
   PLAN_INPUT_LIMITS,
   validateLongestRunDraft,
   validatePlanInput,
@@ -12,71 +11,29 @@ import {
   type PlanInputError,
 } from '@paceplan/core';
 
-import { toIsoDate } from '@/components';
+import { parseNumber, readPersonal, toIsoDate, type PersonalErrors, type PersonalValues } from '@/components';
 import type { Profile } from '@/data/planApi';
 import type { GoalValues, ProfileValues } from '@/data/planDraft';
-
-/** Bounds of the optional personal fields. Weight and height follow the profiles table (numeric(4,1), integer). */
-export const PERSONAL_LIMITS = {
-  birthYearMin: 1920,
-  /** The runner is at least this old: the latest birth year is this year minus it. */
-  birthYearMinAge: 10,
-  weightKg: { min: 30, max: 200 },
-  heightCm: { min: 120, max: 220 },
-  nameMaxLength: 100, // profiles.display_name
-} as const;
-
-export const birthYearRange = (today: string) => ({ min: PERSONAL_LIMITS.birthYearMin, max: Number(today.slice(0, 4)) - PERSONAL_LIMITS.birthYearMinAge });
 
 export type ProfileFieldError =
   | 'required'
   | 'notNumber'
   | 'kmOutOfRange'
   | 'longestRunOutOfRange'
-  | 'longestRunMin'
-  | 'birthYear'
-  | 'weight'
-  | 'height';
-export type ProfileErrors = Partial<Record<keyof ProfileValues, ProfileFieldError>>;
+  | 'longestRunMin';
+export type ProfileErrors = Partial<Record<Exclude<keyof ProfileValues, keyof PersonalValues>, ProfileFieldError>> & PersonalErrors;
 /** Form-level codes: no field of this step owns them. */
 export type ProfileBlock = Exclude<PlanInputError, 'kmOutOfRange' | 'longestRunOutOfRange' | 'longestRunMin'> | MinimumCheck['block'][number];
 export type ProfileRead =
   | { ok: true; input: PlanInput; personal: Profile }
   | { ok: false; errors: ProfileErrors; blocks: ProfileBlock[] };
 
-/** Plain number typed with "." or ","; null on bad syntax. */
-export const parseNumber = (text: string): number | null => {
-  const m = parseKm(text);
-  return m === null ? null : m / 1000;
-};
-const inRange = (n: number, { min, max }: { min: number; max: number }) => n >= min && n <= max;
-
-/** Optional fields: empty is fine (null); a typed value must be valid. */
-function readPersonal(v: ProfileValues, today: string): { personal: Profile; errors: ProfileErrors } {
-  const errors: ProfileErrors = {};
-  const optional = <T>(text: string, key: 'birthYear' | 'weightKg' | 'heightCm', code: ProfileFieldError, read: (t: string) => T | null): T | null => {
-    if (!text.trim()) return null;
-    const n = read(text.trim());
-    if (n === null) errors[key] = code;
-    return n;
-  };
-  const year = birthYearRange(today);
-  const birthYear = optional(v.birthYear, 'birthYear', 'birthYear', (t) => (/^\d{4}$/.test(t) && inRange(Number(t), year) ? Number(t) : null));
-  const weightKg = optional(v.weightKg, 'weightKg', 'weight', (t) => {
-    const n = parseNumber(t);
-    return n !== null && inRange(n, PERSONAL_LIMITS.weightKg) ? Math.round(n * 10) / 10 : null;
-  });
-  const heightCm = optional(v.heightCm, 'heightCm', 'height', (t) => (/^\d+$/.test(t) && inRange(Number(t), PERSONAL_LIMITS.heightCm) ? Number(t) : null));
-  const displayName = v.name.trim().slice(0, PERSONAL_LIMITS.nameMaxLength) || null;
-  return { personal: { displayName, birthYear, sex: v.sex, weightKg, heightCm }, errors };
-}
-
 /**
  * Reads the profile step: answers and number syntax, then core's checks in order (longest-run draft, plan input,
  * block minimums). Each error goes to its field; codes with no field here go to `blocks`.
  */
 export function readProfile(v: ProfileValues, goal: GoalValues, vdot: number, today: string): ProfileRead {
-  const required = <K extends keyof ProfileValues>(key: K, errors: ProfileErrors) => {
+  const required = (key: 'consistentWeeks' | 'fastWorkouts', errors: ProfileErrors) => {
     if (v[key] === null) errors[key] = 'required';
   };
   const errors: ProfileErrors = {};

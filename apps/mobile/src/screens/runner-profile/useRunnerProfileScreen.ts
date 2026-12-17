@@ -4,21 +4,14 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard } from 'react-native';
 
-import { toIsoDate, type ChipOption } from '@/components';
+import { parseNumber, personalValues, toIsoDate, usePersonalForm, type ChipOption } from '@/components';
 import { getPendingResult } from '@/data/pendingResult';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { getPlanDraft, patchPlanDraft, resolveStart, type ProfileValues } from '@/data/planDraft';
 import { useFormState } from '@/hooks/useFormState';
 import { formatMinutes } from '@/i18n/formatMinutes';
 
-import {
-  birthYearRange,
-  parseNumber,
-  PERSONAL_LIMITS,
-  readProfile,
-  type ProfileBlock,
-  type ProfileErrors,
-} from './runnerProfile.logic';
+import { readProfile, type ProfileBlock, type ProfileErrors } from './runnerProfile.logic';
 
 const RUNS: RunsPerWeek[] = [3, 4, 5, 6];
 const DAYS: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
@@ -32,16 +25,13 @@ const SUNDAY: Weekday = 6; // D5c
 
 type YesNo = 'yes' | 'no';
 const toYesNo = (v: boolean | null): YesNo | null => (v === null ? null : v ? 'yes' : 'no');
-const toDigits = (n: number | null | undefined, comma = false) => (n == null ? '' : comma ? String(n).replace('.', ',') : String(n));
 
 /** Defaults (D5c): safety and fitness answers start unset; personal fields come from the saved profile. */
 function initialValues(saved: ReturnType<typeof usePlanData>['data']): ProfileValues {
-  const p = saved?.profile;
   return {
     km: '', longestUnit: 'km', longest: '', runsPerWeek: DEFAULT_RUNS, longRunDay: SUNDAY,
     fastWorkouts: null, consistentWeeks: null,
-    name: p?.displayName ?? '', birthYear: toDigits(p?.birthYear), sex: p?.sex ?? null,
-    weightKg: toDigits(p?.weightKg, true), heightCm: toDigits(p?.heightCm),
+    ...personalValues(saved?.profile ?? null),
   };
 }
 
@@ -53,12 +43,14 @@ export function useRunnerProfileScreen() {
   // Read once: saving clears the draft and the pending result while this screen is still under the next ones (Task 7).
   const [{ goal, pending }] = useState(() => ({ goal: getPlanDraft().goal, pending: getPendingResult() }));
   const start = planData.status === 'ready' ? resolveStart(planData.data?.vdot ?? null, pending) : null;
-  const { values, getValues, edit, showsError, isTyping } = useFormState<ProfileValues>(
+  const state = useFormState<ProfileValues>(
     () => getPlanDraft().profile ?? initialValues(planData.data),
     (profile) => patchPlanDraft({ profile }),
   );
+  const { values, getValues, edit, showsError, isTyping } = state;
   const read = goal && start ? readProfile(values, goal, start.vdot, toIsoDate(new Date())) : null;
   const errors: ProfileErrors = !read || read.ok ? {} : read.errors;
+  const personalForm = usePersonalForm(state, errors);
   // Typing in another field (name, weight) keeps the block: hiding it would make the button jump.
   const blocks = !read || read.ok || isTyping('km', 'longest') ? [] : read.blocks;
 
@@ -69,7 +61,7 @@ export function useRunnerProfileScreen() {
   }, [lost, router]);
 
   const unit = values.longestUnit;
-  const fieldError = (key: keyof ProfileValues, ...dependsOn: (keyof ProfileValues)[]): string | undefined => {
+  const fieldError = (key: 'km' | 'longest', ...dependsOn: (keyof ProfileValues)[]): string | undefined => {
     const code = errors[key];
     // An unanswered question shows no error: the disabled button says the form is not done.
     if (!code || code === 'required' || !showsError(key, ...dependsOn)) return undefined;
@@ -83,12 +75,6 @@ export function useRunnerProfileScreen() {
       case 'longestRunOutOfRange':
       case 'longestRunMin':
         return unit === 'km' ? t('errors.longestKm', kmLimits) : t('errors.longestMin', minLimits);
-      case 'birthYear':
-        return t('errors.birthYear', birthYearRange(toIsoDate(new Date())));
-      case 'weight':
-        return t('errors.weight', PERSONAL_LIMITS.weightKg);
-      case 'height':
-        return t('errors.height', PERSONAL_LIMITS.heightCm);
     }
   };
   const blockText = (code: ProfileBlock) =>
@@ -144,29 +130,12 @@ export function useRunnerProfileScreen() {
     consistentOptions: CONSISTENT.map(([value, key]) => ({ value: value as ConsistentWeeks, label: t(key) })),
     consistentWeeks: values.consistentWeeks,
     onConsistentChange: (consistentWeeks: ConsistentWeeks) => edit({ consistentWeeks }),
-    name: values.name,
-    onNameChange: (name: string) => edit({ name }, 'name'),
-    birthYear: values.birthYear,
-    birthYearError: fieldError('birthYear'),
-    onBirthYearChange: (birthYear: string) => edit({ birthYear }, 'birthYear'),
-    sexOptions: [
-      { value: 'male', label: t('profile.male') },
-      { value: 'female', label: t('profile.female') },
-      { value: 'none', label: t('profile.noSex') },
-    ] as ChipOption<'male' | 'female' | 'none'>[],
-    sex: (values.sex ?? 'none') as 'male' | 'female' | 'none',
-    onSexChange: (sex: 'male' | 'female' | 'none') => edit({ sex: sex === 'none' ? null : sex }),
-    weightKg: values.weightKg,
-    weightError: fieldError('weightKg'),
-    onWeightChange: (weightKg: string) => edit({ weightKg }, 'weightKg'),
-    heightCm: values.heightCm,
-    heightError: fieldError('heightCm'),
-    onHeightChange: (heightCm: string) => edit({ heightCm }, 'heightCm'),
   };
   return {
     status: planData.status === 'ready' ? null : planData.status,
     onRetry: planData.reload,
     form,
+    personalForm,
     blockTexts: blocks.map((code) => blockText(code)),
     canContinue: read?.ok ?? false,
     onContinue,

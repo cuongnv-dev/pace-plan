@@ -16,12 +16,14 @@ export type ListRowProps = {
   accessibilityLabel?: string;
   /** Shown before the label, e.g. a ZoneBadge. */
   leading?: ReactNode;
-  /** Makes the row a button, with a chevron. */
+  /** Makes the row a button. */
   onPress?: () => void;
+  /** The chevron of a button row (default true); false when it acts at once instead of opening a screen. */
+  chevron?: boolean;
 };
 
 /** One row of a Section; VoiceOver reads it as one element. */
-export function ListRow({ label, detail, value, leading, accessibilityLabel, onPress }: ListRowProps) {
+export function ListRow({ label, detail, value, leading, accessibilityLabel, onPress, chevron = true }: ListRowProps) {
   const { theme } = useUnistyles(); // the symbol takes a color prop, not a style
   const content = (
     <>
@@ -49,7 +51,7 @@ export function ListRow({ label, detail, value, leading, accessibilityLabel, onP
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} style={({ pressed }) => styles.row(pressed)}>
       {content}
-      <SymbolView name="chevron.right" size={16} tintColor={theme.color.textMuted} />
+      {chevron ? <SymbolView name="chevron.right" size={16} tintColor={theme.color.textMuted} /> : null}
     </Pressable>
   );
 }
