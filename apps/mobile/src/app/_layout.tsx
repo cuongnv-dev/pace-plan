@@ -18,6 +18,11 @@ function Routes() {
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="create-plan/index" />
+          <Stack.Screen name="create-plan/profile" />
+          <Stack.Screen name="create-plan/plans" />
+          <Stack.Screen name="create-plan/generating" />
+          <Stack.Screen name="create-plan/review" />
+          <Stack.Screen name="session/[date]" />
         </Stack.Protected>
       </Stack>
     </PlanDataProvider>

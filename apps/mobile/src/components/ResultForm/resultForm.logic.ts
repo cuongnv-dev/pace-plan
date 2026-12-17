@@ -2,7 +2,6 @@ import { formatKm, parseDuration, parseKm, RACE_DISTANCE_M, RESULT_LIMITS, valid
 
 export type DistanceChoice = '5K' | '10K' | 'HM' | 'FM' | 'custom';
 
-
 export type FormValues = { distance: DistanceChoice; customKm: string; duration: string; date: Date };
 
 export type FormErrors = {
@@ -22,10 +21,11 @@ export const resultKmRange = () => ({ minKm: formatKm(RESULT_LIMITS.minDistanceM
 export const toIsoDate = (d: Date): string => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
 /** Seconds → "m:ss" under an hour, "h:mm:ss" from an hour (the way the field is typed). */
-export const formatDuration = (s: number): string => {
+export const formatDuration = (seconds: number): string => {
+  const s = Math.round(seconds); // before the split, so 59.6 s carries into the minutes
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
-  const sec = pad2(Math.round(s % 60));
+  const sec = pad2(s % 60);
   return h > 0 ? `${h}:${pad2(m)}:${sec}` : `${m}:${sec}`;
 };
 
@@ -65,10 +65,3 @@ export function formatDurationInput(next: string, prev: string): string {
   const rest = digits.slice(0, -2);
   return rest.length <= 2 ? `${rest}:${ss}` : `${rest.slice(0, -2)}:${rest.slice(-2)}:${ss}`;
 }
-
-/** True when applying `patch` would not change `values` (dates compared by time). */
-export const isUnchanged = (values: FormValues, patch: Partial<FormValues>): boolean =>
-  Object.entries(patch).every(([key, next]) => {
-    const prev = values[key as keyof FormValues];
-    return next instanceof Date && prev instanceof Date ? next.getTime() === prev.getTime() : next === prev;
-  });

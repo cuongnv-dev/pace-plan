@@ -85,11 +85,11 @@ describe('hmSession', () => {
     });
 
     it('weeks 7 and 12: one 1600 m T, then 4 × 200 R', () => {
-      expect(main('TR1')).toEqual([{ zone: 'T', distanceM: 1600, repeat: 1 }, r200(4)]);
+      expect(main('TR1')).toEqual([{ zone: 'T', distanceM: 1600, repeat: 1, recoveryS: 60, recovery: 'rest' }, r200(4)]);
     });
 
     it('weeks 8 and 11: 3200 m T reps (2 min) for half the T cap, then 4 × 200 R (p308)', () => {
-      expect(main('T3200R')).toEqual([{ zone: 'T', distanceM: 3200, repeat: 1, recoveryS: 120 }, r200(4)]);
+      expect(main('T3200R')).toEqual([{ zone: 'T', distanceM: 3200, repeat: 1, recoveryS: 120, recovery: 'rest' }, r200(4)]);
     });
 
     it('week 9: 5–6 km continuous T within the 20-min limit, then 4 × 200 R', () => {
@@ -97,7 +97,7 @@ describe('hmSession', () => {
     });
 
     it('week 10: 4 × 200 R, one 1600 m T, 4 × 200 R', () => {
-      expect(main('RTR')).toEqual([r200(4), { zone: 'T', distanceM: 1600, repeat: 1 }, r200(4)]);
+      expect(main('RTR')).toEqual([r200(4), { zone: 'T', distanceM: 1600, repeat: 1, recoveryS: 60, recovery: 'rest' }, r200(4)]);
     });
 
     it('H 2/1, 3/2, 4/3, 5/4 min (rep / jog), total ≤ the time of min(10 km, 8%) at 5K race pace (p306)', () => {
@@ -111,16 +111,16 @@ describe('hmSession', () => {
     });
 
     it('1000 m I with 3 min jog, the I cap', () => {
-      expect(main('I1000')).toEqual([{ zone: 'I', distanceM: 1000, repeat: 6, recoveryS: 180 }]);
+      expect(main('I1000')).toEqual([{ zone: 'I', distanceM: 1000, repeat: 6, recoveryS: 180, recovery: 'jog' }]);
     });
 
     it('T reps: 1600 m with 1 min, 3200 m with 2 min, the T cap', () => {
-      expect(main('T1600')).toEqual([{ zone: 'T', distanceM: 1600, repeat: 5, recoveryS: 60 }]);
-      expect(main('T3200')).toEqual([{ zone: 'T', distanceM: 3200, repeat: 2, recoveryS: 120 }]);
+      expect(main('T1600')).toEqual([{ zone: 'T', distanceM: 1600, repeat: 5, recoveryS: 60, recovery: 'rest' }]);
+      expect(main('T3200')).toEqual([{ zone: 'T', distanceM: 3200, repeat: 2, recoveryS: 120, recovery: 'rest' }]);
     });
 
     it('week 17: 1600 m T reps for half the T cap, then 4 × 200 R', () => {
-      expect(main('T1600R')).toEqual([{ zone: 'T', distanceM: 1600, repeat: 2, recoveryS: 60 }, r200(4)]);
+      expect(main('T1600R')).toEqual([{ zone: 'T', distanceM: 1600, repeat: 2, recoveryS: 60, recovery: 'rest' }, r200(4)]);
     });
 
     it('weeks 14, 16, 18: 20 min continuous T, then 6 or 4 × 200 R', () => {
@@ -130,8 +130,8 @@ describe('hmSession', () => {
 
     it('week 21: 3 × 5 min T (1 min), 3 × 3 min I (2 min jog), 3 × 400 R (400 jog)', () => {
       expect(main('TIR')).toEqual([
-        tTime(300, { repeat: 3, recoveryS: 60 }),
-        { zone: 'I', durationS: 180, distanceM: Math.floor((180 / I52) * 1000), repeat: 3, recoveryS: 120 },
+        tTime(300, { repeat: 3, recoveryS: 60, recovery: 'rest' }),
+        { zone: 'I', durationS: 180, distanceM: Math.floor((180 / I52) * 1000), repeat: 3, recoveryS: 120, recovery: 'jog' },
         { zone: 'R', distanceM: 400, repeat: 3, recoveryM: 400 },
       ]);
     });
@@ -145,8 +145,8 @@ describe('hmSession', () => {
     });
 
     it('week 23: 2 × 10 min T (2 min) + 2 × 5 min T (1 min); 5-min reps dropped first to fit the T cap', () => {
-      expect(main('T10')).toEqual([tTime(600, { repeat: 2, recoveryS: 120 }), tTime(300, { repeat: 2, recoveryS: 60 })]);
-      expect(main('T10', ctx(52, 60, 15))).toEqual([tTime(600, { repeat: 2, recoveryS: 120 })]);
+      expect(main('T10')).toEqual([tTime(600, { repeat: 2, recoveryS: 120, recovery: 'rest' }), tTime(300, { repeat: 2, recoveryS: 60, recovery: 'rest' })]);
+      expect(main('T10', ctx(52, 60, 15))).toEqual([tTime(600, { repeat: 2, recoveryS: 120, recovery: 'rest' })]);
     });
 
     it('week 10: long run < 90 min at E slow', () => {
@@ -193,6 +193,6 @@ describe('hmSession', () => {
 
   it('race-week T: 3 × 1600 m with 2 min rest (DANIELS Ch.13 wk 24)', () => {
     const s = hmSession('T1600x3', C52);
-    expect(s.kind === 'quality' && s.steps[1]).toEqual({ zone: 'T', distanceM: 1600, repeat: 3, recoveryS: 120 });
+    expect(s.kind === 'quality' && s.steps[1]).toEqual({ zone: 'T', distanceM: 1600, repeat: 3, recoveryS: 120, recovery: 'rest' });
   });
 });

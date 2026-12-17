@@ -24,20 +24,19 @@ describe('useResultForm', () => {
     expect(onEdit).toHaveBeenCalledTimes(1);
   });
 
-  it('returns the result on a valid submit, and shows then clears errors on an invalid one', async () => {
+  it('is valid only with a full result, and shows a wrong time after a pause in typing', async () => {
+    jest.useFakeTimers();
     const { result } = await renderHook(() => useResultForm());
-    let read: ReturnType<typeof result.current.submit> = null;
-    await act(() => {
-      read = result.current.submit();
-    });
-    expect(read).toBeNull();
+    expect(result.current.valid).toBe(false);
+    expect(result.current.submit()).toBeNull();
+    await act(() => result.current.form.onDurationChange('19'));
+    expect(result.current.form.durationError).toBeUndefined();
+    await act(() => jest.advanceTimersByTime(1000));
     expect(result.current.form.durationError).toBeTruthy();
-
     await act(() => result.current.form.onDurationChange('19:17'));
     expect(result.current.form.durationError).toBeUndefined();
-    await act(() => {
-      read = result.current.submit();
-    });
-    expect(read).toMatchObject({ ok: true, result: { distanceM: 5000, durationS: 1157 } });
+    expect(result.current.valid).toBe(true);
+    expect(result.current.submit()).toMatchObject({ ok: true, result: { distanceM: 5000, durationS: 1157 } });
+    jest.useRealTimers();
   });
 });

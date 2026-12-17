@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, daysBetween, mondayOf, stepKm, weekday } from '../../src/index';
+import { addDays, daysBetween, stepKm, trainingWeekCount, weekday, weekSessionsKm, type Session, type Week } from '../../src/index';
 
 describe('plan dates', () => {
   it('adds days across a DST change without shifting the date', () => {
@@ -15,8 +15,6 @@ describe('plan dates', () => {
   it('numbers weekdays from Monday = 0 to Sunday = 6', () => {
     expect(weekday('2026-12-14')).toBe(0);
     expect(weekday('2026-12-20')).toBe(6);
-    expect(mondayOf('2026-12-17')).toBe('2026-12-14');
-    expect(mondayOf('2026-12-14')).toBe('2026-12-14');
   });
 });
 
@@ -29,4 +27,28 @@ describe('step km', () => {
   it('counts duration steps (strides) as 0 km', () => {
     expect(stepKm({ zone: 'R', durationS: 20, repeat: 6 })).toBe(0);
   });
+});
+
+describe('weekSessionsKm', () => {
+  const run = (km: number, kind: Session['kind'] = 'easy'): Session => ({ date: '2027-01-04', kind, steps: [{ zone: 'E', distanceM: km * 1000 }] });
+  const week = (sessions: Session[]): Week => ({ index: 1, phase: 'I', start: '2027-01-04', days: 7, km: 99, recovery: false, taper: false, sessions });
+
+  it('adds the km of the sessions, floored, not the planned week km', () => {
+    expect(weekSessionsKm(week([run(10), run(8.7)]))).toBe(18);
+    expect(weekSessionsKm(week([]))).toBe(0);
+  });
+
+  it('leaves the race out', () => {
+    expect(weekSessionsKm(week([run(5), run(21.0975, 'race')]))).toBe(5);
+  });
+
+  it('a float sum just under a whole km is not cut to the km below', () => {
+    expect(weekSessionsKm(week([...Array(10)].map(() => run(0.1))))).toBe(1); // 0.1 ten times is 0.9999999999999999
+  });
+});
+
+it('trainingWeekCount leaves out week 0', () => {
+  const week = (index: number): Week => ({ index, phase: 'I', start: '2027-01-04', days: 7, km: 0, recovery: false, taper: false, sessions: [] });
+  expect(trainingWeekCount({ weeks: [week(0), week(1), week(2)] })).toBe(2);
+  expect(trainingWeekCount({ weeks: [week(1), week(2)] })).toBe(2);
 });

@@ -13,6 +13,9 @@ export const vdotFromResult = (distanceM: number, durationS: number): number => 
   return vo2AtVelocity(distanceM / t) / fractionOfVo2Max(t);
 };
 
+/** The VDOT the app shows, saves and takes paces from: one decimal, so the Pace tab and a plan give the same paces (owner 2026-12-16). */
+export const shownVdot = (distanceM: number, durationS: number): number => Math.round(vdotFromResult(distanceM, durationS) * 10) / 10;
+
 /** Velocity (m/min) whose oxygen cost is vo2: positive root of the VO2 polynomial. */
 export const velocityAtVo2 = (vo2: number): number => {
   const a = 0.000104;

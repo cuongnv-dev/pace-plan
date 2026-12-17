@@ -61,9 +61,9 @@ describe('fmSession', () => {
     const s = fmSession({ pieces: [{ z: 'E', mi: 1 }, { z: 'T', mi: 2 }, { rest: 2 }, { x: 4, rep: { z: 'R', m: 400 }, rec: { jogM: 400 } }, { x: 3, rep: { z: 'I', m: 1000 }, rec: { jogMin: 2 } }, { z: 'E', min: 10 }] }, ctx(100));
     expect(s.kind !== 'easy' && s.steps).toEqual([
       { zone: 'E', distanceM: 1600 },
-      { zone: 'T', distanceM: 3200, recoveryS: 120 },
+      { zone: 'T', distanceM: 3200, recoveryS: 120, recovery: 'rest' },
       { zone: 'R', distanceM: 400, repeat: 4, recoveryM: 400 },
-      { zone: 'I', distanceM: 1000, repeat: 2, recoveryS: 120 }, // T + I + R: a third each, I cap 8 / 3 = 2.67 km
+      { zone: 'I', distanceM: 1000, repeat: 2, recoveryS: 120, recovery: 'jog' }, // T + I + R: a third each, I cap 8 / 3 = 2.67 km
       { zone: 'E', durationS: 600, distanceM: expect.any(Number) },
     ]);
   });
@@ -95,8 +95,8 @@ describe('fmSession: a standing rest after a rep group', () => {
   it('band 2 wk 13 Q2: 1T reps keep 60 s between reps, 180 s only after the last', () => {
     const t = steps(fmSession(cell(1, 13, 'q2'), ctx(400))).filter((st) => st.zone === 'T');
     expect(t).toEqual([
-      { zone: 'T', distanceM: 1600, repeat: 2, recoveryS: 60 },
-      { zone: 'T', distanceM: 1600, recoveryS: 180 },
+      { zone: 'T', distanceM: 1600, repeat: 2, recoveryS: 60, recovery: 'rest' },
+      { zone: 'T', distanceM: 1600, recoveryS: 180, recovery: 'rest' },
     ]);
   });
   it('band 2 wk 17 Q2: T reps with no printed rest get 1 min per 5 min of rep, 180 s after the last', () => {
@@ -104,8 +104,8 @@ describe('fmSession: a standing rest after a rep group', () => {
     const rest = Math.floor((1.6 * pacesForVdot(50).T) / 60 / 5) * 60;
     expect(rest).toBeGreaterThan(0);
     expect(t).toEqual([
-      { zone: 'T', distanceM: 1600, repeat: 2, recoveryS: rest },
-      { zone: 'T', distanceM: 1600, recoveryS: 180 },
+      { zone: 'T', distanceM: 1600, repeat: 2, recoveryS: rest, recovery: 'rest' },
+      { zone: 'T', distanceM: 1600, recoveryS: 180, recovery: 'rest' },
     ]);
   });
 });
@@ -118,9 +118,9 @@ describe('fmSession: time cells (Table 14.8)', () => {
     const e = { zone: 'E', durationS: 600, distanceM: kmForMinutes(10, p.E.slow) * 1000 };
     expect(s.kind !== 'easy' && s.steps).toEqual([
       e,
-      { zone: 'T', durationS: 300, distanceM: at('T', 5), repeat: 3, recoveryS: 60 },
-      { zone: 'I', durationS: 120, distanceM: at('I', 2), repeat: 5, recoveryS: 120 },
-      { zone: 'R', durationS: 60, distanceM: at('R', 1), repeat: 5, recoveryS: 120 },
+      { zone: 'T', durationS: 300, distanceM: at('T', 5), repeat: 3, recoveryS: 60, recovery: 'rest' },
+      { zone: 'I', durationS: 120, distanceM: at('I', 2), repeat: 5, recoveryS: 120, recovery: 'jog' },
+      { zone: 'R', durationS: 60, distanceM: at('R', 1), repeat: 5, recoveryS: 120, recovery: 'jog' },
       e,
     ]);
   });

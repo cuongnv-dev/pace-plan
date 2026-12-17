@@ -1,0 +1,34 @@
+import type { IsoDate, Session, Week } from '@paceplan/core';
+import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+
+import { sessionCard } from '@/components';
+import { usePlanData } from '@/data/PlanDataProvider';
+import { planWeeks } from '@/data/planWeeks.logic';
+import { weekPaces } from '@/data/weekPaces.logic';
+import { useToday } from '@/hooks/useToday';
+
+import { todayView } from './today.logic';
+
+/** Today: the session of the runner's local day, the next one on a rest day, or the way to a new plan. */
+export function useTodayScreen() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { status, data, reload } = usePlanData();
+  const today = useToday();
+  const active = data?.active ?? null;
+  const view = todayView(active?.plan ?? null, today);
+
+  const card = (session: Session, week: Week) => active && sessionCard(session, weekPaces(week, data?.vdot, active.input), t);
+
+  return {
+    // Not ready yet: the screen shows loading or the retry.
+    status: status === 'ready' ? null : status,
+    onRetry: reload,
+    kind: view.kind,
+    card: view.kind === 'session' ? card(view.session, view.week) : view.kind === 'rest' ? card(view.next, view.week) : null,
+    week: active ? (planWeeks(active.plan, today, t).find((w) => w.isCurrent) ?? null) : null,
+    onOpenDay: (date: IsoDate) => router.navigate(`/session/${date}`), // not push: a double tap must not open it twice
+    onCreatePlan: () => router.navigate('/create-plan'), // not push: a double tap must not open it twice
+  };
+}

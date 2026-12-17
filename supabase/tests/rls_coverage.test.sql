@@ -2,13 +2,14 @@
 -- The catalog checks read pg_class, so a table added later is covered without editing this file.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(10);
 
 select has_table('public', 'results', 'results exists');
 select has_table('public', 'vdot_history', 'vdot_history exists');
 select has_table('public', 'plans', 'plans exists');
 select has_table('public', 'planned_sessions', 'planned_sessions exists');
 select has_table('public', 'run_logs', 'run_logs exists');
+select has_table('public', 'profiles', 'profiles exists');
 
 select is_empty(
   $$select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -44,13 +45,15 @@ insert into public.planned_sessions (id, user_id, plan_id, week_index, session_d
   values (901, '00000000-0000-0000-0000-00000000000b', 900, 1, '2027-01-04', 'easy', '[]');
 insert into public.run_logs (user_id, session_id, run_date, distance_m, duration_s, feel)
   values ('00000000-0000-0000-0000-00000000000b', 901, '2027-01-04', 8000, 2880, 'ok');
+insert into public.profiles (user_id, display_name) values ('00000000-0000-0000-0000-00000000000b', 'B');
 delete from auth.users where id = '00000000-0000-0000-0000-00000000000b';
 select is(
   (select (select count(*) from public.results where user_id = '00000000-0000-0000-0000-00000000000b')
         + (select count(*) from public.vdot_history where user_id = '00000000-0000-0000-0000-00000000000b')
         + (select count(*) from public.plans where user_id = '00000000-0000-0000-0000-00000000000b')
         + (select count(*) from public.planned_sessions where user_id = '00000000-0000-0000-0000-00000000000b')
-        + (select count(*) from public.run_logs where user_id = '00000000-0000-0000-0000-00000000000b')),
+        + (select count(*) from public.run_logs where user_id = '00000000-0000-0000-0000-00000000000b')
+        + (select count(*) from public.profiles where user_id = '00000000-0000-0000-0000-00000000000b')),
   0::bigint, 'deleting a user deletes every row of theirs');
 
 select * from finish();

@@ -4,6 +4,16 @@ import { floorTo } from './limits';
 import { easyRun } from './templates';
 import type { IsoDate, PlanInput, Session, Week } from './types';
 
+/** A day that gets an E run, with its strides. */
+export type EDay = { date: IsoDate; strides: boolean; count?: number; durationS?: number; restS?: number };
+
+/** Marks strides on the E day without them nearest `target` (the earlier one on a tie); none left → no change. */
+export const addStridesNear = (days: EDay[], target: IsoDate, count: number): void => {
+  const dist = (d: EDay) => Math.abs(daysBetween(target, d.date));
+  const pick = days.filter((d) => !d.strides).sort((a, b) => dist(a) - dist(b) || a.date.localeCompare(b.date))[0];
+  if (pick) Object.assign(pick, { strides: true, count });
+};
+
 /** Longest E run allowed: the long run (this week's, else the last one), else the input's longest run. */
 export const easyCapKm = (longRef: Session | undefined, input: PlanInput): number =>
   TPL.easyMaxOfLongRun * (longRef ? sessionKm(longRef) : input.longestRunKm);
@@ -21,7 +31,7 @@ export const bookEasyRun = (date: IsoDate, km: number, minKm: number, durationS:
  */
 export const easyFill = (
   remaining: number,
-  days: { date: string; strides: boolean; count?: number; durationS?: number }[],
+  days: EDay[],
   minKm: number,
   maxKm = Infinity,
 ): Session[] => {
@@ -32,7 +42,7 @@ export const easyFill = (
     if (per >= minKm) break;
     runs.pop();
   }
-  return runs.map((r) => ({ date: r.date, kind: 'easy', steps: easyRun(per, r.strides, r.count, r.durationS) }));
+  return runs.map((r) => ({ date: r.date, kind: 'easy', steps: easyRun(per, r.strides, r.count, r.durationS, r.restS) }));
 };
 
 /** Week 0 (D2d): E only, on its last days, strides from the 3rd run. */

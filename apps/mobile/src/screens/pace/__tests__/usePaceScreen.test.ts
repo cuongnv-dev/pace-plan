@@ -1,9 +1,12 @@
+import { pacesForVdot } from '@paceplan/core';
 import { act, renderHook } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 
+import { resolveStart } from '@/data/planDraft';
+
 import { usePaceScreen } from '../usePaceScreen';
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: jest.fn() }) }));
 
 describe('usePaceScreen', () => {
   it('returns the accepted result range from core, formatted in Vietnamese', async () => {
@@ -20,12 +23,25 @@ describe('usePaceScreen', () => {
     expect(result.current.result?.warning).toBeUndefined();
   });
 
+  it('takes its paces from the VDOT a plan of the same result starts from', async () => {
+    const { result } = await renderHook(() => usePaceScreen());
+    for (const duration of ['19:17', '22:41', '25:08', '28:30']) {
+      await act(() => result.current.form.onDurationChange(duration));
+      await act(() => result.current.onCalculate());
+      const [min, sec] = duration.split(':').map(Number);
+      const start = resolveStart(null, { distanceM: 5000, durationS: min * 60 + sec, date: '2026-12-16' } as never);
+      expect(result.current.result?.paces).toEqual(pacesForVdot(start?.vdot ?? 0));
+    }
+  });
+
   it('formats the duration range error with the bounds from core', async () => {
+    jest.useFakeTimers();
     const { result } = await renderHook(() => usePaceScreen());
     await act(() => result.current.form.onDurationChange('3:00'));
-    await act(() => result.current.onCalculate());
+    await act(() => jest.advanceTimersByTime(1000)); // the typing pause
     expect(result.current.form.durationError).toMatch(/3:30.*6:00:00/);
-    expect(result.current.result).toBeNull();
+    expect(result.current.canCalculate).toBe(false);
+    jest.useRealTimers();
   });
 
   it('announces the result for VoiceOver, with the warning when there is one', async () => {

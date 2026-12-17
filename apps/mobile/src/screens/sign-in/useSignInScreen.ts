@@ -21,8 +21,12 @@ export function useSignInScreen() {
     setError(null);
     const result = await signInWithGoogle();
     setBusy(false);
-    // Signed in, the guard drops this screen: go on to the plan flow with the carried result, or to Today.
-    if (result.ok) return router.replace(getPendingResult() ? '/create-plan' : '/today');
+    if (result.ok) {
+      // Signed in, the guard drops this screen. Today goes under the plan flow, so the runner can swipe out of it.
+      router.replace('/today');
+      if (getPendingResult()) router.navigate('/create-plan');
+      return;
+    }
     if (result.error === 'cancelled') return; // the user chose to stop: not an error
     const message = t(result.error === 'network' ? 'errors.signInNetwork' : 'errors.signInFailed');
     setError(message);

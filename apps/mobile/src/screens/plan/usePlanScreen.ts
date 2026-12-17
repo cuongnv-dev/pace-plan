@@ -1,0 +1,46 @@
+import type { IsoDate } from '@paceplan/core';
+import { useRouter } from 'expo-router';
+import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { LayoutChangeEvent, ScrollViewInstance } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useUnistyles } from 'react-native-unistyles';
+
+import { usePlanData } from '@/data/PlanDataProvider';
+import { planWeeks } from '@/data/planWeeks.logic';
+import { useToday } from '@/hooks/useToday';
+
+import { planSummary } from './plan.logic';
+
+/** Plan: the active plan by week, opened at the current week. */
+export function usePlanScreen() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { theme } = useUnistyles();
+  const insets = useSafeAreaInsets(); // inside a tab, bottom counts the tab bar
+  const { status, data, reload } = usePlanData();
+  const today = useToday();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const scrolled = useRef<ScrollViewInstance>(null); // the list already scrolled; a new plan or a reload mounts a new list
+  const active = data?.active ?? null;
+  const weeks = active ? planWeeks(active.plan, today, t) : [];
+
+  return {
+    status: status === 'ready' ? null : status,
+    onRetry: reload,
+    planId: active?.id,
+    summary: active && planSummary(active, t),
+    weeks,
+    scrollRef,
+    insets,
+    onCurrentWeekLayout: ({ nativeEvent }: LayoutChangeEvent) => {
+      const list = scrollRef.current;
+      if (!list || scrolled.current === list) return;
+      scrolled.current = list;
+      if (weeks[0].isCurrent) return; // already in view, and the summary above it stays visible
+      list.scrollTo({ y: nativeEvent.layout.y - insets.top - theme.space.md, animated: false });
+    },
+    onOpenDay: (date: IsoDate) => router.navigate(`/session/${date}`), // not push: a double tap must not open it twice
+    onCreatePlan: () => router.navigate('/create-plan'),
+  };
+}

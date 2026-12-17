@@ -5,7 +5,7 @@ import type { IsoDate } from '../types';
 
 /**
  * 7-day weeks ending on race day (HM, spec 7.3): every week ends on the race weekday. Leftover days at the start
- * become week 0 (fewer than 4) or a partial week 1, as `planCalendar` does.
+ * become week 0 (fewer than 4) or a partial week 1.
  */
 export const raceCalendar = (today: IsoDate, raceDate: IsoDate): PlanCalendar => {
   const days = daysBetween(today, raceDate) + 1;

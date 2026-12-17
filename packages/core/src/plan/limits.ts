@@ -1,6 +1,6 @@
 import { EASY, LONG_RUN, QUALITY_LIMITS, REP_CAPS } from '../rules';
 import { daysBetween, sessionKm } from './dates';
-import type { Goal, IsoDate, PlanInput, Session } from './types';
+import type { Goal, IsoDate, Plan, PlanInput, Session, Week } from './types';
 
 /** Float tolerance for km and seconds sums: a value equal to a limit stays within it. */
 export const KM_EPS = 1e-6;
@@ -8,6 +8,13 @@ export const KM_EPS = 1e-6;
 
 /** Round `km` down to a multiple of `step`; 1e-9 keeps 2.9999999 (float error) from dropping a whole step. */
 export const floorTo = (km: number, step: number) => Math.floor(km / step + 1e-9) * step;
+
+/** Whole km of a week's sessions without the race: the week km shown on screen (spec 6, D5k). `week.km` is the planned budget. */
+export const weekSessionsKm = (week: Pick<Week, 'sessions'>): number =>
+  floorTo(week.sessions.filter((s) => s.kind !== 'race').reduce((sum, s) => sum + sessionKm(s), 0), 1);
+
+/** Training weeks of a plan: week 0 (the leftover days before week 1) is not counted. */
+export const trainingWeekCount = ({ weeks }: Pick<Plan, 'weeks'>): number => weeks.filter((w) => w.index > 0).length;
 
 /** Km covered in `minutes` at `paceSecPerKm`, rounded up to 0.5 km. */
 export const kmForMinutes = (minutes: number, paceSecPerKm: number): number =>
@@ -60,10 +67,4 @@ export const zoneLimitKm = (zone: 'M' | 'T' | 'I' | 'R', weekKm: number, paceSec
   if (zone === 'T') return Math.min(QUALITY_LIMITS.T.share * weekKm, QUALITY_LIMITS.T.maxKm);
   const { share, maxKm } = QUALITY_LIMITS[zone];
   return Math.min(share * weekKm, maxKm);
-};
-
-/** Fast km for a quality session of `zone` (spec 7.3); null below the T/I/R floor (M has none). */
-export const qualityFastKm = (zone: 'M' | 'T' | 'I' | 'R', weekKm: number, paceSecPerKm: number): number | null => {
-  const km = zoneLimitKm(zone, weekKm, paceSecPerKm);
-  return zone !== 'M' && km < QUALITY_LIMITS.floorKm[zone] ? null : km;
 };

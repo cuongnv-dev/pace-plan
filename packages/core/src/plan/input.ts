@@ -1,13 +1,14 @@
 import { PLAN_INPUT_LIMITS, PLAN_WEEKS, RESULT_LIMITS, VDOT_LIMITS } from '../rules';
+import { RACE_DISTANCE_M } from '../distances';
 import { assertIsoDate, daysBetween } from './dates';
 import { pacesForVdot } from '../paces';
 import { floorTo, minutesForKm } from './limits';
+import { vdotFromResult } from '../vdot';
 import type { PlanInput } from './types';
 
 export type PlanInputError =
   | 'raceTooSoon'
   | 'raceTooFar'
-  | 'cannotRun5k'
   | 'kmOutOfRange'
   | 'longestRunOutOfRange'
   | 'longestRunMin'
@@ -17,20 +18,29 @@ export type PlanInputError =
 
 const within = (n: number, { min, max }: { min: number; max: number }) => n >= min && n <= max;
 
-/** Every reason the create-plan input is rejected (spec 7.2, D2v); empty when it is valid. */
-export const validatePlanInput = (input: PlanInput): PlanInputError[] => {
+/**
+ * The goal step of the form: race date window and goal time. A time faster than VDOT 85 is an input error too
+ * (owner 2026-12-15, D5f): "430" typed for 4:30 would be read as 4 min 30 s.
+ */
+export const validateGoal = (g: Pick<PlanInput, 'goal' | 'today' | 'raceDate' | 'goalTimeS'>): PlanInputError[] => {
   const errors: PlanInputError[] = [];
-  const daysOut = daysBetween(assertIsoDate(input.today), assertIsoDate(input.raceDate));
+  const daysOut = daysBetween(assertIsoDate(g.today), assertIsoDate(g.raceDate));
   if (daysOut < PLAN_WEEKS.minDaysOut) errors.push('raceTooSoon');
   if (daysOut > PLAN_WEEKS.maxDaysOut) errors.push('raceTooFar');
-  if (!input.canRun5k) errors.push('cannotRun5k');
+  const inDuration = within(g.goalTimeS, { min: RESULT_LIMITS.minDurationS, max: RESULT_LIMITS.maxDurationS });
+  if (!inDuration || vdotFromResult(RACE_DISTANCE_M[g.goal], g.goalTimeS) > VDOT_LIMITS.max) errors.push('goalTimeOutOfRange');
+  return errors;
+};
+
+/** Every reason the create-plan input is rejected (spec 7.2, D2v); empty when it is valid. */
+export const validatePlanInput = (input: PlanInput): PlanInputError[] => {
+  const goalErrors = validateGoal(input);
+  const errors: PlanInputError[] = goalErrors.filter((e) => e !== 'goalTimeOutOfRange');
   if (!within(input.currentKmPerWeek, PLAN_INPUT_LIMITS.kmPerWeek)) errors.push('kmOutOfRange');
   if (!within(input.longestRunKm, PLAN_INPUT_LIMITS.longestRunKm) || input.longestRunKm > input.currentKmPerWeek) {
     errors.push('longestRunOutOfRange');
   }
-  if (!within(input.goalTimeS, { min: RESULT_LIMITS.minDurationS, max: RESULT_LIMITS.maxDurationS })) {
-    errors.push('goalTimeOutOfRange');
-  }
+  if (goalErrors.includes('goalTimeOutOfRange')) errors.push('goalTimeOutOfRange'); // keeps the error order
   if (!within(input.vdot, VDOT_LIMITS)) errors.push('vdotOutOfRange');
   if (!Number.isInteger(input.runsPerWeek) || !within(input.runsPerWeek, PLAN_INPUT_LIMITS.runsPerWeek)) {
     errors.push('runsOutOfRange');

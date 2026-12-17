@@ -6,7 +6,7 @@ import {
 
 const base: PlanInput = {
   goal: 'FM', today: '2026-12-27', raceDate: '2027-05-02', goalTimeS: 3 * 3600 + 30 * 60, runsPerWeek: 6, longRunDay: 6,
-  currentKmPerWeek: 80, longestRunKm: 26, canRun5k: true, vdot: 50,
+  currentKmPerWeek: 80, longestRunKm: 26, vdot: 50,
 };
 const f18 = { ...base, fmPlan: 'final18' as const, currentKmPerWeek: 130, longestRunKm: 32 };
 
@@ -112,6 +112,22 @@ describe('generatePlan FM (Final 18 by time, Table 14.8)', () => {
       const plan = generatePlan(i);
       for (const w of plan.weeks) expect(w.km, `week ${w.index}`).toBe(Math.floor(w.sessions.filter((s) => s.kind !== 'race').reduce((a, s) => a + sessionKm(s), 0)));
       expect(validatePlan(plan, i)).toEqual([]);
+    }
+  });
+
+  it('keeps every run and the staircase km when the E runs can hold them (audit 2026-12-16: rounding shrank the weeks)', () => {
+    for (const w of generatePlan(f18t).weeks.slice(0, 17)) {
+      expect(w.sessions, `week ${w.index}`).toHaveLength(6);
+      expect(w.km, `week ${w.index}`).toBeGreaterThan(0.95 * levelAt(130, 6, w.index));
+    }
+  });
+
+  it('shortens the long run, not the whole week, when rounding puts it over its cap (5 runs)', () => {
+    for (const [km, vdot] of [[140, 70], [125, 60]] as const) { // weeks 10–17 were 62–114 km, weeks 4–17 63–115 km
+      const i = { ...f18t, runsPerWeek: 5 as const, currentKmPerWeek: km, vdot };
+      const plan = generatePlan(i);
+      expect(validatePlan(plan, i)).toEqual([]);
+      for (const w of plan.weeks.slice(3, 17)) expect(w.km, `${km} km, week ${w.index}`).toBeGreaterThan(0.95 * km);
     }
   });
 

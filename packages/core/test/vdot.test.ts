@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { raceTimeForVdot, vdotFromResult, velocityAtVo2 } from '../src/index';
+import { raceTimeForVdot, shownVdot, vdotFromResult, velocityAtVo2 } from '../src/index';
 import fixtures from './fixtures/vdoto2.json';
 
 const VO2 = (v: number) => -4.6 + 0.182258 * v + 0.000104 * v * v;
@@ -56,4 +56,9 @@ describe('velocityAtVo2', () => {
     expect(v).toBeGreaterThan(0);
     expect(VO2(v)).toBeCloseTo(vo2, 6);
   });
+});
+
+it('shownVdot is the VDOT at one decimal', () => {
+  expect(shownVdot(5000, 1157)).toBe(Math.round(vdotFromResult(5000, 1157) * 10) / 10);
+  expect(shownVdot(5000, 1157)).toBe(52);
 });

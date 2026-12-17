@@ -6,7 +6,7 @@ import {
 
 const base: PlanInput = {
   goal: 'FM', today: '2026-12-27', raceDate: '2027-05-02', goalTimeS: 3 * 3600 + 30 * 60, runsPerWeek: 6, longRunDay: 6,
-  currentKmPerWeek: 80, longestRunKm: 26, canRun5k: true, vdot: 50,
+  currentKmPerWeek: 80, longestRunKm: 26, vdot: 50,
 };
 const c5 = { ...base, fmPlan: 'cycle5' as const };
 /** Fast zones of a session joined by '+' (strides carry no distance); E for a plain long run. */
@@ -45,7 +45,7 @@ describe('generatePlan FM (5-week cycle, Table 14.5)', () => {
     // M (wk 2, long-run day): 20% of 80 km = 16 km.
     expect(plan.weeks[1]?.sessions[0]?.steps.filter((st) => st.zone === 'M')).toEqual([{ zone: 'M', distanceM: 16000 }]);
     // T (+3): 10% of 80 = 8 km > 20 min at T pace -> 1600 m cruise reps, 1 min rest.
-    expect(fastSteps(0, 'quality')?.[0]).toEqual({ zone: 'T', distanceM: 1600, repeat: 5, recoveryS: 60 });
+    expect(fastSteps(0, 'quality')?.[0]).toEqual({ zone: 'T', distanceM: 1600, repeat: 5, recoveryS: 60, recovery: 'rest' });
     // I + R (wk 5, 88 km): half each -> I 8% / 2 = 3.52 km -> 3 × 1000 m; R 5% / 2 = 2.2 km -> 5 × 400 m.
     const ir = plan.weeks[4]?.sessions.find((s) => s.date === addDays(plan.weeks[4]?.start ?? '', 4))?.steps.filter((st) => st.zone !== 'E');
     expect(ir?.map((st) => [st.zone, st.distanceM, st.repeat])).toEqual([['I', 1000, 3], ['R', 400, 5]]);

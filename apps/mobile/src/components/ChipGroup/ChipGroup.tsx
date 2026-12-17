@@ -9,7 +9,8 @@ export type ChipGroupProps<T extends string> = {
   /** Read by VoiceOver for the group. */
   label: string;
   options: readonly ChipOption<T>[];
-  value: T;
+  /** null: nothing answered yet, no chip is selected. */
+  value: T | null;
   onChange: (value: T) => void;
 };
 

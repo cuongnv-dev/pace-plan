@@ -1,16 +1,52 @@
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { ScreenHeader } from '@/components';
+import { ActionBar, AppText, Button, ScreenHeader, SessionCard, StatusView } from '@/components';
 
+import { WeekStrip } from './components/WeekStrip/WeekStrip';
 import { styles } from './TodayScreen.styles';
+import { useTodayScreen } from './useTodayScreen';
 
-// Placeholder until Plan 3a builds this screen.
 export default function TodayScreen() {
   const { t } = useTranslation();
+  const { status, onRetry, kind, card, week, onOpenDay, onCreatePlan } = useTodayScreen();
+  if (status) {
+    return (
+      <View style={styles.screen}>
+        <StatusView status={status} onRetry={onRetry} />
+      </View>
+    );
+  }
+  const noSession = kind === 'noPlan' || kind === 'finished';
   return (
     <View style={styles.screen}>
-      <ScreenHeader title={t('today.title')} />
+      {/* "automatic" clears the floating tab bar: without an ActionBar the content scrolls behind it. */}
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+        <ScreenHeader title={t(kind === 'rest' ? 'today.rest' : 'today.title')} description={noSession ? t(`today.${kind}`) : undefined} />
+        {week ? <WeekStrip week={week} onOpenDay={onOpenDay} /> : null}
+        {card ? (
+          <>
+            <View style={styles.next}>
+              {kind === 'rest' ? (
+                <View style={styles.nextTitle}>
+                  <AppText variant="caption" tone="muted" accessibilityRole="header">
+                    {t('today.next')}
+                  </AppText>
+                </View>
+              ) : null}
+              <SessionCard {...card} />
+            </View>
+            <AppText variant="caption" tone="muted">
+              {t('today.heatNote')}
+            </AppText>
+          </>
+        ) : null}
+      </ScrollView>
+      {noSession ? (
+        <ActionBar>
+          <Button label={t('today.createPlan')} onPress={onCreatePlan} />
+        </ActionBar>
+      ) : null}
     </View>
   );
 }

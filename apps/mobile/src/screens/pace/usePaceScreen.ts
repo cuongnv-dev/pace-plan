@@ -1,4 +1,4 @@
-import { formatOneDecimal, pacesForVdot, vdotFromResult, type RaceResult, type ResultWarning, type ZonePaces } from '@paceplan/core';
+import { formatOneDecimal, pacesForVdot, shownVdot, type RaceResult, type ResultWarning, type ZonePaces } from '@paceplan/core';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,25 +14,22 @@ type Outcome = { result: RaceResult; vdot: number; paces: ZonePaces; warning?: R
 export function usePaceScreen() {
   const { t } = useTranslation();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const { form, submit } = useResultForm({ onEdit: () => setOutcome(null) });
+  const { form, valid, submit } = useResultForm({ onEdit: () => setOutcome(null) });
   const router = useRouter();
   const { session } = useSession();
 
   // Login is asked for only here (spec 5 step 2); the result rides along to create-plan (D4c).
   const onCreatePlan = () => {
     setPendingResult(outcome?.result ?? null);
-    router.push(session ? '/create-plan' : '/sign-in');
+    router.navigate(session ? '/create-plan' : '/sign-in'); // not push: a double tap must not stack the form twice
   };
 
   const onCalculate = () => {
     Keyboard.dismiss(); // show the result, not the keyboard
     const read = submit();
-    if (!read) {
-      setOutcome(null); // never leave the previous table next to an error
-      return;
-    }
+    if (!read) return;
     const { distanceM, durationS } = read.result;
-    const vdot = vdotFromResult(distanceM, durationS);
+    const vdot = shownVdot(distanceM, durationS);
     const warning = read.warnings[0];
     setOutcome({ result: read.result, vdot, paces: pacesForVdot(vdot), warning });
     // The table appears below the fold: tell VoiceOver what happened.
@@ -43,6 +40,7 @@ export function usePaceScreen() {
   return {
     resultRange: t('pace.resultRange', resultKmRange()),
     form,
+    canCalculate: valid,
     onCalculate,
     onCreatePlan,
     result: outcome && {

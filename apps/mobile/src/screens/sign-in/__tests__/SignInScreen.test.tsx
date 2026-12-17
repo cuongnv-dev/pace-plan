@@ -8,7 +8,7 @@ import { setPendingResult } from '@/data/pendingResult';
 import SignInScreen from '../SignInScreen';
 
 jest.mock('@/auth/auth', () => ({ signInWithGoogle: jest.fn() }));
-const mockRouter = { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) };
+const mockRouter = { back: jest.fn(), replace: jest.fn(), navigate: jest.fn(), canGoBack: jest.fn(() => true) };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 
 const google = jest.mocked(signInWithGoogle);
@@ -28,12 +28,13 @@ describe('SignInScreen', () => {
     expect(screen.getByText('Dựa trên phương pháp Jack Daniels')).toBeOnTheScreen();
   });
 
-  it('once signed in with a pending result, opens create-plan', async () => {
+  it('once signed in with a pending result, opens create-plan on top of Today', async () => {
     google.mockResolvedValue({ ok: true });
     setPendingResult({ distanceM: 5000, durationS: 1157, date: '2026-12-01' });
     await render(<SignInScreen />);
     await pressGoogle();
-    expect(mockRouter.replace).toHaveBeenCalledWith('/create-plan');
+    expect(mockRouter.replace).toHaveBeenCalledWith('/today');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/create-plan');
   });
 
   it('once signed in without a pending result, opens Today', async () => {
@@ -41,6 +42,7 @@ describe('SignInScreen', () => {
     await render(<SignInScreen />);
     await pressGoogle();
     expect(mockRouter.replace).toHaveBeenCalledWith('/today');
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
   });
 
   it('shows no error when the user cancels (Review Focus 5)', async () => {

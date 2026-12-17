@@ -6,7 +6,7 @@ import {
 
 const base: PlanInput = {
   goal: 'HM', today: '2026-12-14', raceDate: '2027-05-30', goalTimeS: 6300, runsPerWeek: 5, longRunDay: 6,
-  currentKmPerWeek: 50, longestRunKm: 15, canRun5k: true, vdot: 50,
+  currentKmPerWeek: 50, longestRunKm: 15, vdot: 50,
 };
 const sessions = (p: Plan) => p.weeks.flatMap((w) => w.sessions);
 const on = (p: Plan, date: string) => sessions(p).find((s) => s.date === date);
@@ -87,7 +87,7 @@ describe('generatePlan HM (book chapter 13)', () => {
       const r = at(2);
       const tr = at(5);
       expect(r?.steps.slice(1, 5)).toEqual([{ zone: 'R', distanceM: 200, repeat: 2, recoveryM: 200 }, { zone: 'E', distanceM: 400 }, { zone: 'R', distanceM: 400 }, { zone: 'E', distanceM: 200 }]);
-      expect(tr?.steps.slice(1, -1)).toEqual([{ zone: 'T', distanceM: 1600, repeat: 1 }, { zone: 'R', distanceM: 200, repeat: 4, recoveryM: 200 }]);
+      expect(tr?.steps.slice(1, -1)).toEqual([{ zone: 'T', distanceM: 1600, repeat: 1, recoveryS: 60, recovery: 'rest' }, { zone: 'R', distanceM: 200, repeat: 4, recoveryM: 200 }]);
     });
 
     it('week 13: H and T on consecutive days', () => {
@@ -108,7 +108,7 @@ describe('generatePlan HM (book chapter 13)', () => {
     });
 
     it('race week: T 1600 m reps with 2 min rest 4 days before (2 here: 10% of the week), E runs by the book minutes', () => {
-      expect(on(plan, addDays(base.raceDate, -4))?.steps[1]).toEqual({ zone: 'T', distanceM: 1600, repeat: 2, recoveryS: 120 });
+      expect(on(plan, addDays(base.raceDate, -4))?.steps[1]).toEqual({ zone: 'T', distanceM: 1600, repeat: 2, recoveryS: 120, recovery: 'rest' });
       expect(week(24)?.sessions.map((s) => s.kind)).toEqual(['easy', 'easy', 'quality', 'easy', 'easy', 'race']);
     });
 

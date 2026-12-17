@@ -61,9 +61,9 @@ describe('signInWithGoogle', () => {
 });
 
 describe('signOut', () => {
-  it('signs out of Supabase', async () => {
+  it('signs out on this phone only, so it works offline', async () => {
     await signOut();
-    expect(auth.signOut).toHaveBeenCalledTimes(1);
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
   });
 });
 

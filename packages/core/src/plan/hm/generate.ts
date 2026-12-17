@@ -2,7 +2,7 @@ import { RACE_DISTANCE_M } from '../../distances';
 import { pacesForVdot } from '../../paces';
 import { HM_RUNS, HM_SESSIONS, HM_WEEKS, SESSION_TEMPLATES as TPL, type HmDayCode, type HmWeekSpec } from '../../rules';
 import { addDays, daysBetween, HARD_KINDS, sessionKm, weekday } from '../dates';
-import { buildWeek0, easyCapKm, easyDays, easyFill } from '../fill';
+import { addStridesNear, buildWeek0, easyCapKm, easyDays, easyFill, type EDay } from '../fill';
 import { floorTo, kmForMinutes, longestRecentKm, longRunKm, minEasyRunKm } from '../limits';
 import { easyRun } from '../templates';
 import type { IsoDate, Plan, PlanInput, Session, Week } from '../types';
@@ -75,8 +75,8 @@ export const generateHmPlan = (input: PlanInput): Plan => {
     if (cw.days < 7) km = Math.floor((km * cw.days) / 7);
 
     const sessions: Session[] = [];
-    const sd = HM_SESSIONS.stridesS;
-    const eRuns: { date: IsoDate; strides: boolean; count?: number; durationS: number }[] = [];
+    const stride = { durationS: HM_SESSIONS.stridesS, ...(spec.phase === 'I' ? { restS: HM_SESSIONS.phaseIStridesRestS } : {}) };
+    const eRuns: EDay[] = [];
     // Race week: E runs by the book's minutes, T sized against the E km plus its 3 × 1600 m.
     const raceE = placed.filter((p) => typeof p.code === 'number').map((p) => kmForMinutes(p.code as number, eSlow));
     if (native === 24) km = Math.floor(raceE.reduce((a, b) => a + b, 0) + (HM_SESSIONS.raceT.reps * HM_SESSIONS.raceT.repM) / 1000);
@@ -90,7 +90,7 @@ export const generateHmPlan = (input: PlanInput): Plan => {
       else if (typeof code === 'number') sessions.push({ date, kind: 'easy', steps: easyRun(kmForMinutes(code, eSlow), false) });
       else {
         const s = hmSession(code as HmCode, { weekKm: km, paces, vdot: input.vdot, longCapKm });
-        if (s.kind === 'easy') eRuns.push({ date, strides: true, durationS: sd });
+        if (s.kind === 'easy') eRuns.push({ date, strides: true, ...stride });
         else {
           const session: Session = { date, kind: s.kind, steps: s.steps };
           sessions.push(session);
@@ -110,13 +110,10 @@ export const generateHmPlan = (input: PlanInput): Plan => {
       const taken = new Set(placed.map((p) => p.date));
       const free = Array.from({ length: cw.days }, (_, i) => addDays(cw.start, i)).filter((d) => !taken.has(d));
       const days = easyDays(free, anchor, input.runsPerWeek - placed.length).sort();
-      days.forEach((date, i) => eRuns.push({ date, strides: i < (spec.strides?.days ?? 0), count: spec.strides?.count, durationS: sd }));
+      days.forEach((date, i) => eRuns.push({ date, strides: i < (spec.strides?.days ?? 0), count: spec.strides?.count, ...stride }));
       const winStart = addDays(end, -6);
       for (const [o, count] of spec.stridesOn ?? []) {
-        const target = addDays(winStart, (daysBetween(winStart, anchor) + o) % 7);
-        const dist = (d: IsoDate) => Math.abs(daysBetween(target, d));
-        const pick = eRuns.filter((r) => !r.strides).sort((a, b) => dist(a.date) - dist(b.date) || a.date.localeCompare(b.date))[0];
-        if (pick) Object.assign(pick, { strides: true, count });
+        addStridesNear(eRuns, addDays(winStart, (daysBetween(winStart, anchor) + o) % 7), count);
       }
       const used = sessions.reduce((sum, s) => sum + sessionKm(s), 0);
       const longRef = sessions.find((s) => s.kind === 'long') ?? longs.at(-1);

@@ -6,12 +6,14 @@ import type { QualityZone, Step } from './types';
 const E = (km: number): Step => ({ zone: 'E', distanceM: Math.round(km * 1000) });
 const reps = (zone: Step['zone'], repM: number, repeat: number, recoveryM: number): Step => ({ zone, distanceM: repM, repeat, recoveryM });
 
-/** Strides at R effort, 20 s each (spec 7.3; they count 0 km). */
-export const strides = (count: number, durationS: number = TPL.strides.durationS): Step => ({ zone: 'R', durationS, repeat: count });
+/** Strides at R effort, 20 s each with 1 min rest (spec 7.3; they count 0 km). */
+export const strides = (count: number, durationS: number = TPL.strides.durationS, restS: number = TPL.strides.restS): Step => ({
+  zone: 'R', durationS, repeat: count, recoveryS: restS, recovery: 'rest',
+});
 
 /** E run, optionally ending with strides (6 by default, D2j). No warm-up or cool-down (owner 2026-12-14). */
-export const easyRun = (km: number, withStrides: boolean, count: number = TPL.strides.count, durationS?: number): Step[] =>
-  withStrides ? [E(km), strides(count, durationS)] : [E(km)];
+export const easyRun = (km: number, withStrides: boolean, count: number = TPL.strides.count, durationS?: number, restS?: number): Step[] =>
+  withStrides ? [E(km), strides(count, durationS, restS)] : [E(km)];
 
 /** A quality session's main steps between a 10-min E warm-up and cool-down (spec 7.3). */
 export const wrapQ = (main: Step[], paces: ZonePaces): Step[] => {
@@ -31,10 +33,10 @@ export const qualitySession = (zone: QualityZone, fastKm: number, paces: ZonePac
   if (zone === 'I') {
     const rep = repLengthM('I', paces.I);
     const jogS = Math.floor(((rep / 1000) * paces.I) / 30) * 30;
-    return wrapQ([{ zone: 'I', distanceM: rep, repeat: Math.floor((fastKm * 1000) / rep), recoveryS: jogS }], paces);
+    return wrapQ([{ zone: 'I', distanceM: rep, repeat: Math.floor((fastKm * 1000) / rep), recoveryS: jogS, recovery: 'jog' }], paces);
   }
   if (fastKm * paces.T <= QUALITY_LIMITS.T.maxContinuousMinutes * 60) {
     return wrapQ([{ zone: 'T', distanceM: floorTo(fastKm, TPL.T.continuousRoundKm) * 1000 }], paces);
   }
-  return wrapQ([{ zone: 'T', distanceM: TPL.T.repM, repeat: Math.floor((fastKm * 1000) / TPL.T.repM), recoveryS: TPL.T.restS }], paces);
+  return wrapQ([{ zone: 'T', distanceM: TPL.T.repM, repeat: Math.floor((fastKm * 1000) / TPL.T.repM), recoveryS: TPL.T.restS, recovery: 'rest' }], paces);
 };

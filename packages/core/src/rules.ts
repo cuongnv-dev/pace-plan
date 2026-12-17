@@ -114,9 +114,6 @@ export const QUALITY_LIMITS = {
 /** HM Q per week, the long-run-day code counting when it holds M or T. [DANIELS Ch.13 Tables 13.1–13.3] spec 7.3 */
 export const HM_Q_PER_WEEK = { max: 3, threeRuns: 2 } as const;
 
-/** After a race, 1 E day per 3 km raced before the next Q. No automatic mid-plan test (owner 2026-12-14). [DANIELS p309, p320, p354] spec 7.3 */
-export const RACE_RECOVERY = { kmPerEasyDay: 3 } as const;
-
 /**
  * Rep length by pace: the long rep unless it takes longer than the book's cap, then the short one. R jogs the rep
  * distance; I jogs for the rep time at most. [DANIELS Fig 4.1 rep caps I 5 min, R 2 min; Table 5.2 blanks] spec 7.3
@@ -135,9 +132,9 @@ export const EASY = { minMinutes: 30, roundKm: 0.5 } as const;
  */
 export const WARMUP_MINUTES = 10;
 
-/** Our own session templates (D2d, i–t). Strides: 6 (10 in HM Phase I) × 20 s. [DANIELS p300–302, p320, p355 strides; T cruise reps Fig 4.1, p303; rest CHOSEN] spec 7.3 */
+/** Our own session templates (D2d, i–t). Strides: 6 (10 in HM Phase I) × 20 s, 1 min rest between (p316, p320). [DANIELS p300–302, p320, p355 strides; T cruise reps Fig 4.1, p303; rest CHOSEN] spec 7.3 */
 export const SESSION_TEMPLATES = {
-  strides: { count: 6, phaseICount: 10, durationS: 20 },
+  strides: { count: 6, phaseICount: 10, durationS: 20, restS: 60 },
   /** T cruise reps: 1 min rest per 5–6 min of T. */
   T: { continuousRoundKm: 0.5, repM: 1600, restS: 60 },
   /** An E run is never longer than that week's long run; the excess km are not run (Week.km stays the planned km). (owner 2026-12-11) */
@@ -153,7 +150,7 @@ export const SESSION_TEMPLATES = {
  * session. Rep counts the cell leaves open fill the zone cap; "repeated 3200 / 1600 T + 4 × 200 R" uses ½ the T cap
  * (p308). M day ≤ 10% and ≥ 6 km (p303); last long run ≤ 20% and 110 min (wk 22); H: I-effort reps by time, total ≤
  * the time of min(10 km, 8%) at 5K race pace (p306), rep / jog by cell. TIR, ET, T10: printed reps, the last dropped to
- * fit the T cap. Strides 15 s (p300 10–15 s). A part of a combo needs T ≥ 1.6 km, I ≥ 1 km, R ≥ 0.8 km (owner
+ * fit the T cap. Strides 15 s (p300 10–15 s), in Phase I with 45 s rest (p300). A part of a combo needs T ≥ 1.6 km, I ≥ 1 km, R ≥ 0.8 km (owner
  * 2026-12-14). EMT keeps ≥ 10 min E before its M as a warm-up.
  * [DANIELS Ch.13 p300–311; EMT 10-min E, combo floors, caps cutting printed amounts CHOSEN] spec 7.3
  */
@@ -177,6 +174,7 @@ export const HM_SESSIONS = {
   e90: { minutes: 90 },
   raceT: { repM: 1600, reps: 3, restS: 120 },
   stridesS: 15,
+  phaseIStridesRestS: 45,
 } as const;
 
 /** Rest days of an HM week as offsets from the long-run day, wrapping within the week (D2r). [CHOSEN] spec 7.3 scheduling rules */
@@ -195,13 +193,13 @@ export const GOAL_GAP = {
 
 /** Block / warn minimums. [CHOSEN; HM fewRuns and noPhaseI DANIELS p300, p303] spec 7.4 */
 export const MINIMUMS = {
-  /** fewRuns: the book's HM plan has 5+ runs; noPhaseI: a plan of ≤ 18 weeks has no Phase I, fine only from 5 runs and 48 km. */
-  HM: { blockKm: 10, warnKm: 20, warnPeakKm: 30, warnLongRunKm: 14, fewRunsBelow: 5, noPhaseIMaxWeeks: 18, noPhaseIRuns: 5, noPhaseIKm: 48 },
+  /** fewRuns: the book's HM plan has 5+ runs; noPhaseI: a plan of ≤ 18 weeks has no Phase I, fine only from 5 runs, 48 km and 4 weeks of consistent running. */
+  HM: { blockKm: 10, warnKm: 20, warnPeakKm: 30, warnLongRunKm: 14, fewRunsBelow: 5, noPhaseIMaxWeeks: 18, noPhaseIRuns: 5, noPhaseIKm: 48, noPhaseIConsistent: ['4-5', '6+'] },
   FM: { blockKm: 20, warnKm: 40, warnPeakKm: 50, warnLongRunKm: 26, warnRuns: 3 },
 } as const;
 
 /**
- * Create-plan input bounds (D2v). [CHOSEN] Longest run ≥ 5 km: the runner can run 5K without stopping (spec 7.2),
+ * Create-plan input bounds (D2v). [CHOSEN] Longest run ≥ 5 km: the plans need a runner who already runs 5K (spec 7.2),
  * and below 5 km the 110% long-run cap never grows past the 0.5 km rounding.
  */
 export const PLAN_INPUT_LIMITS = {
@@ -368,7 +366,8 @@ export const BASIC = {
 } as const;
 
 /**
- * FM plan suggestion (spec 7.3, Plan 2e-e): offered when runs ≥ `minRuns` (2Q, 4-week, 5-week, Final 12 — D9),
+ * FM plan suggestion (spec 7.3, Plan 2e-e): offered when runs ≥ `minRuns` (2Q, 4-week, 5-week, Final 12 — D9; Final 18
+ * by time, owner 2026-12-16: with fewer runs the long-run caps leave about half of the runner's km or less),
  * consistent ≥ 6 weeks (2Q) or ≥ 4 weeks (4-week, Final 12), Final 18 at ≥ 125 km/week and a long run ≥ 120 min
  * [DANIELS p357–358, p364], Final 12 with 12–17 weeks; default Basic below 40 km/week, the 4-week cycle with 19–26
  * weeks, 2Q with 12–18 weeks. Windows are weeks to race, both ends included. [CHOSEN; book p319, p357–358]
@@ -383,3 +382,6 @@ export const FM_SUGGEST = {
   cycle4Weeks: [19, 26],
   twoQWeeks: [12, 18],
 } as const;
+
+/** Screen names only: easy running around the fast part is a warm-up / cool-down below this, a plain easy run from it. [CHOSEN; owner 2026-12-17] */
+export const WARM_UP_BELOW_KM = 4;

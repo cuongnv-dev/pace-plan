@@ -34,7 +34,7 @@ describe('qualitySession', () => {
   });
 
   it('splits longer T into 1600 m cruise reps with 1 min rest', () => {
-    expect(qualitySession('T', 8, P50)[1]).toEqual({ zone: 'T', distanceM: 1600, repeat: 5, recoveryS: 60 });
+    expect(qualitySession('T', 8, P50)[1]).toEqual({ zone: 'T', distanceM: 1600, repeat: 5, recoveryS: 60, recovery: 'rest' });
   });
 });
 
@@ -42,7 +42,7 @@ describe('easyRun', () => {
   it('adds 6 × 20 s strides after an E run, for 0 extra km', () => {
     const steps = easyRun(6, true);
     expect(steps.at(-1)).toEqual(strides(6));
-    expect(strides(10)).toEqual({ zone: 'R', durationS: 20, repeat: 10 });
+    expect(strides(10)).toEqual({ zone: 'R', durationS: 20, repeat: 10, recoveryS: 60, recovery: 'rest' });
     expect(km(steps)).toBe(6);
     expect(easyRun(6, false)).toEqual([{ zone: 'E', distanceM: 6000 }]);
   });

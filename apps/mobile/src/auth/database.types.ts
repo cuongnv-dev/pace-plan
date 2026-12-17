@@ -57,6 +57,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"profiles": {
+                  Row: {
+                    "birth_year": number | null,"created_at": string,"display_name": string | null,"height_cm": number | null,"sex": string | null,"updated_at": string,"user_id": string,"weight_kg": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "birth_year"?: number | null,"created_at"?: string,"display_name"?: string | null,"height_cm"?: number | null,"sex"?: string | null,"updated_at"?: string,"user_id": string,"weight_kg"?: number | null
+                  }
+                  Update: {
+                    "birth_year"?: number | null,"created_at"?: string,"display_name"?: string | null,"height_cm"?: number | null,"sex"?: string | null,"updated_at"?: string,"user_id"?: string,"weight_kg"?: number | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"results": {
                   Row: {
                     "bad_conditions": boolean,"created_at": string,"distance_m": number,"duration_s": number,"id": number,"result_date": string,"source": string,"user_id": string

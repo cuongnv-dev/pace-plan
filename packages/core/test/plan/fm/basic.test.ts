@@ -3,7 +3,7 @@ import { addDays, daysBetween, generatePlan, pacesForVdot, sessionKm, validatePl
 
 const base: PlanInput = {
   goal: 'FM', today: '2026-12-27', raceDate: '2027-05-02', goalTimeS: 4 * 3600 + 30 * 60, runsPerWeek: 6, longRunDay: 6,
-  currentKmPerWeek: 80, longestRunKm: 26, canRun5k: true, vdot: 50,
+  currentKmPerWeek: 80, longestRunKm: 26, vdot: 50,
 };
 const basic = { ...base, fmPlan: 'basic' as const, runsPerWeek: 4 as const, currentKmPerWeek: 20, longestRunKm: 8, vdot: 32 };
 const offsets = (plan: ReturnType<typeof generatePlan>, i: number) =>
@@ -25,7 +25,7 @@ describe('generatePlan FM (Basic, Table 14.2)', () => {
   });
 
   it('stores run/walk as E and W steps by time', () => {
-    expect(generatePlan(basic).weeks[0]?.sessions[0]?.steps).toEqual([{ zone: 'E', durationS: 60, distanceM: expect.any(Number), repeat: 15, recoveryS: 60 }]);
+    expect(generatePlan(basic).weeks[0]?.sessions[0]?.steps).toEqual([{ zone: 'E', durationS: 60, distanceM: expect.any(Number), repeat: 15, recoveryS: 60, recovery: 'walk' }]);
     const wk14E = generatePlan(basic).weeks[4]?.sessions.at(-1)?.steps.at(-1); // "+ 6:00 W"
     expect(wk14E).toEqual({ zone: 'W', durationS: 360, distanceM: 600 });
   });

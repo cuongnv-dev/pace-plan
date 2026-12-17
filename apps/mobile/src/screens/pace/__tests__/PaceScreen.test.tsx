@@ -1,17 +1,18 @@
 import { formatPace, pacesForVdot, vdotFromResult } from '@paceplan/core';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { getPendingResult, setPendingResult } from '@/data/pendingResult';
 
 import PaceScreen from '../PaceScreen';
 
-const mockRouter = { push: jest.fn() };
+const mockRouter = { navigate: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 let mockSession: object | null = null;
 jest.mock('@/auth/SessionProvider', () => ({ useSession: () => ({ session: mockSession, loading: false }) }));
 beforeEach(() => {
+  jest.useFakeTimers();
   mockSession = null;
-  mockRouter.push.mockClear();
+  mockRouter.navigate.mockClear();
   setPendingResult(null);
 });
 
@@ -24,9 +25,22 @@ async function calculate({ distance, km, time }: { distance: string; km?: string
   if (km !== undefined) await fireEvent.changeText(screen.getByLabelText('Quãng đường (km)'), km);
   await fireEvent.changeText(screen.getByLabelText(DURATION), time);
 }
+const pause = () => act(() => jest.advanceTimersByTime(1000)); // the typing pause that brings errors out
 const pressCalculate = () => fireEvent.press(screen.getByRole('button', { name: 'Tính' }));
 
+afterEach(() => jest.useRealTimers());
+
 describe('PaceScreen', () => {
+  it('"Tính" is disabled until the form is valid', async () => {
+    await render(<PaceScreen />);
+    const button = () => screen.getByRole('button', { name: 'Tính' });
+    expect(button()).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText(DURATION), '1917');
+    expect(button()).toBeEnabled();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Khác' })); // the km are missing
+    expect(button()).toBeDisabled();
+  });
+
   it('shows the title as a header and the result range', async () => {
     await render(<PaceScreen />);
     expect(screen.getByRole('header', { name: 'Pace' })).toBeOnTheScreen();
@@ -46,7 +60,8 @@ describe('PaceScreen', () => {
 
   it('1:45 for an HM is an error near the time field, with no table (Review Focus 1)', async () => {
     await calculate({ distance: 'HM', time: '1:45' });
-    await pressCalculate();
+    expect(screen.getByRole('button', { name: 'Tính' })).toBeDisabled();
+    await pause();
     expect(screen.getByLabelText(/^Thời gian, Thời gian phải từ 3:30 đến 6:00:00.*1:45:00/)).toBeOnTheScreen();
     expect(screen.queryByText('T')).toBeNull();
   });
@@ -66,8 +81,9 @@ describe('PaceScreen', () => {
   it('5K in 32:00 (VDOT ~28.5, below 30) shows only a message: no table, no 5K guide', async () => {
     expect(vdotFromResult(5000, 32 * 60)).toBeLessThan(30);
     await calculate({ distance: '5K', time: '32:00' });
-    await pressCalculate();
-    expect(screen.getByText(/chưa hỗ trợ/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Tính' })).toBeDisabled();
+    await pause();
+    expect(screen.getByText(/chưa tính được VDOT/)).toBeOnTheScreen();
     expect(screen.queryByText('T')).toBeNull();
     expect(screen.queryByText(/chạy thử 5K/)).toBeNull();
   });
@@ -82,11 +98,10 @@ describe('PaceScreen', () => {
     expect(screen.getByText('T')).toBeOnTheScreen();
   });
 
-  it('a failed calculation clears the previous table', async () => {
+  it('a time that is not valid clears the previous table', async () => {
     await calculate({ distance: '5K', time: '19:17' });
     await pressCalculate();
     await fireEvent.changeText(screen.getByLabelText(DURATION), 'abc');
-    await pressCalculate();
     expect(screen.queryByText('T')).toBeNull();
   });
 
@@ -109,7 +124,7 @@ describe('PaceScreen', () => {
     expect(screen.queryByRole('button', { name: 'Tạo giáo án' })).toBeNull();
     await pressCalculate();
     await fireEvent.press(screen.getByRole('button', { name: 'Tạo giáo án' }));
-    expect(mockRouter.push).toHaveBeenCalledWith('/sign-in');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/sign-in');
   });
 
   it('signed in, "Tạo giáo án" carries the result into create-plan (spec 5 step 2)', async () => {
@@ -118,7 +133,7 @@ describe('PaceScreen', () => {
     await pressCalculate();
     await fireEvent.press(screen.getByRole('button', { name: 'Tạo giáo án' }));
     expect(getPendingResult()).toMatchObject({ distanceM: 5000, durationS: 1157 });
-    expect(mockRouter.push).toHaveBeenCalledWith('/create-plan');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/create-plan');
   });
 
   it('signed out, the result is kept for after sign-in', async () => {

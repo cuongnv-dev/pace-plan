@@ -9,11 +9,4 @@ export const styles = StyleSheet.create((theme, rt) => ({
     gap: theme.space.lg,
   },
   result: { gap: theme.space.md },
-  footer: {
-    paddingHorizontal: theme.space.md,
-    paddingTop: theme.space.sm,
-    paddingBottom: theme.space.sm,
-    gap: theme.space.sm,
-    backgroundColor: theme.color.bg,
-  },
 }));
