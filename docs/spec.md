@@ -1,6 +1,6 @@
 # PacePlan: Product Spec (v0.3)
 
-Updated: 2026-12-14 (book check: paces, plan generator and create-plan inputs follow *Daniels' Running Formula*, design `docs/superpowers/specs/2026-12-14-daniels-book-alignment-design.md`). v0.2: 2026-12-11. v0.1 (2026-12-08) was in Vietnamese; this version is in English. UI strings stay Vietnamese.
+Updated: 2026-12-17 (no manual run log, Profile and reading pages: design `docs/superpowers/specs/2026-12-17-remaining-m1-screens-design.md`). 2026-12-14 (book check: paces, plan generator and create-plan inputs follow *Daniels' Running Formula*, design `docs/superpowers/specs/2026-12-14-daniels-book-alignment-design.md`). v0.2: 2026-12-11. v0.1 (2026-12-08) was in Vietnamese; this version is in English. UI strings stay Vietnamese.
 
 Training-rule sources: `docs/research/daniels-rules.md` (section numbers below are written "R§n"). Every rule in section 7 carries a label:
 
@@ -44,14 +44,14 @@ PacePlan is an iPhone app for self-coached amateur runners preparing for a half 
 
 Anything outside the steps of the **current milestone** goes to the backlog (section 13).
 
-### M1: full flow, manual logging (until ~2027-01-10)
+### M1: full flow, no run log (until ~2027-01-10)
 
 1. **VDOT calculator, no login.** Enter distance (5K, 10K, HM, FM or custom) and time. Show VDOT and the five zone paces.
 2. **Login** with Google or Apple, no email login (owner 2026-12-12; Apple is required by App Store Guideline 4.8 when Google is offered, owner 2026-12-11), only when the user taps "Create plan". The result entered in step 1 carries into the plan flow.
 3. **View VDOT and paces:** E, M, T, I, R in min/km and km/h, each with one sentence on what it is for.
-4. **Create plan:** goal distance (HM/FM), race date (12–26 weeks out), goal time, then a runner profile modelled on the book's "Hồ sơ người chạy" (owner 2026-12-14): average km/week over the last 6 weeks, longest run in the last 6 weeks (km or minutes, one of the two; core fills the other at E slow pace; minutes over 60 shown as hours and minutes, e.g. 2 h 30 min), runs per week (3–6), long-run day, fast workouts in the last 6 weeks (yes/no), consistent running (< 4 / 4–5 / ≥ 6 weeks); optional name, birth year, sex, weight, height (stored for a later profile screen). FM: the app suggests one of six plans (7.3) with its reasons and the user may switch to another offered plan. Disclaimer checkbox. The app generates the plan by week.
-5. **Log a run:** mark done, distance, duration, feel (easy / ok / hard), "bad conditions" checkbox (heat, hills, wind, sick), notes.
-6. **Update VDOT:** from a new result (Pace screen, or the log of a plan session marked "may be replaced by a race"). The app proposes a new VDOT; on confirm, paces of future sessions change.
+4. **Create plan:** goal distance (HM/FM), race date (12–26 weeks out), goal time, then a runner profile modelled on the book's "Hồ sơ người chạy" (owner 2026-12-14): average km/week over the last 6 weeks, longest run in the last 6 weeks (km or minutes, one of the two; core fills the other at E slow pace; minutes over 60 shown as hours and minutes, e.g. 2 h 30 min), runs per week (3–6), long-run day, fast workouts in the last 6 weeks (yes/no), consistent running (< 4 / 4–5 / ≥ 6 weeks); optional name, birth year, sex, weight, height (shown and edited in Profile). FM: the app suggests one of six plans (7.3) with its reasons and the user may switch to another offered plan. Disclaimer checkbox. The app generates the plan by week.
+5. *Removed (owner 2026-12-17): runs are never logged by hand; they come from sync (step 7).*
+6. **Update VDOT:** from a new result (Pace tab, or the detail of race day or of a plan session marked "may be replaced by a race", from that day on). The app proposes a new VDOT; on confirm, paces from today on change.
 
 ### M2: sync, evaluation, AI (until ~2027-02-10)
 
@@ -65,13 +65,14 @@ If M2 runs late, cut 9c first, then 9b. Steps 7 and 8 stay.
 
 | Screen | Content | Notes |
 | --- | --- | --- |
-| Today | The current week as a Mon–Sun strip (a zone badge per day with a session, tap opens it), today's session, target paces, log button; static heat note ("above 28°C, run by effort, not pace") | Opens the app |
-| Plan | A summary (goal, FM plan name, race date, goal time, weeks, highest week km), then one card per week: date range, week km, every day with its session or "Nghỉ". Opens at the current week; tapping a session shows its steps and paces: easy running before and after the fast part under their own titles ("Khởi động" / "Thả lỏng" below 4 km, "Chạy nhẹ" from 4 km, in every session with a fast part; a timed part counts at the middle of the E pace; owner 2026-12-17), the recovery on its own line, an estimated time from the E pace range, and a note, closed by default, with the book's advice per workout type (fixed text, no AI; none on race day) (owner 2026-12-16). Completion % per week comes with logging | Weeks are calendar weeks, always Monday to Sunday, numbered from 1; days before the plan or after the race show "–" (owner 2026-12-16, replaces the plan's own weeks of 2026-12-15). Display only: training weeks (7.3) keep their own start day, and limits and paces come from them. A week has at most one tag, "Giảm tải" before "Tuần hồi phục", from the training weeks that hold at least half its days. No phase names; a training week may have no session, shown as "Không có buổi chạy" (owner 2026-12-15). No drag-to-reschedule. Week km and peak km shown = km of the sessions, without the race, not the planned week km (owner 2026-12-16) |
-| Pace | Current VDOT, 5-zone table (min/km and km/h), VDOT history, "Enter new result" | Calculator works without login |
-| Profile | Goal, runs/week, name, birth year, sex, weight, height (optional, from the runner profile), delete account. M2: HRmax (optional), AI opt-in | Account deletion is required by the App Store |
+| Today | The current week as a Mon–Sun strip (a zone badge per day with a session, tap opens it), today's session, target paces; static heat note ("above 28°C, run by effort, not pace") | Opens the app |
+| Plan | A summary (goal, FM plan name, race date, goal time, weeks, highest week km), then one card per week: date range, week km, every day with its session or "Nghỉ". Opens at the current week; tapping a session shows its steps and paces: easy running before and after the fast part under their own titles ("Khởi động" / "Thả lỏng" below 4 km, "Chạy nhẹ" from 4 km, in every session with a fast part; a timed part counts at the middle of the E pace; owner 2026-12-17), the recovery on its own line, an estimated time from the E pace range, and a note, closed by default, with the book's advice per workout type (fixed text, no AI; none on race day) (owner 2026-12-16). Completion % per week comes with sync (M2) | Weeks are calendar weeks, always Monday to Sunday, numbered from 1; days before the plan or after the race show "–" (owner 2026-12-16, replaces the plan's own weeks of 2026-12-15). Display only: training weeks (7.3) keep their own start day, and limits and paces come from them. A week has at most one tag, "Giảm tải" before "Tuần hồi phục", from the training weeks that hold at least half its days. No phase names; a training week may have no session, shown as "Không có buổi chạy" (owner 2026-12-15). No drag-to-reschedule. Week km and peak km shown = km of the sessions, without the race, not the planned week km (owner 2026-12-16) |
+| Pace | Without a saved VDOT: the calculator. With one: current VDOT, 5-zone table (min/km and km/h), VDOT history with "Sửa" on the newest entry, "Enter new result" | Calculator works without login |
+| Profile | Fourth tab. Personal data (name, birth year, sex, weight, height; all optional) with an edit form; goal, runs/week, new plan; links to the reading pages; sign out; delete account. M2: HRmax (optional), AI opt-in | Account deletion is required by the App Store |
+| Reading pages | Terms, privacy policy, health note, help and FAQ, about, licenses: in the app, one shared screen, open without login | Texts: design 2026-12-17, section 8. A privacy policy link in the app is required by the App Store |
 | Coach (M2) | AI chat, streaming answers, agent suggestions to accept/reject | Only after AI opt-in |
 
-Km only. UI in Vietnamese; all strings live in one file. Zone letters stay E/M/T/I/R, with the zone's name beside them (Threshold, Interval, ...); pace is written `5:12/km`, a duration `3 phút 30 giây` (never `3:30`), a distance in m under 1000 m and in km from there (owner 2026-12-16).
+Km only. UI in Vietnamese; all strings live in one file, the texts of the reading pages in a second one. Zone letters stay E/M/T/I/R, with the zone's name beside them (Threshold, Interval, ...); pace is written `5:12/km`, a duration `3 phút 30 giây` (never `3:30`), a distance in m under 1000 m and in km from there (owner 2026-12-16).
 
 ## 7. Business rules
 
@@ -96,13 +97,13 @@ VDOT     = VO2 / %VO2max
 ### 7.2 Inputs and validation
 
 - Custom distance: 1500 m to 42.195 km. Duration: 3.5 min to 6 h.
-- The result's VDOT must be 30 to 85 (both included); otherwise the result is rejected [DANIELS Table 5.2 starts at 30; Table 5.3 (20–29) has no E paces]. A blocked result shows a message only (no 5K time-trial guide), saying the app does not support this result yet (owner 2026-12-11).
-- Result age: up to 6 weeks is normal. 6–12 weeks: accepted with a warning that paces may be off. Older or no result: show a 5K time-trial guide; the calculator still works.
+- The result's VDOT must be 30 to 85 (both included); otherwise the result is rejected [DANIELS Table 5.2 starts at 30; Table 5.3 (20–29) has no E paces]. A blocked result shows a message only, saying the app does not support this result yet (owner 2026-12-11).
+- Result age: up to 6 weeks is normal. 6–12 weeks: accepted with a warning that paces may be off. Older: a warning that asks for a newer result; the calculator still works. No 5K time-trial guide (owner 2026-12-17).
 - No "can you run 5K without stopping" question: a runner who uses the app already can (owner 2026-12-16). The 5 km lower bound of the longest run below stays.
 - Goal time: same duration bounds; a time faster than VDOT 85 for the goal distance is also rejected (owner 2026-12-15), e.g. `430` read as 4 min 30 s instead of 4 h 30.
 - Race date: 12–26 weeks out [owner 2026-12-14: 12 = the shortest book plan, 26 = the longest]. Below 12 weeks plan creation is blocked with the reason.
 - Create-plan bounds [CHOSEN, owner 2026-12-13, D2v]: current km/week 0–200; longest run in the last 6 weeks 5–50 km and at most the current km/week (window changed from 30 days to 6 weeks to match the book's runner profile, owner 2026-12-14). Below 5 km the 110% long-run cap never grows past the 0.5 km rounding.
-- One active plan per user. Creating a new plan archives the active one; an archived plan and its sessions are kept, read-only. Logged runs are kept, tied to their date; a run logged against a session still points to it after the plan is archived. [CHOSEN, owner 2026-12-12, D3; confirmed 2026-12-13]
+- One active plan per user. Creating a new plan archives the active one; an archived plan and its sessions are kept, read-only. Synced runs (M2) are kept, tied to their date; a run matched to a session still points to it after the plan is archived. [CHOSEN, owner 2026-12-12, D3; confirmed 2026-12-13]
 
 ### 7.3 Plan generation (R§1–6, R§10; book chapters 13–14)
 
@@ -193,13 +194,22 @@ FM below the warn line is labeled a "finish" goal, not a "time" goal.
 | M2: no race, 4–6 weeks, ≥ 90% completion, no "hard" feel trend | Suggest +1; apply only on user confirm |
 | M2: missed > 5 days in a row | Apply the Ch.9 detraining table if verified (section 15); otherwise suggest a re-test |
 
-The user always confirms. On confirm, only sessions not yet done get new paces. Training-block offsets (7.3) keep applying on top of the new VDOT_now. There is no heat-correction formula (backlog).
+Owner 2026-12-17:
 
-### 7.6 Logging
+- The first VDOT counts as a change: a higher one waits 3 weeks after it. A lower one never waits.
+- A result more than 12 weeks old, or not run after the result behind the current VDOT, cannot change the VDOT. So a result cut at +2 cannot be used again.
+- Only a result that changes the VDOT is saved. The illness question is one line of text; no answer is stored.
+- **Correction:** the newest VDOT entry can be corrected. The rules run again from the entry before it, on the day the wrong one was applied; the entry is replaced, or removed when the corrected result would not have changed the VDOT. The first entry takes the corrected VDOT directly.
+
+The user always confirms. A session uses the latest VDOT applied on or before its date, or the first one if there is none: past sessions keep their paces, today's and later ones change. Training-block offsets (7.3) keep applying on top of it. There is no heat-correction formula (backlog).
+
+### 7.6 Runs (M2)
+
+Runs come from sync only; there is no manual log (owner 2026-12-17). Kept as input for the sync design:
 
 - Free runs on days without a session are allowed. They count toward weekly km but not toward adherence.
-- A run that differs from the planned session is logged against that session, with a note.
-- Logs can be added up to 7 days back, and edited or deleted at any time.
+- A run that differs from the planned session still counts for that session.
+- Open: 7.7–7.9 use the runner's feel and "bad conditions", which Apple Health does not give; `run_logs.feel` is required in the database.
 
 ### 7.7 Session evaluation, M2 (R§11)
 
@@ -255,10 +265,10 @@ Computed over the last 3 weeks (week 0 excluded). [CHOSEN unless noted] Completi
 
 ## 8. Run data sources
 
-- **M1:** manual logging only.
+- **M1:** none.
 - **M2: Apple HealthKit.** It reads running workouts: distance, duration, start time, average HR. Garmin, COROS and Apple Watch all sync to Apple Health. No km splits (backlog).
   - Matching: when exactly one session is planned that day, suggest the match; the user confirms with one tap. Otherwise the run becomes a free run.
-  - Manual logging stays as the fallback.
+  - No manual fallback (owner 2026-12-17).
 - **Strava: not used.** The Strava API Policy (effective 2026-06-01) forbids putting Strava data in an LLM context window (§5.3) and caps storage at 7 days (§6.2, §6.4). Per-user analysis is a gray area (§5.4). Revisit only if Strava confirms in writing that a stored training log and per-user evaluation are allowed (section 13).
 
 ## 9. AI coach (M2, step 9)
@@ -301,7 +311,7 @@ Computed over the last 3 weeks (week 0 excluded). [CHOSEN unless noted] Completi
 | 12–14/12 | Expo, lint, type-check, CI, Supabase project; book check done 2026-12-14 (design `docs/superpowers/specs/2026-12-14-daniels-book-alignment-design.md`) |
 | 15–19/12 | Fixtures; core VDOT and paces; Pace screen and calculator |
 | 22–26/12 | Core plan generator; schema and RLS (needs approval); login; Apple Developer account |
-| 29/12–02/01 | Create-plan flow, Plan and Today screens, logging, VDOT update, account deletion, disclaimer |
+| 29/12–02/01 | Create-plan flow, Plan and Today screens, Profile, reading pages, VDOT update, account deletion, disclaimer |
 | 05–09/01 | EAS build, TestFlight, Maestro E2E, Sentry, PostHog, runner interviews during onboarding |
 | ~10/01 | **M1 done.** Invite 5–10 beta users |
 | 12–23/01 | HealthKit sync and matching; core evaluation and feasibility |
@@ -319,7 +329,6 @@ First 2 weeks of beta (from ~2027-01-10):
 | Metric | How | Target |
 | --- | --- | --- |
 | Activation | Invited users who created a plan | ≥ 8/10 |
-| Adherence | Planned sessions that got a log | ≥ 60% |
 | Return | Users who opened the app on ≥ 3 different days | ≥ 5 |
 | Pace trust | "Yes" to "do the app's paces feel right to you?" | ≥ 80% |
 | Critical bugs | Crashes, or a pace that disagrees with the reference | 0 pace bugs |
@@ -328,12 +337,12 @@ M2:
 
 | Metric | How | Target |
 | --- | --- | --- |
-| Auto-match | Logged sessions that came from Health | ≥ 70% |
-| Adherence before/after Health | Compare adherence | Up |
+| Auto-match | Synced runs matched to a session without a correction | ≥ 70% |
+| Adherence | Planned sessions that got a synced run | ≥ 60% |
 | Agent evals | Share of eval scenarios passed | Tracked per change |
 | LLM cost | Cost per user per week | Tracked |
 
-PostHog events: `app_opened`, `plan_created`, `run_logged`, `vdot_updated`, `health_synced`, `session_matched`, `ai_opt_in`, `agent_suggestion_accepted`.
+PostHog events: `app_opened`, `plan_created`, `vdot_updated`, `health_synced`, `session_matched`, `ai_opt_in`, `agent_suggestion_accepted`.
 
 During beta onboarding: a 15-minute talk with 3–5 runners about why they drop online plans and what they record runs with (watch brand, Strava, Apple Health).
 
@@ -351,7 +360,6 @@ During beta onboarding: a 15-minute talk with 3–5 runners about why they drop 
 | User-added races inside a plan (book profile question 8) | Needs its own screens; core keeps the book's race rule ready (7.3) | After M1 |
 | Training surface (road, grass, track, treadmill) | No plan rule in the book uses it | A rule needs it |
 | Altitude pace adjustment (book p371–372) | Few users train at altitude | Users ask |
-| Profile screen showing name, birth year, sex, weight, height | Data is collected in M1; the screen is not needed to validate | Plan 3b or later |
 
 ## 14. Risks
 
@@ -359,8 +367,8 @@ During beta onboarding: a 15-minute talk with 3–5 runners about why they drop 
 | --- | --- |
 | V.O2 already does this, with watch sync | Vietnamese, free, Vietnamese races; AI coach grounded on core rules |
 | Paces differ from familiar tables | 2 s/km tests against vdoto2.com; shown as estimates |
-| Manual logging makes users quit | Apple Health in M2; track adherence before/after |
-| User does not use Apple Health | Keep manual logging; if common, revisit Strava |
+| M1 has no run data, so the beta cannot measure adherence | Sync is the first step of M2 |
+| User does not use Apple Health: they cannot add runs | If common, revisit Strava |
 | Plan causes injury | Book rules: staircase, peak caps, long-run caps, quality limits, minimums; disclaimer, 5K check |
 | LLM invents training rules or wrong paces | Agent only calls core tools; proposals validated by core and accepted by the user; evals |
 | LLM cost | 10 requests/user/day; track cost per user |
