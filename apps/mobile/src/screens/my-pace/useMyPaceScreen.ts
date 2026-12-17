@@ -5,11 +5,13 @@ import { useTranslation } from 'react-i18next';
 import { formatDuration } from '@/components';
 import type { VdotEntry } from '@/data/planApi';
 import { usePlanData } from '@/data/PlanDataProvider';
+import { useListKey } from '@/hooks/useListKey';
 import { formatFullDate } from '@/i18n/formatDate';
 
 /** Pace tab of a signed-in runner: the saved VDOT, its paces and its history; `current` is null without one. */
 export function useMyPaceScreen() {
   const { t } = useTranslation();
+  const listKey = useListKey();
   const router = useRouter();
   const { status, data, reload } = usePlanData();
   const distanceName = (m: number) => {
@@ -33,6 +35,7 @@ export function useMyPaceScreen() {
   };
 
   return {
+    listKey,
     status: status === 'ready' ? null : status,
     onRetry: reload,
     current: newest ? currentView(newest) : null,

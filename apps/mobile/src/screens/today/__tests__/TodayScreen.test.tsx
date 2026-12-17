@@ -69,6 +69,18 @@ describe('TodayScreen', () => {
     expect(screen.getAllByText(tPace(shown)).length).toBeGreaterThan(0);
   });
 
+  it('takes the VDOT in force on the day of the session, not the newest', async () => {
+    const { session } = firstT(load(hm, 52));
+    mockPlanData.data = { ...mockPlanData.data, vdotHistory: [
+      { id: 2, vdot: 52, appliedOn: addDays(session.date, 1), result: null },
+      { id: 1, vdot: 50, appliedOn: '2026-01-01', result: null },
+    ] };
+    goTo(session.date);
+    await render(<TodayScreen />);
+    expect(screen.getAllByText(tPace(50)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(tPace(52))).toBeNull();
+  });
+
   it('a rest day shows the next session', async () => {
     const plan = load(hm);
     const dates = plan.weeks.flatMap((w) => w.sessions);

@@ -10,7 +10,7 @@ import { useMyPaceScreen } from './useMyPaceScreen';
 
 export default function MyPaceScreen() {
   const { t } = useTranslation();
-  const { status, onRetry, current, history, onNewResult, onEdit } = useMyPaceScreen();
+  const { listKey, status, onRetry, current, history, onNewResult, onEdit } = useMyPaceScreen();
   if (status) {
     return (
       <View style={styles.screen}>
@@ -21,7 +21,7 @@ export default function MyPaceScreen() {
   if (!current) return <PaceScreen />;
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView key={listKey} contentContainerStyle={styles.content}>
         <ScreenHeader title={t('pace.title')} />
         <StatValue value={current.vdot} unit={t('pace.vdot')} label={current.appliedFrom} accessibilityLabel={current.accessibilityLabel} />
         <ZoneTable paces={current.paces} />

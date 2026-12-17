@@ -9,7 +9,7 @@ import { useTodayScreen } from './useTodayScreen';
 
 export default function TodayScreen() {
   const { t } = useTranslation();
-  const { status, onRetry, kind, card, week, onOpenDay, onCreatePlan } = useTodayScreen();
+  const { listKey, status, onRetry, kind, card, week, onOpenDay, onCreatePlan } = useTodayScreen();
   if (status) {
     return (
       <View style={styles.screen}>
@@ -20,8 +20,9 @@ export default function TodayScreen() {
   const noSession = kind === 'noPlan' || kind === 'finished';
   return (
     <View style={styles.screen}>
-      {/* "automatic" clears the floating tab bar: without an ActionBar the content scrolls behind it. */}
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+      {/* "automatic" clears the floating tab bar: without an ActionBar the content scrolls behind it.
+          The key: see useListKey. */}
+      <ScrollView key={listKey} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <ScreenHeader title={t(kind === 'rest' ? 'today.rest' : 'today.title')} description={noSession ? t(`today.${kind}`) : undefined} />
         {week ? <WeekStrip week={week} onOpenDay={onOpenDay} /> : null}
         {card ? (
