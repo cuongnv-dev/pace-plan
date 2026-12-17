@@ -44,13 +44,14 @@ describe('planOptions', () => {
       offered: [{ id: 'final18', reasons: [] }, { id: 'final18Time', reasons: [] }],
       hidden: [],
     };
-    expect(planOptions(s, input, t)[1].notMain).toBe('Cùng khung với gợi ý chính, nhưng tính theo phút.');
+    expect(planOptions(s, input, t)[1].notMain).toBe('Giống giáo án được gợi ý, nhưng tính theo phút.');
+    expect(planOptions(s, input, t)[0].description).toBe('Cho người chạy từ 125 km mỗi tuần. Các buổi tính theo km.');
   });
 
   it.each([
-    ['fallback', 'basic', 'Bạn chưa chạy đều đủ lâu, nên giáo án Cơ bản được ưu tiên.'],
-    ['final18', 'final18', 'Với 60 km mỗi tuần, "18 tuần cuối, theo km" được ưu tiên.'],
-    ['longWindow', 'cycle4', 'Còn 17 tuần đến ngày đua, "Chu kỳ 4 tuần" được ưu tiên.'],
+    ['fallback', 'basic', 'Bạn chưa chạy đều đủ lâu, nên giáo án Cơ bản hợp hơn.'],
+    ['final18', 'final18', 'Với 60 km mỗi tuần, "18 tuần cuối, theo km" hợp với bạn hơn.'],
+    ['longWindow', 'cycle4', 'Còn 17 tuần đến ngày đua, "Chu kỳ 4 tuần" hợp với bạn hơn.'],
   ] as const)('picked by %s, another plan says why it is not the main choice', (pickedBy, suggested, text) => {
     const s: FmSuggestion = { default: suggested, pickedBy, offered: [{ id: suggested, reasons: [] }, { id: 'cycle5', reasons: [] }], hidden: [] };
     expect(planOptions(s, input, t)[1].notMain).toBe(text);

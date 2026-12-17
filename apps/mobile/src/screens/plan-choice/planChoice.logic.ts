@@ -1,4 +1,4 @@
-import { fmCalendar, formatKm, type FmPlanId, type FmSuggestion, type PlanInput, type SuggestReason } from '@paceplan/core';
+import { FM_SUGGEST, fmCalendar, formatKm, type FmPlanId, type FmSuggestion, type PlanInput, type SuggestReason } from '@paceplan/core';
 import type { TFunction } from 'i18next';
 
 import { formatMinutes } from '@/i18n/formatMinutes';
@@ -37,7 +37,7 @@ export function planOptions(s: FmSuggestion, input: PlanInput, t: TFunction): Pl
     return {
       id,
       name: name(id),
-      description: t(`planChoice.plans.${id}.description`),
+      description: t(`planChoice.plans.${id}.description`, { final18Km: FM_SUGGEST.final18.km }),
       reasons: suggested ? reasons.map(reason) : [],
       suggested,
       notMain: suggested ? null : notMain(id),

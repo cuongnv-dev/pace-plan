@@ -95,7 +95,7 @@ describe('routes', () => {
     await act(async () => router.push('/create-plan/review'));
     expect(screen).toHavePathname('/create-plan/review');
     await fireEvent.press(screen.getByRole('checkbox'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Tạo giáo án' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Lưu giáo án' }));
     await act(async () => {});
     expect(supabase.rpc).toHaveBeenCalledTimes(1);
     expect(screen).toHavePathname('/today');

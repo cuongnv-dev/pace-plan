@@ -26,12 +26,12 @@ describe('planWeeks', () => {
     expect(weeks[0].days[0].label).toBe('Thứ Hai 14 tháng 12, Ngoài giáo án');
     const last = weeks[weeks.length - 1];
     expect(last).toMatchObject({ title: `Tuần ${weeks.length}`, range: '19/04 – 25/04', tags: ['Giảm tải'] });
-    expect(last.days[5]).toMatchObject({ date: hm.raceDate, day: '24', outside: false, session: { title: 'Ngày thi đấu', km: '21,1 km', zone: null } });
+    expect(last.days[5]).toMatchObject({ date: hm.raceDate, day: '24', outside: false, session: { title: 'Ngày đua', km: '21,1 km', zone: null } });
     expect(last.days[6]).toMatchObject({ outside: true, session: null });
   });
 
   it('a week that holds only the race does not say 0 km', () => {
-    expect(views(generatePlan({ ...fm, raceDate: '2027-04-19' })).at(-1)?.total).toBe('Ngày thi đấu');
+    expect(views(generatePlan({ ...fm, raceDate: '2027-04-19' })).at(-1)?.total).toBe('Ngày đua');
   });
 
   it.each<[string, PlanInput]>([

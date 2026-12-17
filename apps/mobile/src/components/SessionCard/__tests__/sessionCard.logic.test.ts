@@ -185,7 +185,7 @@ describe('sessionTitle, mainZones and barZone', () => {
     ['a plain long run', session([E2], { kind: 'long' }), 'Chạy dài', 'E'],
     ['an easy run with strides', session([E2, STRIDES], { kind: 'easy' }), 'Chạy nhẹ', 'E'],
     ['a test', session([E2, T], { kind: 'test' }), 'Chạy test', 'E'],
-    ['the race', session([{ zone: 'race', distanceM: 21097.5 }], { kind: 'race' }), 'Ngày thi đấu', null],
+    ['the race', session([{ zone: 'race', distanceM: 21097.5 }], { kind: 'race' }), 'Ngày đua', null],
   ])('%s', (_n, s, title, bar) => {
     expect(sessionTitle(s, t)).toBe(title);
     expect(barZone(s)).toBe(bar);
@@ -199,7 +199,7 @@ describe('sessionTitle, mainZones and barZone', () => {
 describe('sessionCard', () => {
   it('gives the date in words, km with one decimal at most, and the tags', () => {
     const card = sessionCard(session([{ zone: 'E', distanceM: 16460 }], { date: '2026-12-16', optional: true, raceSlot: true }), p, t);
-    expect(card).toMatchObject({ date: 'Thứ Tư 16 tháng 12', km: '16,5 km', tags: ['Tuỳ chọn', 'Có thể thay bằng một cuộc đua'] });
+    expect(card).toMatchObject({ date: 'Thứ Tư 16 tháng 12', km: '16,5 km', tags: ['Tùy chọn', 'Có thể thay bằng một giải chạy'] });
     expect(sessionCard(session([{ zone: 'E', distanceM: 8000 }]), p, t)).toMatchObject({ km: '8 km', tags: [] });
   });
 });

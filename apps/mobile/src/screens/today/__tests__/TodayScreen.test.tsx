@@ -103,7 +103,7 @@ describe('TodayScreen', () => {
     load(hm);
     goTo(hm.raceDate);
     await render(<TodayScreen />);
-    expect(screen.getByRole('header', { name: 'Ngày thi đấu, Thứ Tư 21 tháng 4, 21,1 km' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Ngày đua, Thứ Tư 21 tháng 4, 21,1 km' })).toBeOnTheScreen();
   });
 
   it('left open overnight: the next day shows when the app comes to the front (Review Focus 2)', async () => {

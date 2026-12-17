@@ -28,7 +28,7 @@ const vi = {
   createPlan: {
     title: 'Tạo giáo án',
     goal: 'Mục tiêu',
-    raceDate: 'Ngày thi đấu',
+    raceDate: 'Ngày đua',
     goalTime: 'Thời gian mục tiêu',
     next: 'Tiếp tục',
     noVdot: 'App cần một kết quả thi đấu để tính pace cho giáo án. Nhập kết quả ở tab Pace trước nhé.',
@@ -39,12 +39,12 @@ const vi = {
     tag: 'Gợi ý cho bạn',
     plans: {
       basic: { name: 'Cơ bản', description: 'Tập theo phút, giai đoạn đầu xen kẽ chạy và đi bộ. Hợp với người mới hoặc vừa quay lại tập.' },
-      '2Q': { name: 'Hai buổi chính mỗi tuần', description: 'Mỗi tuần hai buổi chất lượng, các ngày còn lại chạy nhẹ.' },
-      cycle4: { name: 'Chu kỳ 4 tuần', description: 'Ba tuần có buổi chất lượng, rồi một tuần chỉ chạy nhẹ.' },
-      cycle5: { name: 'Chu kỳ 5 tuần', description: 'Xen kẽ chạy dài, pace marathon, ngưỡng và tốc độ. Có hai ngày nặng liền nhau.' },
-      final18: { name: '18 tuần cuối, theo km', description: 'Cho người chạy rất nhiều. Các buổi tính theo km.' },
-      final18Time: { name: '18 tuần cuối, theo thời gian', description: 'Cho người chạy rất nhiều. Các buổi tính theo phút.' },
-      final12: { name: '12 tuần cuối', description: 'Hai buổi chất lượng dài mỗi tuần. Cho người đã có nền tốt.' },
+      '2Q': { name: 'Hai buổi chính mỗi tuần', description: 'Ngoài hai buổi chính, các ngày còn lại đều chạy nhẹ.' },
+      cycle4: { name: 'Chu kỳ 4 tuần', description: 'Ba tuần có buổi chính, rồi một tuần chỉ chạy nhẹ.' },
+      cycle5: { name: 'Chu kỳ 5 tuần', description: 'Xen kẽ chạy dài, pace marathon, Threshold và bài tốc độ. Có hai ngày nặng liền nhau.' },
+      final18: { name: '18 tuần cuối, theo km', description: 'Cho người chạy từ {{final18Km}} km mỗi tuần. Các buổi tính theo km.' },
+      final18Time: { name: '18 tuần cuối, theo thời gian', description: 'Cho người chạy từ {{final18Km}} km mỗi tuần. Các buổi tính theo phút.' },
+      final12: { name: '12 tuần cuối', description: 'Hai buổi chính dài mỗi tuần. Cho người đã có nền tốt.' },
     },
     reason: {
       newRunner: '6 tuần qua chưa tập bài tốc độ',
@@ -53,25 +53,25 @@ const vi = {
       longRunTwoHours: 'Đã có buổi chạy dài {{duration}}',
       longWindow: 'Còn {{weeks}} tuần đến ngày đua',
       shortWindow: 'Còn {{weeks}} tuần đến ngày đua',
-      consistent: 'Đã chạy đều nhiều tuần',
+      consistent: 'Đã chạy đều từ 4 tuần trở lên',
       fiveRuns: 'Chạy {{runs}} buổi mỗi tuần',
-      fallback: 'Phù hợp với nhiều mức nền',
+      fallback: 'Hợp với nhiều trình độ',
     },
     notMain: {
       noFast: '6 tuần qua bạn chưa tập bài tốc độ, giáo án này có thể nặng.',
       lowKm: 'Bạn đang chạy {{km}} km mỗi tuần, giáo án này có thể nặng.',
-      fallback: 'Bạn chưa chạy đều đủ lâu, nên giáo án Cơ bản được ưu tiên.',
-      basic: 'Với nền tập hiện tại, "{{plan}}" được ưu tiên.',
-      final18Time: 'Cùng khung với gợi ý chính, nhưng tính theo phút.',
-      final18: 'Với {{km}} km mỗi tuần, "{{plan}}" được ưu tiên.',
-      window: 'Còn {{weeks}} tuần đến ngày đua, "{{plan}}" được ưu tiên.',
+      fallback: 'Bạn chưa chạy đều đủ lâu, nên giáo án Cơ bản hợp hơn.',
+      basic: 'Với nền tập hiện tại, "{{plan}}" hợp với bạn hơn.',
+      final18Time: 'Giống giáo án được gợi ý, nhưng tính theo phút.',
+      final18: 'Với {{km}} km mỗi tuần, "{{plan}}" hợp với bạn hơn.',
+      window: 'Còn {{weeks}} tuần đến ngày đua, "{{plan}}" hợp với bạn hơn.',
     },
   },
   generating: {
     title: 'Đang tạo giáo án',
     vdot: 'Tính pace 5 vùng từ VDOT {{vdot}}',
     phases: 'Chia {{weeks}} tuần theo khung giáo án',
-    volume: 'Xếp khối lượng từng tuần',
+    volume: 'Tính số km từng tuần',
     sessions: 'Sắp các buổi tập',
     safety: 'Kiểm tra mục tiêu và mức an toàn',
     stepCurrent: 'Đang làm',
@@ -80,25 +80,25 @@ const vi = {
   },
   planReview: {
     title: 'Xem lại giáo án',
-    create: 'Tạo giáo án',
+    create: 'Lưu giáo án',
     edit: 'Sửa thông tin',
-    summary: '{{weeks}} tuần · đỉnh {{peakKm}} km/tuần · chạy dài nhất {{longKm}} km',
+    summary: '{{weeks}} tuần · cao nhất {{peakKm}} km/tuần · chạy dài nhất {{longKm}} km',
     goal: {
-      conservative: 'Mục tiêu an toàn, có thể còn thấp',
-      achievable: 'Mục tiêu khả thi',
-      ambitious: 'Mục tiêu tham vọng',
+      conservative: 'Mục tiêu dễ, bạn có thể đặt cao hơn',
+      achievable: 'Mục tiêu vừa sức',
+      ambitious: 'Mục tiêu cao',
       unrealistic: 'Mục tiêu khó đạt. Gợi ý: {{time}}',
     },
     warning: {
-      finishGoal: 'Nên đặt mục tiêu hoàn thành, chưa phải thành tích.',
-      fmOverPredicts: 'VDOT từ cự ly ngắn thường đoán marathon nhanh hơn thực tế.',
+      finishGoal: 'Lần này nên đặt mục tiêu về đích.',
+      fmOverPredicts: 'VDOT tính từ cự ly ngắn thường cho thời gian marathon nhanh hơn thực tế.',
       lowKm: 'Số km mỗi tuần hiện tại còn thấp so với cự ly này.',
       lowPeak: 'Tuần cao nhất của giáo án còn ít km so với cự ly này.',
       shortLongRun: 'Các buổi "Chạy dài" còn ngắn so với cự ly này.',
       threeRuns: '3 buổi mỗi tuần là ít cho marathon.',
-      hmFewRuns: 'Sách khuyên từ 5 buổi mỗi tuần.',
+      hmFewRuns: 'Sách của Jack Daniels khuyên chạy từ 5 buổi mỗi tuần.',
       hmNoPhaseI: 'Giáo án này bỏ qua giai đoạn xây nền. Hãy chạy nhẹ nếu thấy quá sức.',
-      mOverCap: 'Có buổi chạy pace marathon dài hơn mức thường khuyên.',
+      mOverCap: 'Có buổi chạy pace marathon dài hơn mức sách khuyên.',
     },
     disclaimer:
       'Tôi hiểu giáo án chỉ mang tính tham khảo, dựa trên phương pháp Jack Daniels, không thay lời khuyên y tế. Tôi tự chịu trách nhiệm khi tập luyện.',
@@ -125,7 +125,7 @@ const vi = {
     title: {
       easy: 'Chạy nhẹ',
       test: 'Chạy test',
-      race: 'Ngày thi đấu',
+      race: 'Ngày đua',
       long: 'Chạy dài',
       longWith: 'Chạy dài ({{zones}})',
       M: 'Pace marathon (M)',
@@ -134,8 +134,8 @@ const vi = {
       R: 'Repetition (R)',
     },
     strides: 'Strides, chạy nhanh mà thả lỏng',
-    optional: 'Tuỳ chọn',
-    raceSlot: 'Có thể thay bằng một cuộc đua',
+    optional: 'Tùy chọn',
+    raceSlot: 'Có thể thay bằng một giải chạy',
     km: '{{km}} km',
     metres: '{{m}} m',
     seconds: '{{s}} giây',
@@ -157,12 +157,12 @@ const vi = {
     // Daniels' Running Formula in our own words; the page of each text is beside it.
     advice: {
       title: 'Lời khuyên cho buổi này',
-      easy: { name: 'Easy', text: 'Chạy ở mức vẫn nói chuyện được. Giữ dáng chạy tốt, nhất là khi chạy rất chậm. Nếu quá mệt hoặc sải chân không ổn, nghỉ còn tốt hơn cố.' }, // p. 84–85
+      easy: { name: 'Easy', text: 'Chạy ở mức vẫn nói chuyện được. Giữ dáng chạy tốt, nhất là khi chạy rất chậm. Quá mệt hoặc thấy sải chân không ổn thì thà nghỉ còn hơn cố.' }, // p. 84–85
       long: { name: 'Chạy dài', text: 'Giữ tốc độ Easy. Hôm nào không khỏe hoặc điều kiện xấu, cứ chạy ngắn lại.' }, // p. 85
       M: { name: 'Marathon', text: 'Làm quen với tốc độ marathon và tập uống nước khi đang chạy.' }, // p. 88
-      T: { name: 'Threshold', text: 'Khó nhưng vẫn kiểm soát được. Đừng chạy nhanh hơn pace; nếu thấy dễ, rút ngắn phần nghỉ giữa các lần một chút.' }, // p. 90, 92
-      I: { name: 'Interval', text: 'Đừng chạy quá nhanh ở những lần đầu: không thêm lợi ích, còn làm các lần sau bị chậm.' }, // p. 98
-      R: { name: 'Repetition', text: 'Tập tốc độ với dáng chạy tốt. Nghỉ cho đủ, đừng cắt ngắn phần nghỉ.' }, // p. 105–106
+      T: { name: 'Threshold', text: 'Nặng nhưng vẫn kiểm soát được. Thấy dễ thì rút ngắn phần nghỉ giữa các lần một chút, đừng chạy nhanh hơn pace.' }, // p. 90, 92
+      I: { name: 'Interval', text: 'Đừng chạy quá nhanh ở mấy lần đầu. Nhanh hơn pace không lợi thêm gì mà còn làm các lần sau chậm đi.' }, // p. 98
+      R: { name: 'Repetition', text: 'Nghỉ đủ giữa các lần để lần nào cũng chạy nhanh mà vẫn giữ được dáng.' }, // p. 105–106
       strides: { name: 'Strides', text: 'Nhanh, nhẹ và thả lỏng, 10–20 giây mỗi lần.' }, // p. 316, 355
     },
   },
@@ -213,7 +213,7 @@ const vi = {
   },
   signIn: {
     title: 'Đăng nhập',
-    description: 'Đăng nhập để tạo giáo án và lưu lại các buổi chạy của bạn.',
+    description: 'Đăng nhập để tạo và lưu giáo án.',
     method: 'Dựa trên phương pháp Jack Daniels',
     google: 'Tiếp tục với Google',
     later: 'Để sau',
@@ -236,10 +236,10 @@ const vi = {
     distanceOutOfRange: 'Quãng đường phải từ {{minKm}} km đến {{maxKm}} km',
     durationInvalid: 'Nhập đủ phút và giây, ví dụ 2530 thành 25:30',
     durationOutOfRange: 'Thời gian phải từ {{min}} đến {{max}}. Từ 1 giờ trở lên, gõ cả giờ, ví dụ 14500 thành 1:45:00',
-    vdotOutOfRange: 'App chưa hỗ trợ thành tích này, chúng tôi đang hoàn thiện.',
+    vdotOutOfRange: 'App chưa tính được VDOT cho thành tích này. Kiểm tra lại cự ly và thời gian.',
     dateInFuture: 'Ngày chạy không được sau hôm nay',
-    raceTooSoon: 'Ngày thi đấu phải cách hôm nay ít nhất {{weeks}} tuần',
-    raceTooFar: 'Ngày thi đấu phải cách hôm nay nhiều nhất {{weeks}} tuần',
+    raceTooSoon: 'Ngày đua phải cách hôm nay ít nhất {{weeks}} tuần',
+    raceTooFar: 'Ngày đua phải cách hôm nay nhiều nhất {{weeks}} tuần',
     goalTimeOutOfRange: 'Thời gian chưa hợp lý. Gõ cả giờ, ví dụ 43000 thành 4:30:00',
     notNumber: 'Nhập một số, ví dụ {{example}}',
     kmOutOfRange: 'Nhập từ {{min}} đến {{max}} km',
@@ -255,7 +255,7 @@ const vi = {
   },
   warnings: {
     resultAging: 'Kết quả đã hơn 6 tuần, pace có thể không còn đúng.',
-    resultStale: 'Kết quả đã hơn 12 tuần, pace có thể không còn đúng.',
+    resultStale: 'Kết quả đã hơn 12 tuần. Nên nhập một kết quả mới hơn.',
   },
   zones: {
     spoken: '{{zone}}, {{name}}, {{pace}} mỗi km, {{speed}} km/h. {{purpose}}',
@@ -263,10 +263,10 @@ const vi = {
     spokenRange: '{{from}} đến {{to}}',
     detail: '{{speed}} km/h · {{purpose}}',
     E: { name: 'Easy', purpose: 'Chạy nhẹ, xây nền aerobic và hồi phục.' },
-    M: { name: 'Marathon', purpose: 'Pace thi đấu marathon.' },
-    T: { name: 'Threshold', purpose: 'Ngưỡng lactate, "khó mà thoải mái".' },
-    I: { name: 'Interval', purpose: 'Chạm VO2max, mỗi lần 3–5 phút.' },
-    R: { name: 'Repetition', purpose: 'Tốc độ và kỹ thuật, lần ngắn, nghỉ đủ.' },
+    M: { name: 'Marathon', purpose: 'Pace ngày đua marathon.' },
+    T: { name: 'Threshold', purpose: 'Ngưỡng lactate, nặng nhưng vẫn kiểm soát được.' },
+    I: { name: 'Interval', purpose: 'Luyện VO2max, mỗi lần 3–5 phút.' },
+    R: { name: 'Repetition', purpose: 'Luyện tốc độ và dáng chạy, chạy ngắn, nghỉ đủ.' },
   },
 } as const;
 

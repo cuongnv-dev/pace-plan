@@ -34,7 +34,7 @@ const RESULT = { distanceM: 5000, durationS: 1157, date: '2026-12-01' };
 const FAILED = 'Không lưu được giáo án. Thử lại nhé.';
 const NETWORK = 'Không có kết nối mạng. Kiểm tra mạng rồi thử lại.';
 const draft = (input = hm(), over = {}) => patchPlanDraft({ input, checked: checkPlan(input), personal: EMPTY, firstResult: null, ...over });
-const create = () => screen.getByRole('button', { name: 'Tạo giáo án' });
+const create = () => screen.getByRole('button', { name: 'Lưu giáo án' });
 const edit = () => screen.getByRole('button', { name: 'Sửa thông tin' });
 const tick = () => fireEvent.press(screen.getByRole('checkbox'));
 /** Taps within one render, without waiting for the save as fireEvent.press does. */
@@ -70,8 +70,8 @@ describe('PlanReviewScreen: what it shows', () => {
     await render(<PlanReviewScreen />);
     expect(screen.getByRole('header', { name: 'Xem lại giáo án' })).toBeOnTheScreen();
     const longest = formatKm(Math.round(Math.max(...plan.weeks.flatMap((w) => w.sessions).filter((s) => s.kind !== 'race').map(sessionKm)) * 10) * 100);
-    expect(screen.getByText(`${calendar.length} tuần · đỉnh ${peak} km/tuần · chạy dài nhất ${longest} km`)).toBeOnTheScreen();
-    expect(screen.getByText('Sách khuyên từ 5 buổi mỗi tuần.')).toBeOnTheScreen();
+    expect(screen.getByText(`${calendar.length} tuần · cao nhất ${peak} km/tuần · chạy dài nhất ${longest} km`)).toBeOnTheScreen();
+    expect(screen.getByText('Sách của Jack Daniels khuyên chạy từ 5 buổi mỗi tuần.')).toBeOnTheScreen();
   });
 
   it('an unrealistic goal shows the suggested time', async () => {
@@ -86,7 +86,7 @@ describe('PlanReviewScreen: what it shows', () => {
     draft(hm({ goal: 'FM', goalTimeS: 14400, currentKmPerWeek: 30, fmPlan: 'basic' }));
     await render(<PlanReviewScreen />);
     expect(screen.getByText('Cơ bản')).toBeOnTheScreen();
-    expect(screen.getByText('Nên đặt mục tiêu hoàn thành, chưa phải thành tích.')).toBeOnTheScreen();
+    expect(screen.getByText('Lần này nên đặt mục tiêu về đích.')).toBeOnTheScreen();
   });
 
   it('without a checked plan it replaces to the start of the flow', async () => {
@@ -98,7 +98,7 @@ describe('PlanReviewScreen: what it shows', () => {
 });
 
 describe('PlanReviewScreen: saving', () => {
-  it('"Tạo giáo án" is disabled until the disclaimer is ticked', async () => {
+  it('"Lưu giáo án" is disabled until the disclaimer is ticked', async () => {
     draft();
     await render(<PlanReviewScreen />);
     expect(screen.getByRole('checkbox', { name: /^Tôi hiểu giáo án chỉ mang tính tham khảo/ })).not.toBeChecked();

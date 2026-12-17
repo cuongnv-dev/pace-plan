@@ -48,12 +48,12 @@ describe('SessionScreen', () => {
     await render(<SessionScreen />);
     const toggle = () => screen.getByRole('button', { name: 'Lời khuyên cho buổi này' });
     expect(toggle()).toBeCollapsed();
-    expect(screen.queryByText(/Khó nhưng vẫn kiểm soát được/)).toBeNull();
+    expect(screen.queryByText(/Nặng nhưng vẫn kiểm soát được/)).toBeNull();
     await fireEvent.press(toggle());
     expect(toggle()).toBeExpanded();
-    expect(screen.getByText(/Khó nhưng vẫn kiểm soát được/)).toBeOnTheScreen();
+    expect(screen.getByText(/Nặng nhưng vẫn kiểm soát được/)).toBeOnTheScreen();
     await fireEvent.press(toggle());
-    expect(screen.queryByText(/Khó nhưng vẫn kiểm soát được/)).toBeNull();
+    expect(screen.queryByText(/Nặng nhưng vẫn kiểm soát được/)).toBeNull();
   });
 
   it('scrolls to the advice when it opens, and only then', async () => {
@@ -73,7 +73,7 @@ describe('SessionScreen', () => {
     load();
     mockDate = fm.raceDate;
     await render(<SessionScreen />);
-    expect(screen.getByRole('header', { name: /Ngày thi đấu/ })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: /Ngày đua/ })).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Lời khuyên cho buổi này' })).toBeNull();
   });
 
