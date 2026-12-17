@@ -10,7 +10,7 @@ import { useNewResultScreen } from './useNewResultScreen';
 export default function NewResultScreen() {
   const { t } = useTranslation();
   const {
-    status, onRetry, noVdot, form, badConditions, onToggleBadConditions, canCalculate, onCalculate,
+    status, onRetry, nothingToUpdate, editing, form, badConditions, onToggleBadConditions, canCalculate, onCalculate,
     proposal, scrollRef, onProposalLayout, saving, error, onUpdate, onClose,
   } = useNewResultScreen();
   if (status) {
@@ -20,13 +20,13 @@ export default function NewResultScreen() {
       </View>
     );
   }
-  if (noVdot) return <View style={styles.screen} />; // on its way to the Pace tab
+  if (nothingToUpdate) return <View style={styles.screen} />; // on its way to the Pace tab
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       {/* Leaving mid-save would hide whether the VDOT changed. */}
       <Stack.Screen options={{ gestureEnabled: !saving }} />
       <ScrollView ref={scrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
-        <ScreenHeader title={t('newResult.title')} />
+        <ScreenHeader title={t(editing ? 'newResult.editTitle' : 'newResult.title')} />
         <ResultForm form={form} />
         <Checkbox label={t('newResult.badConditions')} checked={badConditions} onPress={onToggleBadConditions} />
         {proposal ? (
@@ -46,8 +46,10 @@ export default function NewResultScreen() {
         {error ? <FieldError text={error} /> : null}
         {proposal ? (
           <>
-            {proposal.canApply ? <Button label={t('newResult.update')} onPress={onUpdate} disabled={saving} /> : null}
-            <Button label={t(proposal.canApply ? 'newResult.keepOld' : 'newResult.close')} onPress={onClose} variant="secondary" disabled={saving} />
+            {proposal.canApply ? <Button label={t(editing ? 'newResult.saveEdit' : 'newResult.update')} onPress={onUpdate} disabled={saving} /> : null}
+            {editing ? null : (
+              <Button label={t(proposal.canApply ? 'newResult.keepOld' : 'newResult.close')} onPress={onClose} variant="secondary" disabled={saving} />
+            )}
           </>
         ) : (
           <>
@@ -55,6 +57,7 @@ export default function NewResultScreen() {
             <Button label={t('newResult.calculate')} onPress={onCalculate} disabled={!canCalculate} />
           </>
         )}
+        {editing ? <Button label={t('newResult.cancel')} onPress={onClose} variant="secondary" disabled={saving} /> : null}
       </ActionBar>
     </KeyboardAvoidingView>
   );

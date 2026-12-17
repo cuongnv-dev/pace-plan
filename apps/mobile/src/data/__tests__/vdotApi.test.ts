@@ -56,14 +56,19 @@ describe('correctVdot', () => {
 
   it('updates the result, then the VDOT, and never applied_at nor inserts', async () => {
     const results = fakeQuery({});
-    const vdots = fakeQuery({});
+    const vdots = fakeQuery({ data: [{ id: 3 }] });
     db.from.mockImplementation(((t: string) => (t === 'results' ? results : vdots)) as never);
     expect(await correctVdot(entry, next)).toEqual({ ok: true });
     expect(results.calls).toEqual([
       ['update', [{ distance_m: 10000, duration_s: 2400, result_date: '2026-12-09', bad_conditions: false }]],
       ['eq', ['id', 7]],
     ]);
-    expect(vdots.calls).toEqual([['update', [{ vdot: 50.4 }]], ['eq', ['id', 3]]]);
+    expect(vdots.calls).toEqual([['update', [{ vdot: 50.4 }]], ['eq', ['id', 3]], ['select', ['id']]]);
+  });
+
+  it('an entry that is gone is a failure, though PostgREST reports no error', async () => {
+    db.from.mockImplementation(((t: string) => fakeQuery(t === 'results' ? {} : { data: [] })) as never);
+    expect(await correctVdot(entry, next)).toEqual({ ok: false, error: 'failed' });
   });
 
   it('status 0 is a network error and the VDOT is not touched', async () => {
@@ -82,6 +87,12 @@ describe('removeVdot', () => {
     }) as never);
     expect(await removeVdot(entry)).toEqual({ ok: true });
     expect(order).toEqual(['vdot_history', 'results']);
+  });
+
+  it('is done once the entry is gone, even if its result stays', async () => {
+    db.from.mockImplementation(((t: string) => fakeQuery(t === 'results' ? NETWORK : {})) as never);
+    expect(await removeVdot(entry)).toEqual({ ok: true });
+    expect(db.from.mock.calls).toEqual([['vdot_history'], ['results']]);
   });
 
   it('status 0 is a network error', async () => {

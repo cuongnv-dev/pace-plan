@@ -1,4 +1,4 @@
-import type { Plan, Session } from '@paceplan/core';
+import type { IsoDate, Plan, Session } from '@paceplan/core';
 
 import { isStrides, mainZones } from '@/components';
 
@@ -13,4 +13,10 @@ export function adviceKeys(session: Session) {
   const zones = mainZones(session);
   const base = zones.length ? zones : [kind === 'long' ? ('long' as const) : ('easy' as const)];
   return [...base, ...(steps.some(isStrides) ? ['strides' as const] : [])];
+}
+
+/** The form for the result of a race run on this session's day, from that day on; null for a session that is no race. */
+export function resultLink({ kind, date, raceSlot }: Session, goal: Plan['goal'], today: IsoDate) {
+  if (date > today || !(kind === 'race' || raceSlot)) return null;
+  return `/new-result?date=${date}${kind === 'race' ? `&distance=${goal}` : ''}` as const;
 }

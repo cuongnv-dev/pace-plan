@@ -4,14 +4,15 @@ import { AccessibilityInfo, ScrollView } from 'react-native';
 
 import { toIsoDate } from '@/components';
 import { planData } from '@/data/testData';
-import { saveVdot } from '@/data/vdotApi';
+import type { VdotEntry } from '@/data/planApi';
+import { correctVdot, removeVdot, saveVdot } from '@/data/vdotApi';
 
 import NewResultScreen from '../NewResultScreen';
 
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 const mockRouter = { back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn(), canGoBack: jest.fn(() => true) };
 const mockScreen = jest.fn<null, [{ options: object }]>(() => null);
-let mockParams: { distance?: string; date?: string };
+let mockParams: { distance?: string; date?: string; edit?: string };
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
@@ -20,8 +21,10 @@ jest.mock('expo-router', () => ({
 jest.mock('@/auth/SessionProvider', () => ({ useSession: () => ({ session: { user: { id: 'u1' } }, loading: false }) }));
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
-jest.mock('@/data/vdotApi', () => ({ saveVdot: jest.fn() }));
+jest.mock('@/data/vdotApi', () => ({ saveVdot: jest.fn(), correctVdot: jest.fn(), removeVdot: jest.fn() }));
 const save = jest.mocked(saveVdot);
+const correct = jest.mocked(correctVdot);
+const remove = jest.mocked(removeVdot);
 
 const day = (offset: number) => {
   const d = new Date();
@@ -67,6 +70,8 @@ beforeEach(() => {
   mockParams = {};
   current(30);
   save.mockResolvedValue({ ok: true });
+  correct.mockResolvedValue({ ok: true });
+  remove.mockResolvedValue({ ok: true });
 });
 
 describe('NewResultScreen: the proposal', () => {
@@ -265,5 +270,181 @@ describe('NewResultScreen: saving', () => {
     await screen.unmount();
     await finish({ ok: true });
     expect(mockRouter.dismissTo).not.toHaveBeenCalled();
+  });
+});
+
+describe('NewResultScreen: correcting the newest result', () => {
+  const SAVE = 'Lưu sửa đổi';
+  const BACK = 'Kết quả đúng không làm đổi VDOT, nên VDOT trước đó được dùng lại.';
+  const entry = (id: number, vdot: number, daysAgo: number, result: Partial<NonNullable<VdotEntry['result']>> = {}): VdotEntry => {
+    const date = day(-daysAgo);
+    return { id, vdot, appliedOn: date, result: { id: id + 10, distanceM: 5000, durationS: 1196, date, badConditions: false, ...result } };
+  };
+  const good = entry(1, 50, 46);
+  /** 38 from a mistyped time, applied yesterday. */
+  const wrong = entry(2, 38, 1, { durationS: 1509 });
+  const edit = async (...vdotHistory: VdotEntry[]) => {
+    mockParams = { edit: '1' };
+    mockPlanData.data = planData({ vdot: vdotHistory[0]?.vdot ?? null, vdotHistory });
+    await render(<NewResultScreen />);
+  };
+  const recalculate = async (time: string) => {
+    await type(time);
+    await fireEvent.press(button('Tính'));
+  };
+
+  it('a drop to 38 corrected the next day becomes 50,4 at once, in the same entry (Review Focus 2)', async () => {
+    await edit(wrong, good);
+    expect(screen.getByRole('header', { name: 'Sửa kết quả' })).toBeOnTheScreen();
+    await recalculate('19:47');
+    expect(screen.getByRole('header', { name: 'VDOT 38,0 → 50,4' })).toBeOnTheScreen();
+    expect(screen.getByText(formatPace(pacesForVdot(50.4).T))).toBeOnTheScreen();
+    expect(correct).not.toHaveBeenCalled();
+    await fireEvent.press(button(SAVE));
+    expect(correct.mock.calls).toEqual([
+      [wrong, { result: { distanceM: 5000, durationS: 1187, date: day(-1) }, badConditions: false, vdot: 50.4 }],
+    ]);
+    expect(save).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+    const order = [correct, mockPlanData.reload, mockRouter.dismissTo].map((f) => (f as jest.Mock).mock.invocationCallOrder[0]);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(mockRouter.dismissTo.mock.calls).toEqual([['/pace']]);
+  });
+
+  it('a corrected result that changes nothing brings the old VDOT and its paces back, after the confirm only', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    await edit(wrong, good);
+    await recalculate('20:06');
+    expect(screen.getByRole('header', { name: 'VDOT 38,0 → 50,0' })).toBeOnTheScreen();
+    for (const text of [BACK, 'Kết quả gần bằng VDOT trước đó.', 'VDOT của kết quả này: 49,5 (ước tính)']) expect(screen.getByText(text)).toBeOnTheScreen();
+    expect(announce).toHaveBeenLastCalledWith(expect.stringContaining(BACK));
+    expect(screen.getByText(formatPace(pacesForVdot(50).T))).toBeOnTheScreen();
+    expect(remove).not.toHaveBeenCalled();
+    await fireEvent.press(button(SAVE));
+    expect(remove.mock.calls).toEqual([[wrong]]);
+    expect(correct).not.toHaveBeenCalled();
+    expect(mockPlanData.reload).toHaveBeenCalledTimes(1);
+    expect(mockRouter.dismissTo.mock.calls).toEqual([['/pace']]);
+  });
+
+  it('after a removal the older entry, with no result, does not start a second trip to Pace', async () => {
+    const bare = { ...good, result: null };
+    mockPlanData.reload.mockImplementation(async () => {
+      mockPlanData = { ...mockPlanData, data: planData({ vdot: 50, vdotHistory: [bare] }) };
+    });
+    await edit(wrong, bare);
+    await recalculate('20:06');
+    await fireEvent.press(button(SAVE));
+    expect(mockRouter.dismissTo.mock.calls).toEqual([['/pace']]);
+  });
+
+  it('the only entry takes the corrected VDOT directly', async () => {
+    await edit(good);
+    await recalculate('21:48');
+    expect(screen.getByRole('header', { name: 'VDOT 50,0 → 45,0' })).toBeOnTheScreen();
+    await fireEvent.press(button(SAVE));
+    expect(correct).toHaveBeenCalledWith(good, expect.objectContaining({ vdot: 45 }));
+  });
+
+  it.each<[string, Partial<NonNullable<VdotEntry['result']>>, string, string]>([
+    ['a custom distance to half a metre', { distanceM: 10555.5, durationS: 3317, badConditions: true }, 'Khác', '55:17'],
+    ['a half marathon over an hour', { distanceM: 21097.5, durationS: 6944 }, 'HM', '1:55:44'],
+  ])('starts with the saved result, and gives the same VDOT unchanged: %s', async (_name, saved, distance, time) => {
+    const date = day(-25);
+    const only = entry(2, 38, 20, { ...saved, date });
+    await edit(only);
+    expect(screen.getByRole('radio', { name: distance })).toBeChecked();
+    expect(screen.getByDisplayValue(time)).toBeOnTheScreen();
+    await fireEvent.press(button('Tính'));
+    expect(screen.getByRole('header', { name: 'VDOT 38,0 → 38,0' })).toBeOnTheScreen();
+    await fireEvent.press(button(SAVE));
+    const { distanceM, durationS, badConditions = false } = saved;
+    expect(correct).toHaveBeenCalledWith(only, { result: { distanceM, durationS, date }, badConditions, vdot: 38 });
+  });
+
+  it.each([
+    [-50, AGING],
+    [-90, 'Kết quả đã hơn 12 tuần. Nên nhập một kết quả mới hơn.'],
+  ])('a result from day %i keeps its age warning (spec 7.2)', async (offset, warning) => {
+    await edit(entry(1, 50, 0, { date: day(offset) }));
+    await fireEvent.press(button('Tính'));
+    expect(screen.getByText(warning)).toBeOnTheScreen();
+  });
+
+  it('"Hủy" goes back and writes nothing, before and after "Tính"', async () => {
+    await edit(wrong, good);
+    await fireEvent.press(button('Hủy'));
+    await recalculate('19:47');
+    await fireEvent.press(button('Hủy'));
+    expect(mockRouter.back).toHaveBeenCalledTimes(2);
+    for (const write of [save, correct, remove]) expect(write).not.toHaveBeenCalled();
+  });
+
+  it('a failed save keeps the proposal, and the retry corrects the same entry', async () => {
+    correct.mockResolvedValueOnce({ ok: false, error: 'network' });
+    await edit(wrong, good);
+    await recalculate('19:47');
+    await fireEvent.press(button(SAVE));
+    expect(screen.getByText(NETWORK)).toBeOnTheScreen();
+    expect(mockPlanData.reload).not.toHaveBeenCalled();
+    await fireEvent.press(button(SAVE));
+    expect(correct.mock.calls[1]).toEqual(correct.mock.calls[0]);
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/pace');
+  });
+
+  it('a failed removal keeps the proposal, and the retry removes the same entry', async () => {
+    remove.mockResolvedValueOnce({ ok: false, error: 'network' });
+    await edit(wrong, good);
+    await recalculate('20:06');
+    await fireEvent.press(button(SAVE));
+    expect(screen.getByText(NETWORK)).toBeOnTheScreen();
+    expect(mockRouter.dismissTo).not.toHaveBeenCalled();
+    await fireEvent.press(button(SAVE));
+    expect(remove.mock.calls).toEqual([[wrong], [wrong]]);
+    expect(mockRouter.dismissTo.mock.calls).toEqual([['/pace']]);
+    await screen.unmount();
+    expect(mockPlanData.reload).toHaveBeenCalledTimes(1); // the save's own
+  });
+
+  it('a failed removal, then a correction of the entry that is already gone: the error shows, and it stays here', async () => {
+    remove.mockResolvedValueOnce({ ok: false, error: 'network' });
+    correct.mockResolvedValueOnce({ ok: false, error: 'failed' });
+    await edit(wrong, good);
+    await recalculate('20:06');
+    await fireEvent.press(button(SAVE));
+    await recalculate('19:47');
+    await fireEvent.press(button(SAVE));
+    expect(correct).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Không lưu được. Thử lại nhé.')).toBeOnTheScreen();
+    expect(mockRouter.dismissTo).not.toHaveBeenCalled();
+  });
+
+  it('leaving after a failed save reloads, "Hủy" or back gesture, but not before leaving', async () => {
+    correct.mockResolvedValueOnce({ ok: false, error: 'network' });
+    await edit(wrong, good);
+    await recalculate('19:47');
+    await fireEvent.press(button(SAVE));
+    await fireEvent.press(button('Hủy'));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(mockPlanData.reload).not.toHaveBeenCalled();
+    await screen.unmount(); // what the router does on either way back
+    expect(mockPlanData.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaving without a failed save does not reload', async () => {
+    await edit(wrong, good);
+    await recalculate('19:47');
+    await fireEvent.press(button('Hủy'));
+    await screen.unmount();
+    expect(mockPlanData.reload).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, VdotEntry[]]>([
+    ['there is no VDOT', []],
+    ['the newest entry has no result', [{ ...wrong, result: null }, good]],
+  ])('goes to the Pace tab when %s', async (_name, history) => {
+    await edit(...history);
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/pace');
+    expect(screen.queryByLabelText('Thời gian')).toBeNull();
   });
 });

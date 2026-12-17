@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
@@ -9,7 +10,7 @@ import { useMyPaceScreen } from './useMyPaceScreen';
 
 export default function MyPaceScreen() {
   const { t } = useTranslation();
-  const { status, onRetry, current, history, onNewResult } = useMyPaceScreen();
+  const { status, onRetry, current, history, onNewResult, onEdit } = useMyPaceScreen();
   if (status) {
     return (
       <View style={styles.screen}>
@@ -26,7 +27,10 @@ export default function MyPaceScreen() {
         <ZoneTable paces={current.paces} />
         <Section title={t('pace.historyTitle')}>
           {history.map((row) => (
-            <ListRow key={row.id} label={row.date} detail={row.result} value={row.vdot} accessibilityLabel={row.accessibilityLabel} />
+            <Fragment key={row.id}>
+              <ListRow label={row.date} detail={row.result} value={row.vdot} accessibilityLabel={row.accessibilityLabel} />
+              {row.canEdit ? <ListRow label={t('pace.edit')} accessibilityLabel={t('newResult.editTitle')} onPress={onEdit} /> : null}
+            </Fragment>
           ))}
         </Section>
         <AppText variant="caption" tone="muted">

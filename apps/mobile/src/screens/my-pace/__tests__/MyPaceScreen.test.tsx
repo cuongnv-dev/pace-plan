@@ -62,6 +62,20 @@ describe('MyPaceScreen', () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith('/new-result');
   });
 
+  it('"Sửa" corrects the newest entry only', async () => {
+    const [newest, first] = withVdot.vdotHistory;
+    await show({ data: planData({ vdot: 51.3, vdotHistory: [newest, { ...first, result: newest.result }] }) });
+    expect(screen.getAllByText('Sửa')).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Sửa kết quả' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/new-result?edit=1');
+  });
+
+  it('a newest entry without a result has no "Sửa"', async () => {
+    const [newest, first] = withVdot.vdotHistory;
+    await show({ data: planData({ vdot: 50, vdotHistory: [first, newest] }) });
+    expect(screen.queryByText('Sửa')).toBeNull();
+  });
+
   it('shows loading, and a retry when the load failed', async () => {
     const view = await show({ status: 'loading' });
     expect(screen.getByText('Đang tải…')).toBeOnTheScreen();

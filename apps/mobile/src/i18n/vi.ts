@@ -121,6 +121,7 @@ const vi = {
   session: {
     screenTitle: 'Buổi tập',
     none: 'Không có buổi tập ngày này',
+    enterResult: 'Nhập kết quả',
     close: 'Đóng',
     title: {
       easy: 'Chạy nhẹ',
@@ -216,9 +217,11 @@ const vi = {
     historyResult: '{{distance}} trong {{time}}',
     marathon: 'Marathon',
     newResult: 'Nhập kết quả mới',
+    edit: 'Sửa',
   },
   newResult: {
     title: 'Nhập kết quả mới',
+    editTitle: 'Sửa kết quả',
     badConditions: 'Điều kiện xấu (nóng, dốc, gió, ốm)',
     calculate: 'Tính',
     change: 'VDOT {{from}} → {{to}}',
@@ -228,11 +231,15 @@ const vi = {
     lower: 'Gần đây bạn có bị ốm hoặc nghỉ tập không?',
     tooSoon: 'Cần giữ pace ít nhất {{weeks}} tuần. Có thể tăng VDOT từ {{date}}.',
     near: 'Kết quả gần bằng VDOT hiện tại.',
+    nearBefore: 'Kết quả gần bằng VDOT trước đó.',
     conditions: 'Điều kiện xấu nên kết quả này không tính.',
     old: 'Cần một kết quả mới hơn kết quả đang dùng, và không quá {{weeks}} tuần.',
     update: 'Cập nhật VDOT',
     keepOld: 'Giữ VDOT cũ',
     close: 'Đóng',
+    comesBack: 'Kết quả đúng không làm đổi VDOT, nên VDOT trước đó được dùng lại.',
+    saveEdit: 'Lưu sửa đổi',
+    cancel: 'Hủy',
   },
   signIn: {
     title: 'Đăng nhập',

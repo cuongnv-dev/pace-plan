@@ -53,15 +53,16 @@ export async function correctVdot(entry: VdotEntry, next: { result: RaceResult; 
       .eq('id', entry.result.id);
     if (result.error) return failure(result);
   }
-  const vdot = await supabase.from('vdot_history').update({ vdot: next.vdot }).eq('id', entry.id);
-  return vdot.error ? failure(vdot) : { ok: true };
+  const vdot = await supabase.from('vdot_history').update({ vdot: next.vdot }).eq('id', entry.id).select('id');
+  // No row is no error for PostgREST: the entry is already gone.
+  return vdot.error || vdot.data.length === 0 ? failure(vdot) : { ok: true };
 }
 
 /** Deletes the entry, then its result; safe to repeat. */
 export async function removeVdot(entry: VdotEntry): Promise<Write> {
   const vdot = await supabase.from('vdot_history').delete().eq('id', entry.id);
   if (vdot.error) return failure(vdot);
-  if (!entry.result) return { ok: true };
-  const result = await supabase.from('results').delete().eq('id', entry.result.id);
-  return result.error ? failure(result) : { ok: true };
+  // The removal is done: if this delete fails, the result row left behind is used by nothing.
+  if (entry.result) await supabase.from('results').delete().eq('id', entry.result.id);
+  return { ok: true };
 }

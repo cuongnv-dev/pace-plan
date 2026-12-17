@@ -1,8 +1,9 @@
-import type { VdotUpdate } from '@paceplan/core';
+import { RACE_DISTANCE_M, type VdotUpdate } from '@paceplan/core';
 
+import { readForm } from '@/components/ResultForm/resultForm.logic';
 import i18n from '@/i18n';
 
-import { initialValues, proposalView } from '../newResult.logic';
+import { initialValues, proposalView, resultValues } from '../newResult.logic';
 
 const KEEP = 'Giữ VDOT 50,0';
 const NEAR = 'Kết quả gần bằng VDOT hiện tại.';
@@ -20,6 +21,21 @@ describe('proposalView', () => {
   ])('%s', (_name, update, result, title, notes, canApply) => {
     const own = `VDOT của kết quả này: ${result.toFixed(1).replace('.', ',')} (ước tính)`;
     expect(proposalView(update, { from: 50, result }, i18n.t)).toEqual({ title, notes: [own, ...notes], canApply });
+  });
+});
+
+describe('proposalView of a correction', () => {
+  it.each(['same', 'noise'] as const)('%s: compares with the VDOT that comes back, not the wrong one', (reason) => {
+    const { title, notes } = proposalView({ kind: 'keep', reason }, { from: 38, result: 49.5, back: 50 }, i18n.t);
+    expect(title).toBe('VDOT 38,0 → 50,0');
+    expect(notes.at(-1)).toBe('Kết quả gần bằng VDOT trước đó.');
+  });
+});
+
+describe('resultValues', () => {
+  it.each([...Object.values(RACE_DISTANCE_M), 1500, 10555.5, 21100, 12345.678])('%d m reads back as the same result', (distanceM) => {
+    const result = { distanceM, durationS: Math.round(distanceM * 0.3), date: '2026-12-01' };
+    expect(readForm(resultValues(result), new Date(2026, 11, 17))).toEqual({ ok: true, result, warnings: [] });
   });
 });
 

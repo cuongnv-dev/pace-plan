@@ -1,10 +1,10 @@
-import { formatOneDecimal, RESULT_AGE, VDOT_UPDATE, type VdotUpdate } from '@paceplan/core';
+import { formatOneDecimal, RACE_DISTANCE_M, RESULT_AGE, VDOT_UPDATE, type RaceResult, type VdotUpdate } from '@paceplan/core';
 import type { TFunction } from 'i18next';
 
-import { fromIsoDate, type FormValues } from '@/components';
+import { formatDuration, fromIsoDate, type FormValues } from '@/components';
 import { formatFullDate } from '@/i18n/formatDate';
 
-function outcomeNote(update: VdotUpdate, t: TFunction): string | null {
+function outcomeNote(update: VdotUpdate, correcting: boolean, t: TFunction): string | null {
   if (update.kind === 'raise' && update.capped) return t('newResult.capped', { points: VDOT_UPDATE.maxRaise });
   if (update.kind === 'lower') return t('newResult.lower');
   if (update.kind !== 'keep') return null;
@@ -16,22 +16,30 @@ function outcomeNote(update: VdotUpdate, t: TFunction): string | null {
     case 'old':
       return t('newResult.old', { weeks: RESULT_AGE.staleAfterDays / 7 });
     default:
-      return t('newResult.near');
+      return t(correcting ? 'newResult.nearBefore' : 'newResult.near');
   }
 }
 
-/** The texts of what a result does to the VDOT. `shown`: the VDOT in force and the result's own. */
+/**
+ * The texts of what a result does to the VDOT. `shown`: the VDOT in force (in a correction the wrong one), the result's own,
+ * and, in a correction, the VDOT that comes back when the corrected result changes nothing.
+ */
 export function proposalView(
   update: VdotUpdate,
-  shown: { from: number; result: number },
+  shown: { from: number; result: number; back?: number },
   t: TFunction,
 ): { title: string; notes: string[]; canApply: boolean } {
   const from = formatOneDecimal(shown.from);
-  const note = outcomeNote(update, t);
+  const to = update.kind === 'keep' ? shown.back : update.vdot;
+  const note = outcomeNote(update, shown.back !== undefined, t);
   return {
-    title: update.kind === 'keep' ? t('newResult.keep', { vdot: from }) : t('newResult.change', { from, to: formatOneDecimal(update.vdot) }),
-    notes: [t('newResult.ownVdot', { vdot: formatOneDecimal(shown.result) }), ...(note ? [note] : [])],
-    canApply: update.kind !== 'keep',
+    title: to === undefined ? t('newResult.keep', { vdot: from }) : t('newResult.change', { from, to: formatOneDecimal(to) }),
+    notes: [
+      t('newResult.ownVdot', { vdot: formatOneDecimal(shown.result) }),
+      ...(update.kind === 'keep' && to !== undefined ? [t('newResult.comesBack')] : []),
+      ...(note ? [note] : []),
+    ],
+    canApply: to !== undefined,
   };
 }
 
@@ -40,5 +48,17 @@ export function initialValues({ distance = '', date = '' }: { distance?: string;
   return {
     ...(/^(5K|10K|HM|FM|custom)$/.test(distance) && { distance: distance as FormValues['distance'] }),
     ...(/^\d{4}-\d{2}-\d{2}$/.test(date) && { date: fromIsoDate(date) }),
+  };
+}
+
+/** The form values that read back as exactly this saved result. */
+export function resultValues({ distanceM, durationS, date }: RaceResult): FormValues {
+  const distance = (['5K', '10K', 'HM', 'FM'] as const).find((d) => RACE_DISTANCE_M[d] === distanceM) ?? 'custom';
+  return {
+    distance,
+    // Not formatKm: it rounds to whole metres, and the form takes millimetres.
+    customKm: distance === 'custom' ? String(Number((distanceM / 1000).toFixed(6))).replace('.', ',') : '',
+    duration: formatDuration(durationS),
+    date: fromIsoDate(date),
   };
 }
