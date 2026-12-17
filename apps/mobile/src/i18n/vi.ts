@@ -273,7 +273,7 @@ const vi = {
     method: 'Dựa trên phương pháp Jack Daniels',
     google: 'Tiếp tục với Google',
     later: 'Để sau',
-    agree: 'Khi tiếp tục, bạn đồng ý với <terms>Điều khoản sử dụng</terms> và <privacy>Chính sách quyền riêng tư</privacy>.',
+    agree: 'Khi tiếp tục, bạn đồng ý với:',
   },
   page: {
     updated: 'Cập nhật {{date}}',

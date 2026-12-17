@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo } from 'react-native';
 
 import { signInWithGoogle } from '@/auth/auth';
+import { PAGES } from '@/content/pages';
 import { getPendingResult } from '@/data/pendingResult';
 
 /** Sign-in screen logic: Google sign-in, its error text, and leaving the screen. */
@@ -33,5 +34,7 @@ export function useSignInScreen() {
     AccessibilityInfo.announceForAccessibility(message);
   };
 
-  return { busy, error, onGoogle, onLater: leave, onTerms: () => router.navigate('/page/terms'), onPrivacy: () => router.navigate('/page/privacy') };
+  const legal = (['terms', 'privacy'] as const).map((name) => ({ label: PAGES[name].title, onPress: () => router.navigate(`/page/${name}`) }));
+
+  return { busy, error, onGoogle, onLater: leave, legal };
 }
