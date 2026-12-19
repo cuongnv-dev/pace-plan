@@ -18,6 +18,7 @@ globalThis.localStorage = {
 // The real module needs HealthKit; tests set what each call returns.
 jest.mock('./modules/health-runs', () => ({
   isAvailable: jest.fn(() => true),
+  deviceId: jest.fn(() => 'phone-1'),
   requestAccess: jest.fn(async () => {}),
   readRuns: jest.fn(async () => ({ runs: [], deleted: [], anchor: '' })),
 }));

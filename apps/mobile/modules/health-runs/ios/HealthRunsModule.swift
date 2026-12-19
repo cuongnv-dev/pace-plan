@@ -1,5 +1,6 @@
 import ExpoModulesCore
 import HealthKit
+import UIKit
 
 public class HealthRunsModule: Module {
   private let store = HKHealthStore()
@@ -11,6 +12,10 @@ public class HealthRunsModule: Module {
 
     Function("isAvailable") {
       HKHealthStore.isHealthDataAvailable()
+    }
+
+    Function("deviceId") {
+      UIDevice.current.identifierForVendor?.uuidString
     }
 
     AsyncFunction("requestAccess") { () async throws in

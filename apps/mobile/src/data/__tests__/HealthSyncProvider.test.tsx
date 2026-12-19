@@ -151,15 +151,49 @@ describe('connected, with a plan', () => {
     expect(read).toHaveBeenCalledTimes(1);
   });
 
-  it('several triggers at the same time give one read', async () => {
+  it('automatic triggers at the same time give one read', async () => {
     const finish = hold(read);
     await open('a');
     await returnToFront();
-    await act(async () => void health.syncNow());
     expect(health.syncing).toBe(true);
     await finish(NOTHING);
     expect(read).toHaveBeenCalledTimes(1);
     expect(health.syncing).toBe(false);
+  });
+
+  it('"sync now" reads everything again; the automatic syncs use the anchor', async () => {
+    await open('a');
+    await act(() => health.syncNow());
+    expect(read.mock.calls).toEqual([[start, 'a1'], [start, null]]);
+    read.mockResolvedValueOnce({ ...NOTHING, runs: [RUN] });
+    await act(() => health.syncNow());
+    await returnToFront();
+    expect(read.mock.calls.slice(2)).toEqual([[start, null], [start, 'a2']]);
+  });
+
+  it('"sync now" during an automatic sync: the full read follows it, once', async () => {
+    const finish = hold(read);
+    await open('a');
+    const finishFull = hold(read);
+    await act(async () => void health.syncNow());
+    await act(async () => void health.syncNow());
+    expect(read).toHaveBeenCalledTimes(1);
+    await finish(NOTHING);
+    expect(read.mock.calls).toEqual([[start, 'a1'], [start, null]]);
+    expect(health.syncing).toBe(true);
+    await finishFull(NOTHING);
+    expect(health.syncing).toBe(false);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('"sync now", then the account changes: no full read follows for the next account', async () => {
+    setConnection('b', { ...ON, anchor: 'b1' });
+    const finish = hold(read);
+    const view = await open('a');
+    await act(async () => void health.syncNow());
+    await switchTo(view, 'b');
+    await finish(NOTHING);
+    expect(read.mock.calls).toEqual([[start, 'a1'], [start, 'b1']]);
   });
 
   it('new runs reload the plan data once and count once, and the reload starts no other sync', async () => {
@@ -317,7 +351,7 @@ describe('connect', () => {
     await allow(undefined);
     expect(read.mock.calls).toEqual([[start, null]]);
     expect(health.connection).toBe('on');
-    expect(getConnection('a')).toEqual({ planId: 1, anchor: 'a2', syncedAt: health.syncedAt });
+    expect(getConnection('a')).toEqual({ planId: 1, anchor: null, syncedAt: health.syncedAt });
   });
 
   it('without a plan it only connects; the sync starts once a plan exists', async () => {

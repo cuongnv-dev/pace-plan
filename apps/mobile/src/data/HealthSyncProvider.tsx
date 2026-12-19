@@ -20,6 +20,7 @@ type HealthSync = {
   connect: () => Promise<void>;
   later: () => void;
   stop: () => void;
+  /** Reads everything again from the plan's first day. */
   syncNow: () => Promise<void>;
 };
 
@@ -53,14 +54,17 @@ export function HealthSyncProvider({ userId, children }: { userId: string | null
   const running = useRef<Promise<SyncResult> | null>(null);
   // A sync that failed may have stored runs without hearing back; the next good one finds nothing new.
   const needsReload = useRef(false);
+  // The runner asked for everything while a sync ran: that sync does it when it ends.
+  const fullNext = useRef(false);
 
-  const syncNow = async () => {
+  const run = async (full: boolean) => {
     if (userId === null || !active || !connected) return;
     if (running.current) {
+      if (full) fullNext.current = true;
       await running.current;
       return;
     }
-    const job = syncHealth(userId, { id: active.id, ...planDays(active.plan) }).catch((): SyncResult => {
+    const job = syncHealth(userId, { id: active.id, ...planDays(active.plan) }, full).catch((): SyncResult => {
       reportFailure('health', { code: 'ERR_SYNC' }); // the phone's storage can throw
       return { ok: false, error: 'failed' };
     });
@@ -79,15 +83,20 @@ export function HealthSyncProvider({ userId, children }: { userId: string | null
       needsReload.current = false; // before the wait: a newer sync may fail during it
       await reload();
     }
+    if (fullNext.current && !running.current) {
+      fullNext.current = false;
+      await run(true);
+    }
     if (!running.current) patch({ syncing: false }); // else a newer sync is at work
   };
-  const sync = useEffectEvent(syncNow);
+  const sync = useEffectEvent(() => run(false));
 
   // A sync of the previous account ends unseen.
   useEffect(
     () => () => {
       running.current = null;
       needsReload.current = false;
+      fullNext.current = false;
     },
     [userId],
   );
@@ -147,7 +156,7 @@ export function HealthSyncProvider({ userId, children }: { userId: string | null
     connect,
     later: () => store('later'),
     stop: () => store(null),
-    syncNow,
+    syncNow: () => run(true),
   };
   return <HealthSyncContext value={value}>{children}</HealthSyncContext>;
 }

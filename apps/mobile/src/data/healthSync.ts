@@ -20,13 +20,14 @@ function current(userId: string) {
 /**
  * Brings the plan's runs from Apple Health to the database. The anchor is stored last, so whatever fails is read again;
  * a stop or an account change during a wait ends it there.
+ * `full` reads everything again: the runner may have given access to older runs, which iOS does not report.
  * shortcut: if the kept copy of a run is deleted in Health, its other copy does not come back; read without the anchor if runners report it
  */
-export async function syncHealth(userId: string, plan: { id: number; first: IsoDate; last: IsoDate }): Promise<SyncResult> {
+export async function syncHealth(userId: string, plan: { id: number; first: IsoDate; last: IsoDate }, full = false): Promise<SyncResult> {
   const connection = current(userId);
   if (!connection) return { ok: true, changed: false };
   // The sync of another plan may have skipped a run of this one.
-  const anchor = connection.planId === plan.id ? connection.anchor : null;
+  const anchor = !full && connection.planId === plan.id ? connection.anchor : null;
 
   let read: Awaited<ReturnType<typeof readRuns>>;
   try {
@@ -62,8 +63,9 @@ export async function syncHealth(userId: string, plan: { id: number; first: IsoD
     }
   }
 
-  // No run has a distance: the runner may not allow it yet, so read them again. One with a distance shows it is allowed.
-  const noDistance = read.runs.length > 0 && read.runs.every((r) => r.distanceM === null);
-  setConnection(userId, { planId: plan.id, anchor: noDistance ? anchor : read.anchor, syncedAt: new Date().toISOString() });
+  // Only a run with a distance shows that workouts and distance are allowed: iOS never reports a refusal. Without one the
+  // old anchor stays, so the old runs still come once the runner allows them.
+  const allowed = read.runs.some((r) => r.distanceM !== null);
+  setConnection(userId, { planId: plan.id, anchor: allowed ? read.anchor : anchor, syncedAt: new Date().toISOString() });
   return { ok: true, changed };
 }

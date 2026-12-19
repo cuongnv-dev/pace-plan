@@ -65,6 +65,13 @@ describe('what is read', () => {
     reads([]);
     await syncHealth('u1', PLAN);
     expect(read).toHaveBeenCalledWith(expect.any(Number), null);
+    expect(getConnection('u1')).toEqual({ planId: 7, anchor: null, syncedAt: NOW });
+  });
+
+  it('a full read ignores the stored anchor, and stores the new one', async () => {
+    reads([run('A', 5)]);
+    expect(await syncHealth('u1', PLAN, true)).toEqual({ ok: true, changed: true });
+    expect(read).toHaveBeenCalledWith(new Date(2027, 0, 4).getTime(), null);
     expect(getConnection('u1')).toEqual({ planId: 7, anchor: 'a2', syncedAt: NOW });
   });
 
@@ -85,11 +92,23 @@ describe('what is stored', () => {
     expect(getConnection('u1')).toEqual({ planId: 7, anchor: 'a2', syncedAt: NOW });
   });
 
-  it('nothing new and nothing deleted: no database call, only the anchor and the time are stored', async () => {
+  it('nothing new and nothing deleted: no database call, only the time is stored', async () => {
     reads([]);
     expect(await syncHealth('u1', PLAN)).toEqual({ ok: true, changed: false });
     for (const call of [load, add, remove]) expect(call).not.toHaveBeenCalled();
-    expect(getConnection('u1')).toEqual({ planId: 7, anchor: 'a2', syncedAt: NOW });
+    expect(getConnection('u1')).toEqual({ planId: 7, anchor: 'a1', syncedAt: NOW });
+  });
+
+  it('refused, then allowed: an empty read keeps no anchor, so the old runs still come', async () => {
+    setConnection('u1', { planId: null, anchor: null, syncedAt: null });
+    reads([]);
+    await syncHealth('u1', PLAN);
+    expect(getConnection('u1')).toEqual({ planId: 7, anchor: null, syncedAt: NOW });
+    reads([run('A', 5)], [], 'a3');
+    expect(await syncHealth('u1', PLAN)).toEqual({ ok: true, changed: true });
+    expect(read).toHaveBeenLastCalledWith(expect.any(Number), null);
+    expect(addedIds()).toEqual([['u1', ['a']]]);
+    expect(getConnection('u1')).toMatchObject({ anchor: 'a3' });
   });
 
   it('a copy of a stored run from another app is not stored (Review Focus 2)', async () => {

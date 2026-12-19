@@ -6,7 +6,7 @@ import { toIsoDate } from '@/i18n/isoDate';
 import * as native from '../../modules/health-runs';
 import type { HealthRun } from '../../modules/health-runs';
 
-export const { isAvailable } = native;
+export const { isAvailable, deviceId } = native;
 
 /** The `-e2eRunKm <km>` launch argument: the flows cannot fill Apple Health. Null outside E2E builds, so a shipped app ignores it. */
 function e2eRunKm(): number | null {
@@ -37,6 +37,7 @@ export async function readRuns(sinceMs: number, anchor: string | null): ReturnTy
 export function toSyncedRuns(runs: HealthRun[]): SyncedRun[] {
   return runs
     .map((r) => {
+      // shortcut: the day is the phone's time zone at sync time; store the workout's own zone if runners who travel report a wrong day
       const start = new Date(r.startMs);
       const avgHr = r.avgHr === null ? null : Math.round(r.avgHr);
       return {
