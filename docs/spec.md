@@ -329,6 +329,8 @@ If M1 runs late: reduce the Plan screen to a simple list; never reduce pace accu
 
 Status 2026-12-15: Plans 1, 2a, 2b (except Apple sign-in), 2c (book paces), 2d (shared rules + HM), 2e (six FM plans + suggestion) and Plan 3a Tasks 1–2 are merged. Next: Plan 3a Tasks 3–9 (runner profile, plan choice, Today and Plan screens). The owner chose the book scope over the ~10/01 date, so the dates above shift. Live status: the roadmap table in `docs/superpowers/plans/2026-12-11-pace-plan-roadmap-and-foundation.md`.
 
+Status 2026-12-19: the code of Plan 5 (Apple Health sync and matching, step 7) is done and passes its tests and the E2E flows on a simulator, on a branch that is not merged yet. Still open: the migration on the cloud database, the TestFlight build, and the checks on a real phone with runs from a watch (`docs/release.md`, "The first release with Apple Health"). Run evaluation and feasibility (step 8) are Plan 5b, not started.
+
 ## 12. Metrics
 
 First 2 weeks of beta (from ~2027-01-10):

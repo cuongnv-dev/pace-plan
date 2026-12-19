@@ -65,7 +65,7 @@ One workflow, started by hand, does the release: `apps/mobile/.eas/workflows/rel
 
 Before you start:
 
-1. `npm test`, `npm run typecheck` and `npm run lint` pass, and `npm run e2e --workspace apps/mobile` passes on your Mac with the local Supabase running (both flows: signed out and signed in). **Nothing else runs them:** the workflow has no test step, because Maestro jobs on EAS need a paid plan (owner, 2026-12-19), so a release started without this check goes out untested. `npm run e2e` reuses an existing `ios/` folder: after a native change (a package, `app.json`), run `npx expo prebuild --platform ios --clean` in `apps/mobile` first, or the build tests the old native code.
+1. `npm test`, `npm run typecheck` and `npm run lint` pass, and `npm run e2e --workspace apps/mobile` passes on your Mac with the local Supabase running (both flows: signed out and signed in). **Nothing else runs them:** the workflow has no test step, because Maestro jobs on EAS need a paid plan (owner, 2026-12-19), so a release started without this check goes out untested. The flows use an invented run instead of Apple Health, so sync with a real watch is checked on a phone. `npm run e2e` reuses an existing `ios/` folder: after a native change (a package, `app.json`), run `npx expo prebuild --platform ios --clean` in `apps/mobile` first, or the build tests the old native code.
 2. Everything is committed, and you are on an up-to-date `develop`. The command uploads whatever is checked out, so start from a clean tree.
 3. A new database migration goes to the cloud before the app that needs it (see "Cloud Supabase", "A new migration").
 4. `npm run e2e` needs Maestro and one booted iPhone simulator.
@@ -111,6 +111,36 @@ EAS raises the build number by itself (`appVersionSource: remote`). The `node` v
 - **Variables** in the EAS environment `production` (`npx eas-cli@latest env:list --environment production` lists them): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_POSTHOG_KEY`, `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` with visibility `sensitive`. `EXPO_PUBLIC_E2E` must not exist there: it opens the E2E sign-in.
 
 The fingerprint job, `get-build` and the production build must use the same environment and profile (`production`). If you change one, change all, or no build is ever found and every release becomes a new build.
+
+### The first release with Apple Health
+
+The app reads and writes the new columns of `run_logs` (`supabase/migrations/20261219144942_run_sync.sql`), so the order matters:
+
+1. In the SQL editor of the cloud project, `select count(*) from public.run_logs;` answers 0. The migration adds required columns without a default, so with rows in the table it fails and changes nothing.
+2. Push the migration ("A new migration" above).
+3. Start the release workflow. Expected: a new build, not an update, because the HealthKit module is native code.
+
+EAS turns on the HealthKit capability of the app id by itself. If the build asks for credentials, the owner runs `npx eas-cli@latest credentials`. If App Store Connect refuses the build because `NSHealthUpdateUsageDescription` is missing, stop and ask the owner: the app never writes to Apple Health, so a text about writing would be false.
+
+What App Store Connect must say, typed by hand:
+
+- **The App Store description and the TestFlight notes** say that the app uses Apple Health. Apple requires it. For example: "PacePlan đọc các buổi chạy từ Apple Health (quãng đường, thời gian, giờ bắt đầu, nhịp tim trung bình) để đối chiếu với giáo án. PacePlan không ghi gì vào Apple Health."
+- **The privacy label** lists Fitness and Health: linked to the user, for app functionality, not for tracking. `ios.privacyManifests` in `app.json` says the same; keep the two in step.
+
+Before external testers get this build, the legal reader sees the new privacy text (heart rate and runs stored in Sydney).
+
+### Reading "auto-match" (spec 12)
+
+PostHog gets no run data, so this number comes from `run_logs`, in the SQL editor of the cloud project:
+
+```sql
+select count(*) as answered,
+       round(100.0 * count(session_id) / nullif(count(*), 0)) as matched_percent
+from public.run_logs
+where session_id is not null or free_run;
+```
+
+A run is answered when the runner tied it to a session (`session_id`) or said it is none (`free_run`). Runs still waiting for an answer are left out, and so are runs on days without a session, which the app never asks about. The target is 70% or more.
 
 ### What the app sends to Expo
 
