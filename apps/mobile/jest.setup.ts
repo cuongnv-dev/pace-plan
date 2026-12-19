@@ -7,3 +7,6 @@ jest.mock('@sentry/react-native', () => ({ init: jest.fn(), captureMessage: jest
 // The real client needs native storage and the network; monitoring tests assert on these calls.
 jest.mock('posthog-react-native', () => ({ __esModule: true, default: jest.fn(() => ({ capture: jest.fn(), reset: jest.fn() })) }));
 jest.mock('expo-sqlite/localStorage/install', () => ({}));
+
+// The real module needs HealthKit; tests set what each call returns.
+jest.mock('./modules/health-runs', () => ({ isAvailable: jest.fn(() => true), requestAccess: jest.fn(), readRuns: jest.fn() }));

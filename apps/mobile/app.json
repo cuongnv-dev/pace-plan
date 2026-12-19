@@ -138,7 +138,8 @@
       ],
       "expo-sqlite",
       "expo-apple-authentication",
-      "@sentry/react-native/expo"
+      "@sentry/react-native/expo",
+      "./modules/health-runs/app.plugin.js"
     ],
     "experiments": {
       "typedRoutes": true,
