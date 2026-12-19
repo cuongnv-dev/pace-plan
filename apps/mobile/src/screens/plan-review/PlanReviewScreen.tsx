@@ -39,7 +39,7 @@ export default function PlanReviewScreen() {
           </ScrollView>
           <ActionBar>
             {error ? <FieldError text={error} /> : null}
-            <Button label={t('planReview.create')} onPress={onCreate} disabled={!accepted || saving} />
+            <Button label={t('planReview.create')} onPress={onCreate} disabled={!accepted} loading={saving} />
             <Button label={t('planReview.edit')} onPress={onEdit} variant="secondary" disabled={saving} />
           </ActionBar>
         </>

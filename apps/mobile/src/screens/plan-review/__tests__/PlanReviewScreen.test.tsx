@@ -16,7 +16,7 @@ import PlanReviewScreen from '../PlanReviewScreen';
 const mockRouter = { navigate: jest.fn(), replace: jest.fn(), dismissTo: jest.fn(), dismissAll: jest.fn(), canDismiss: jest.fn(() => true) };
 const mockScreen = jest.fn<null, [{ options: object }]>(() => null);
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, Stack: { Screen: (props: { options: object }) => mockScreen(props) } }));
-jest.mock('@/auth/SessionProvider', () => ({ useSession: () => ({ session: { user: { id: 'u1' } }, loading: false }) }));
+jest.mock('@/auth/SessionProvider', () => ({ useSession: () => ({ session: { user: { id: 'u1' } } }) }));
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
 jest.mock('@/monitoring/analytics', () => ({ track: jest.fn() }));
@@ -262,6 +262,7 @@ describe('PlanReviewScreen: saving', () => {
     await tapCreate(2);
     expect(save).toHaveBeenCalledTimes(1);
     expect(create()).toBeDisabled();
+    expect(create()).toBeBusy();
     expect(edit()).toBeDisabled();
     expect(mockScreen.mock.lastCall?.[0].options).toEqual({ gestureEnabled: false });
     await finish({ ok: false, error: 'failed', firstResultSaved: false });

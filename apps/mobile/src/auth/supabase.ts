@@ -12,6 +12,13 @@ const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 // A missing value is a setup bug (copy .env.example to .env), not something a user can fix.
 if (!url || !key) throw new Error('Missing EXPO_PUBLIC_SUPABASE_URL or EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY in apps/mobile/.env');
 
+// Development only: slows every request down, to see the loading states against the fast local stack (.env.example).
+const delayMs = __DEV__ ? Number(process.env.EXPO_PUBLIC_API_DELAY_MS ?? 0) : 0;
+const slowFetch: typeof fetch = async (...args) => {
+  await new Promise((resolve) => setTimeout(resolve, delayMs));
+  return fetch(...args);
+};
+
 const storageKey = 'paceplan-session';
 
 export const supabase = createClient<Database>(url, key, {
@@ -23,6 +30,7 @@ export const supabase = createClient<Database>(url, key, {
     detectSessionInUrl: false,
     flowType: 'pkce',
   },
+  global: delayMs ? { fetch: slowFetch } : undefined,
 });
 
 /** The session on the phone, read without waiting for the client, which first refreshes an expired token over the network. */

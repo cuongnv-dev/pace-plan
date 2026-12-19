@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppText, Button, ScreenHeader } from '@/components';
+import { AppText, Button, Loading, ScreenHeader } from '@/components';
 
 import { AppleButton } from './components/AppleButton';
 import { GoogleButton } from './components/GoogleButton';
@@ -21,6 +21,7 @@ export default function SignInScreen() {
           {t('signIn.method')}
         </AppText>
         {error ? <AppText tone="danger">{error}</AppText> : null}
+        {busy ? <Loading label={t('signIn.busy')} /> : null}
       </ScrollView>
       {/* Pinned outside the scroll view (UI-RULES "Action buttons"). */}
       <SafeAreaView edges={['bottom']}>

@@ -23,7 +23,7 @@ export default function PersonalInfoScreen() {
       </ScrollView>
       <ActionBar>
         {error ? <FieldError text={error} /> : null}
-        <Button label={t('personalInfo.save')} onPress={onSave} disabled={!canSave} />
+        <Button label={t('personalInfo.save')} onPress={onSave} disabled={!canSave} loading={saving} />
       </ActionBar>
     </KeyboardAvoidingView>
   );

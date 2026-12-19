@@ -29,7 +29,7 @@ The owner's reference screens decide the look. `MASTER.md` (ui-ux-pro-max) is ke
 
 ## 3. Components (`apps/mobile/src/components`)
 
-`AppText` (variants title, headline, body, caption, number, display, unit; tones muted, accent, danger, warning, link, onAccent), `Button` (primary lime, secondary grey, danger for destructive actions), `ActionBar` (the pinned buttons), `ChipGroup` (pick one: distance, difficulty), `TextField` (label, hint, error, focus outline), `ZoneBadge`, `ScreenHeader`, `Section` + `ListRow` (grouped list), `StatValue` (number + unit + label), `Checkbox` (a labelled tick box, role checkbox), `PersonalFields` (the personal-data fields shared by the plan profile and the Profile tab).
+`AppText` (variants title, headline, body, caption, number, display, unit; tones muted, accent, danger, warning, link, onAccent), `Button` (primary lime, secondary grey, danger for destructive actions; `loading` shows a spinner while its request runs), `Loading` (spinner with a label), `StatusView` (a screen that loads or failed), `ActionBar` (the pinned buttons), `ChipGroup` (pick one: distance, difficulty), `TextField` (label, hint, error, focus outline), `ZoneBadge`, `ScreenHeader`, `Section` + `ListRow` (grouped list), `StatValue` (number + unit + label), `Checkbox` (a labelled tick box, role checkbox), `PersonalFields` (the personal-data fields shared by the plan profile and the Profile tab).
 
 Backlog until a screen needs them: iOS-style segmented control (km / miles), link button, zone bar with percentage, week strip, charts.
 

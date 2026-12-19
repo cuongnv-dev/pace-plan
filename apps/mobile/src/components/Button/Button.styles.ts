@@ -20,4 +20,5 @@ export const styles = StyleSheet.create((theme) => ({
       },
     },
   }),
+  spinner: { position: 'absolute', left: theme.space.lg }, // out of the flow: the label does not move
 }));

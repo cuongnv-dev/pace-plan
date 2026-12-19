@@ -143,6 +143,7 @@ describe('SignInScreen', () => {
       await pressApple();
       await pressGoogle();
       expect(screen.getByRole('button', { name: 'Tiếp tục với Google' })).toBeDisabled();
+      expect(screen.getByText('Đang đăng nhập…')).toBeOnTheScreen();
       expect(apple).toHaveBeenCalledTimes(1);
       expect(google).not.toHaveBeenCalled();
       await act(async () => finish({ ok: true }));
