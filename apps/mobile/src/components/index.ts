@@ -21,4 +21,5 @@ export { barZone, isStrides, mainZones, sessionCard, sessionKmText, sessionTitle
 export { StatValue, type StatValueProps } from './StatValue/StatValue';
 export { TextField, type TextFieldProps } from './TextField/TextField';
 export { ZoneBadge, type Zone } from './ZoneBadge/ZoneBadge';
+export { paceParts } from './ZoneTable/zoneTable.logic';
 export { ZoneTable, type ZoneTableProps } from './ZoneTable/ZoneTable';
