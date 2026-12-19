@@ -76,7 +76,7 @@ Then, in `apps/mobile`:
 npx eas-cli@latest workflow:run .eas/workflows/release.yml -F message="What changed, in one line"
 ```
 
-The message is the TestFlight note, or the update message.
+The message is shown on the build or update in the Expo dashboard. Testers do not see it: the "What to test" note needs a paid plan, so type it by hand in App Store Connect if you want one.
 
 ### What the workflow decides
 
