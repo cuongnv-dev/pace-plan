@@ -127,6 +127,7 @@ Before external testers get this build, the legal reader sees the new privacy te
 - [ ] Connect. The runs since the plan's first day arrive with the watch's km, time and heart rate.
 - [ ] On a fresh install, refuse all access: the app says it found no runs and where to turn access on. Allow it in Settings and sync: the runs come.
 - [ ] The same, but refuse only workouts, then allow them in Settings and sync: the old runs come.
+- [ ] Allow only "Past 30 Days" first. Later change it to all data in Settings, then tap "Đồng bộ ngay": the older runs arrive.
 - [ ] Turn off only distance, then sync a watch run. Note whether its km arrive: on the simulator they did, for a workout typed into Health.
 - [ ] Record or import a run and open the app again: the run is offered. Confirm it. Delete it in Health: it leaves PacePlan after the next sync.
 - [ ] A run that both the watch app and Strava wrote appears once.
