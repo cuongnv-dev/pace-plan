@@ -1,11 +1,14 @@
 import { AuthApiError, AuthRetryableFetchError, FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
 import * as WebBrowser from 'expo-web-browser';
 
+import { reportFailure } from '@/monitoring/errors';
+
 import { deleteAccount, signInWithGoogle, signOut } from '../auth';
 import { e2eToken } from '../e2eToken';
 import { supabase } from '../supabase';
 
 jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn() }));
+jest.mock('@/monitoring/errors', () => ({ reportFailure: jest.fn() }));
 jest.mock('../e2eToken', () => ({ e2eToken: jest.fn(() => null) }));
 
 const auth = jest.mocked(supabase.auth);
@@ -74,6 +77,38 @@ describe('signInWithGoogle', () => {
     auth.signInWithOAuth.mockResolvedValue({ data: {}, error: new AuthRetryableFetchError('offline', 0) } as never);
     await expect(signInWithGoogle()).resolves.toEqual({ ok: false, error: 'network' });
     expect(browser).not.toHaveBeenCalled();
+  });
+});
+
+describe('error reports', () => {
+  it('reports a failed sign-in with the status and code of the refusal', async () => {
+    browser.mockResolvedValue({ type: 'success', url: `${REDIRECT}?code=old` });
+    auth.exchangeCodeForSession.mockResolvedValue({ data: {}, error: new AuthApiError('secret@mail.com', 400, 'flow_state_expired') } as never);
+    await signInWithGoogle();
+    expect(reportFailure).toHaveBeenCalledWith('auth', { status: 400, code: 'flow_state_expired' });
+  });
+
+  it('reports a redirect without a code', async () => {
+    browser.mockResolvedValue({ type: 'success', url: `${REDIRECT}?error=access_denied` });
+    await signInWithGoogle();
+    expect(reportFailure).toHaveBeenCalledWith('auth', {});
+  });
+
+  it('reports a failed account deletion with its status', async () => {
+    invoke.mockResolvedValue({ data: null, error: new FunctionsHttpError(new Response(null, { status: 500 })) } as never);
+    await deleteAccount();
+    expect(reportFailure).toHaveBeenCalledWith('delete-account', { status: 500 });
+  });
+
+  it('does not report no network or a closed browser', async () => {
+    auth.signInWithOAuth.mockResolvedValue({ data: {}, error: new AuthRetryableFetchError('offline', 0) } as never);
+    await signInWithGoogle();
+    browser.mockResolvedValue({ type: 'cancel' } as WebBrowser.WebBrowserAuthSessionResult);
+    auth.signInWithOAuth.mockResolvedValue({ data: { provider: 'google', url: GOOGLE_URL }, error: null } as never);
+    await signInWithGoogle();
+    invoke.mockResolvedValue({ data: null, error: new FunctionsFetchError('offline') } as never);
+    await deleteAccount();
+    expect(reportFailure).not.toHaveBeenCalled();
   });
 });
 

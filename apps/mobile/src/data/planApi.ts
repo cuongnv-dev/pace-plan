@@ -110,7 +110,7 @@ export async function savePlan(args: {
   firstResult: RaceResult | null;
 }): Promise<{ ok: true; planId: number } | { ok: false; error: DataError; firstResultSaved: boolean }> {
   const { userId, input, plan, firstResult } = args;
-  const fail = (res: { status: number }, firstResultSaved: boolean) => ({ ...failure(res), firstResultSaved });
+  const fail = (res: Parameters<typeof failure>[0], firstResultSaved: boolean) => ({ ...failure(res), firstResultSaved });
   if (firstResult) {
     const saved = await saveVdot({ userId, result: firstResult, badConditions: false, vdot: input.vdot });
     if (!saved.ok) return { ...saved, firstResultSaved: false };

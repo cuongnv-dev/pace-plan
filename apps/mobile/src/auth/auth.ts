@@ -1,5 +1,7 @@
-import { FunctionsFetchError, isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
+import { FunctionsFetchError, FunctionsHttpError, isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import * as WebBrowser from 'expo-web-browser';
+
+import { reportFailure } from '@/monitoring/errors';
 
 import { e2eToken } from './e2eToken';
 import { supabase } from './supabase';
@@ -10,10 +12,11 @@ const REDIRECT = 'paceplan://auth/callback';
 export type SignInError = 'cancelled' | 'failed' | 'network';
 export type SignInResult = { ok: true } | { ok: false; error: SignInError };
 
-const failure = (error: unknown): SignInResult => ({
-  ok: false,
-  error: isAuthRetryableFetchError(error) ? 'network' : 'failed',
-});
+const failure = (error: unknown): SignInResult => {
+  if (isAuthRetryableFetchError(error)) return { ok: false, error: 'network' };
+  reportFailure('auth', isAuthApiError(error) ? { status: error.status, code: error.code } : {});
+  return { ok: false, error: 'failed' };
+};
 
 /** Google sign-in in the system browser (PKCE): the browser returns a code, which becomes the session. Never throws. */
 export async function signInWithGoogle(): Promise<SignInResult> {
@@ -44,7 +47,7 @@ async function googleFlow(): Promise<SignInResult> {
 
   // An error=… redirect (consent denied, provider misconfigured) carries no code.
   const code = new URL(result.url).searchParams.get('code');
-  if (!code) return { ok: false, error: 'failed' };
+  if (!code) return failure(null);
 
   const exchange = await supabase.auth.exchangeCodeForSession(code);
   return exchange.error ? failure(exchange.error) : { ok: true };
@@ -64,7 +67,11 @@ export async function deleteAccount(): Promise<DeleteAccountResult> {
     // The account may be gone all the same: only the answer was lost, now or on an earlier try.
     const { error: noUser } = await supabase.auth.getUser();
     const gone = isAuthApiError(noUser) && noUser.code === 'user_not_found';
-    if (!gone) return { ok: false, error: error instanceof FunctionsFetchError ? 'network' : 'failed' };
+    if (!gone) {
+      if (error instanceof FunctionsFetchError) return { ok: false, error: 'network' };
+      reportFailure('delete-account', error instanceof FunctionsHttpError ? { status: error.context.status } : {});
+      return { ok: false, error: 'failed' };
+    }
   }
   // Local only: the server already removed the user and their sessions, so this must not depend on the network.
   await supabase.auth.signOut({ scope: 'local' });

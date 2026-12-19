@@ -6,6 +6,7 @@
     "@expo-google-fonts/bai-jamjuree": "^0.4.1",
     "@expo/ui": "~58.1.1",
     "@paceplan/core": "*",
+    "@sentry/react-native": "~8.28.1",
     "@supabase/supabase-js": "^2.120.0",
     "expo": "~58.1.2",
     "expo-constants": "~58.0.16",

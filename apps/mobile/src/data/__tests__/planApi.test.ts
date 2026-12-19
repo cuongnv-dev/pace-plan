@@ -2,9 +2,12 @@ import { generatePlan, type PlanInput } from '@paceplan/core';
 
 import { fakeQuery } from '@/auth/__mocks__/supabase';
 import { supabase } from '@/auth/supabase';
+import { reportFailure } from '@/monitoring/errors';
 
 import { loadPlanData, savePlan, saveProfile } from '../planApi';
 import { toPlanRows } from '../planRows.logic';
+
+jest.mock('@/monitoring/errors', () => ({ reportFailure: jest.fn() }));
 
 const db = jest.mocked(supabase);
 const input: PlanInput = {
@@ -78,6 +81,21 @@ describe('savePlan', () => {
     });
     expect(db.from).toHaveBeenCalledTimes(1);
     expect(db.rpc).not.toHaveBeenCalled();
+  });
+
+  it('reports a refused write once, with its status and code and nothing else', async () => {
+    db.rpc.mockReturnValue(
+      fakeQuery({ error: { message: 'bad row (5000, 1157)', details: 'distance 5000', hint: 'x', code: '23514' }, status: 400 }) as never,
+    );
+    await savePlan({ userId: 'u1', input, plan, firstResult: null });
+    expect(reportFailure).toHaveBeenCalledTimes(1);
+    expect(reportFailure).toHaveBeenCalledWith('data', { status: 400, code: '23514' });
+  });
+
+  it('does not report a missing network (status 0)', async () => {
+    db.rpc.mockReturnValue(fakeQuery(NETWORK) as never);
+    await savePlan({ userId: 'u1', input, plan, firstResult: null });
+    expect(reportFailure).not.toHaveBeenCalled();
   });
 
   it('create_plan failing after the result and VDOT were stored says so (Review Focus 4)', async () => {
