@@ -108,7 +108,7 @@ EAS raises the build number by itself (`appVersionSource: remote`). The `node` v
 
 - **Apple:** signing credentials and an App Store Connect API key for submit, with `npx eas-cli@latest credentials` (from `apps/mobile`). Passwords and keys are entered by the owner only.
 - **The app in App Store Connect,** and in it the internal TestFlight group **Nội bộ**, with automatic distribution **off** (the workflow adds each build to it; the job only takes groups without it).
-- **`ascAppId`:** the app's Apple ID, in App Store Connect under App Information. Put it in `apps/mobile/eas.json` as `"submit": { "production": { "ios": { "ascAppId": "<number>" } } }`. Without it the TestFlight job cannot run.
+- **`ascAppId`:** the app's Apple ID, in App Store Connect under App Information. It is in `apps/mobile/eas.json` (`submit.production.ios`); it is not secret. Without it the TestFlight job cannot run.
 - **Variables** in the EAS environment `production` (`npx eas-cli@latest env:list --environment production` lists them): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_POSTHOG_KEY`, `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` with visibility `sensitive`. `EXPO_PUBLIC_E2E` must not exist there: it opens the E2E sign-in. The `e2e` profile has its own values in `eas.json`, none of them secret.
 
 The fingerprint job, `get-build` and the production build must use the same environment and profile (`production`). If you change one, change all, or no build is ever found and every release becomes a new build.

@@ -20,5 +20,5 @@
       "autoIncrement": true
     }
   },
-  "submit": { "production": {} }
+  "submit": { "production": { "ios": { "ascAppId": "6849477103" } } }
 }
