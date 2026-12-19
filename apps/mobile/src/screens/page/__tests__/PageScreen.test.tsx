@@ -54,6 +54,13 @@ describe('PageScreen', () => {
     expect(screen.getByText(/Sentry nhận báo cáo.*PostHog đếm.*Liên minh châu Âu/)).toBeOnTheScreen();
   });
 
+  it('the privacy page says what comes from Apple Health and who does not get it', async () => {
+    await show('privacy');
+    expect(screen.getByText(/Khi bạn kết nối Apple Health: .*nhịp tim/)).toBeOnTheScreen();
+    expect(screen.getByText(/ngừng đồng bộ trong Hồ sơ bất cứ lúc nào/)).toBeOnTheScreen();
+    expect(screen.getByText(/PostHog đếm.*đồng bộ.*ghép buổi chạy.*Sentry và PostHog không nhận dữ liệu từ Apple Health/)).toBeOnTheScreen();
+  });
+
   it.each(['nope', 'constructor'])('an unknown page (%s) says so and can be closed', async (name) => {
     await show(name);
     expect(screen.getByText('Không tìm thấy trang')).toBeOnTheScreen();

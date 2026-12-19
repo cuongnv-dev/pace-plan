@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
-import { ActionBar, AppText, Button, ScreenHeader, SessionCard, StatusView } from '@/components';
+import { ActionBar, AppText, Button, ListRow, ScreenHeader, Section, SessionCard, StatusView } from '@/components';
 
 import { WeekStrip } from './components/WeekStrip/WeekStrip';
 import { styles } from './TodayScreen.styles';
@@ -9,7 +9,7 @@ import { useTodayScreen } from './useTodayScreen';
 
 export default function TodayScreen() {
   const { t } = useTranslation();
-  const { listKey, status, onRetry, kind, card, week, onOpenDay, onCreatePlan } = useTodayScreen();
+  const { listKey, status, onRetry, kind, card, week, onOpenDay, onConnectHealth, onCreatePlan } = useTodayScreen();
   if (status) {
     return (
       <View style={styles.screen}>
@@ -41,6 +41,11 @@ export default function TodayScreen() {
               {t('today.heatNote')}
             </AppText>
           </>
+        ) : null}
+        {onConnectHealth ? (
+          <Section>
+            <ListRow label={t('appleHealth.offer')} detail={t('appleHealth.offerNote')} onPress={onConnectHealth} />
+          </Section>
         ) : null}
       </ScrollView>
       {noSession ? (

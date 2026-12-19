@@ -27,6 +27,7 @@ function Routes() {
             <Stack.Screen name="new-result" />
             <Stack.Screen name="personal-info" />
             <Stack.Screen name="delete-account" />
+            <Stack.Screen name="apple-health" />
           </Stack.Protected>
           {/* Open to everyone. Last: when a guard closes, the stack falls back to its first screen. */}
           <Stack.Screen name="page/[name]" />

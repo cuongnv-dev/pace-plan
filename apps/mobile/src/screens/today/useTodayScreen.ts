@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { sessionCard } from '@/components';
+import { useHealthSync } from '@/data/HealthSyncProvider';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { useListKey } from '@/hooks/useListKey';
 import { planWeeks } from '@/data/planWeeks.logic';
@@ -17,6 +18,7 @@ export function useTodayScreen() {
   const listKey = useListKey();
   const router = useRouter();
   const { status, data, reload } = usePlanData();
+  const { available, connection } = useHealthSync();
   const today = useToday();
   const active = data?.active ?? null;
   const view = todayView(active?.plan ?? null, today);
@@ -35,6 +37,7 @@ export function useTodayScreen() {
     card: view.kind === 'session' ? card(view.session, view.week) : view.kind === 'rest' ? card(view.next, view.week) : null,
     week: active ? (planWeeks(active.plan, today, t).find((w) => w.isCurrent) ?? null) : null,
     onOpenDay: (date: IsoDate) => router.navigate(`/session/${date}`), // not push: a double tap must not open it twice
+    onConnectHealth: active && available && connection === 'none' ? () => router.navigate('/apple-health') : undefined,
     onCreatePlan: () => router.navigate('/create-plan'), // not push: a double tap must not open it twice
   };
 }

@@ -35,7 +35,7 @@ const input: PlanInput = {
 };
 
 describe('routes', () => {
-  it.each(['/today', '/create-plan', '/create-plan/profile', '/create-plan/plans', '/create-plan/generating', '/create-plan/review', '/session/2027-01-03', '/new-result', '/profile', '/personal-info', '/delete-account'])('signed out, %s lands on the Pace calculator (Review Focus 5)', async (url) => {
+  it.each(['/today', '/create-plan', '/create-plan/profile', '/create-plan/plans', '/create-plan/generating', '/create-plan/review', '/session/2027-01-03', '/new-result', '/profile', '/personal-info', '/delete-account', '/apple-health'])('signed out, %s lands on the Pace calculator (Review Focus 5)', async (url) => {
     signedIn(null);
     await renderRouter(APP_DIR, { initialUrl: url });
     expect(await screen.findByRole('header', { name: 'Pace' })).toBeOnTheScreen();
@@ -205,6 +205,18 @@ describe('routes', () => {
     await fireEvent.changeText(screen.getByLabelText('Tên'), 'Minh');
     await fireEvent.press(screen.getByRole('button', { name: 'Lưu' }));
     await act(async () => {});
+    expect(screen).toHavePathname('/profile');
+    expect(router.canDismiss()).toBe(false);
+  });
+
+  it('"Để sau" on the Apple Health screen goes back to Profile, opened once by a double tap', async () => {
+    signedIn({ access_token: 't', user: { id: 'u1' } } as Session);
+    await renderRouter(APP_DIR, { initialUrl: '/profile' });
+    const row = await screen.findByRole('button', { name: /Apple Health/ });
+    await fireEvent.press(row);
+    await fireEvent.press(row);
+    expect(screen).toHavePathname('/apple-health');
+    await fireEvent.press(screen.getByRole('button', { name: 'Để sau' }));
     expect(screen).toHavePathname('/profile');
     expect(router.canDismiss()).toBe(false);
   });

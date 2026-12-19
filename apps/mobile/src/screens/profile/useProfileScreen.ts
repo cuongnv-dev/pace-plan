@@ -4,6 +4,7 @@ import { Alert } from 'react-native';
 
 import { signOut } from '@/auth/auth';
 import { PAGES, type PageName } from '@/content/pages';
+import { useHealthSync } from '@/data/HealthSyncProvider';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { useListKey } from '@/hooks/useListKey';
 
@@ -15,6 +16,7 @@ export function useProfileScreen() {
   const listKey = useListKey();
   const router = useRouter();
   const { status, data, reload } = usePlanData();
+  const { available, connection } = useHealthSync();
   // navigate, not push: a double tap must not open a screen twice.
   const pageLinks = (names: PageName[]) => names.map((name) => ({ label: PAGES[name].title, onPress: () => router.navigate(`/page/${name}`) }));
   const toCreatePlan = () => router.navigate('/create-plan');
@@ -38,6 +40,13 @@ export function useProfileScreen() {
         { text: t('createPlan.next'), onPress: toCreatePlan },
       ]);
     },
+    appleHealth: available
+      ? {
+          label: t('appleHealth.title'),
+          detail: t(connection === 'on' ? 'appleHealth.on' : 'appleHealth.off'),
+          onPress: () => router.navigate('/apple-health'),
+        }
+      : null,
     help: pageLinks(['help', 'health', 'about']),
     legal: pageLinks(['terms', 'privacy']),
     onSignOut: () => void signOut(),

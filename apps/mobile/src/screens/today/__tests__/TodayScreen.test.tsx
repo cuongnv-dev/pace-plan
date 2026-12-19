@@ -13,6 +13,8 @@ const mockRouter = { navigate: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
+let mockHealth: { available: boolean; connection: string };
+jest.mock('@/data/HealthSyncProvider', () => ({ useHealthSync: () => mockHealth }));
 
 const HEAT = 'Trên 28°C, chạy theo cảm giác, không theo pace.';
 const hm: PlanInput = {
@@ -41,6 +43,7 @@ const tPace = (vdot: number) => formatPace(pacesForVdot(vdot).T);
 beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
+  mockHealth = { available: true, connection: 'none' };
 });
 afterEach(() => {
   jest.useRealTimers();
@@ -144,6 +147,38 @@ describe('TodayScreen', () => {
     expect(screen.queryByText(HEAT)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Tạo giáo án' }));
     expect(mockRouter.navigate).toHaveBeenCalledWith('/create-plan');
+  });
+
+  describe('the offer to connect Apple Health', () => {
+    const offer = () => screen.queryByRole('button', { name: /Kết nối Apple Health/ });
+
+    it('opens its screen', async () => {
+      goTo(load(hm).weeks[0].sessions[0].date);
+      await render(<TodayScreen />);
+      expect(screen.getByText('Tự động lấy buổi chạy từ đồng hồ')).toBeOnTheScreen();
+      await fireEvent.press(screen.getByRole('button', { name: /Kết nối Apple Health/ }));
+      expect(mockRouter.navigate).toHaveBeenCalledWith('/apple-health');
+    });
+
+    it.each([
+      ['after "Để sau"', { available: true, connection: 'later' }],
+      ['once connected', { available: true, connection: 'on' }],
+      ['on a device without Apple Health', { available: false, connection: 'none' }],
+    ])('is not there %s', async (_n, health) => {
+      mockHealth = health;
+      goTo(load(hm).weeks[0].sessions[0].date);
+      await render(<TodayScreen />);
+      expect(screen.getByText(HEAT)).toBeOnTheScreen();
+      expect(offer()).toBeNull();
+    });
+
+    it('is not there without a plan', async () => {
+      load(hm);
+      mockPlanData.data = planData({ vdot: 50 });
+      await render(<TodayScreen />);
+      expect(screen.getByText('Chưa có giáo án')).toBeOnTheScreen();
+      expect(offer()).toBeNull();
+    });
   });
 
   it('loading, then a failed load with a retry', async () => {

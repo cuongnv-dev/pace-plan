@@ -225,6 +225,28 @@ const vi = {
     keep: 'Giữ tài khoản',
     failed: 'Không xóa được tài khoản. Thử lại nhé.',
   },
+  appleHealth: {
+    title: 'Apple Health',
+    consent:
+      'PacePlan đọc các buổi chạy từ ngày đầu giáo án: quãng đường, thời gian, giờ bắt đầu và nhịp tim trung bình. Dữ liệu được lưu trên máy chủ của PacePlan tại Sydney, Úc, chỉ để đối chiếu với giáo án. PacePlan không ghi gì vào Apple Health.',
+    watches: 'Dùng Garmin hoặc COROS? Hãy bật ghi vào Apple Health trong ứng dụng của đồng hồ.',
+    range: 'Nếu iOS hỏi khoảng thời gian, hãy chọn toàn bộ dữ liệu để không thiếu buổi chạy cũ.',
+    connect: 'Kết nối',
+    later: 'Để sau',
+    off: 'Chưa kết nối',
+    on: 'Đã kết nối',
+    lastSync: 'Đồng bộ lần cuối: {{time}}, {{date}}',
+    noRuns:
+      'Chưa thấy buổi chạy nào. Nếu bạn đã chạy, hãy kiểm tra Cài đặt > Quyền riêng tư & Bảo mật > Sức khỏe > PacePlan và bật tất cả các mục.',
+    noPlan: 'Đồng bộ sẽ bắt đầu khi bạn có giáo án.',
+    syncNow: 'Đồng bộ ngay',
+    stop: 'Ngừng đồng bộ',
+    stopTitle: 'Ngừng đồng bộ?',
+    stopNote: 'Các buổi chạy đã lưu vẫn còn trong PacePlan.',
+    close: 'Đóng',
+    offer: 'Kết nối Apple Health',
+    offerNote: 'Tự động lấy buổi chạy từ đồng hồ',
+  },
   personalInfo: { title: 'Thông tin cá nhân', save: 'Lưu' },
   pace: {
     title: 'Pace',

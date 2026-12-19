@@ -1,0 +1,173 @@
+import { generatePlan, type PlanInput } from '@paceplan/core';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+
+import { planData } from '@/data/testData';
+
+import AppleHealthScreen from '../AppleHealthScreen';
+
+const mockRouter = { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) };
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
+jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
+const actions = { connect: jest.fn(async () => {}), later: jest.fn(), stop: jest.fn(), syncNow: jest.fn(async () => {}) };
+let mockHealth: object;
+jest.mock('@/data/HealthSyncProvider', () => ({ useHealthSync: () => mockHealth }));
+const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+
+const CONSENT =
+  'PacePlan đọc các buổi chạy từ ngày đầu giáo án: quãng đường, thời gian, giờ bắt đầu và nhịp tim trung bình. Dữ liệu được lưu trên máy chủ của PacePlan tại Sydney, Úc, chỉ để đối chiếu với giáo án. PacePlan không ghi gì vào Apple Health.';
+const NO_RUNS =
+  'Chưa thấy buổi chạy nào. Nếu bạn đã chạy, hãy kiểm tra Cài đặt > Quyền riêng tư & Bảo mật > Sức khỏe > PacePlan và bật tất cả các mục.';
+const NO_PLAN = 'Đồng bộ sẽ bắt đầu khi bạn có giáo án.';
+const LAST_SYNC = 'Đồng bộ lần cuối: 06:52, Thứ Hai 4 tháng 1';
+
+const input: PlanInput = {
+  goal: 'HM', today: '2027-01-04', raceDate: '2027-05-09', goalTimeS: 6300, runsPerWeek: 4, longRunDay: 6, currentKmPerWeek: 40, longestRunKm: 15, vdot: 50,
+};
+const active = { id: 1, input, plan: generatePlan(input), sessionIds: {} };
+const run = { id: 1 } as never; // the screen only asks whether there is one
+
+const OFF = { available: true, connection: 'none', syncing: false, error: null, syncedAt: null, ...actions };
+const ON = { ...OFF, connection: 'on', syncedAt: new Date(2027, 0, 4, 6, 52).toISOString() };
+const button = (name: string) => screen.getByRole('button', { name });
+const queryButton = (name: string) => screen.queryByRole('button', { name });
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockPlanData = { status: 'ready', data: planData({ active, runs: [run] }), reload: jest.fn() };
+  mockHealth = ON;
+});
+
+describe('not connected', () => {
+  beforeEach(() => {
+    mockHealth = OFF;
+  });
+
+  it('says what is read and where it is stored, and asks iOS only after "Kết nối"', async () => {
+    await render(<AppleHealthScreen />);
+    expect(screen.getByRole('header', { name: 'Apple Health' })).toBeOnTheScreen();
+    expect(screen.getByText(CONSENT)).toBeOnTheScreen();
+    expect(screen.getByText('Dùng Garmin hoặc COROS? Hãy bật ghi vào Apple Health trong ứng dụng của đồng hồ.')).toBeOnTheScreen();
+    expect(screen.getByText('Nếu iOS hỏi khoảng thời gian, hãy chọn toàn bộ dữ liệu để không thiếu buổi chạy cũ.')).toBeOnTheScreen();
+    expect(actions.connect).not.toHaveBeenCalled();
+    await fireEvent.press(button('Kết nối'));
+    expect(actions.connect).toHaveBeenCalledTimes(1);
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+
+  it('"Để sau" is remembered and closes the screen', async () => {
+    await render(<AppleHealthScreen />);
+    await fireEvent.press(button('Để sau'));
+    expect(actions.later).toHaveBeenCalledTimes(1);
+    expect(actions.connect).not.toHaveBeenCalled();
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('opened from a link, with nothing to go back to, closing goes to the profile tab', async () => {
+    mockRouter.canGoBack.mockReturnValueOnce(false);
+    await render(<AppleHealthScreen />);
+    await fireEvent.press(button('Để sau'));
+    expect(mockRouter.replace).toHaveBeenCalledWith('/profile');
+  });
+
+  it('after "Để sau" the runner can still connect here', async () => {
+    mockHealth = { ...OFF, connection: 'later' };
+    await render(<AppleHealthScreen />);
+    await fireEvent.press(button('Kết nối'));
+    expect(actions.connect).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failed request for access says so, with "Kết nối" to try again', async () => {
+    mockHealth = { ...OFF, error: 'failed' };
+    await render(<AppleHealthScreen />);
+    expect(screen.getByText('Không lưu được. Thử lại nhé.')).toBeOnTheScreen();
+    expect(button('Kết nối')).toBeEnabled();
+  });
+});
+
+describe('connected', () => {
+  it('shows the last sync in local time, and syncs on request', async () => {
+    await render(<AppleHealthScreen />);
+    expect(screen.getByText('Đã kết nối')).toBeOnTheScreen();
+    expect(screen.getByText(LAST_SYNC)).toBeOnTheScreen();
+    for (const text of [CONSENT, NO_RUNS, NO_PLAN]) expect(screen.queryByText(text)).toBeNull();
+    expect(queryButton('Kết nối')).toBeNull();
+    await fireEvent.press(button('Đồng bộ ngay'));
+    expect(actions.syncNow).toHaveBeenCalledTimes(1);
+    await fireEvent.press(button('Đóng'));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('stopping asks first and says that the stored runs stay', async () => {
+    await render(<AppleHealthScreen />);
+    await fireEvent.press(button('Ngừng đồng bộ'));
+    expect(actions.stop).not.toHaveBeenCalled();
+    const [title, message, buttons = []] = alert.mock.calls[0];
+    expect([title, message]).toEqual(['Ngừng đồng bộ?', 'Các buổi chạy đã lưu vẫn còn trong PacePlan.']);
+    expect(buttons.map((b) => [b.text, b.style])).toEqual([['Hủy', 'cancel'], ['Ngừng đồng bộ', 'destructive']]);
+    await act(async () => buttons[0].onPress?.());
+    expect(actions.stop).not.toHaveBeenCalled();
+    await act(async () => buttons[1].onPress?.());
+    expect(actions.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('synced but no run in this plan: says where to turn access on (Review Focus 1)', async () => {
+    mockPlanData.data = planData({ active });
+    await render(<AppleHealthScreen />);
+    expect(screen.getByText(NO_RUNS)).toBeOnTheScreen();
+  });
+
+  it.each([
+    ['while syncing', { syncing: true }],
+    ['after an error', { error: 'network' }],
+    ['before the first sync', { syncedAt: null }],
+  ])('%s it does not claim that there are no runs', async (_n, patch) => {
+    mockPlanData.data = planData({ active });
+    mockHealth = { ...ON, ...patch };
+    await render(<AppleHealthScreen />);
+    expect(screen.queryByText(NO_RUNS)).toBeNull();
+  });
+
+  it('while syncing the button is busy; before the first sync there is no time to show', async () => {
+    mockHealth = { ...ON, syncing: true, syncedAt: null };
+    await render(<AppleHealthScreen />);
+    expect(button('Đồng bộ ngay')).toBeBusy();
+    expect(button('Đồng bộ ngay')).toBeDisabled();
+    expect(screen.queryByText(/Đồng bộ lần cuối/)).toBeNull();
+  });
+
+  it.each([
+    ['network', 'Không có kết nối mạng. Kiểm tra mạng rồi thử lại.'],
+    ['failed', 'Không lưu được. Thử lại nhé.'],
+  ])('a %s error shows its text, and "Đồng bộ ngay" tries again', async (error, text) => {
+    mockHealth = { ...ON, error };
+    await render(<AppleHealthScreen />);
+    expect(screen.getByText(text)).toBeOnTheScreen();
+    await fireEvent.press(button('Đồng bộ ngay'));
+    expect(actions.syncNow).toHaveBeenCalledTimes(1);
+  });
+
+  it('without a plan it says when syncing starts, and offers no sync', async () => {
+    mockPlanData.data = planData();
+    mockHealth = { ...ON, syncedAt: null };
+    await render(<AppleHealthScreen />);
+    expect(screen.getByText(NO_PLAN)).toBeOnTheScreen();
+    expect(screen.queryByText(NO_RUNS)).toBeNull();
+    expect(queryButton('Đồng bộ ngay')).toBeNull();
+    expect(button('Ngừng đồng bộ')).toBeOnTheScreen();
+  });
+
+  it('while the plan loads, or when that failed, it does not claim there is no plan, and stopping still works', async () => {
+    mockPlanData = { ...mockPlanData, status: 'loading', data: null };
+    const view = await render(<AppleHealthScreen />);
+    expect(screen.getByText('Đang tải…')).toBeOnTheScreen();
+    expect(screen.queryByText(NO_PLAN)).toBeNull();
+    mockPlanData = { ...mockPlanData, status: 'error' };
+    await view.rerender(<AppleHealthScreen />);
+    expect(screen.queryByText(NO_PLAN)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: /Thử lại/ }));
+    expect(mockPlanData.reload).toHaveBeenCalledTimes(1);
+    expect(button('Ngừng đồng bộ')).toBeOnTheScreen();
+  });
+});
