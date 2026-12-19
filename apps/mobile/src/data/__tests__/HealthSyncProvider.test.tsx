@@ -8,7 +8,7 @@ import { fromIsoDate } from '@/i18n/isoDate';
 import { track } from '@/monitoring/analytics';
 import { reportFailure } from '@/monitoring/errors';
 
-import type { HealthRun } from '../../../modules/health-runs';
+import { deviceId, type HealthRun } from '../../../modules/health-runs';
 import { HealthSyncProvider, useHealthSync } from '../HealthSyncProvider';
 import { isAvailable, readRuns, requestAccess } from '../health';
 import { getConnection, setConnection } from '../healthConnection';
@@ -83,6 +83,7 @@ function hold<T>(mock: { mockReturnValueOnce: (p: Promise<T>) => unknown }) {
 beforeEach(() => {
   jest.resetAllMocks();
   localStorage.clear();
+  jest.mocked(deviceId).mockReturnValue('phone-1');
   listeners = [];
   jest.spyOn(AppState, 'addEventListener').mockImplementation(((_type: string, listener: (s: AppStateStatus) => void) => {
     listeners.push(listener);
@@ -374,6 +375,31 @@ describe('connect', () => {
     expect(jest.mocked(reportFailure).mock.calls).toEqual([['health', { code: 'ERR_HEALTH' }]]);
     await act(() => health.connect());
     expect(health).toMatchObject({ connection: 'on', error: null });
+  });
+
+  it('without a device id it says that connecting failed: nothing is asked, stored or read', async () => {
+    jest.mocked(deviceId).mockReturnValue(null);
+    await open('a');
+    await act(() => health.connect());
+    await returnToFront();
+    expect(health).toMatchObject({ ...OFF, error: 'failed' });
+    expect(requestAccess).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
+    jest.mocked(deviceId).mockReturnValue('phone-1');
+    expect(getConnection('a')).toBeNull();
+  });
+
+  it('once the device id is back, a tap uses the stored connection again', async () => {
+    setConnection('a', ON);
+    jest.mocked(deviceId).mockReturnValue(null);
+    await open('a');
+    await act(() => health.connect());
+    expect(health).toMatchObject({ ...OFF, error: 'failed' });
+    expect(read).not.toHaveBeenCalled();
+    jest.mocked(deviceId).mockReturnValue('phone-1');
+    await act(() => health.connect());
+    expect(health).toMatchObject({ connection: 'on', error: null });
+    expect(read.mock.calls).toEqual([[start, 'a1']]);
   });
 
   it('a second tap that ends after the first sync keeps what that sync stored', async () => {

@@ -3,7 +3,7 @@ import type { RunLog } from '@paceplan/core';
 import { storedSession } from '@/auth/supabase';
 import { reportFailure } from '@/monitoring/errors';
 
-import type { HealthRun } from '../../../modules/health-runs';
+import { deviceId, type HealthRun } from '../../../modules/health-runs';
 import { readRuns } from '../health';
 import { getConnection, setConnection } from '../healthConnection';
 import { syncHealth } from '../healthSync';
@@ -45,6 +45,7 @@ beforeEach(() => {
   jest.resetAllMocks();
   jest.useFakeTimers({ now: new Date(NOW), doNotFake: ['setImmediate'] });
   localStorage.clear();
+  jest.mocked(deviceId).mockReturnValue('phone-1');
   signedInAs('u1');
   setConnection('u1', ON);
   load.mockResolvedValue({ ok: true, runs: [] });

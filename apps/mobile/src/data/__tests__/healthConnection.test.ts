@@ -18,6 +18,18 @@ it('a phone restored from a backup of another one is not connected: the anchor a
   expect(getConnection('a')).toEqual(ON);
 });
 
+it('without a device id there is no connection and none is stored', () => {
+  setConnection('a', ON);
+  deviceId.mockReturnValue(null);
+  expect(getConnection('a')).toBeNull();
+  setConnection('b', ON);
+  expect(localStorage.getItem('health:null:b')).toBeNull();
+  expect(getConnection('b')).toBeNull();
+  deviceId.mockReturnValue('phone-1');
+  expect(getConnection('a')).toEqual(ON);
+  expect(getConnection('b')).toBeNull();
+});
+
 it('belongs to one account, and null removes it', () => {
   setConnection('a', 'later');
   expect(getConnection('b')).toBeNull();

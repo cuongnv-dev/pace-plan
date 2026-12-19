@@ -6,7 +6,7 @@ import { track } from '@/monitoring/analytics';
 import { reportFailure } from '@/monitoring/errors';
 
 import type { DataError } from './failure';
-import { isAvailable, requestAccess } from './health';
+import { deviceId, isAvailable, requestAccess } from './health';
 import { getConnection, setConnection, type HealthConnection } from './healthConnection';
 import { syncHealth, type SyncResult } from './healthSync';
 import { usePlanData } from './PlanDataProvider';
@@ -136,6 +136,7 @@ export function HealthSyncProvider({ userId, children }: { userId: string | null
   const connect = async () => {
     if (userId === null) return;
     try {
+      if (deviceId() === null) throw new Error('no device id'); // the connection could not be stored
       await requestAccess();
     } catch {
       reportFailure('health', { code: 'ERR_HEALTH' });
@@ -145,6 +146,7 @@ export function HealthSyncProvider({ userId, children }: { userId: string | null
     const before = getConnection(userId);
     // A double tap must not forget what the first sync stored.
     if (before === null || before === 'later') store({ planId: null, anchor: null, syncedAt: null });
+    else patch({ stored: before, error: null }); // not seen before if iOS had no device id when the app opened
   };
 
   const value: HealthSync = {
