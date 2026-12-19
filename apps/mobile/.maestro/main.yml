@@ -1,0 +1,89 @@
+# Signed in with the access token the e2e script passes in (Google cannot be automated).
+appId: com.cuongnv.paceplan
+---
+- launchApp:
+    clearState: true
+    arguments:
+      e2eToken: ${E2E_TOKEN}
+- tapOn: "5K"
+- tapOn:
+    text: "Thời gian.*"
+    index: 1 # index 0 is the label above the field; only the field takes the keyboard
+- inputText: "2000"
+- assertVisible: "20:00" # a dropped or doubled keystroke would otherwise show up as a wrong VDOT
+- tapOn: "Tính"
+- assertVisible: "VDOT ước tính: 49,8"
+- tapOn: "Tạo giáo án"
+- tapOn: "Tiếp tục với Google"
+
+# Goal: half marathon, default race date
+- tapOn: "HM"
+- tapOn:
+    text: "Thời gian mục tiêu.*"
+    index: 1
+- eraseText # the field starts with a suggested time
+- inputText: "14500"
+- tapOn: "Tiếp tục"
+
+# Profile: 40 km a week, longest run 15 km, 4 runs, consistent.
+# The chips go first: once a field has focus, the keyboard covers them and its "4" key shadows the "4" chip.
+- tapOn: "4"
+- scrollUntilVisible:
+    element: "Từ 6 tuần"
+- tapOn: "Từ 6 tuần"
+- scrollUntilVisible:
+    element: "Km mỗi tuần, trung bình 6 tuần qua"
+    direction: UP
+- tapOn:
+    text: "Km mỗi tuần, trung bình 6 tuần qua.*"
+    index: 1
+- inputText: "40"
+- tapOn:
+    text: "Số km.*"
+    index: 1
+- eraseText # the field starts with a suggested value
+- inputText: "15"
+- tapOn: "Tiếp tục"
+- extendedWaitUntil:
+    visible: "Xem lại giáo án"
+    timeout: 30000
+- tapOn: ".*Tôi hiểu giáo án.*"
+- tapOn: "Lưu giáo án"
+- assertVisible: "Tuần 1 · Tổng.*" # the Today screen; its title changes with the day (rest or a session)
+
+- tapOn: "Giáo án"
+- assertVisible: ".*Half marathon.*"
+- tapOn: "Pace"
+- assertVisible: ".*49,8.*"
+- scrollUntilVisible: # at rest the button sits under the tab bar
+    element: "Sửa kết quả"
+    centerElement: true
+- tapOn: "Sửa kết quả"
+- tapOn:
+    text: "Thời gian.*"
+    index: 1
+- eraseText
+- inputText: "2100"
+- tapOn: "Tính"
+- tapOn: "Lưu sửa đổi"
+- assertVisible: ".*47,0.*"
+
+# The session and the plan survive a restart: nothing here taps "Tiếp tục với Google".
+- stopApp
+- launchApp:
+    arguments:
+      e2eToken: ${E2E_TOKEN}
+- assertVisible: "Tuần 1 · Tổng.*"
+- tapOn: "Giáo án"
+- assertVisible: ".*Half marathon.*"
+
+# Delete the account; the app returns to the signed-out calculator.
+- tapOn: "Hồ sơ"
+- scrollUntilVisible:
+    element: "Xóa tài khoản, Forward"
+    centerElement: true
+- tapOn: "Xóa tài khoản, Forward"
+- tapOn: "Xóa vĩnh viễn"
+- extendedWaitUntil:
+    visible: "Nhập kết quả từ.*"
+    timeout: 20000

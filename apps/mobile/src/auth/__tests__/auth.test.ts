@@ -2,9 +2,11 @@ import { AuthApiError, AuthRetryableFetchError, FunctionsFetchError, FunctionsHt
 import * as WebBrowser from 'expo-web-browser';
 
 import { deleteAccount, signInWithGoogle, signOut } from '../auth';
+import { e2eToken } from '../e2eToken';
 import { supabase } from '../supabase';
 
 jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn() }));
+jest.mock('../e2eToken', () => ({ e2eToken: jest.fn(() => null) }));
 
 const auth = jest.mocked(supabase.auth);
 const invoke = jest.mocked(supabase.functions.invoke);
@@ -14,11 +16,26 @@ const GOOGLE_URL = 'https://auth.test/authorize?provider=google';
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.mocked(e2eToken).mockReturnValue(null);
   auth.signInWithOAuth.mockResolvedValue({ data: { provider: 'google', url: GOOGLE_URL }, error: null } as never);
   auth.exchangeCodeForSession.mockResolvedValue({ data: {}, error: null } as never);
 });
 
 describe('signInWithGoogle', () => {
+  it('an E2E build signs in with the token from the launch argument, without a browser', async () => {
+    jest.mocked(e2eToken).mockReturnValue('jwt');
+    auth.setSession.mockResolvedValue({ data: {}, error: null } as never);
+    await expect(signInWithGoogle()).resolves.toEqual({ ok: true });
+    expect(auth.setSession).toHaveBeenCalledWith({ access_token: 'jwt', refresh_token: 'e2e' });
+    expect(browser).not.toHaveBeenCalled();
+  });
+
+  it('returns failed, not an exception, when the server refuses the E2E token', async () => {
+    jest.mocked(e2eToken).mockReturnValue('bad');
+    auth.setSession.mockResolvedValue({ data: {}, error: new AuthApiError('bad jwt', 401, 'bad_jwt') } as never);
+    await expect(signInWithGoogle()).resolves.toEqual({ ok: false, error: 'failed' });
+  });
+
   it('opens Google in the browser and exchanges the returned code for a session', async () => {
     browser.mockResolvedValue({ type: 'success', url: `${REDIRECT}?code=abc` });
     await expect(signInWithGoogle()).resolves.toEqual({ ok: true });

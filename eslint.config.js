@@ -36,6 +36,9 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
 
+  // Node scripts (ES modules)
+  { files: ['apps/mobile/scripts/*.mjs'], languageOptions: { globals: globals.node } },
+
   // Unistyles theme typing needs `interface X extends Y {}` (declaration merging); the rule allows exactly this via an option.
   {
     files: ['apps/mobile/src/theme/unistyles.ts'],

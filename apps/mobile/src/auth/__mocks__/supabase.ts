@@ -25,6 +25,7 @@ export const supabase = {
     })),
     signInWithOAuth: jest.fn(),
     exchangeCodeForSession: jest.fn(),
+    setSession: jest.fn(),
     getUser: jest.fn(async () => ({ data: { user: { id: 'u1' } }, error: null })),
     signOut: jest.fn(async () => ({ error: null })),
   },

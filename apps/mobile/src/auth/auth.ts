@@ -1,6 +1,7 @@
 import { FunctionsFetchError, isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import * as WebBrowser from 'expo-web-browser';
 
+import { e2eToken } from './e2eToken';
 import { supabase } from './supabase';
 
 /** Where Supabase sends the browser back after Google; listed in supabase/config.jsonc additional_redirect_urls. */
@@ -25,6 +26,13 @@ export async function signInWithGoogle(): Promise<SignInResult> {
 }
 
 async function googleFlow(): Promise<SignInResult> {
+  // E2E builds only: Google cannot be automated. The server still verifies this token, so it opens nothing.
+  const token = e2eToken();
+  if (token) {
+    const { error } = await supabase.auth.setSession({ access_token: token, refresh_token: 'e2e' });
+    return error ? failure(error) : { ok: true };
+  }
+
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: REDIRECT, skipBrowserRedirect: true },
