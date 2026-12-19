@@ -55,7 +55,7 @@ Anything outside the steps of the **current milestone** goes to the backlog (sec
 
 ### M2: sync, evaluation, AI (until ~2027-02-10)
 
-7. **Apple Health sync** (section 8).
+7. **Apple Health sync** (section 8): connect on its own screen, runs appear by themselves, one tap ties a run to its session (owner 2026-12-19).
 8. **Session evaluation and plan feasibility:** computed in `packages/core` (7.7–7.9), shown as labels.
 9. **AI coach** (section 9), built in this order: (a) explanation, (b) agent with tools, (c) evals.
 
@@ -65,11 +65,12 @@ If M2 runs late, cut 9c first, then 9b. Steps 7 and 8 stay.
 
 | Screen | Content | Notes |
 | --- | --- | --- |
-| Today | The current week as a Mon–Sun strip (a zone badge per day with a session, tap opens it), today's session, target paces; static heat note ("above 28°C, run by effort, not pace") | Opens the app |
+| Today | The current week as a Mon–Sun strip (a zone badge per day with a session, tap opens it), today's session, target paces; static heat note ("above 28°C, run by effort, not pace") | Opens the app. M2: a new run on a session day is offered for that session, one tap confirms or says no; after a first connection mid-plan, runs are confirmed one by one or all at once |
 | Plan | A summary (goal, FM plan name, race date, goal time, weeks, highest week km), then one card per week: date range, week km, every day with its session or "Nghỉ". Opens at the current week; tapping a session shows its steps and paces: easy running before and after the fast part under their own titles ("Khởi động" / "Thả lỏng" below 4 km, "Chạy nhẹ" from 4 km, in every session with a fast part; a timed part counts at the middle of the E pace; owner 2026-12-17), the recovery on its own line, an estimated time from the E pace range, and a note, closed by default, with the book's advice per workout type (fixed text, no AI; none on race day) (owner 2026-12-16). Completion % per week comes with sync (M2) | Weeks are calendar weeks, always Monday to Sunday, numbered from 1; days before the plan or after the race show "–" (owner 2026-12-16, replaces the plan's own weeks of 2026-12-15). Display only: training weeks (7.3) keep their own start day, and limits and paces come from them. A week has at most one tag, "Giảm tải" before "Tuần hồi phục", from the training weeks that hold at least half its days. No phase names; a training week may have no session, shown as "Không có buổi chạy" (owner 2026-12-15). No drag-to-reschedule. Week km and peak km shown = km of the sessions, without the race, not the planned week km (owner 2026-12-16) |
 | Pace | Without a saved VDOT: the calculator. With one: current VDOT, 5-zone table (min/km and km/h), VDOT history with "Sửa" on the newest entry, "Enter new result" | Calculator works without login |
 | Profile | Fourth tab. Personal data (name, birth year, sex, weight, height; all optional) with an edit form; goal, runs/week, new plan; links to the reading pages; sign out; delete account. M2: HRmax (optional), AI opt-in | Account deletion is required by the App Store |
 | Reading pages | Terms, privacy policy, health note, help and FAQ, about, licenses: in the app, one shared screen, open without login | Texts: design 2026-12-17, section 8. A privacy policy link in the app is required by the App Store |
+| Apple Health (M2) | Opened from Profile. Says what is read (running workouts: distance, time, start, average heart rate) and where it is stored, then "Kết nối". After that: status, last sync, sync now, stop. If no run arrives, it says where to turn access on in iOS Settings | Read only. Nothing is read for an account that has not tapped "Kết nối" on this phone |
 | Coach (M2) | AI chat, streaming answers, agent suggestions to accept/reject | Only after AI opt-in |
 
 Km only. UI in Vietnamese; all strings live in one file, the texts of the reading pages in a second one. Zone letters stay E/M/T/I/R, with the zone's name beside them (Threshold, Interval, ...); pace is written `5:12/km`, a duration `3 phút 30 giây` (never `3:30`), a distance in m under 1000 m and in km from there (owner 2026-12-16).
@@ -209,7 +210,11 @@ Runs come from sync only; there is no manual log (owner 2026-12-17). Kept as inp
 
 - Free runs on days without a session are allowed. They count toward weekly km but not toward adherence.
 - A run that differs from the planned session still counts for that session.
-- Open: 7.7–7.9 use the runner's feel and "bad conditions", which Apple Health does not give; `run_logs.feel` is required in the database.
+- Two workouts of one run (a watch app and Strava, both writing to Apple Health) count once: they are the same run when they overlap by more than half of the shorter one. A stored run stays; among new ones, keep the one with a heart rate, then the longer one. [CHOSEN, owner 2026-12-19]
+- Several runs on a session's day: suggest the longest. The runner can pick another on the session screen. One run per session; one question per day. [CHOSEN, owner 2026-12-19]
+- A run deleted in Apple Health is deleted in PacePlan when Apple Health reports the deletion. A run that is only missing is never deleted: it could be a refused permission or a new phone. [CHOSEN, owner 2026-12-19]
+- Week km = every run from Monday to Sunday, matched or free, without the race.
+- Open: 7.7–7.9 use the runner's feel and "bad conditions", which Apple Health does not give. The evaluation plan decides how to get them; `run_logs.feel` is optional in the database (owner 2026-12-19).
 
 ### 7.7 Session evaluation, M2 (R§11)
 
@@ -267,7 +272,9 @@ Computed over the last 3 weeks (week 0 excluded). [CHOSEN unless noted] Completi
 
 - **M1:** none.
 - **M2: Apple HealthKit.** It reads running workouts: distance, duration, start time, average HR. Garmin, COROS and Apple Watch all sync to Apple Health. No km splits (backlog).
-  - Matching: when exactly one session is planned that day, suggest the match; the user confirms with one tap. Otherwise the run becomes a free run.
+  - Matching: when a session is planned that day, suggest the match (7.6); the user confirms with one tap. Otherwise the run becomes a free run.
+  - First connection in the middle of a plan: read runs from the plan's first day (owner 2026-12-19).
+  - When: when the app opens, when it returns to the front, and with a button. No background sync (owner 2026-12-19).
   - No manual fallback (owner 2026-12-17).
 - **Strava: not used.** The Strava API Policy (effective 2026-06-01) forbids putting Strava data in an LLM context window (§5.3) and caps storage at 7 days (§6.2, §6.4). Per-user analysis is a gray area (§5.4). Revisit only if Strava confirms in writing that a stored training log and per-user evaluation are allowed (section 13).
 
@@ -360,6 +367,7 @@ During beta onboarding: a 15-minute talk with 3–5 runners about why they drop 
 | User-added races inside a plan (book profile question 8) | Needs its own screens; core keeps the book's race rule ready (7.3) | After M1 |
 | Training surface (road, grass, track, treadmill) | No plan rule in the book uses it | A rule needs it |
 | Altitude pace adjustment (book p371–372) | Few users train at altitude | Users ask |
+| Join split runs (one session, several runs) | One run per session; the database says the same | Runners ask |
 
 ## 14. Risks
 
@@ -382,4 +390,4 @@ During beta onboarding: a 15-minute talk with 3–5 runners about why they drop 
 - [ ] Read App Review Guideline 5.1.3 (health data) before step 9.
 - [ ] Design agent tools and eval scenarios at the start of M2.
 - [x] Schema for disclaimer acceptance time and "bad conditions" (Plan 2b, D3). `profiles` table (name, birth year, sex, weight, height) approved 2026-12-14, lands with Plan 3a.
-- [ ] Schema for HRmax and HealthKit workout IDs (M2). Needs approval before migration.
+- [x] Schema for HealthKit workout IDs (Plan 5, D3). [ ] Schema for HRmax (M2). Needs approval before migration.
