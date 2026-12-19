@@ -53,7 +53,7 @@ export const PAGES: Record<PageName, Page> = {
       },
       {
         heading: 'Dùng để làm gì',
-        body: 'Để đăng nhập, tính pace, tạo và hiển thị giáo án. Chúng tôi không bán dữ liệu, không dùng cho quảng cáo.',
+        body: 'Để đăng nhập, tính pace, tạo và hiển thị giáo án; báo lỗi và thống kê giúp chúng tôi sửa lỗi và cải thiện ứng dụng. Chúng tôi không bán dữ liệu, không dùng cho quảng cáo.',
       },
       {
         heading: 'Khi chưa đăng nhập',
