@@ -137,9 +137,23 @@ describe('what was run', () => {
     expect(last?.days.find((d) => d.date === race.date)?.run).toBe('21,3 km');
   });
 
+  describe('race day', () => {
+    const race = sessions[sessions.length - 1];
+    const doneOf = (runs: RunLog[]) => withRuns([run(addDays(race.date, -3), 5000, { freeRun: true }), ...runs], plan, race.date).at(-1)?.done;
+
+    it('until a run is tied to the race, its unanswered runs are not in the week km; a free one is', () => {
+      expect(doneOf([run(race.date, 21300)])).toMatch(/^Đã chạy 5\//);
+      expect(doneOf([run(race.date, 21300), run(race.date, 2000, { freeRun: true })])).toMatch(/^Đã chạy 7\//);
+    });
+
+    it('once the race is tied, the other runs of that day count', () => {
+      expect(doneOf([matched(race.date, 21300), run(race.date, 2000)])).toMatch(/^Đã chạy 7\//);
+    });
+  });
+
   it('a session day shows its matched run, not a free one, and says it', () => {
     const day = dayOf([run(first.date, 3000, { freeRun: true }), matched(first.date, 8240)], first.date);
-    expect(day?.run).toBe('8,2 km');
+    expect(day).toMatchObject({ run: '8,2 km', runKm: '8,2' });
     expect(day?.label).toMatch(/, đã chạy 8,2 km$/);
   });
 

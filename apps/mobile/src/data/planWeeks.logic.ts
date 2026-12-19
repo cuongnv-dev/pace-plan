@@ -5,7 +5,7 @@ import { barZone, sessionKmText, sessionTitle, type Zone } from '@/components';
 import { formatDate, formatDayMonth } from '@/i18n/formatDate';
 
 /** `session` null = rest day; its `zone` null = race. `outside`: the first or last week's days before the plan starts or after the race.
- *  `run`: the km of the session's matched run, or of all runs on a day without a session. */
+ *  `run`: the km of the session's matched run, or of all runs on a day without a session; `runKm`: its number alone. */
 export type PlanDayView = {
   date: IsoDate;
   weekday: string;
@@ -14,6 +14,7 @@ export type PlanDayView = {
   outside: boolean;
   session: { title: string; km: string; zone: Zone | null } | null;
   run: string | null;
+  runKm: string | null;
   label: string;
 };
 /** `total` says so when the week has no session (D5d). `done`: what was run so far. The `label`s are what VoiceOver reads. */
@@ -29,6 +30,10 @@ export type PlanWeekView = {
   label: string;
 };
 
+/** The session on `date` with its week; null when there is none, or when `date` is no date of the plan at all. */
+export const sessionOn = (plan: Plan, date: string) =>
+  plan.weeks.flatMap((week) => week.sessions.map((session) => ({ session, week }))).find(({ session }) => session.date === date) ?? null;
+
 /** A week with only the race says so: the race is not in the week km. */
 const weekTotal = (sessions: Session[], t: TFunction) =>
   !sessions.length
@@ -40,19 +45,22 @@ const weekTotal = (sessions: Session[], t: TFunction) =>
 /** Synced runs, and the id of each planned session by its day. */
 type DoneRuns = { runs: RunLog[]; sessionIds: Record<IsoDate, number> };
 
-/** Null before the week starts and without a run in it. The race is in neither km. */
+/** Null before the week starts and without a run in it. The race is in neither km: until a run is tied to it, any unanswered run of its day may be it. */
 const weekDone = (start: IsoDate, sessions: Session[], plan: Plan, today: IsoDate, { runs, sessionIds }: DoneRuns, t: TFunction) => {
-  const runKm = start <= today ? weekRunKm(start, runs, sessionIds[plan.raceDate] ?? null) : 0;
+  const raceId = sessionIds[plan.raceDate] ?? null;
+  const raceTied = raceId !== null && runs.some((r) => r.sessionId === raceId);
+  const counted = raceTied ? runs : runs.filter((r) => r.date !== plan.raceDate || r.sessionId !== null || r.freeRun);
+  const runKm = start <= today ? weekRunKm(start, counted, raceId) : 0;
   if (!runKm) return null;
   const km = formatKm(runKm * 1000);
   const planned = weekSessionsKm({ sessions });
   return planned ? t('plan.done', { km, planned, percent: Math.round((runKm / planned) * 100) }) : t('plan.doneUnplanned', { km });
 };
 
-const dayRun = (date: IsoDate, session: Session | undefined, { runs, sessionIds }: DoneRuns, t: TFunction) => {
+const dayRun = (date: IsoDate, session: Session | undefined, { runs, sessionIds }: DoneRuns) => {
   const shown = runs.filter((r) => (session ? r.sessionId === sessionIds[date] : r.date === date));
   const distanceM = shown.reduce((sum, r) => sum + r.distanceM, 0);
-  return shown.length ? t('session.km', { km: formatKm(Math.round(distanceM / 100) * 100) }) : null;
+  return shown.length ? formatKm(Math.round(distanceM / 100) * 100) : null;
 };
 
 /** The plan by calendar week, always Monday to Sunday (owner 2026-12-16). */
@@ -63,6 +71,7 @@ export const planWeeks = (plan: Plan, today: IsoDate, t: TFunction, done?: DoneR
       const date = addDays(start, i);
       const session = sessions.find((s) => s.date === date);
       const outside = date < first || date > last;
+      const runKm = done ? dayRun(date, session, done) : null;
       const day = {
         date,
         weekday: t(`profile.day${weekday(date)}`),
@@ -70,7 +79,8 @@ export const planWeeks = (plan: Plan, today: IsoDate, t: TFunction, done?: DoneR
         isToday: date === today && !outside,
         outside,
         session: session ? { title: sessionTitle(session, t), km: sessionKmText(session, t), zone: barZone(session) } : null,
-        run: done ? dayRun(date, session, done, t) : null,
+        run: runKm && t('session.km', { km: runKm }),
+        runKm,
       };
       return { ...day, label: spokenDay(day, t) };
     });

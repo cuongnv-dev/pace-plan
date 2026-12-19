@@ -12,7 +12,7 @@ export type WeekStripProps = { week: PlanWeekView; onOpenDay: (date: string) => 
 /** The current week, Monday to Sunday: a zone badge on each day with a session, which opens it; below it, the km run that day. */
 export function WeekStrip({ week, onOpenDay }: WeekStripProps) {
   const { theme } = useUnistyles(); // the symbol takes a color prop, not a style
-  const cell = ({ weekday, day, isToday, outside, session, run }: PlanDayView) => (
+  const cell = ({ weekday, day, isToday, outside, session, runKm }: PlanDayView) => (
     <>
       <AppText variant="caption" tone="muted">
         {weekday}
@@ -24,14 +24,11 @@ export function WeekStrip({ week, onOpenDay }: WeekStripProps) {
       </View>
       {/* The race has no zone; a rest day keeps the space, so the columns line up. */}
       <View style={styles.mark}>{session?.zone ? <ZoneBadge zone={session.zone} /> : session ? <View style={styles.race} /> : null}</View>
-      {run ? (
+      {runKm ? (
         <>
           <SymbolView name="checkmark" size={14} weight="bold" tintColor={theme.color.text} />
-          <View style={styles.run}>
-            <AppText variant="caption" numberOfLines={1} adjustsFontSizeToFit>
-              {run}
-            </AppText>
-          </View>
+          {/* No " km": at large text it does not fit the column. The spoken label has it. */}
+          <AppText variant="caption">{runKm}</AppText>
         </>
       ) : null}
     </>
