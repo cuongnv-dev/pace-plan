@@ -17,6 +17,8 @@ export function AppleButton({ onPress, disabled = false }: AppleButtonProps) {
         cornerRadius={theme.size.control / 2}
         // VoiceOver activates the button without a touch, so pointerEvents alone would not stop it.
         onPress={disabled ? () => {} : onPress}
+        // The native view takes the usual view props: VoiceOver then says the button is dimmed.
+        accessibilityState={{ disabled }}
         style={styles.button}
       />
     </View>

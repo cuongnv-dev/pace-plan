@@ -149,19 +149,25 @@ describe('error reports', () => {
     expect(reportFailure).toHaveBeenCalledWith('auth', { status: 400, code: 'flow_state_expired' });
   });
 
+  it('reports no code when the code of the error is free text', async () => {
+    apple.signInAsync.mockRejectedValue(appleError('failed for jane@mail.com'));
+    await signInWithApple();
+    expect(reportFailure).toHaveBeenCalledWith('auth', {});
+  });
+
   it('reports a redirect without a code', async () => {
     browser.mockResolvedValue({ type: 'success', url: `${REDIRECT}?error=access_denied` });
     await signInWithGoogle();
     expect(reportFailure).toHaveBeenCalledWith('auth', {});
   });
 
-  it('reports a refused Apple token with its status and code only, never the token, nonce or error text', async () => {
+  it('reports a refused Apple token with its status and code only, and an Apple failure by its fixed code, never the token, nonce or error text', async () => {
     auth.signInWithIdToken.mockResolvedValue({ data: {}, error: new AuthApiError('apple-jwt raw-nonce', 400, 'bad_jwt') } as never);
     await signInWithApple();
     expect(reportFailure).toHaveBeenCalledWith('auth', { status: 400, code: 'bad_jwt' });
     apple.signInAsync.mockRejectedValue(appleError('ERR_REQUEST_FAILED'));
     await signInWithApple();
-    expect(reportFailure).toHaveBeenLastCalledWith('auth', {});
+    expect(reportFailure).toHaveBeenLastCalledWith('auth', { code: 'ERR_REQUEST_FAILED' });
   });
 
   it('reports a failed account deletion with its status', async () => {

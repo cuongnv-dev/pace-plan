@@ -8,7 +8,7 @@ const QUERY_KEYS = new Set(['http.query', 'http.fragment', 'query_string', 'frag
 
 /** One rule for every string anywhere in an event: cut a query or fragment (`?…`, `#…`) up to the next space. */
 function clean(value: unknown): unknown {
-  if (typeof value === 'string') return value.replace(/[?#]\S*/g, '');
+  if (typeof value === 'string') return value.replace(/[?#]\S+/g, '');
   if (Array.isArray(value)) return value.map(clean);
   if (value && typeof value === 'object')
     return Object.fromEntries(

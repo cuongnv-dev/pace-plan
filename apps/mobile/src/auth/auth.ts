@@ -15,9 +15,15 @@ const REDIRECT = 'paceplan://auth/callback';
 export type SignInError = 'cancelled' | 'failed' | 'network';
 export type SignInResult = { ok: true } | { ok: false; error: SignInError };
 
+/** Only a fixed `ERR_…` code (Apple's): any other code or message could hold user text. */
+const fixedCode = (error: unknown): string | undefined => {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === 'string' && /^ERR_[A-Z_]+$/.test(code) ? code : undefined;
+};
+
 const failure = (error: unknown): SignInResult => {
   if (isAuthRetryableFetchError(error)) return { ok: false, error: 'network' };
-  reportFailure('auth', isAuthApiError(error) ? { status: error.status, code: error.code } : {});
+  reportFailure('auth', isAuthApiError(error) ? { status: error.status, code: error.code } : { code: fixedCode(error) });
   return { ok: false, error: 'failed' };
 };
 

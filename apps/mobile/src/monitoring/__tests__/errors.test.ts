@@ -38,6 +38,13 @@ describe('scrubEvent', () => {
   });
 });
 
+describe('scrubEvent function names', () => {
+  it("keeps the SDK's '?' function name of an unknown frame", () => {
+    const event = scrubEvent({ exception: { values: [{ stacktrace: { frames: [{ function: '?', filename: `${url}` }] } }] } } as never);
+    expect(event.exception?.values?.[0]?.stacktrace?.frames?.[0]).toEqual({ function: '?', filename: 'https://x.supabase.co/rest/v1/results' });
+  });
+});
+
 describe('scrubEvent extras', () => {
   it('drops extra: a thrown plain object is stored whole in extra.__serialized__', () => {
     const event = scrubEvent({ extra: { __serialized__: { details: 'Failing row contains (5000, 1157, 2026-12-19)' } } } as never);
