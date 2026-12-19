@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo } from 'react-native';
 
-import { toIsoDate } from '@/components';
 import { getPlanDraft, patchPlanDraft } from '@/data/planDraft';
+import { toIsoDate } from '@/i18n/isoDate';
 
 import { GENERATING_STEP_MS, GENERATING_STEPS, startGenerating } from './generating.logic';
 

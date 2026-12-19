@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState } from 'react-native';
 
 import { sessionTitle } from '@/components';
+import { planData } from '@/data/testData';
 import i18n from '@/i18n';
 import { formatDate } from '@/i18n/formatDate';
 
@@ -26,7 +27,7 @@ const goTo = (date: string) => {
 };
 const load = (input: PlanInput, vdot: number | null = input.vdot): Plan => {
   const plan = generatePlan(input);
-  mockPlanData = { status: 'ready', data: { vdot, active: { id: 1, input, plan }, profile: null }, reload: jest.fn(async () => {}) };
+  mockPlanData = { status: 'ready', data: planData({ vdot, vdotHistory: vdot === null ? [] : [{ id: 1, vdot, appliedOn: '2026-01-01', result: null }], active: { id: 1, input, plan } }), reload: jest.fn(async () => {}) };
   return plan;
 };
 /** First quality session with a T step: T shows one pace. */
@@ -66,6 +67,18 @@ describe('TodayScreen', () => {
     goTo(firstT(load(hm, vdot)).session.date);
     await render(<TodayScreen />);
     expect(screen.getAllByText(tPace(shown)).length).toBeGreaterThan(0);
+  });
+
+  it('takes the VDOT in force on the day of the session, not the newest', async () => {
+    const { session } = firstT(load(hm, 52));
+    mockPlanData.data = { ...mockPlanData.data, vdotHistory: [
+      { id: 2, vdot: 52, appliedOn: addDays(session.date, 1), result: null },
+      { id: 1, vdot: 50, appliedOn: '2026-01-01', result: null },
+    ] };
+    goTo(session.date);
+    await render(<TodayScreen />);
+    expect(screen.getAllByText(tPace(50)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(tPace(52))).toBeNull();
   });
 
   it('a rest day shows the next session', async () => {
@@ -121,7 +134,7 @@ describe('TodayScreen', () => {
   });
 
   it.each([
-    ['no plan', 'Chưa có giáo án', () => (mockPlanData = { ...mockPlanData, data: { vdot: 50, active: null, profile: null } })],
+    ['no plan', 'Chưa có giáo án', () => (mockPlanData = { ...mockPlanData, data: planData({ vdot: 50 }) })],
     ['a finished plan', 'Giáo án đã kết thúc.', () => goTo(addDays(hm.raceDate, 1))],
   ])('%s offers to create one, without the heat note', async (_n, text, setUp) => {
     load(hm);

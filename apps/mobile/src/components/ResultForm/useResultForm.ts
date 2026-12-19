@@ -7,6 +7,7 @@ import type { ChipOption } from '../ChipGroup/ChipGroup';
 import {
   formatDuration,
   formatDurationInput,
+  RACES,
   readForm,
   resultKmRange,
   type DistanceChoice,
@@ -16,22 +17,19 @@ import {
 
 /**
  * Race result form state: what ResultForm shows, plus valid and submit() for the screen's pinned button.
- * onEdit runs on every change, so the screen can drop a result computed from older inputs.
+ * onEdit runs on every change, so the screen can drop a result computed from older inputs. `initial` fills fields at the start.
  */
-export function useResultForm({ onEdit }: { onEdit?: () => void } = {}) {
+export function useResultForm({ onEdit, initial }: { onEdit?: () => void; initial?: Partial<FormValues> } = {}) {
   const { t } = useTranslation();
   const { values, getValues, edit, showsError } = useFormState<FormValues>(
-    () => ({ distance: '5K', customKm: '', duration: '', date: new Date() }),
+    () => ({ distance: '5K', customKm: '', duration: '', date: new Date(), ...initial }),
     onEdit,
   );
   const read = readForm(values, new Date());
   const errors: FormErrors = read.ok ? {} : read.errors;
 
   const distanceOptions: ChipOption<DistanceChoice>[] = [
-    { value: '5K', label: '5K' },
-    { value: '10K', label: '10K' },
-    { value: 'HM', label: 'HM' },
-    { value: 'FM', label: 'FM' },
+    ...RACES.map((race) => ({ value: race, label: race })),
     { value: 'custom', label: t('form.custom') },
   ];
   const kmRange = resultKmRange();

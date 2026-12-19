@@ -9,3 +9,6 @@ dist/
 
 # Book photos and transcriptions: copyrighted, local only (public repo)
 docs/research/book-notes/
+
+# Local session journals
+docs/superpowers/journal/

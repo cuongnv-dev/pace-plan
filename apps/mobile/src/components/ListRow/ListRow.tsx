@@ -1,5 +1,7 @@
+import { SymbolView } from 'expo-symbols';
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { useUnistyles } from 'react-native-unistyles';
 
 import { AppText } from '../AppText/AppText';
 import { styles } from './ListRow.styles';
@@ -14,16 +16,23 @@ export type ListRowProps = {
   accessibilityLabel?: string;
   /** Shown before the label, e.g. a ZoneBadge. */
   leading?: ReactNode;
+  /** Makes the row a button. */
+  onPress?: () => void;
+  /** The chevron of a button row (default true); false when it acts at once instead of opening a screen. */
+  chevron?: boolean;
+  /** `danger` colors the label of a destructive row. */
+  tone?: 'danger';
 };
 
 /** One row of a Section; VoiceOver reads it as one element. */
-export function ListRow({ label, detail, value, leading, accessibilityLabel }: ListRowProps) {
-  return (
-    <View accessible accessibilityLabel={accessibilityLabel} style={styles.row}>
+export function ListRow({ label, detail, value, leading, accessibilityLabel, onPress, chevron = true, tone }: ListRowProps) {
+  const { theme } = useUnistyles(); // the symbol takes a color prop, not a style
+  const content = (
+    <>
       {leading}
       <View style={styles.body}>
         <View style={styles.text}>
-          <AppText>{label}</AppText>
+          <AppText tone={tone}>{label}</AppText>
           {detail ? (
             <AppText variant="caption" tone="muted">
               {detail}
@@ -32,6 +41,19 @@ export function ListRow({ label, detail, value, leading, accessibilityLabel }: L
         </View>
         {value ? <AppText variant="number">{value}</AppText> : null}
       </View>
-    </View>
+    </>
+  );
+  if (!onPress) {
+    return (
+      <View accessible accessibilityLabel={accessibilityLabel} style={styles.row(false)}>
+        {content}
+      </View>
+    );
+  }
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} style={({ pressed }) => styles.row(pressed)}>
+      {content}
+      {chevron ? <SymbolView name="chevron.right" size={16} tintColor={theme.color.textMuted} /> : null}
+    </Pressable>
   );
 }

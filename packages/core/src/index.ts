@@ -5,3 +5,4 @@ export * from './vdot';
 export * from './paces';
 export * from './input';
 export * from './plan';
+export * from './vdotUpdate';

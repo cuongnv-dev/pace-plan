@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 
 import { sessionCard } from '@/components';
 import { usePlanData } from '@/data/PlanDataProvider';
+import { useListKey } from '@/hooks/useListKey';
 import { planWeeks } from '@/data/planWeeks.logic';
-import { weekPaces } from '@/data/weekPaces.logic';
+import { sessionPaces } from '@/data/sessionPaces.logic';
 import { useToday } from '@/hooks/useToday';
 
 import { todayView } from './today.logic';
@@ -13,15 +14,20 @@ import { todayView } from './today.logic';
 /** Today: the session of the runner's local day, the next one on a rest day, or the way to a new plan. */
 export function useTodayScreen() {
   const { t } = useTranslation();
+  const listKey = useListKey();
   const router = useRouter();
   const { status, data, reload } = usePlanData();
   const today = useToday();
   const active = data?.active ?? null;
   const view = todayView(active?.plan ?? null, today);
 
-  const card = (session: Session, week: Week) => active && sessionCard(session, weekPaces(week, data?.vdot, active.input), t);
+  const card = (session: Session, week: Week) => {
+    const paces = data && sessionPaces(data, week, session.date);
+    return paces && sessionCard(session, paces, t);
+  };
 
   return {
+    listKey,
     // Not ready yet: the screen shows loading or the retry.
     status: status === 'ready' ? null : status,
     onRetry: reload,

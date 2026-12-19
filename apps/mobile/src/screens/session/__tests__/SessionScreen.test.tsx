@@ -2,11 +2,12 @@ import { formatPace, generatePlan, pacesForVdot, type Plan, type PlanInput } fro
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ScrollView } from 'react-native';
 
+import { planData } from '@/data/testData';
 import { formatDate } from '@/i18n/formatDate';
 
 import SessionScreen from '../SessionScreen';
 
-const mockRouter = { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) };
+const mockRouter = { navigate: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) };
 let mockDate: string;
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ date: mockDate }) }));
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
@@ -17,9 +18,9 @@ const fm: PlanInput = {
   vdot: 50, consistentWeeks: '6+', fastWorkouts6w: true, fmPlan: '2Q',
 };
 const EMPTY = 'Không có buổi tập ngày này';
-const load = (): Plan => {
-  const plan = generatePlan(fm);
-  mockPlanData = { status: 'ready', data: { vdot: 50, active: { id: 1, input: fm, plan }, profile: null }, reload: jest.fn(async () => {}) };
+const load = (input: PlanInput = fm): Plan => {
+  const plan = generatePlan(input);
+  mockPlanData = { status: 'ready', data: planData({ vdot: 50, active: { id: 1, input, plan } }), reload: jest.fn(async () => {}) };
   return plan;
 };
 const close = () => fireEvent.press(screen.getByRole('button', { name: 'Đóng' }));
@@ -39,6 +40,29 @@ describe('SessionScreen', () => {
     expect(screen.getAllByText(formatPace(pacesForVdot(48).T)).length).toBeGreaterThan(0);
     expect(screen.queryByText(formatPace(pacesForVdot(50).T))).toBeNull();
     expect(screen.queryByText(EMPTY)).toBeNull();
+  });
+
+  it('a past session keeps the paces of the VDOT in force on its day, not the newer one', async () => {
+    jest.useFakeTimers().setSystemTime(new Date(2027, 2, 1));
+    const plan = load();
+    const sessions = plan.weeks.flatMap((w) => w.sessions);
+    const i = sessions.findIndex((s) => s.steps.some((step) => step.zone === 'T'));
+    const week = plan.weeks.find((w) => w.sessions.includes(sessions[i]));
+    if (i < 0 || !week) throw new Error('no T session');
+    const appliedOn = sessions[i + 1].date; // a newer VDOT that starts after the session
+    mockPlanData.data = planData({
+      vdot: 54,
+      active: { id: 1, input: fm, plan },
+      vdotHistory: [
+        { id: 2, vdot: 54, appliedOn, result: null },
+        { id: 1, vdot: 50, appliedOn: '2026-01-01', result: null },
+      ],
+    });
+    mockDate = sessions[i].date;
+    await render(<SessionScreen />);
+    expect(screen.getAllByText(formatPace(pacesForVdot(week.vdot ?? 50).T)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(formatPace(pacesForVdot((week.vdot ?? 50) + 4).T))).toBeNull();
+    jest.useRealTimers();
   });
 
   it('the advice stays closed until it is opened, and closes again', async () => {
@@ -81,7 +105,7 @@ describe('SessionScreen', () => {
   it.each([
     ['a date outside the plan', '2028-01-01', () => {}],
     ['a param that is no date', 'abc', () => {}],
-    ['no plan', '2027-01-01', () => (mockPlanData.data = { vdot: 50, active: null, profile: null })],
+    ['no plan', '2027-01-01', () => (mockPlanData.data = planData({ vdot: 50 }))],
   ])('%s shows the empty message and can be closed', async (_n, date, setUp) => {
     load();
     setUp();
@@ -113,5 +137,55 @@ describe('SessionScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Thử lại' }));
     expect(mockPlanData.reload).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Đóng' })).toBeOnTheScreen();
+  });
+});
+
+describe('SessionScreen: "Nhập kết quả"', () => {
+  const ENTER = 'Nhập kết quả';
+  const openOn = async (date: string, todayOffset: number) => {
+    const [y, m, d] = date.split('-').map(Number);
+    jest.setSystemTime(new Date(y, m - 1, d + todayOffset, 0, 30)); // just after local midnight: still the day before in UTC
+    mockDate = date;
+    await render(<SessionScreen />);
+  };
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it.each([
+    ['on race day', 'FM', 0],
+    ['after race day', 'HM', 3],
+  ] as const)('%s it opens the form with the race', async (_name, goal, offset) => {
+    load({ ...fm, goal });
+    await openOn(fm.raceDate, offset);
+    await fireEvent.press(screen.getByRole('button', { name: ENTER }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith(`/new-result?date=${fm.raceDate}&distance=${goal}`);
+  });
+
+  it('is not there the day before the race', async () => {
+    load();
+    await openOn(fm.raceDate, -1);
+    expect(screen.queryByRole('button', { name: ENTER })).toBeNull();
+  });
+
+  it('a session a race may replace has it from its day on, with no distance', async () => {
+    const slot = load({ ...fm, fmPlan: 'basic' }).weeks.flatMap((w) => w.sessions).find((s) => s.raceSlot);
+    if (!slot) throw new Error('no race slot');
+    await openOn(slot.date, -1);
+    expect(screen.queryByRole('button', { name: ENTER })).toBeNull();
+    await screen.unmount();
+    await openOn(slot.date, 0);
+    await fireEvent.press(screen.getByRole('button', { name: ENTER }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith(`/new-result?date=${slot.date}`);
+  });
+
+  it('a past easy session never has it', async () => {
+    const easy = load().weeks.flatMap((w) => w.sessions).find((s) => s.kind === 'easy');
+    if (!easy) throw new Error('no easy session');
+    await openOn(easy.date, 5);
+    expect(screen.queryByRole('button', { name: ENTER })).toBeNull();
   });
 });

@@ -3,11 +3,12 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Keyboard } from 'react-native';
 
-import { formatDurationInput, toIsoDate, type ChipOption } from '@/components';
+import { formatDurationInput, type ChipOption } from '@/components';
 import { getPendingResult } from '@/data/pendingResult';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { getPlanDraft, patchPlanDraft, resolveStart, type GoalValues } from '@/data/planDraft';
 import { useFormState } from '@/hooks/useFormState';
+import { toIsoDate } from '@/i18n/isoDate';
 
 import { readGoal, type GoalErrors } from './createPlan.logic';
 

@@ -36,7 +36,8 @@ export function DateField({ label, testID, value, min, max, onChange, error }: D
         <AppText tone="muted" accessible={false} importantForAccessibility="no">
           {label}
         </AppText>
-        <Host matchContents colorScheme="dark">
+        {/* React Native places this view; without ignoreSafeArea SwiftUI pushes the picker out of its row under the notch. */}
+        <Host matchContents colorScheme="dark" ignoreSafeArea="all">
           <DatePicker
             testID={testID}
             selection={value}

@@ -2,8 +2,7 @@ import { SymbolView } from 'expo-symbols';
 import { Pressable, View } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
 
-import { AppText } from '@/components';
-
+import { AppText } from '../AppText/AppText';
 import { styles } from './Checkbox.styles';
 
 export type CheckboxProps = { label: string; checked: boolean; onPress: () => void };

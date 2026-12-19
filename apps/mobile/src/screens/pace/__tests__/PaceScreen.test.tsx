@@ -83,7 +83,7 @@ describe('PaceScreen', () => {
     await calculate({ distance: '5K', time: '32:00' });
     expect(screen.getByRole('button', { name: 'Tính' })).toBeDisabled();
     await pause();
-    expect(screen.getByText(/chưa tính được VDOT/)).toBeOnTheScreen();
+    expect(screen.getByText(/Chưa tính được VDOT/)).toBeOnTheScreen();
     expect(screen.queryByText('T')).toBeNull();
     expect(screen.queryByText(/chạy thử 5K/)).toBeNull();
   });
@@ -141,5 +141,11 @@ describe('PaceScreen', () => {
     await pressCalculate();
     await fireEvent.press(screen.getByRole('button', { name: 'Tạo giáo án' }));
     expect(getPendingResult()).toMatchObject({ distanceM: 5000 });
+  });
+
+  it('"Giới thiệu" opens the about page', async () => {
+    await render(<PaceScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Giới thiệu' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/page/about');
   });
 });

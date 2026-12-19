@@ -12,6 +12,7 @@ export const styles = StyleSheet.create((theme) => ({
       variant: {
         primary: { backgroundColor: theme.color.accent },
         secondary: { backgroundColor: theme.color.surfaceRaised },
+        danger: { backgroundColor: theme.color.surfaceRaised },
         default: { backgroundColor: theme.color.accent },
       },
       disabled: {

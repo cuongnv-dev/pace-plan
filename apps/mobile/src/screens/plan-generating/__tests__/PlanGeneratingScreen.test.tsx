@@ -2,8 +2,8 @@ import { act, render, screen } from '@testing-library/react-native';
 import { mondayWeeks, type PlanInput } from '@paceplan/core';
 import { AccessibilityInfo } from 'react-native';
 
-import { toIsoDate } from '@/components';
 import { clearPlanDraft, getPlanDraft, patchPlanDraft } from '@/data/planDraft';
+import { toIsoDate } from '@/i18n/isoDate';
 
 import PlanGeneratingScreen from '../PlanGeneratingScreen';
 

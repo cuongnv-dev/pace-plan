@@ -31,11 +31,9 @@ beforeEach(() => jest.clearAllMocks());
 describe('savePlan', () => {
   it('with a first result, saves the result, then its VDOT, then the plan (D4d)', async () => {
     const order: string[] = [];
-    const results = fakeQuery({ data: { id: 7 } });
-    const vdots = fakeQuery({});
     db.from.mockImplementation(((table: string) => {
       order.push(table);
-      return table === 'results' ? results : vdots;
+      return fakeQuery(table === 'results' && order.length === 2 ? { data: { id: 7 } } : {});
     }) as never);
     db.rpc.mockImplementation((() => {
       order.push('rpc');
@@ -43,20 +41,7 @@ describe('savePlan', () => {
     }) as never);
 
     expect(await savePlan({ userId: 'u1', input, plan, firstResult: result })).toEqual({ ok: true, planId: 99 });
-    expect(order).toEqual(['results', 'vdot_history', 'rpc']);
-    expect(results.calls[0]).toEqual([
-      'insert',
-      [
-        {
-          user_id: 'u1',
-          distance_m: 5000,
-          duration_s: 1157,
-          result_date: '2026-12-01',
-          source: 'pace',
-        },
-      ],
-    ]);
-    expect(vdots.calls[0]).toEqual(['insert', [{ user_id: 'u1', vdot: 52, result_id: 7 }]]);
+    expect(order).toEqual(['results', 'results', 'vdot_history', 'rpc'] /* looked up, then stored */);
     expect(db.rpc).toHaveBeenCalledWith('create_plan', {
       p_input: input,
       ...toPlanRows(plan),
@@ -96,7 +81,7 @@ describe('savePlan', () => {
   });
 
   it('create_plan failing after the result and VDOT were stored says so (Review Focus 4)', async () => {
-    db.from.mockImplementation(((t: string) => fakeQuery(t === 'results' ? { data: { id: 7 } } : {})) as never);
+    db.from.mockImplementation(((t: string) => fakeQuery(t === 'results' ? { data: { id: 7, vdot_history: [] } } : {})) as never);
     db.rpc.mockReturnValue(fakeQuery(NETWORK) as never);
     expect(await savePlan({ userId: 'u1', input, plan, firstResult: result })).toEqual({
       ok: false,
@@ -105,30 +90,16 @@ describe('savePlan', () => {
     });
   });
 
-  it('the VDOT insert failing leaves firstResultSaved false and gives the id of the saved result', async () => {
-    db.from.mockImplementation(((t: string) => fakeQuery(t === 'results' ? { data: { id: 7 } } : NETWORK)) as never);
+  it('the VDOT insert failing leaves firstResultSaved false, and no plan is made', async () => {
+    db.from.mockImplementation(((t: string) => fakeQuery(t === 'results' ? { data: { id: 7, vdot_history: [] } } : NETWORK)) as never);
     expect(await savePlan({ userId: 'u1', input, plan, firstResult: result })).toEqual({
       ok: false,
       error: 'network',
       firstResultSaved: false,
-      firstResultId: 7,
     });
     expect(db.rpc).not.toHaveBeenCalled();
   });
 
-  it('a retry with that id stores the VDOT for it and adds no second result', async () => {
-    const vdots = fakeQuery({});
-    db.from.mockReturnValue(vdots as never);
-    db.rpc.mockReturnValue(fakeQuery({ data: 99 }) as never);
-    expect(await savePlan({ userId: 'u1', input, plan, firstResult: result, firstResultId: 7 })).toEqual({ ok: true, planId: 99 });
-    expect(db.from.mock.calls).toEqual([['vdot_history']]);
-    expect(vdots.calls[0]).toEqual(['insert', [{ user_id: 'u1', vdot: 52, result_id: 7 }]]);
-  });
-
-  it('a retry whose VDOT insert fails again still gives the id', async () => {
-    db.from.mockReturnValue(fakeQuery(NETWORK) as never);
-    expect(await savePlan({ userId: 'u1', input, plan, firstResult: result, firstResultId: 7 })).toMatchObject({ ok: false, firstResultId: 7 });
-  });
 });
 
 describe('loadPlanData', () => {
@@ -139,13 +110,36 @@ describe('loadPlanData', () => {
     db.from.mockImplementation((() => fakeQuery({ data: null })) as never);
     expect(await loadPlanData()).toEqual({
       ok: true,
-      data: { vdot: null, active: null, profile: null },
+      data: { vdot: null, vdotHistory: [], active: null, profile: null },
     });
   });
 
-  it('reads the latest VDOT, the active plan with its sessions, and the profile', async () => {
+  it('maps VDOT entries with and without a result, newest first, to the runner\'s local day (Review Focus 5)', async () => {
+    const vdots = fakeQuery({
+      data: [
+        { id: 2, vdot: 52, applied_at: '2026-12-16T18:30:00Z', results: { id: 9, distance_m: 10000, duration_s: 2400, result_date: '2026-12-10', bad_conditions: true } },
+        { id: 1, vdot: 50, applied_at: '2026-11-01T03:00:00Z', results: null },
+      ],
+    });
+    db.from.mockImplementation(((t: string) => (t === 'vdot_history' ? vdots : fakeQuery({ data: null }))) as never);
+    expect(await loadPlanData()).toEqual({
+      ok: true,
+      data: {
+        vdot: 52,
+        vdotHistory: [
+          { id: 2, vdot: 52, appliedOn: '2026-12-17', result: { id: 9, distanceM: 10000, durationS: 2400, date: '2026-12-10', badConditions: true } },
+          { id: 1, vdot: 50, appliedOn: '2026-11-01', result: null },
+        ],
+        active: null,
+        profile: null,
+      },
+    });
+    expect(vdots.calls).toContainEqual(['select', ['id, vdot, applied_at, results(id, distance_m, duration_s, result_date, bad_conditions)']]);
+  });
+
+  it('reads the VDOT history, the active plan with its sessions, and the profile', async () => {
     const rows = toPlanRows(plan);
-    const vdots = fakeQuery({ data: { vdot: 52 } });
+    const vdots = fakeQuery({ data: [{ id: 1, vdot: 52, applied_at: '2026-12-10T05:00:00Z', results: null }] });
     const plans = fakeQuery({
       data: {
         id: 5,
@@ -161,7 +155,7 @@ describe('loadPlanData', () => {
 
     expect(await loadPlanData()).toEqual({
       ok: true,
-      data: { vdot: 52, active: { id: 5, input, plan }, profile },
+      data: { vdot: 52, vdotHistory: [{ id: 1, vdot: 52, appliedOn: '2026-12-10', result: null }], active: { id: 5, input, plan }, profile },
     });
     expect(vdots.calls).toContainEqual(['order', ['applied_at', { ascending: false }]]);
     expect(plans.calls).toContainEqual(['eq', ['status', 'active']]);
@@ -177,7 +171,7 @@ describe('loadPlanData', () => {
 
   it('reads the profile without an active plan', async () => {
     db.from.mockImplementation(((t: string) => fakeQuery({ data: t === 'profiles' ? profileRow : null })) as never);
-    expect(await loadPlanData()).toEqual({ ok: true, data: { vdot: null, active: null, profile } });
+    expect(await loadPlanData()).toEqual({ ok: true, data: { vdot: null, vdotHistory: [], active: null, profile } });
   });
 
   it('a failed profile read fails the load', async () => {

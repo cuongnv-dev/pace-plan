@@ -9,7 +9,7 @@ import { useSessionScreen } from './useSessionScreen';
 
 export default function SessionScreen() {
   const { t } = useTranslation();
-  const { status, onRetry, card, advice, adviceOpen, onToggleAdvice, scrollRef, onContentSizeChange, onClose } = useSessionScreen();
+  const { status, onRetry, card, advice, adviceOpen, onToggleAdvice, scrollRef, onContentSizeChange, onEnterResult, onClose } = useSessionScreen();
   return (
     <View style={styles.screen}>
       {status ? (
@@ -22,6 +22,7 @@ export default function SessionScreen() {
         </ScrollView>
       )}
       <ActionBar>
+        {onEnterResult ? <Button label={t('session.enterResult')} onPress={onEnterResult} /> : null}
         <Button label={t('session.close')} onPress={onClose} variant="secondary" />
       </ActionBar>
     </View>

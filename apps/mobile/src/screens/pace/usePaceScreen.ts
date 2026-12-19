@@ -6,13 +6,16 @@ import { AccessibilityInfo, Keyboard } from 'react-native';
 
 import { useSession } from '@/auth/SessionProvider';
 import { resultKmRange, useResultForm } from '@/components';
+import { PAGES } from '@/content/pages';
 import { setPendingResult } from '@/data/pendingResult';
+import { useListKey } from '@/hooks/useListKey';
 
 type Outcome = { result: RaceResult; vdot: number; paces: ZonePaces; warning?: ResultWarning };
 
 /** Pace screen logic: everything the screen shows that depends on data. */
 export function usePaceScreen() {
   const { t } = useTranslation();
+  const listKey = useListKey();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const { form, valid, submit } = useResultForm({ onEdit: () => setOutcome(null) });
   const router = useRouter();
@@ -38,11 +41,13 @@ export function usePaceScreen() {
   };
 
   return {
+    listKey,
     resultRange: t('pace.resultRange', resultKmRange()),
     form,
     canCalculate: valid,
     onCalculate,
     onCreatePlan,
+    about: { label: PAGES.about.title, onPress: () => router.navigate('/page/about') },
     result: outcome && {
       vdot: formatOneDecimal(outcome.vdot),
       paces: outcome.paces,

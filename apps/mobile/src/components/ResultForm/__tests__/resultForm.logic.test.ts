@@ -1,14 +1,8 @@
 import { vdotFromResult } from '@paceplan/core';
-import { formatDuration, formatDurationInput, readForm, toIsoDate, type FormValues } from '../resultForm.logic';
+import { formatDuration, formatDurationInput, readForm, type FormValues } from '../resultForm.logic';
 
 const today = new Date(2026, 11, 11, 9, 30); // local time
 const base: FormValues = { distance: '5K', customKm: '', duration: '19:17', date: today };
-
-describe('toIsoDate', () => {
-  it('writes the local calendar date as YYYY-MM-DD', () => {
-    expect(toIsoDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
-  });
-});
 
 describe('formatDuration', () => {
   it('writes m:ss under an hour and h:mm:ss from an hour', () => {

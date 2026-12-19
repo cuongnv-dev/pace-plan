@@ -2,6 +2,8 @@ import { act, renderHook } from '@testing-library/react-native';
 
 import { useResultForm } from '../useResultForm';
 
+afterEach(() => jest.useRealTimers());
+
 describe('useResultForm', () => {
   it('starts on 5K with no custom-km field and no errors', async () => {
     const { result } = await renderHook(() => useResultForm());
@@ -37,6 +39,11 @@ describe('useResultForm', () => {
     expect(result.current.form.durationError).toBeUndefined();
     expect(result.current.valid).toBe(true);
     expect(result.current.submit()).toMatchObject({ ok: true, result: { distanceM: 5000, durationS: 1157 } });
-    jest.useRealTimers();
+  });
+
+  it('starts from the given values and keeps the default of the others', async () => {
+    const date = new Date(2026, 11, 13);
+    const { result } = await renderHook(() => useResultForm({ initial: { distance: 'HM', date } }));
+    expect(result.current.form).toMatchObject({ distance: 'HM', date, duration: '' });
   });
 });

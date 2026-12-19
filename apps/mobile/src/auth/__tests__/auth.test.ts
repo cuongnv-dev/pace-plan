@@ -82,6 +82,16 @@ describe('deleteAccount', () => {
     expect(auth.signOut).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['only the answer was lost', new FunctionsFetchError('lost')],
+    ['an earlier try deleted it', new FunctionsHttpError(new Response(null, { status: 401 }))],
+  ])('the account is gone although the call failed (%s): signs out', async (_name, error) => {
+    invoke.mockResolvedValue({ data: null, error } as never);
+    auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: new AuthApiError('gone', 403, 'user_not_found') } as never);
+    await expect(deleteAccount()).resolves.toEqual({ ok: true });
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+  });
+
   it('returns failed and stays signed in when the server refuses or errors', async () => {
     invoke.mockResolvedValue({ data: null, error: new FunctionsHttpError(new Response(null, { status: 500 })) } as never);
     await expect(deleteAccount()).resolves.toEqual({ ok: false, error: 'failed' });

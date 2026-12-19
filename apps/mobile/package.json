@@ -48,11 +48,13 @@
     "start": "expo start",
     "ios": "expo run:ios",
     "test": "jest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "licenses": "node scripts/licenses.mjs"
   },
   "private": true,
   "jest": {
     "preset": "jest-expo",
+    "globalSetup": "<rootDir>/jest.global-setup.ts",
     "setupFiles": [
       "react-native-unistyles/mocks",
       "<rootDir>/src/theme/unistyles.ts",

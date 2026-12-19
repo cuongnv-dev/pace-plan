@@ -27,10 +27,8 @@ export type PlanDraft = {
   firstResult?: RaceResult | null;
   /** Set by the generating step: the plan of `input` and what the review says about it. */
   checked?: { plan: Plan; goal: ReturnType<typeof goalCheck>; minimums: MinimumCheck };
-  /** A first result already stored by a save that failed after it: the retry reuses its row. */
-  savedResult?: { id: number; result: RaceResult };
-  /** A profile already stored by a save that failed after it: the retry writes it again, emptied fields too. */
-  profileSaved?: boolean;
+  /** A failed save may have stored the profile: the retry writes it again, emptied fields too. */
+  profileTried?: boolean;
 };
 
 // Create-plan state across the steps. Memory only: it holds a name and a weight, so PlanDataProvider clears it on sign-out.

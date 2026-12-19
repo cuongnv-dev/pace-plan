@@ -53,6 +53,13 @@ export const RESULT_AGE = {
   staleAfterDays: 84,
 } as const;
 
+/** VDOT update (spec 7.5): a higher result moves the VDOT by at most `maxRaise`, and not within `minDaysBeforeRaise` of the last change; a lower one within `noise` is ignored. [CHOSEN] */
+export const VDOT_UPDATE = {
+  maxRaise: 2,
+  minDaysBeforeRaise: 21,
+  noise: 1,
+} as const;
+
 // ---- Plan generation (spec 7.3, 7.4; Plan 2a). D2x = decision D2 row x in the Plan 2a file, approved 2026-12-11, provisional. ----
 
 /**

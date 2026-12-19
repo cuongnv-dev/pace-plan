@@ -18,6 +18,7 @@ export const styles = StyleSheet.create((theme) => ({
         accent: { color: theme.color.accent },
         danger: { color: theme.color.danger },
         warning: { color: theme.color.warning },
+        link: { color: theme.color.text, textDecorationLine: 'underline' }, // inside a muted sentence
         onAccent: { color: theme.color.onAccent },
         onGoogle: { color: theme.google.text }, // only on Google's sign-in button
         default: { color: theme.color.text },

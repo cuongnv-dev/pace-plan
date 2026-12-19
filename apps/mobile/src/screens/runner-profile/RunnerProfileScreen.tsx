@@ -1,14 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
-import { ActionBar, AppText, Button, ChipGroup, FieldError, ScreenHeader, StatusView, TextField } from '@/components';
+import { ActionBar, AppText, Button, ChipGroup, FieldError, PersonalFields, ScreenHeader, StatusView, TextField } from '@/components';
 
 import { styles } from './RunnerProfileScreen.styles';
 import { useRunnerProfileScreen } from './useRunnerProfileScreen';
 
 export default function RunnerProfileScreen() {
   const { t } = useTranslation();
-  const { status, onRetry, form, blockTexts, canContinue, onContinue } = useRunnerProfileScreen();
+  const { status, onRetry, form, personalForm, blockTexts, canContinue, onContinue } = useRunnerProfileScreen();
   if (status) {
     return (
       <View style={styles.screen}>
@@ -44,11 +44,7 @@ export default function RunnerProfileScreen() {
           onChange={form.onConsistentChange}
         />
         <AppText variant="headline">{t('profile.optional')}</AppText>
-        <TextField label={t('profile.name')} value={form.name} onChangeText={form.onNameChange} />
-        <TextField label={t('profile.birthYear')} error={form.birthYearError} value={form.birthYear} onChangeText={form.onBirthYearChange} keyboardType="number-pad" />
-        <ChipGroup label={t('profile.sex')} options={form.sexOptions} value={form.sex} onChange={form.onSexChange} />
-        <TextField label={t('profile.weight')} error={form.weightError} value={form.weightKg} onChangeText={form.onWeightChange} keyboardType="decimal-pad" />
-        <TextField label={t('profile.height')} error={form.heightError} value={form.heightCm} onChangeText={form.onHeightChange} keyboardType="number-pad" />
+        <PersonalFields form={personalForm} />
       </ScrollView>
       <ActionBar>
         {blockTexts.map((text) => (

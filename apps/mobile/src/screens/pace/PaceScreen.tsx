@@ -1,17 +1,17 @@
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 
-import { ActionBar, AppText, Button, FieldError, ResultForm, ScreenHeader, StatValue, ZoneTable } from '@/components';
+import { ActionBar, AppText, Button, FieldError, ListRow, ResultForm, ScreenHeader, Section, StatValue, ZoneTable } from '@/components';
 
 import { styles } from './PaceScreen.styles';
 import { usePaceScreen } from './usePaceScreen';
 
 export default function PaceScreen() {
   const { t } = useTranslation();
-  const { resultRange, form, canCalculate, onCalculate, onCreatePlan, result } = usePaceScreen();
+  const { listKey, resultRange, form, canCalculate, onCalculate, onCreatePlan, about, result } = usePaceScreen();
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+      <ScrollView key={listKey} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
         <ScreenHeader title={t('pace.title')} description={resultRange} />
         <ResultForm form={form} />
         {result ? (
@@ -24,6 +24,9 @@ export default function PaceScreen() {
             </AppText>
           </View>
         ) : null}
+        <Section>
+          <ListRow {...about} />
+        </Section>
       </ScrollView>
       <ActionBar>
         {form.resultError ? <FieldError text={form.resultError} /> : null}
