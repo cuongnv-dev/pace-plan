@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useSession } from '@/auth/SessionProvider';
 import { CONTACT } from '@/content/contact';
 import { PAGES, type PageName } from '@/content/pages';
 import { formatFullDate } from '@/i18n/formatDate';
@@ -12,6 +13,7 @@ import { formatFullDate } from '@/i18n/formatDate';
 export function usePageScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { session } = useSession();
   const { name } = useLocalSearchParams<{ name: string }>();
   const [emailError, setEmailError] = useState<string | null>(null);
   const page = Object.hasOwn(PAGES, name) ? PAGES[name as PageName] : null;
@@ -39,6 +41,7 @@ export function usePageScreen() {
         : undefined,
     emailError,
     // Opened from a link there is nothing to go back to.
-    onClose: () => (router.canGoBack() ? router.back() : router.replace('/')),
+    // '/' is behind a guard that is closed when signed in, and a route behind a closed guard is ignored.
+    onClose: () => (router.canGoBack() ? router.back() : router.replace(session ? '/today' : '/')),
   };
 }

@@ -12,3 +12,6 @@ docs/research/book-notes/
 
 # Local session journals
 docs/superpowers/journal/
+
+# Agent notes and review recordings: local only. EAS ignores .gitignore files inside dot folders, so this must be here
+.superpowers/

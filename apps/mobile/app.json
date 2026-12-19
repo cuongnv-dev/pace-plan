@@ -2,6 +2,7 @@
   "expo": {
     "name": "PacePlan",
     "slug": "pace-plan",
+    "owner": "aaronnguyen23",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -142,6 +143,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/8cf3cbd8-d33f-4b80-b39b-490bed889e87"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "8cf3cbd8-d33f-4b80-b39b-490bed889e87"
+      }
     }
   }
 }
