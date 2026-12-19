@@ -136,19 +136,25 @@ describe('runs deleted in Apple Health', () => {
 });
 
 describe('runs without a distance (the runner allowed workouts, not distance)', () => {
-  it('keeps the anchor, and the next sync adds the run once its distance can be read', async () => {
+  it('none has one: keeps the anchor, and the next sync adds the runs once distance can be read', async () => {
     setConnection('u1', { planId: null, anchor: null, syncedAt: null });
-    reads([run('A', 5), run('B', 6, { distanceM: null })]);
-    expect(await syncHealth('u1', PLAN)).toEqual({ ok: true, changed: true });
-    expect(addedIds()).toEqual([['u1', ['a']]]);
+    reads([run('A', 5, { distanceM: null }), run('B', 6, { distanceM: null })]);
+    expect(await syncHealth('u1', PLAN)).toEqual({ ok: true, changed: false });
+    expect(add).not.toHaveBeenCalled();
     expect(getConnection('u1')).toEqual({ planId: 7, anchor: null, syncedAt: NOW });
 
-    load.mockResolvedValue({ ok: true, runs: [stored('a', 5)] });
     reads([run('A', 5), run('B', 6)], [], 'a3');
     expect(await syncHealth('u1', PLAN)).toEqual({ ok: true, changed: true });
     expect(read).toHaveBeenLastCalledWith(expect.any(Number), null);
-    expect(addedIds()[1]).toEqual(['u1', ['b']]);
+    expect(addedIds()).toEqual([['u1', ['a', 'b']]]);
     expect(getConnection('u1')).toEqual({ planId: 7, anchor: 'a3', syncedAt: NOW });
+  });
+
+  it('some have one: distance is allowed, so a run without it (a treadmill) does not hold the anchor back', async () => {
+    reads([run('A', 5), run('B', 6, { distanceM: null })]);
+    expect(await syncHealth('u1', PLAN)).toEqual({ ok: true, changed: true });
+    expect(addedIds()).toEqual([['u1', ['a']]]);
+    expect(getConnection('u1')).toEqual({ planId: 7, anchor: 'a2', syncedAt: NOW });
   });
 
   it('keeps the anchor it read with, not the one of another plan', async () => {

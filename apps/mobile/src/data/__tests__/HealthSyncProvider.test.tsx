@@ -220,6 +220,69 @@ describe('connected, with a plan', () => {
     expect(health.syncedAt).not.toBe(ON.syncedAt);
   });
 
+  const failOnce = () => {
+    read.mockResolvedValueOnce({ ...NOTHING, runs: [RUN] });
+    add.mockResolvedValueOnce({ ok: false, error: 'network' });
+  };
+
+  it('failed, locked, then good: the plan data reloads once', async () => {
+    failOnce();
+    await open('a');
+    read.mockRejectedValueOnce(Object.assign(new Error('locked'), { code: 'ERR_HEALTH_LOCKED' }));
+    await returnToFront();
+    expect(loadPlan).toHaveBeenCalledTimes(1);
+    await returnToFront();
+    expect(loadPlan).toHaveBeenCalledTimes(2);
+    await returnToFront();
+    expect(loadPlan).toHaveBeenCalledTimes(2);
+  });
+
+  it('failed, stopped, connected again, then good: the plan data reloads once', async () => {
+    failOnce();
+    await open('a');
+    await act(async () => health.stop());
+    await act(() => health.connect());
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(loadPlan).toHaveBeenCalledTimes(2);
+  });
+
+  it('a failure of the previous account does not reload the next one', async () => {
+    setConnection('b', ON);
+    failOnce();
+    const view = await open('a');
+    await switchTo(view, 'b');
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(loadPlan).toHaveBeenCalledTimes(2); // one per account
+  });
+
+  it('a slow reload that ends after a newer sync failed leaves the newer error, and the next good sync reloads', async () => {
+    read.mockResolvedValueOnce({ ...NOTHING, runs: [RUN] });
+    loadPlan.mockResolvedValueOnce(withPlan());
+    const reloaded = hold(loadPlan);
+    await open('a');
+    failOnce();
+    await returnToFront();
+    expect(health.error).toBe('network');
+    await reloaded(withPlan());
+    expect(health).toMatchObject({ syncing: false, error: 'network' });
+    await returnToFront();
+    expect(health.error).toBeNull();
+    expect(loadPlan).toHaveBeenCalledTimes(3);
+  });
+
+  it('a sync that throws is a failure reported by code only, and the next trigger syncs again', async () => {
+    const write = jest.spyOn(localStorage, 'setItem').mockImplementationOnce(() => {
+      throw new Error('disk full at 10000 m');
+    });
+    await open('a');
+    write.mockRestore();
+    expect(health).toMatchObject({ connection: 'on', syncing: false, error: 'failed' });
+    expect(jest.mocked(reportFailure).mock.calls).toEqual([['health', { code: 'ERR_SYNC' }]]);
+    await returnToFront();
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(health).toMatchObject({ syncing: false, error: null });
+  });
+
   it('a new plan is synced too, after the sync of the old one has ended', async () => {
     const finish = hold(read);
     await open('a');
@@ -312,8 +375,9 @@ describe('stop', () => {
   it('during a read: nothing is uploaded and it stays off (Review Focus 5)', async () => {
     const finish = hold(read);
     await open('a');
+    expect(health.syncing).toBe(true);
     await act(async () => health.stop());
-    expect(health.connection).toBe('none');
+    expect(health).toMatchObject(OFF);
     await finish({ ...NOTHING, runs: [RUN] });
     await returnToFront();
     expect(add).not.toHaveBeenCalled();

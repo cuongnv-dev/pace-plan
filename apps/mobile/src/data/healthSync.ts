@@ -62,8 +62,8 @@ export async function syncHealth(userId: string, plan: { id: number; first: IsoD
     }
   }
 
-  // A run without a distance was dropped: read it again, the runner may allow distance later.
-  const complete = read.runs.every((r) => r.distanceM !== null);
-  setConnection(userId, { planId: plan.id, anchor: complete ? read.anchor : anchor, syncedAt: new Date().toISOString() });
+  // No run has a distance: the runner may not allow it yet, so read them again. One with a distance shows it is allowed.
+  const noDistance = read.runs.length > 0 && read.runs.every((r) => r.distanceM === null);
+  setConnection(userId, { planId: plan.id, anchor: noDistance ? anchor : read.anchor, syncedAt: new Date().toISOString() });
   return { ok: true, changed };
 }

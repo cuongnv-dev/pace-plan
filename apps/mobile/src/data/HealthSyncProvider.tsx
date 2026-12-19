@@ -51,6 +51,8 @@ export function HealthSyncProvider({ userId, children }: { userId: string | null
   const connected = on !== null;
 
   const running = useRef<Promise<SyncResult> | null>(null);
+  // A sync that failed may have stored runs without hearing back; the next good one finds nothing new.
+  const needsReload = useRef(false);
 
   const syncNow = async () => {
     if (userId === null || !active || !connected) return;
@@ -58,20 +60,26 @@ export function HealthSyncProvider({ userId, children }: { userId: string | null
       await running.current;
       return;
     }
-    // A sync that failed may have stored runs without hearing back; the next one finds nothing new.
-    const failedBefore = state.error !== null;
-    const job = syncHealth(userId, { id: active.id, ...planDays(active.plan) });
+    const job = syncHealth(userId, { id: active.id, ...planDays(active.plan) }).catch((): SyncResult => {
+      reportFailure('health', { code: 'ERR_SYNC' }); // the phone's storage can throw
+      return { ok: false, error: 'failed' };
+    });
     running.current = job;
     patch({ syncing: true, error: null });
     const res = await job;
     if (running.current !== job) return; // the account changed
     running.current = null;
-    if (res.ok && res.changed) track('health_synced');
-    if (res.ok && (res.changed || failedBefore)) await reload();
-    if (running.current) return; // a newer sync shows its own state
     const stored = getConnection(userId);
+    const error = res.ok || res.error === 'locked' ? null : res.error;
     // Stopped meanwhile: an error of that sync says nothing to the runner.
-    patch({ syncing: false, stored, error: res.ok || res.error === 'locked' || stored === null ? null : res.error });
+    patch({ stored, error: stored === null ? null : error });
+    if (error) needsReload.current = true;
+    if (res.ok && res.changed) track('health_synced');
+    if (res.ok && (res.changed || needsReload.current)) {
+      needsReload.current = false; // before the wait: a newer sync may fail during it
+      await reload();
+    }
+    if (!running.current) patch({ syncing: false }); // else a newer sync is at work
   };
   const sync = useEffectEvent(syncNow);
 
@@ -79,6 +87,7 @@ export function HealthSyncProvider({ userId, children }: { userId: string | null
   useEffect(
     () => () => {
       running.current = null;
+      needsReload.current = false;
     },
     [userId],
   );
@@ -132,7 +141,7 @@ export function HealthSyncProvider({ userId, children }: { userId: string | null
   const value: HealthSync = {
     available: isAvailable(),
     connection: on ? 'on' : state.stored === 'later' ? 'later' : 'none',
-    syncing: state.syncing,
+    syncing: connected && state.syncing,
     error: state.error,
     syncedAt: on?.syncedAt ?? null,
     connect,
