@@ -119,4 +119,4 @@ Every launch of a release build asks `https://u.expo.dev/<project id>` for an up
 
 `updates.requestHeaders` in `app.json` is applied after `EAS-Client-ID` and `Expo-Fatal-Error`, so an app can override them. We keep the defaults: it is untested against Expo's server, and the id drives gradual rollouts. Debug builds (`npm run ios`) send nothing: expo-updates is off in them.
 
-The text the runner reads is the section "Báo lỗi và thống kê" in `apps/mobile/src/content/pages.ts`; keep it in step with this list. What Expo stores: <https://docs.expo.dev/eas-update/store-privacy-declarations.md>.
+The text the runner reads is in the sections "Báo lỗi và thống kê" and "Cập nhật ứng dụng" of `apps/mobile/src/content/pages.ts`; keep it in step with this list. What Expo stores: <https://docs.expo.dev/eas-update/store-privacy-declarations.md>.

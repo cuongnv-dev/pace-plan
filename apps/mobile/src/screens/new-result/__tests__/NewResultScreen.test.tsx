@@ -42,7 +42,7 @@ const current = (daysAgo: number) => {
 
 // 5K times and their VDOT.
 const T51_3 = '19:30';
-const AGING = 'Kết quả đã hơn 6 tuần, pace có thể không còn đúng.';
+const AGING = 'Kết quả đã hơn 6 tuần nên pace có thể không còn đúng.';
 const T54 = '18:39';
 const T47_5 = '20:49';
 const UPDATE = 'Cập nhật VDOT';
@@ -117,7 +117,7 @@ describe('NewResultScreen: the proposal', () => {
   it('a result over 12 weeks old says so once, in the note', async () => {
     mockParams = { date: day(-90) };
     await calculate(T51_3);
-    expect(screen.getByText(/không quá 12 tuần/)).toBeOnTheScreen();
+    expect(screen.getByText(/không cũ quá 12 tuần/)).toBeOnTheScreen();
     expect(screen.queryByText(/Kết quả đã hơn/)).toBeNull();
   });
 
@@ -134,7 +134,7 @@ describe('NewResultScreen: the proposal', () => {
     await type(T47_5);
     await tickBadConditions();
     await fireEvent.press(button('Tính'));
-    expect(screen.getByText('Kết quả thấp hơn do điều kiện xấu không được tính.')).toBeOnTheScreen();
+    expect(screen.getByText('Kết quả thấp hơn trong điều kiện xấu không làm giảm VDOT.')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: UPDATE })).toBeNull();
   });
 

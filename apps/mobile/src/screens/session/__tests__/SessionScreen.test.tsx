@@ -17,7 +17,7 @@ const fm: PlanInput = {
   goal: 'FM', today: '2026-12-16', raceDate: '2027-04-21', goalTimeS: 14400, runsPerWeek: 5, longRunDay: 6, currentKmPerWeek: 60, longestRunKm: 22,
   vdot: 50, consistentWeeks: '6+', fastWorkouts6w: true, fmPlan: '2Q',
 };
-const EMPTY = 'Không có buổi tập ngày này';
+const EMPTY = 'Không có buổi tập trong ngày này';
 const load = (input: PlanInput = fm): Plan => {
   const plan = generatePlan(input);
   mockPlanData = { status: 'ready', data: planData({ vdot: 50, active: { id: 1, input, plan } }), reload: jest.fn(async () => {}) };

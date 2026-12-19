@@ -49,9 +49,9 @@ describe('planOptions', () => {
   });
 
   it.each([
-    ['fallback', 'basic', 'Bạn chưa chạy đều đủ lâu, nên giáo án Cơ bản hợp hơn.'],
+    ['fallback', 'basic', 'Bạn chưa chạy đều đủ lâu nên giáo án Cơ bản hợp hơn.'],
     ['final18', 'final18', 'Với 60 km mỗi tuần, "18 tuần cuối, theo km" hợp hơn.'],
-    ['longWindow', 'cycle4', 'Còn 17 tuần đến ngày đua, "Chu kỳ 4 tuần" hợp hơn.'],
+    ['longWindow', 'cycle4', 'Còn 17 tuần đến ngày đua nên "Chu kỳ 4 tuần" hợp hơn.'],
   ] as const)('picked by %s, another plan says why it is not the main choice', (pickedBy, suggested, text) => {
     const s: FmSuggestion = { default: suggested, pickedBy, offered: [{ id: suggested, reasons: [] }, { id: 'cycle5', reasons: [] }], hidden: [] };
     expect(planOptions(s, input, t)[1].notMain).toBe(text);
@@ -61,6 +61,6 @@ describe('planOptions', () => {
     const s: FmSuggestion = { default: 'basic', pickedBy: 'lowKm', offered: [{ id: 'basic', reasons: ['lowVolume'] }, { id: 'cycle5', reasons: ['fiveRuns'] }], hidden: [] };
     const [a, b] = planOptions(s, input, t);
     expect(a).toMatchObject({ notMain: null, reasons: ['Đang chạy 60 km mỗi tuần'] });
-    expect(b).toMatchObject({ notMain: 'Bạn đang chạy 60 km mỗi tuần, giáo án này có thể nặng.', reasons: [] });
+    expect(b).toMatchObject({ notMain: 'Bạn đang chạy 60 km mỗi tuần nên giáo án này có thể nặng.', reasons: [] });
   });
 });

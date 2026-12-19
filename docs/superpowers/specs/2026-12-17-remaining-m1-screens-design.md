@@ -143,11 +143,11 @@ These are drafts, not legal advice. Someone who knows Vietnamese data law should
 - **Trời nóng:** Trên 28°C, chạy theo cảm giác, không theo pace. Nhớ uống đủ nước.
 
 ### Hướng dẫn và câu hỏi thường gặp
-- **VDOT là gì?** Một con số ước tính thể lực chạy từ kết quả của bạn. Số càng cao, pace tập càng nhanh.
+- **VDOT là gì?** VDOT là con số ước tính thể lực chạy, tính từ kết quả của bạn. Số càng cao, pace tập càng nhanh.
 - **E, M, T, I, R là gì?** Năm vùng pace. E là chạy nhẹ, M là pace marathon, T nặng nhưng vẫn kiểm soát được, I là các đoạn nhanh 3–5 phút, R là các đoạn ngắn để luyện tốc độ.
 - **Vì sao pace không tính theo mục tiêu của tôi?** Pace tính từ thể lực hiện tại, để bạn tập đúng sức.
 - **Khi nào nên cập nhật VDOT?** Khi có kết quả mới từ một giải hoặc một lần chạy hết sức. VDOT chỉ tăng sau ít nhất 3 tuần, mỗi lần nhiều nhất 2 điểm.
-- **Vì sao có tuần pace chậm hơn VDOT hiện tại?** Một số giáo án marathon bắt đầu ở mức thấp hơn rồi tăng dần.
+- **Vì sao có tuần pace chậm hơn trong tab Pace?** Một số giáo án marathon bắt đầu ở mức thấp hơn rồi tăng dần.
 - **Tôi bỏ lỡ một buổi thì sao?** Cứ tiếp tục với buổi kế tiếp. Ứng dụng chưa tự điều chỉnh giáo án.
 - **Tôi đổi mục tiêu hoặc ngày đua được không?** Hãy tạo giáo án mới trong Hồ sơ. Giáo án cũ vẫn được lưu, nhưng hiện chưa xem lại được.
 - **Ứng dụng có lấy buổi chạy từ đồng hồ không?** Chưa. Tính năng đồng bộ sẽ có ở bản sau.
