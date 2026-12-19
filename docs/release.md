@@ -51,6 +51,10 @@ Without `--workdir supabase/cloud`, the full local file would go to the cloud. I
 - **Google:** the OAuth client in Google Cloud needs the redirect URI `https://<project ref>.supabase.co/auth/v1/callback`. While its consent screen is in "Testing", only the listed test users can sign in.
 - **Apple:** native sign-in, so the bundle id is the client id and there is no secret to renew.
 
+### Auth audit log
+
+Supabase Auth can write an audit log, with emails, into the database (`auth.audit_log_entries`), and account deletion does not clean it. It is off in our project (checked 2026-12-19: 0 rows after a sign-up and a deletion). Keep Authentication > Audit Logs > "Write audit logs to the database" off: with it on, the sentence "xóa dữ liệu khỏi cơ sở dữ liệu ngay" on the privacy page becomes false. See https://supabase.com/docs/guides/auth/audit-logs.md.
+
 ### Free plan
 
 Supabase pauses a Free project after 7 days of low activity. It emails the owner about a week before; opening the project in the dashboard prevents it, and **Resume project** brings it back within 90 days. If sign-in stops working for everyone, look at the dashboard first. There are no daily backups: `npx supabase db dump --remote --data-only -f <file outside the repo>` saves the runners' data by hand.
@@ -62,7 +66,9 @@ One workflow, started by hand, does the release: `apps/mobile/.eas/workflows/rel
 Before you start:
 
 1. `npm test`, `npm run typecheck` and `npm run lint` pass, and `npm run e2e --workspace apps/mobile` passes on your Mac with the local Supabase running (it covers the signed-in flow, which EAS cannot). `npm run e2e` reuses an existing `ios/` folder: after a native change (a package, `app.json`), run `npx expo prebuild --platform ios --clean` in `apps/mobile` first, or the build tests the old native code.
-2. Everything is committed. The command uploads your local files, so start from a clean tree.
+2. Everything is committed, and you are on an up-to-date `develop`. The command uploads whatever is checked out, so start from a clean tree.
+3. A new database migration goes to the cloud before the app that needs it (see "Cloud Supabase", "A new migration").
+4. `npm run e2e` needs Maestro and one booted iPhone simulator.
 
 Then, in `apps/mobile`:
 
