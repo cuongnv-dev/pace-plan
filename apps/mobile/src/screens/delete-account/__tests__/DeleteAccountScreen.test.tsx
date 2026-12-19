@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { deleteAccount, type DeleteAccountResult } from '@/auth/auth';
+import { getConnection, setConnection } from '@/data/healthConnection';
 
 import DeleteAccountScreen from '../DeleteAccountScreen';
 
@@ -8,6 +9,7 @@ const mockRouter = { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() 
 const mockScreen = jest.fn<null, [{ options: object }]>(() => null);
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, Stack: { Screen: (props: { options: object }) => mockScreen(props) } }));
 jest.mock('@/auth/auth', () => ({ deleteAccount: jest.fn() }));
+jest.mock('@/auth/SessionProvider', () => ({ useSession: () => ({ session: { user: { id: 'u1' } } }) }));
 const remove = jest.mocked(deleteAccount);
 
 const deleteButton = () => screen.getByRole('button', { name: 'Xóa vĩnh viễn' });
@@ -22,7 +24,7 @@ describe('DeleteAccountScreen', () => {
   it('says what is lost and deletes nothing until "Xóa vĩnh viễn"', async () => {
     await render(<DeleteAccountScreen />);
     expect(screen.getByRole('header', { name: 'Xóa tài khoản' })).toBeOnTheScreen();
-    expect(screen.getByText('Tài khoản, giáo án, kết quả và hồ sơ của bạn sẽ bị xóa vĩnh viễn. Không thể khôi phục.')).toBeOnTheScreen();
+    expect(screen.getByText('Tài khoản, giáo án, kết quả, buổi chạy đã đồng bộ và hồ sơ của bạn sẽ bị xóa vĩnh viễn. Không thể khôi phục.')).toBeOnTheScreen();
     expect(remove).not.toHaveBeenCalled();
   });
 
@@ -41,6 +43,16 @@ describe('DeleteAccountScreen', () => {
     expect(keepButton()).toBeDisabled();
     expect(mockScreen).toHaveBeenLastCalledWith({ options: { gestureEnabled: false } });
     await act(async () => finish({ ok: true }));
+  });
+
+  it('the Apple Health connection leaves the phone with the account, and only then', async () => {
+    setConnection('u1', 'later');
+    remove.mockResolvedValueOnce({ ok: false, error: 'failed' });
+    await render(<DeleteAccountScreen />);
+    await fireEvent.press(deleteButton());
+    expect(getConnection('u1')).toBe('later');
+    await fireEvent.press(deleteButton());
+    expect(getConnection('u1')).toBeNull();
   });
 
   it('"Giữ tài khoản" goes back without deleting', async () => {

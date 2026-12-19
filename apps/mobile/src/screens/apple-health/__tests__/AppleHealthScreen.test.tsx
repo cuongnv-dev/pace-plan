@@ -81,7 +81,7 @@ describe('not connected', () => {
   it('a failed request for access says so, with "Kết nối" to try again', async () => {
     mockHealth = { ...OFF, error: 'failed' };
     await render(<AppleHealthScreen />);
-    expect(screen.getByText('Không lưu được. Thử lại nhé.')).toBeOnTheScreen();
+    expect(screen.getByText('Không kết nối được Apple Health. Thử lại nhé.')).toBeOnTheScreen();
     expect(button('Kết nối')).toBeEnabled();
   });
 });
@@ -139,7 +139,7 @@ describe('connected', () => {
 
   it.each([
     ['network', 'Không có kết nối mạng. Kiểm tra mạng rồi thử lại.'],
-    ['failed', 'Không lưu được. Thử lại nhé.'],
+    ['failed', 'Không đồng bộ được. Thử lại nhé.'],
   ])('a %s error shows its text, and "Đồng bộ ngay" tries again', async (error, text) => {
     mockHealth = { ...ON, error };
     await render(<AppleHealthScreen />);

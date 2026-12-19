@@ -232,7 +232,7 @@ const vi = {
   },
   deleteAccount: {
     title: 'Xóa tài khoản',
-    note: 'Tài khoản, giáo án, kết quả và hồ sơ của bạn sẽ bị xóa vĩnh viễn. Không thể khôi phục.',
+    note: 'Tài khoản, giáo án, kết quả, buổi chạy đã đồng bộ và hồ sơ của bạn sẽ bị xóa vĩnh viễn. Không thể khôi phục.',
     confirm: 'Xóa vĩnh viễn',
     keep: 'Giữ tài khoản',
     failed: 'Không xóa được tài khoản. Thử lại nhé.',
@@ -252,6 +252,8 @@ const vi = {
       'Chưa thấy buổi chạy nào. Nếu bạn đã chạy, hãy kiểm tra Cài đặt > Quyền riêng tư & Bảo mật > Sức khỏe > PacePlan và bật tất cả các mục.',
     noPlan: 'Đồng bộ sẽ bắt đầu khi bạn có giáo án.',
     syncNow: 'Đồng bộ ngay',
+    connectFailed: 'Không kết nối được Apple Health. Thử lại nhé.',
+    syncFailed: 'Không đồng bộ được. Thử lại nhé.',
     stop: 'Ngừng đồng bộ',
     stopTitle: 'Ngừng đồng bộ?',
     stopNote: 'Các buổi chạy đã lưu vẫn còn trong PacePlan.',

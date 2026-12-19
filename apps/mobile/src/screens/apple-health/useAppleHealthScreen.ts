@@ -35,7 +35,7 @@ export function useAppleHealthScreen() {
     onRetry: reload,
     lastSync: lastSync(),
     hint: hint(),
-    error: error && t(error === 'network' ? 'errors.saveNetwork' : 'errors.saveFailed'),
+    error: error && t(error === 'network' ? 'errors.saveNetwork' : connection === 'on' ? 'appleHealth.syncFailed' : 'appleHealth.connectFailed'),
     syncing,
     onConnect: connect,
     onLater: () => {
