@@ -20,12 +20,15 @@ export type ListRowProps = {
   onPress?: () => void;
   /** The chevron of a button row (default true); false when it acts at once instead of opening a screen. */
   chevron?: boolean;
+  /** A button row the runner picks: a filled mark when picked, an empty one when not. Replaces the chevron. */
+  selected?: boolean;
+  disabled?: boolean;
   /** `danger` colors the label of a destructive row. */
   tone?: 'danger';
 };
 
 /** One row of a Section; VoiceOver reads it as one element. */
-export function ListRow({ label, detail, value, leading, accessibilityLabel, onPress, chevron = true, tone }: ListRowProps) {
+export function ListRow({ label, detail, value, leading, accessibilityLabel, onPress, chevron = true, selected, disabled = false, tone }: ListRowProps) {
   const { theme } = useUnistyles(); // the symbol takes a color prop, not a style
   const content = (
     <>
@@ -51,9 +54,20 @@ export function ListRow({ label, detail, value, leading, accessibilityLabel, onP
     );
   }
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} style={({ pressed }) => styles.row(pressed)}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => styles.row(pressed || disabled)}
+    >
       {content}
-      {chevron ? <SymbolView name="chevron.right" size={16} tintColor={theme.color.textMuted} /> : null}
+      {selected !== undefined ? (
+        <SymbolView name={selected ? 'checkmark.circle.fill' : 'circle'} size={24} tintColor={selected ? theme.color.accent : theme.color.borderStrong} />
+      ) : chevron ? (
+        <SymbolView name="chevron.right" size={16} tintColor={theme.color.textMuted} />
+      ) : null}
     </Pressable>
   );
 }

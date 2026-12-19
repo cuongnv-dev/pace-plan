@@ -1,15 +1,21 @@
-import { formatPace, generatePlan, pacesForVdot, type Plan, type PlanInput } from '@paceplan/core';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { formatPace, generatePlan, pacesForVdot, type Plan, type PlanInput, type RunLog } from '@paceplan/core';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { ScrollView } from 'react-native';
 
-import { planData } from '@/data/testData';
+import { linkRuns } from '@/data/runsApi';
+import { planData, runLog } from '@/data/testData';
 import { formatDate } from '@/i18n/formatDate';
+import { track } from '@/monitoring/analytics';
 
 import SessionScreen from '../SessionScreen';
 
 const mockRouter = { navigate: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) };
 let mockDate: string;
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ date: mockDate }) }));
+jest.mock('@/auth/SessionProvider', () => ({ useSession: () => ({ session: { user: { id: 'u1' } } }) }));
+jest.mock('@/data/runsApi', () => ({ linkRuns: jest.fn() }));
+jest.mock('@/monitoring/analytics', () => ({ track: jest.fn() }));
+const link = jest.mocked(linkRuns);
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
 
@@ -90,6 +96,8 @@ describe('SessionScreen', () => {
     expect(scrollToEnd).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Lời khuyên cho buổi này' }));
     await grow();
+    expect(scrollToEnd).toHaveBeenCalledTimes(1);
+    await grow(); // the list of runs above it changed: the runner stays where they are
     expect(scrollToEnd).toHaveBeenCalledTimes(1);
   });
 
@@ -187,5 +195,111 @@ describe('SessionScreen: "Nhập kết quả"', () => {
     if (!easy) throw new Error('no easy session');
     await openOn(easy.date, 5);
     expect(screen.queryByRole('button', { name: ENTER })).toBeNull();
+  });
+});
+
+describe('SessionScreen: "Buổi đã chạy"', () => {
+  const ID = 7;
+  const MATCHED = 'Đã ghép với buổi này';
+  const FAILED = 'Không lưu được. Thử lại nhé.';
+  const title = () => screen.queryByRole('header', { name: 'Buổi đã chạy' });
+  const row = (km: number) => screen.getByRole('button', { name: new RegExp(`^${km} km, `) });
+  const state = (km: number) => [row(km).props.accessibilityState.selected, within(row(km)).queryByText(new RegExp(MATCHED)) !== null];
+  let stored: RunLog[];
+
+  /** Runs on the first session's day; a write that works is in the data after the reload, as with the real server. */
+  const open = async (runs: Partial<RunLog>[]) => {
+    const plan = load();
+    const [session, next] = plan.weeks.flatMap((w) => w.sessions);
+    mockDate = session.date;
+    stored = runs.map((r) => runLog({ date: session.date, ...r }));
+    const data = () => planData({ vdot: 50, runs: stored, active: { id: 1, input: fm, plan, sessionIds: { [session.date]: ID, [next.date]: 8 } } });
+    mockPlanData = { status: 'ready', data: data(), reload: jest.fn(async () => void (mockPlanData = { ...mockPlanData, data: data() })) };
+    link.mockImplementation(async (_userId, rows) => {
+      stored = stored.map((r) => rows.find((x) => x.uuid === r.uuid) ?? r);
+      return { ok: true };
+    });
+    return render(<SessionScreen />);
+  };
+
+  it('lists the runs of the day and says which one is matched', async () => {
+    await open([{ uuid: 'a', distanceM: 8000, sessionId: ID }, { uuid: 'b', distanceM: 3000 }, { uuid: 'c', distanceM: 5000, date: '2027-01-30' }]);
+    expect(title()).toBeOnTheScreen();
+    expect(state(8)).toEqual([true, true]);
+    expect(state(3)).toEqual([false, false]);
+    expect(row(8)).toHaveAccessibleName(/Đã ghép với buổi này$/);
+    expect(screen.queryByText(/^5 km/)).toBeNull();
+  });
+
+  it('a tap on another run moves the match; on the matched one it releases it; a released run can be matched again', async () => {
+    await open([{ uuid: 'a', distanceM: 8000, sessionId: ID }, { uuid: 'b', distanceM: 3000 }]);
+    const [a, b] = stored;
+    await fireEvent.press(row(3));
+    const freeA = { ...a, sessionId: null, freeRun: true };
+    expect(link).toHaveBeenLastCalledWith('u1', [freeA, { ...b, sessionId: ID, freeRun: false }]);
+    expect([state(8), state(3)]).toEqual([[false, false], [true, true]]);
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith('session_matched');
+
+    await fireEvent.press(row(3));
+    expect(link).toHaveBeenLastCalledWith('u1', [{ ...b, sessionId: null, freeRun: true }]);
+    expect([state(8), state(3)]).toEqual([[false, false], [false, false]]);
+    expect(track).toHaveBeenCalledTimes(1); // a release is no match
+
+    await fireEvent.press(row(8));
+    expect(link).toHaveBeenLastCalledWith('u1', [{ ...a, sessionId: ID, freeRun: false }]);
+    expect(state(8)).toEqual([true, true]);
+    expect(track).toHaveBeenCalledTimes(2);
+  });
+
+  it("a run tied to another plan's session is not listed and not changed (spec 7.2)", async () => {
+    await open([{ uuid: 'old', distanceM: 8000, sessionId: 999 }, { uuid: 'b', distanceM: 3000 }]);
+    expect(screen.queryByText(/^8 km/)).toBeNull();
+    await fireEvent.press(row(3));
+    expect(link).toHaveBeenCalledWith('u1', [{ ...stored[1], sessionId: ID }]);
+  });
+
+  it.each([
+    ['no runs that day', []],
+    ["only a run of another plan's session", [{ sessionId: 999 }]],
+  ])('%s: no section', async (_n, runs) => {
+    await open(runs);
+    expect(screen.getByRole('header', { name: 'Buổi tập' })).toBeOnTheScreen();
+    expect(title()).toBeNull();
+  });
+
+  it('a save the server refused loads the data again, so the next tap starts from what is stored', async () => {
+    await open([{ uuid: 'a', distanceM: 8000 }, { uuid: 'b', distanceM: 3000 }]);
+    const [a, b] = stored;
+    // The first match was stored but its answer got lost; the session then refuses a second run.
+    link.mockImplementationOnce(async () => {
+      stored = [{ ...a, sessionId: ID }, b];
+      return { ok: false, error: 'network' };
+    });
+    await fireEvent.press(row(8));
+    expect(screen.getByText('Không có kết nối mạng. Kiểm tra mạng rồi thử lại.')).toBeOnTheScreen();
+    expect(mockPlanData.reload).not.toHaveBeenCalled(); // without a network it would replace the screen by the load error
+    link.mockResolvedValueOnce({ ok: false, error: 'failed' });
+    await fireEvent.press(row(3));
+    expect(screen.getByText(FAILED)).toBeOnTheScreen();
+    expect(state(8)).toEqual([true, true]);
+    await fireEvent.press(row(3));
+    expect(link).toHaveBeenLastCalledWith('u1', [{ ...a, sessionId: null, freeRun: true }, { ...b, sessionId: ID }]);
+    expect(state(3)).toEqual([true, true]);
+    expect(screen.queryByText(FAILED)).toBeNull();
+  });
+
+  it('closed while it saves: the data is still loaded again', async () => {
+    await open([{ distanceM: 8000 }]);
+    let finish = () => {};
+    link.mockReturnValueOnce(new Promise((resolve) => (finish = () => resolve({ ok: true }))));
+    const target = row(8);
+    await act(async () => void fireEvent.press(target));
+    expect(row(8)).toBeDisabled();
+    const { reload } = mockPlanData;
+    await screen.unmount();
+    expect(reload).not.toHaveBeenCalled();
+    await act(async () => finish());
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });

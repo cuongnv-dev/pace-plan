@@ -10,6 +10,15 @@ const vi = {
     createPlan: 'Tạo giáo án',
     heatNote: 'Trên 28°C, chạy theo cảm giác, không theo pace.',
   },
+  runs: {
+    new: 'Buổi chạy mới',
+    confirm: 'Đúng buổi này',
+    reject: 'Không phải',
+    confirmAll: 'Xác nhận cả {{runs}} buổi',
+    ofDay: 'Buổi đã chạy',
+    matched: 'Đã ghép với buổi này',
+    heartRate: 'nhịp tim {{bpm}}',
+  },
   plan: {
     title: 'Giáo án',
     hm: 'Half marathon',

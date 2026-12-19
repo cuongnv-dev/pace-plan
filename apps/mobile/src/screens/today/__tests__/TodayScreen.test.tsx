@@ -1,16 +1,22 @@
-import { addDays, formatPace, generatePlan, pacesForVdot, type Plan, type PlanInput } from '@paceplan/core';
+import { addDays, formatPace, generatePlan, pacesForVdot, type Plan, type PlanInput, type RunLog } from '@paceplan/core';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState } from 'react-native';
 
 import { sessionTitle } from '@/components';
-import { planData } from '@/data/testData';
+import { linkRuns } from '@/data/runsApi';
+import { planData, runLog } from '@/data/testData';
 import i18n from '@/i18n';
 import { formatDate } from '@/i18n/formatDate';
+import { track } from '@/monitoring/analytics';
 
 import TodayScreen from '../TodayScreen';
 
 const mockRouter = { navigate: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+jest.mock('@/auth/SessionProvider', () => ({ useSession: () => ({ session: { user: { id: 'u1' } } }) }));
+jest.mock('@/data/runsApi', () => ({ linkRuns: jest.fn() }));
+jest.mock('@/monitoring/analytics', () => ({ track: jest.fn() }));
+const link = jest.mocked(linkRuns);
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
 let mockHealth: { available: boolean; connection: string };
@@ -178,6 +184,143 @@ describe('TodayScreen', () => {
       await render(<TodayScreen />);
       expect(screen.getByText('Chưa có giáo án')).toBeOnTheScreen();
       expect(offer()).toBeNull();
+    });
+  });
+
+  describe('a synced run on a session day', () => {
+    const YES = 'Đúng buổi này';
+    const NO = 'Không phải';
+    const FAILED = 'Không lưu được. Thử lại nhé.';
+    const button = (name: string) => screen.getByRole('button', { name });
+    const card = () => screen.queryByRole('header', { name: 'Buổi chạy mới' });
+
+    /** One run per date; a write that works is in the data after the reload, as with the real server. */
+    const loadRuns = (pick: (plan: Plan) => string[], today?: string) => {
+      const plan = load(hm);
+      const sessions = plan.weeks.flatMap((w) => w.sessions);
+      const sessionIds = Object.fromEntries(sessions.map((s, i) => [s.date, 100 + i]));
+      const dates = pick(plan);
+      let stored = dates.map((date, i) => runLog({ uuid: `run-${i}`, date, distanceM: 8000 + i * 100 }));
+      const data = () => planData({ vdot: 50, runs: stored, active: { id: 1, input: hm, plan, sessionIds } });
+      mockPlanData = { status: 'ready', data: data(), reload: jest.fn(async () => void (mockPlanData = { ...mockPlanData, data: data() })) };
+      link.mockImplementation(async (_userId, runs: RunLog[]) => {
+        stored = stored.map((r) => runs.find((x) => x.uuid === r.uuid) ?? r);
+        return { ok: true };
+      });
+      goTo(today ?? dates[dates.length - 1]);
+      const spokenSession = (date: string) => sessions.filter((s) => s.date === date).map((s) => `${sessionTitle(s, i18n.t)}, ${formatDate(date)}`)[0];
+      return { runs: stored, sessionIds, spokenSession };
+    };
+    const firstDates = (n: number) => (plan: Plan) => plan.weeks.flatMap((w) => w.sessions).slice(0, n).map((s) => s.date);
+
+    it('is offered for that session; "Đúng buổi này" stores the match', async () => {
+      const { runs, sessionIds, spokenSession } = loadRuns(firstDates(1));
+      const [run] = runs;
+      await render(<TodayScreen />);
+      expect(card()).toBeOnTheScreen();
+      expect(screen.getByText('8 km · 45 phút')).toBeOnTheScreen();
+      expect(screen.getByLabelText(spokenSession(run.date))).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: /Xác nhận cả/ })).toBeNull();
+      await fireEvent.press(button(YES));
+      expect(link).toHaveBeenCalledTimes(1);
+      expect(link).toHaveBeenCalledWith('u1', [{ ...run, sessionId: sessionIds[run.date] }]);
+      expect(track).toHaveBeenCalledTimes(1);
+      expect(track).toHaveBeenCalledWith('session_matched');
+      expect(card()).toBeNull();
+    });
+
+    it('"Không phải" stores it as a free run and counts no match', async () => {
+      const [run] = loadRuns(firstDates(1)).runs;
+      await render(<TodayScreen />);
+      await fireEvent.press(button(NO));
+      expect(link).toHaveBeenCalledWith('u1', [{ ...run, sessionId: null, freeRun: true }]);
+      expect(track).not.toHaveBeenCalled();
+      expect(card()).toBeNull();
+    });
+
+    it('25 unanswered runs: the newest is shown, and one tap confirms them all (Review Focus 4)', async () => {
+      const { runs, sessionIds, spokenSession } = loadRuns(firstDates(25));
+      const newest = runs[24];
+      await render(<TodayScreen />);
+      expect(screen.getByLabelText(spokenSession(newest.date))).toBeOnTheScreen();
+      expect(screen.getByText('10,4 km · 45 phút')).toBeOnTheScreen();
+      await fireEvent.press(button('Xác nhận cả 25 buổi'));
+      expect(link).toHaveBeenCalledTimes(1);
+      const rows = link.mock.calls[0][1];
+      expect(rows).toHaveLength(25);
+      expect(rows).toEqual(expect.arrayContaining(runs.map((r) => ({ ...r, sessionId: sessionIds[r.date] }))));
+      expect(track).toHaveBeenCalledTimes(1);
+      expect(card()).toBeNull();
+    });
+
+    it('after one answer the next run is offered and can be answered too', async () => {
+      const { runs, sessionIds } = loadRuns(firstDates(3));
+      await render(<TodayScreen />);
+      await fireEvent.press(button(YES));
+      expect(button('Xác nhận cả 2 buổi')).toBeOnTheScreen();
+      await fireEvent.press(button(YES));
+      expect(link).toHaveBeenCalledTimes(2);
+      expect(link).toHaveBeenLastCalledWith('u1', [{ ...runs[1], sessionId: sessionIds[runs[1].date] }]);
+      expect(track).toHaveBeenCalledTimes(2);
+      await fireEvent.press(button(NO));
+      expect(link).toHaveBeenLastCalledWith('u1', [{ ...runs[0], freeRun: true }]);
+      expect(card()).toBeNull();
+    });
+
+    it('takes no other answer until the data is loaded again', async () => {
+      loadRuns(firstDates(3));
+      const reload = mockPlanData.reload.getMockImplementation();
+      let finish = () => {};
+      mockPlanData.reload.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = () => void reload?.().then(resolve))));
+      await render(<TodayScreen />);
+      const yes = button(YES);
+      await act(async () => {
+        void fireEvent.press(yes);
+        void fireEvent.press(yes); // a double tap, before `saving` is drawn
+      });
+      for (const name of [YES, NO, 'Xác nhận cả 3 buổi']) {
+        expect(button(name)).toBeDisabled();
+        await fireEvent.press(button(name));
+      }
+      expect(link).toHaveBeenCalledTimes(1);
+      await act(async () => finish());
+      expect(button(YES)).toBeEnabled();
+      await fireEvent.press(button(YES));
+      expect(link).toHaveBeenCalledTimes(2);
+    });
+
+    it('a refused save shows the error and keeps the card; the retry counts one match', async () => {
+      const { runs, sessionIds } = loadRuns(firstDates(1));
+      link.mockResolvedValueOnce({ ok: false, error: 'failed' });
+      await render(<TodayScreen />);
+      await fireEvent.press(button(YES));
+      expect(screen.getByText(FAILED)).toBeOnTheScreen();
+      expect(card()).toBeOnTheScreen();
+      expect(track).not.toHaveBeenCalled();
+      await fireEvent.press(button(YES));
+      expect(link).toHaveBeenLastCalledWith('u1', [{ ...runs[0], sessionId: sessionIds[runs[0].date] }]);
+      expect(track).toHaveBeenCalledTimes(1);
+      expect(card()).toBeNull();
+    });
+
+    it('a run on a rest day shows no card', async () => {
+      loadRuns((plan) => {
+        const days = new Set(plan.weeks.flatMap((w) => w.sessions).map((s) => s.date));
+        return Array.from({ length: 14 }, (_, i) => addDays(hm.today, i)).filter((d) => !days.has(d)).slice(0, 1);
+      });
+      await render(<TodayScreen />);
+      expect(screen.getByRole('header', { name: 'Hôm nay nghỉ' })).toBeOnTheScreen();
+      expect(card()).toBeNull();
+    });
+
+    it.each([
+      ['with an unanswered run still asks', 1, true],
+      ['without one does not', 0, false],
+    ])('a finished plan %s', async (_n, count, shown) => {
+      loadRuns(firstDates(count), addDays(hm.raceDate, 1));
+      await render(<TodayScreen />);
+      expect(screen.getByText('Giáo án đã kết thúc.')).toBeOnTheScreen();
+      expect(card() !== null).toBe(shown);
     });
   });
 
