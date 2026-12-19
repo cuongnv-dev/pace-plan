@@ -27,10 +27,14 @@ afterEach(() => {
 });
 
 describe('PageScreen', () => {
-  it.each(['terms', 'privacy'] as const)('%s shows its title, its date and headed paragraphs', async (name) => {
+  // Dates are typed out, not derived: the test must not repeat the formatting it checks.
+  it.each([
+    ['terms', 'Cập nhật 17/12/2026'],
+    ['privacy', 'Cập nhật 19/12/2026'],
+  ] as const)('%s shows its title, its own date and headed paragraphs', async (name, date) => {
     await show(name);
     expect(screen.getByRole('header', { name: PAGES[name].title })).toBeOnTheScreen();
-    expect(screen.getByText('Cập nhật 17/12/2026')).toBeOnTheScreen();
+    expect(screen.getByText(date)).toBeOnTheScreen();
     for (const { heading, body } of PAGES[name].sections) {
       expect(screen.getByRole('header', { name: heading })).toBeOnTheScreen();
       expect(screen.getByText(body)).toBeOnTheScreen();
@@ -41,6 +45,13 @@ describe('PageScreen', () => {
     await show('privacy');
     expect(screen.getByText('Nguyen Viet Cuong, paceplanapp@gmail.com')).toBeOnTheScreen();
     expect(screen.getByText(/Supabase tại Sydney, Úc\./)).toBeOnTheScreen();
+  });
+
+  it('the privacy page names the sign-in providers, the two services and where their data is', async () => {
+    await show('privacy');
+    expect(screen.getByText(/Google hoặc Apple/)).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Báo lỗi và thống kê' })).toBeOnTheScreen();
+    expect(screen.getByText(/Sentry nhận báo cáo.*PostHog đếm.*Liên minh châu Âu/)).toBeOnTheScreen();
   });
 
   it.each(['nope', 'constructor'])('an unknown page (%s) says so and can be closed', async (name) => {

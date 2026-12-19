@@ -52,7 +52,8 @@
     "test": "jest",
     "typecheck": "tsc --noEmit",
     "licenses": "node scripts/licenses.mjs",
-    "e2e": "node scripts/e2e.mjs"
+    "e2e": "node scripts/e2e.mjs",
+    "site": "node scripts/site.mjs"
   },
   "private": true,
   "jest": {

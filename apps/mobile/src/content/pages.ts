@@ -45,11 +45,11 @@ export const PAGES: Record<PageName, Page> = {
   },
   privacy: {
     title: 'Chính sách quyền riêng tư',
-    updated: '2026-12-17',
+    updated: '2026-12-19',
     sections: [
       {
         heading: 'Dữ liệu chúng tôi lưu',
-        body: 'Email, tên và ảnh đại diện từ tài khoản Google bạn dùng để đăng nhập; kết quả chạy bạn nhập, kể cả dấu "Điều kiện xấu (nóng, dốc, gió, ốm)"; VDOT; mục tiêu, thông tin tập luyện và giáo án; thời điểm bạn đồng ý với lưu ý khi tạo giáo án. Tên trong hồ sơ, năm sinh, giới tính, cân nặng và chiều cao chỉ được lưu khi bạn nhập.',
+        body: 'Email từ tài khoản Google hoặc Apple bạn dùng để đăng nhập; với Google, cả tên và ảnh đại diện. Với Apple, bạn có thể ẩn email thật. Kết quả chạy bạn nhập, kể cả dấu "Điều kiện xấu (nóng, dốc, gió, ốm)"; VDOT; mục tiêu, thông tin tập luyện và giáo án; thời điểm bạn đồng ý với lưu ý khi tạo giáo án. Tên trong hồ sơ, năm sinh, giới tính, cân nặng và chiều cao chỉ được lưu khi bạn nhập.',
       },
       {
         heading: 'Dùng để làm gì',
@@ -58,6 +58,10 @@ export const PAGES: Record<PageName, Page> = {
       {
         heading: 'Khi chưa đăng nhập',
         body: 'Kết quả bạn nhập chỉ nằm trên điện thoại và mất khi bạn đóng ứng dụng.',
+      },
+      {
+        heading: 'Báo lỗi và thống kê',
+        body: 'Khi ứng dụng gặp lỗi, Sentry nhận báo cáo gồm loại máy, phiên bản iOS, vị trí lỗi trong ứng dụng và các yêu cầu mạng ngay trước đó, không kèm nội dung. PostHog đếm số lần mở ứng dụng, lưu giáo án và cập nhật VDOT, kèm loại máy, phiên bản iOS và kích thước màn hình. Hai dịch vụ này phân biệt các máy bằng mã riêng của máy hoặc của lần cài đặt, không gắn với tài khoản của bạn; vì vậy dữ liệu này không bị xóa khi bạn xóa tài khoản. Chúng không nhận tên, email, kết quả chạy, chỉ số VDOT hay thông tin cá nhân trong hồ sơ của bạn, và được cài đặt để không lưu địa chỉ IP. Dữ liệu này được lưu tại Liên minh châu Âu. Bản cập nhật của ứng dụng được tải từ Expo.',
       },
       {
         heading: 'Lưu ở đâu',
