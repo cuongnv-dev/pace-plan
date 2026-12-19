@@ -44,7 +44,7 @@ describe('CreatePlanScreen', () => {
 
   it.each([
     [83, 'Ngày đua phải cách hôm nay ít nhất 12 tuần'],
-    [183, 'Ngày đua phải cách hôm nay nhiều nhất 26 tuần'],
+    [183, 'Ngày đua không được cách hôm nay quá 26 tuần'],
   ])('a race date %i days out shows the error at once and disables "Tiếp tục"', async (days, text) => {
     await render(<CreatePlanScreen />);
     await typeTime('14500');
