@@ -36,11 +36,13 @@ public class HealthRunsModule: Module {
 
     var runs: [HealthRun] = []
     for workout in result.addedSamples {
+      // Some apps save only a total, with no distance samples in the workout: statistics are nil then.
+      let distance = workout.statistics(for: distanceType)?.sumQuantity() ?? workout.totalDistance
       runs.append(HealthRun(
         uuid: workout.uuid.uuidString,
         startMs: workout.startDate.timeIntervalSince1970 * 1000,
         durationS: workout.duration,
-        distanceM: workout.statistics(for: distanceType)?.sumQuantity()?.doubleValue(for: .meter()),
+        distanceM: distance?.doubleValue(for: .meter()),
         avgHr: await averageHeartRate(of: workout)
       ))
     }
