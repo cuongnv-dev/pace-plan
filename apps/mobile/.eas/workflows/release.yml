@@ -9,7 +9,7 @@ on:
       message:
         type: string
         required: true
-        description: What changed, in one line. It is the TestFlight note or the update message.
+        description: What changed, in one line. It is the build or update message on Expo.
 
 jobs:
   # The next two must use the same environment and profile as the production build, or the hashes never match.
@@ -38,11 +38,12 @@ jobs:
   testflight:
     name: Send to TestFlight
     needs: [build]
-    type: testflight
+    # Not `type: testflight`, and no "What to test" note: both need a paid Expo plan.
+    type: submit
     params:
       build_id: ${{ needs.build.outputs.build_id }}
-      internal_groups: ['Nội bộ']
-      changelog: ${{ inputs.message }}
+      profile: production
+      groups: ['Nội bộ']
   update:
     name: Publish the update
     needs: [find_build]
