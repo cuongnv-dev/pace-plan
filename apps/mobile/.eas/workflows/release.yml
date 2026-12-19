@@ -1,5 +1,6 @@
 # Started by hand: npx eas-cli@latest workflow:run .eas/workflows/release.yml -F message="..."
-# Smoke test first. Then a TestFlight build if the native code is new, or an over-the-air update if it is not.
+# A TestFlight build if the native code is new, or an over-the-air update if it is not.
+# No test runs here (Maestro jobs need a paid Expo plan): run `npm run e2e` on the Mac first, see docs/release.md.
 name: Release
 
 on:
@@ -11,24 +12,9 @@ on:
         description: What changed, in one line. It is the TestFlight note or the update message.
 
 jobs:
-  build_e2e:
-    name: Build for the smoke test
-    type: build
-    params:
-      platform: ios
-      profile: e2e
-  smoke:
-    name: Smoke test
-    needs: [build_e2e]
-    type: maestro
-    params:
-      build_id: ${{ needs.build_e2e.outputs.build_id }}
-      flow_path: ./.maestro/smoke.yml
-      maestro_version: 2.14.0
   # The next two must use the same environment and profile as the production build, or the hashes never match.
   fingerprint:
     name: Fingerprint
-    needs: [smoke]
     type: fingerprint
     environment: production
   find_build:

@@ -1,17 +1,6 @@
 {
   "cli": { "version": ">=28.5.0", "appVersionSource": "remote" },
   "build": {
-    "e2e": {
-      "node": "22.23.5",
-      "withoutCredentials": true,
-      "environment": "preview",
-      "ios": { "simulator": true },
-      "env": {
-        "EXPO_PUBLIC_SUPABASE_URL": "http://127.0.0.1:54331",
-        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "e2e",
-        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
-      }
-    },
     "production": {
       "node": "22.23.5",
       "distribution": "store",
