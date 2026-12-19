@@ -1,0 +1,21 @@
+// Sign-in settings of the cloud project, and nothing else: `config push` leaves what is not listed here as it is.
+// Never push ../../config.jsonc: it describes the local stack and would also change the pooler, storage, MFA and email limits.
+// How to use it: docs/release.md, "Cloud Supabase".
+{
+  "project_id": "pace-plan",
+  "auth": {
+    "site_url": "paceplan://",
+    "additional_redirect_urls": ["paceplan://auth/callback"],
+    "email": { "enable_signup": false },
+    "external": {
+      "google": {
+        "enabled": true,
+        "client_id": "env(SUPABASE_AUTH_GOOGLE_CLIENT_ID)",
+        "secret": "env(SUPABASE_AUTH_GOOGLE_SECRET)",
+        "skip_nonce_check": false
+      },
+      // Native sign-in only: the client id is the app's bundle id, and no secret is needed.
+      "apple": { "enabled": true, "client_id": "com.cuongnv.paceplan", "skip_nonce_check": false, "email_optional": false }
+    }
+  }
+}

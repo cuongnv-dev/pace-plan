@@ -1,22 +1,32 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 
-import { signInWithGoogle } from '@/auth/auth';
+import { appleSignInAvailable, signInWithApple, signInWithGoogle } from '@/auth/auth';
 
 import { setPendingResult } from '@/data/pendingResult';
 
 import SignInScreen from '../SignInScreen';
 
-jest.mock('@/auth/auth', () => ({ signInWithGoogle: jest.fn() }));
+jest.mock('@/auth/auth', () => ({ signInWithGoogle: jest.fn(), signInWithApple: jest.fn(), appleSignInAvailable: jest.fn() }));
+// The native button only exists on a device; this one has the system button's role and label.
+jest.mock('expo-apple-authentication', () => ({
+  AppleAuthenticationButtonType: { CONTINUE: 1 },
+  AppleAuthenticationButtonStyle: { WHITE: 0 },
+  AppleAuthenticationButton: ({ onPress }: { onPress: () => void }) =>
+    jest.requireActual('react').createElement(jest.requireActual('react-native').Pressable, { accessibilityRole: 'button', accessibilityLabel: 'Continue with Apple', onPress }),
+}));
 const mockRouter = { back: jest.fn(), replace: jest.fn(), navigate: jest.fn(), canGoBack: jest.fn(() => true) };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 
 const google = jest.mocked(signInWithGoogle);
+const apple = jest.mocked(signInWithApple);
+const pressApple = () => fireEvent.press(screen.getByRole('button', { name: 'Continue with Apple' }));
 const pressGoogle = () => fireEvent.press(screen.getByRole('button', { name: 'Tiếp tục với Google' }));
 
 beforeEach(() => {
   jest.clearAllMocks();
   setPendingResult(null);
+  jest.mocked(appleSignInAvailable).mockResolvedValue(true);
 });
 
 // Renders the real hook (no mock): asserts only what the runner sees.
@@ -78,6 +88,66 @@ describe('SignInScreen', () => {
     await render(<SignInScreen />);
     await pressGoogle();
     expect(screen.getByText('Không có kết nối mạng. Kiểm tra mạng rồi thử lại.')).toBeOnTheScreen();
+  });
+
+  describe('with Apple', () => {
+    it('shows the Apple button above Google', async () => {
+      await render(<SignInScreen />);
+      expect(await screen.findByRole('button', { name: 'Continue with Apple' })).toBeOnTheScreen();
+      const buttons = screen.getAllByRole('button');
+      const at = (name: string) => buttons.indexOf(screen.getByRole('button', { name }));
+      expect(at('Continue with Apple')).toBeLessThan(at('Tiếp tục với Google'));
+    });
+
+    it('has no Apple button where the system cannot sign in with Apple, and Google still works', async () => {
+      jest.mocked(appleSignInAvailable).mockResolvedValue(false);
+      google.mockResolvedValue({ ok: true });
+      await render(<SignInScreen />);
+      expect(screen.queryByRole('button', { name: 'Continue with Apple' })).toBeNull();
+      await pressGoogle();
+      expect(mockRouter.replace).toHaveBeenCalledWith('/today');
+    });
+
+    it('once signed in with a pending result, opens create-plan on top of Today, as Google does', async () => {
+      apple.mockResolvedValue({ ok: true });
+      setPendingResult({ distanceM: 5000, durationS: 1157, date: '2026-12-01' });
+      await render(<SignInScreen />);
+      await screen.findByRole('button', { name: 'Continue with Apple' });
+      await pressApple();
+      expect(mockRouter.replace).toHaveBeenCalledWith('/today');
+      expect(mockRouter.navigate).toHaveBeenCalledWith('/create-plan');
+    });
+
+    it('shows no error when the user cancels the Apple sheet', async () => {
+      apple.mockResolvedValue({ ok: false, error: 'cancelled' });
+      await render(<SignInScreen />);
+      await screen.findByRole('button', { name: 'Continue with Apple' });
+      await pressApple();
+      expect(screen.queryByText(/Không/)).toBeNull();
+    });
+
+    it('shows the same error text when Apple sign-in fails', async () => {
+      apple.mockResolvedValue({ ok: false, error: 'failed' });
+      await render(<SignInScreen />);
+      await screen.findByRole('button', { name: 'Continue with Apple' });
+      await pressApple();
+      expect(screen.getByText('Không đăng nhập được. Thử lại nhé.')).toBeOnTheScreen();
+    });
+
+    it('while one sign-in runs, Google is disabled and a second tap on Apple starts nothing', async () => {
+      let finish: (r: { ok: true }) => void = () => {};
+      apple.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      await render(<SignInScreen />);
+      await screen.findByRole('button', { name: 'Continue with Apple' });
+      await pressApple();
+      await pressApple();
+      await pressGoogle();
+      expect(screen.getByRole('button', { name: 'Tiếp tục với Google' })).toBeDisabled();
+      expect(apple).toHaveBeenCalledTimes(1);
+      expect(google).not.toHaveBeenCalled();
+      await act(async () => finish({ ok: true }));
+      expect(mockRouter.replace).toHaveBeenCalledWith('/today');
+    });
   });
 
   it('"Để sau" goes back, or home when opened without history', async () => {

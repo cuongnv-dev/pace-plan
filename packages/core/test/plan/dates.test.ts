@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, daysBetween, stepKm, trainingWeekCount, weekday, weekSessionsKm, type Session, type Week } from '../../src/index';
+import { assertIsoDate, addDays, daysBetween, stepKm, trainingWeekCount, weekday, weekSessionsKm, type Session, type Week } from '../../src/index';
 
 describe('plan dates', () => {
+  it('names no date in the error: it can reach Expo as crash text', () => {
+    expect(() => assertIsoDate('2026-02-30')).toThrow(/^Bad date, expected YYYY-MM-DD$/);
+  });
+
   it('adds days across a DST change without shifting the date', () => {
     expect(addDays('2027-03-27', 2)).toBe('2027-03-29');
     expect(addDays('2027-01-01', -1)).toBe('2026-12-31');

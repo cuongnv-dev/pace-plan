@@ -49,7 +49,7 @@ Each plan below is written as its own file under `docs/superpowers/plans/` when 
 | 2e. FM plans (ch.14, six options) + plan suggestion (core) — `2026-12-14-plan-2e-fm-book.md` | 7.3 FM, plan suggestion (design 5.5, 5.6) | Done (PR #31) | — |
 | 3a. Create plan + Today — `2026-12-13-plan-3a-create-plan-today.md` | 5.4; Today and Plan screens; runner profile step, `profiles` table, plan choice (design 5.6–5.7) | Done (Tasks 1–9; Tasks 1–2 in PR #26, #27) | — |
 | 3b. VDOT update, Pace history, Profile, reading pages — `2026-12-17-plan-3b-remaining-screens.md` | 5.6; 6 (Pace, Profile, reading pages); 7.5 (M1 rows); 7.10 | Done (Tasks 1–7) | Design `2026-12-17-remaining-m1-screens-design.md` approved |
-| 4. M1 release | EAS Build/Update, TestFlight, Maestro E2E for the main flow, Sentry, PostHog events (spec 12) | Not written | Apple Developer account; Sentry/PostHog projects; terms and privacy policy read by someone who knows Vietnamese data law; privacy policy also on a public web page |
+| 4. M1 release — `2026-12-19-plan-4-m1-release.md` | EAS Build/Update, TestFlight, Maestro E2E for the main flow, Sentry, PostHog events (spec 12) | Approved 2026-12-19, in progress | Apple Developer account; Sentry/PostHog projects; terms and privacy policy read by someone who knows Vietnamese data law; privacy policy also on a public web page |
 | 5. M2 sync + evaluation | Section 8 HealthKit config plugin + matching; 7.7, 7.8, 7.9; 7.5 (M2 rows) | — | Schema for HR/age/HRmax/workout IDs approved; Ch.9 table verified or dropped |
 | 6. M2 AI coach | Section 9: 9a → 9b → 9c (cut 9c then 9b if late) | — | App Review 5.1.3 read; agent tools + eval scenarios designed |
 

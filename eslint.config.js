@@ -16,6 +16,12 @@ const supabaseClient = {
   group: ['@/auth/supabase', '**/auth/supabase', '@supabase/supabase-js'],
   message: 'Read and write data through src/data (sign-in through src/auth), not the Supabase client.',
 };
+// Only src/monitoring may import the Sentry and PostHog SDKs: it decides what leaves the phone (spec 7.10).
+// Every block that sets no-restricted-imports replaces the earlier ones, so each must list monitoringSdk and supabaseClient as it needs them.
+const monitoringSdk = {
+  group: ['@sentry/react-native', '@sentry/react-native/*', 'posthog-react-native', 'posthog-react-native/*'],
+  message: 'Report errors and count events through src/monitoring, not the SDK.',
+};
 const unusedVariants = {
   selector: "ExpressionStatement > CallExpression[callee.property.name='useVariants']",
   message: 'Use the styles returned by useVariants: const s = styles.useVariants(...).',
@@ -36,6 +42,9 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
 
+  // Node scripts (ES modules)
+  { files: ['apps/mobile/scripts/*.mjs'], languageOptions: { globals: globals.node } },
+
   // Unistyles theme typing needs `interface X extends Y {}` (declaration merging); the rule allows exactly this via an option.
   {
     files: ['apps/mobile/src/theme/unistyles.ts'],
@@ -49,14 +58,19 @@ export default tseslint.config(
   {
     files: [mobileSrc],
     rules: {
-      'no-restricted-imports': ['error', { paths: [rnStyleSheet], patterns: [supabaseClient] }],
+      'no-restricted-imports': ['error', { paths: [rnStyleSheet], patterns: [supabaseClient, monitoringSdk] }],
       'no-restricted-syntax': ['error', unusedVariants],
     },
   },
   // The two layers allowed to use the client, and tests that mock it
   {
     files: ['apps/mobile/src/{auth,data}/**/*.{ts,tsx}', 'apps/mobile/src/**/__tests__/**', 'apps/mobile/src/**/__mocks__/**'],
-    rules: { 'no-restricted-imports': ['error', { paths: [rnStyleSheet] }] },
+    rules: { 'no-restricted-imports': ['error', { paths: [rnStyleSheet], patterns: [monitoringSdk] }] },
+  },
+  // The one layer allowed to use the SDKs
+  {
+    files: ['apps/mobile/src/monitoring/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-imports': ['error', { paths: [rnStyleSheet], patterns: [supabaseClient] }] },
   },
   {
     files: mobileUi,
@@ -83,7 +97,7 @@ export default tseslint.config(
         'error',
         {
           paths: [rnStyleSheet, { name: 'react', importNames: screenHooks, message: screenHookMessage }],
-          patterns: [{ group: ['@paceplan/core', '@paceplan/core/*'], message: 'Screens get data from their use<Name>Screen hook.' }, supabaseClient],
+          patterns: [{ group: ['@paceplan/core', '@paceplan/core/*'], message: 'Screens get data from their use<Name>Screen hook.' }, supabaseClient, monitoringSdk],
         },
       ],
       'no-restricted-syntax': [

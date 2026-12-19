@@ -1,0 +1,70 @@
+# Started by hand: npx eas-cli@latest workflow:run .eas/workflows/release.yml -F message="..."
+# Smoke test first. Then a TestFlight build if the native code is new, or an over-the-air update if it is not.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        type: string
+        required: true
+        description: What changed, in one line. It is the TestFlight note or the update message.
+
+jobs:
+  build_e2e:
+    name: Build for the smoke test
+    type: build
+    params:
+      platform: ios
+      profile: e2e
+  smoke:
+    name: Smoke test
+    needs: [build_e2e]
+    type: maestro
+    params:
+      build_id: ${{ needs.build_e2e.outputs.build_id }}
+      flow_path: ./.maestro/smoke.yml
+      maestro_version: 2.14.0
+  # The next two must use the same environment and profile as the production build, or the hashes never match.
+  fingerprint:
+    name: Fingerprint
+    needs: [smoke]
+    type: fingerprint
+    environment: production
+  find_build:
+    name: Look for a build with the same native code
+    needs: [fingerprint]
+    type: get-build
+    params:
+      platform: ios
+      profile: production
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+  build:
+    name: Build for the App Store
+    needs: [find_build]
+    if: ${{ !needs.find_build.outputs.build_id }}
+    type: build
+    params:
+      platform: ios
+      profile: production
+      message: ${{ inputs.message }}
+  testflight:
+    name: Send to TestFlight
+    needs: [build]
+    type: testflight
+    params:
+      build_id: ${{ needs.build.outputs.build_id }}
+      internal_groups: ['Nội bộ']
+      changelog: ${{ inputs.message }}
+  update:
+    name: Publish the update
+    needs: [find_build]
+    if: ${{ needs.find_build.outputs.build_id }}
+    type: update
+    environment: production
+    params:
+      channel: production
+      platform: ios
+      message: ${{ inputs.message }}
+      upload_sentry_sourcemaps: true

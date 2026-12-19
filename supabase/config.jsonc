@@ -389,17 +389,17 @@
         "secret": "env(SUPABASE_AUTH_GOOGLE_SECRET)",
         "skip_nonce_check": false
       },
+      // Native Sign in with Apple only: the app sends an identity token, so Supabase needs the bundle id and no secret
+      // (the CLI requires a secret for every provider except Apple and Google). The secret is for the web flow, which the app doesn't use.
       "apple": {
-        "enabled": false,
-        "client_id": "",
-        // DO NOT commit your OAuth provider secret to git. Use environment variable substitution instead:
-        "secret": "env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)",
+        "enabled": true,
+        "client_id": "com.cuongnv.paceplan",
         // Overrides the default auth callback URL derived from auth.external_url.
         "redirect_uri": "",
         // Overrides the default auth provider URL. Used to support self-hosted gitlab, single-tenant Azure,
         // or any other third-party OIDC providers.
         "url": "",
-        // If enabled, the nonce check will be skipped. Required for local sign in with Google auth.
+        // The native flow sends a nonce, so it must stay checked.
         "skip_nonce_check": false,
         // If enabled, it will allow the user to successfully authenticate when the provider does not return an email address.
         "email_optional": false

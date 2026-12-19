@@ -1,0 +1,122 @@
+# Release guide
+
+## Cloud Supabase
+
+The app on runners' phones uses the Supabase project `pace-plan` (Sydney, Free plan). Set up and checked on 2026-12-19: a Google sign-in, a saved plan and an account deletion, after which no row and no user was left.
+
+`db` and `migration` commands use the **local** database unless they get `--remote`. Never run `test:db`, `test:functions` or the E2E flows against the cloud: they create and delete accounts.
+
+Once per computer, from the repo root:
+
+```bash
+npx supabase login
+npx supabase link --project-ref <project ref>
+npx supabase link --project-ref <project ref> --workdir supabase/cloud
+```
+
+The project ref is in the dashboard's URL.
+
+### A new migration
+
+1. `npm run test:db` and `npm run test:functions` pass on the local stack.
+2. `npx supabase db push --remote --dry-run` lists only the new files.
+3. `npx supabase db push --remote`
+4. `npx supabase migration list --remote` shows every migration on both sides.
+5. `npx supabase db diff --remote` shows only `rls_auto_enable` and its event trigger `ensure_rls`. They come with the cloud project: Supabase turns RLS on for new tables.
+6. `npx supabase db advisors --remote --type security` reports no table without RLS. Three warnings are known: two for `rls_auto_enable`, and one for `create_plan`, which is `security definer` on purpose and only for signed-in users.
+
+### The `delete-account` function
+
+```bash
+npx supabase functions deploy delete-account
+```
+
+A call without a token must answer 401:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<project ref>.supabase.co/functions/v1/delete-account
+```
+
+### Sign-in settings
+
+Push only `supabase/cloud/supabase/config.jsonc`, never `supabase/config.jsonc`: the second one describes the local stack and would change settings that have nothing to do with sign-in. The Google client id and secret come from `supabase/.env` (gitignored).
+
+```bash
+(set -a; . supabase/.env; set +a; npx supabase config diff --workdir supabase/cloud)
+(set -a; . supabase/.env; set +a; npx supabase config push --workdir supabase/cloud)
+```
+
+Without `--workdir supabase/cloud`, the full local file would go to the cloud. In the diff, `remote_only` settings stay as they are. Stop if anything else than the change you want is listed.
+
+- **Google:** the OAuth client in Google Cloud needs the redirect URI `https://<project ref>.supabase.co/auth/v1/callback`. While its consent screen is in "Testing", only the listed test users can sign in.
+- **Apple:** native sign-in, so the bundle id is the client id and there is no secret to renew.
+
+### Auth audit log
+
+Supabase Auth can write an audit log, with emails, into the database (`auth.audit_log_entries`), and account deletion does not clean it. It is off in our project (checked 2026-12-19: 0 rows after a sign-up and a deletion). Keep Authentication > Audit Logs > "Write audit logs to the database" off: with it on, the sentence "xóa dữ liệu khỏi cơ sở dữ liệu ngay" on the privacy page becomes false. See https://supabase.com/docs/guides/auth/audit-logs.md.
+
+### Free plan
+
+Supabase pauses a Free project after 7 days of low activity. It emails the owner about a week before; opening the project in the dashboard prevents it, and **Resume project** brings it back within 90 days. If sign-in stops working for everyone, look at the dashboard first. There are no daily backups: `npx supabase db dump --remote --data-only -f <file outside the repo>` saves the runners' data by hand.
+
+## Release with EAS
+
+One workflow, started by hand, does the release: `apps/mobile/.eas/workflows/release.yml`. It never runs on a push.
+
+Before you start:
+
+1. `npm test`, `npm run typecheck` and `npm run lint` pass, and `npm run e2e --workspace apps/mobile` passes on your Mac with the local Supabase running (it covers the signed-in flow, which EAS cannot). `npm run e2e` reuses an existing `ios/` folder: after a native change (a package, `app.json`), run `npx expo prebuild --platform ios --clean` in `apps/mobile` first, or the build tests the old native code.
+2. Everything is committed, and you are on an up-to-date `develop`. The command uploads whatever is checked out, so start from a clean tree.
+3. A new database migration goes to the cloud before the app that needs it (see "Cloud Supabase", "A new migration").
+4. `npm run e2e` needs Maestro and one booted iPhone simulator.
+
+Then, in `apps/mobile`:
+
+```bash
+npx eas-cli@latest workflow:run .eas/workflows/release.yml -F message="What changed, in one line"
+```
+
+The message is the TestFlight note, or the update message.
+
+### What the workflow decides
+
+1. It builds the `e2e` profile (a simulator build) and runs `.maestro/smoke.yml` on it. If the smoke flow fails, nothing else runs.
+2. It computes the fingerprint: a hash of everything native (Expo SDK, native packages, `app.json`). It looks for a `production` build with the same hash.
+3. **No such build:** the native code changed. It builds `production`, sends the build to TestFlight and adds it to the internal group "Nội bộ".
+4. **A build exists:** only JavaScript changed. It publishes an update to the `production` channel, then uploads source maps to Sentry. The update is published first: if the upload fails, the job fails but the update is already live.
+
+**Check before the first run:** `ascAppId` is in `eas.json` and the group name in `release.yml` is the one in App Store Connect. The workflow cannot see whether a build reached TestFlight. If `build` succeeds and `testflight` fails, the next run finds that build and publishes an update: the run is green and no tester has the app. The same happens after a manual `production` build. If `testflight` fails:
+
+- A temporary error: re-run the same run from its failed jobs (Expo dashboard, "Re-run from failed jobs").
+- A wrong `eas.json` or group name: fix it, then send the build that already exists: `npx eas-cli@latest submit --platform ios --latest --profile production --groups "Nội bộ"` (from `apps/mobile`).
+- Do not start the workflow again until that build is in TestFlight.
+
+Why the fingerprint: `runtimeVersion` is the fingerprint, so an update only reaches builds with the same native code. An older build never gets JavaScript that needs native code it lacks. The fingerprint does not change when only JavaScript changes (checked: same hash after editing `src/` and `packages/core`). It does change with a native package, most of `app.json`, or the `scripts` block of `apps/mobile/package.json`. It does **not** change when you raise `version` or `ios.buildNumber` in `app.json` (`@expo/fingerprint` removes both), so a new version number alone never makes a new build.
+
+To force a new build when the fingerprint is the same (for example a TestFlight build expires after 90 days), build and send it by hand, from `apps/mobile`:
+
+```bash
+npx eas-cli@latest build --platform ios --profile production
+npx eas-cli@latest submit --platform ios --latest --profile production --groups "Nội bộ"
+```
+
+The app starts at once with the bundle it has, also offline. It checks for an update at every launch, downloads it in the background, and runs it at the next start.
+
+EAS raises the build number by itself (`appVersionSource: remote`). The `node` version in `eas.json` is pinned because EAS does not read `.nvmrc`; keep it on the same major version.
+
+### What the owner did once
+
+- **Apple:** signing credentials and an App Store Connect API key for submit, with `npx eas-cli@latest credentials` (from `apps/mobile`). Passwords and keys are entered by the owner only.
+- **The app in App Store Connect,** and in it the internal TestFlight group **Nội bộ**, with automatic distribution **off** (the workflow adds each build to it; the job only takes groups without it).
+- **`ascAppId`:** the app's Apple ID, in App Store Connect under App Information. It is in `apps/mobile/eas.json` (`submit.production.ios`); it is not secret. Without it the TestFlight job cannot run.
+- **Variables** in the EAS environment `production` (`npx eas-cli@latest env:list --environment production` lists them): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_POSTHOG_KEY`, `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` with visibility `sensitive`. `EXPO_PUBLIC_E2E` must not exist there: it opens the E2E sign-in. The `e2e` profile has its own values in `eas.json`, none of them secret.
+
+The fingerprint job, `get-build` and the production build must use the same environment and profile (`production`). If you change one, change all, or no build is ever found and every release becomes a new build.
+
+### What the app sends to Expo
+
+Every launch of a release build asks `https://u.expo.dev/<project id>` for an update. The request holds the platform, the runtime version (the fingerprint), the id of the running update and of the embedded one, the ids of updates that failed to start, a random id of this install (`EAS-Client-ID`, kept in the app's settings, gone when the app is deleted), the channel, and, after a crash at start, the text of the fatal error (a JavaScript error or a native exception) cut to 1024 characters. Expo also sees the IP address. That error text is not scrubbed: never put entered values in an error message (`assertIsoDate` names no date for this reason).
+
+`updates.requestHeaders` in `app.json` is applied after `EAS-Client-ID` and `Expo-Fatal-Error`, so an app can override them. We keep the defaults: it is untested against Expo's server, and the id drives gradual rollouts. Debug builds (`npm run ios`) send nothing: expo-updates is off in them.
+
+The text the runner reads is the section "Báo lỗi và thống kê" in `apps/mobile/src/content/pages.ts`; keep it in step with this list. What Expo stores: <https://docs.expo.dev/eas-update/store-privacy-declarations.md>.

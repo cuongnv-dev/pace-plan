@@ -5,10 +5,10 @@ const toMs = (d: IsoDate) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7
 const fromMs = (ms: number): IsoDate => new Date(ms).toISOString().slice(0, 10);
 
 /**
- * Throws on a malformed or impossible "YYYY-MM-DD" (2026-02-30): dates come from a picker, so this is a bug, not user input.
+ * Throws on a malformed or impossible "YYYY-MM-DD" (2026-02-30): dates come from a picker, so this is a bug, not user input. The message holds no date: error text can reach Expo (`Expo-Fatal-Error`).
  */
 export const assertIsoDate = (d: string): IsoDate => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || fromMs(toMs(d)) !== d) throw new RangeError(`Bad date: ${d}`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || fromMs(toMs(d)) !== d) throw new RangeError('Bad date, expected YYYY-MM-DD');
   return d;
 };
 
