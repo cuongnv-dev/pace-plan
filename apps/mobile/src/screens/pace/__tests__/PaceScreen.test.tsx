@@ -8,7 +8,7 @@ import PaceScreen from '../PaceScreen';
 const mockRouter = { navigate: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 let mockSession: object | null = null;
-jest.mock('@/auth/SessionProvider', () => ({ useSession: () => ({ session: mockSession, loading: false }) }));
+jest.mock('@/auth/SessionProvider', () => ({ useSession: () => ({ session: mockSession }) }));
 beforeEach(() => {
   jest.useFakeTimers();
   mockSession = null;

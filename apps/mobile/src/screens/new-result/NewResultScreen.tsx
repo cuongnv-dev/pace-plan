@@ -48,7 +48,7 @@ export default function NewResultScreen() {
         {error ? <FieldError text={error} /> : null}
         {proposal ? (
           <>
-            {proposal.canApply ? <Button label={t(editing ? 'newResult.saveEdit' : 'newResult.update')} onPress={onUpdate} disabled={saving} /> : null}
+            {proposal.canApply ? <Button label={t(editing ? 'newResult.saveEdit' : 'newResult.update')} onPress={onUpdate} loading={saving} /> : null}
             {editing ? null : (
               <Button label={t(proposal.canApply ? 'newResult.keepOld' : 'newResult.close')} onPress={onClose} variant="secondary" disabled={saving} />
             )}

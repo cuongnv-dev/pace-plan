@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, daysBetween, generatePlan, pacesForVdot, sessionKm, validatePlan, validatePlanInput, type PlanInput } from '../../../src/index';
+import { addDays, daysBetween, generatePlan, pacesForVdot, sessionKm, validatePlan, validatePlanInput, type PlanInput, type Session } from '../../../src/index';
 
 const base: PlanInput = {
   goal: 'FM', today: '2026-12-27', raceDate: '2027-05-02', goalTimeS: 4 * 3600 + 30 * 60, runsPerWeek: 6, longRunDay: 6,
   currentKmPerWeek: 80, longestRunKm: 26, vdot: 50,
 };
 const basic = { ...base, fmPlan: 'basic' as const, runsPerWeek: 4 as const, currentKmPerWeek: 20, longestRunKm: 8, vdot: 32 };
+/** The walks between reps at 6 km/h, plus the one after the last rep when the session ends there (else it is a W step). */
+const walkKm = (s: Session) =>
+  s.steps.reduce((a, st, i) => a + ((st.recoveryS ?? 0) * ((st.repeat ?? 1) - (i < s.steps.length - 1 ? 1 : 0))) / 600, 0);
 const offsets = (plan: ReturnType<typeof generatePlan>, i: number) =>
   (plan.weeks[i]?.sessions ?? []).map((s) => daysBetween(plan.weeks[i]?.start ?? '', s.date));
 
@@ -30,6 +33,14 @@ describe('generatePlan FM (Basic, Table 14.2)', () => {
     expect(wk14E).toEqual({ zone: 'W', durationS: 360, distanceM: 600 });
   });
 
+  it('walks after a run/walk group when more running follows', () => {
+    const c = generatePlan(basic).weeks[0]?.sessions.find((s) => s.steps[0]?.repeat === 9 && s.steps.at(-1)?.repeat === 3); // 9 × 1:00 + 3 × 2:00
+    expect(c?.steps.map((s) => [s.zone, s.durationS, s.repeat])).toEqual([['E', 60, 9], ['W', 60, undefined], ['E', 120, 3]]);
+    const all = generatePlan(basic).weeks.flatMap((w) => w.sessions);
+    for (const { steps } of all) // one walk, never two: "4 × 6 T + 10 W" prints its own
+      for (const [i, s] of steps.entries()) expect(s.zone === 'W' && steps[i + 1]?.zone === 'W').toBe(false);
+  });
+
   it('counts E minutes at E slow pace and walk minutes at 6 km/h in the week km', () => {
     const plan = generatePlan(basic);
     const eSlow = pacesForVdot(32).E.slow;
@@ -37,8 +48,9 @@ describe('generatePlan FM (Basic, Table 14.2)', () => {
     expect(a?.steps[0]?.distanceM).toBe(Math.floor((60 / eSlow) * 1000));
     const runKm = (15 * Math.floor((60 / eSlow) * 1000)) / 1000;
     expect(sessionKm(a ?? { date: '', kind: 'easy', steps: [] })).toBeCloseTo(runKm); // the walks after each rep are recoveryS, counted in the week km only
-    const weekKm = (plan.weeks[0]?.sessions ?? []).reduce((s, x) => s + sessionKm(x) + ((x.steps.reduce((w, st) => w + (st.recoveryS ?? 0) * (st.repeat ?? 1), 0) / 60) * 100) / 1000, 0);
+    const weekKm = (plan.weeks[0]?.sessions ?? []).reduce((s, x) => s + sessionKm(x) + walkKm(x), 0);
     expect(plan.weeks[0]?.km).toBe(Math.floor(weekKm));
+    for (const w of plan.weeks.slice(0, -1)) expect(w.km, `week ${w.index}`).toBe(Math.floor(w.sessions.reduce((s, x) => s + sessionKm(x) + walkKm(x), 0)));
     expect(plan.peakKm).toBe(Math.max(...plan.weeks.map((w) => w.km)));
   });
 
@@ -70,7 +82,6 @@ describe('generatePlan FM (Basic, Table 14.2)', () => {
     expect(plan.weeks.flatMap((w) => w.sessions).filter((s) => s.date < i.today)).toEqual([]);
     const w1 = plan.weeks.find((w) => w.index === 1);
     expect(w1?.days).toBeLessThan(7);
-    const walkKm = (s: { steps: { recoveryS?: number; repeat?: number }[] }) => s.steps.reduce((a, st) => a + ((st.recoveryS ?? 0) * (st.repeat ?? 1) * 100) / 60 / 1000, 0);
     expect(w1?.km).toBe(Math.floor((w1?.sessions ?? []).reduce((a, s) => a + sessionKm(s) + walkKm(s), 0)));
   });
 
@@ -129,6 +140,8 @@ describe('generatePlan FM (Basic, Table 14.2)', () => {
   it('ends with the race week by minutes, day 5 the T session, race last', () => {
     const plan = generatePlan({ ...basic, runsPerWeek: 6 });
     const last = plan.weeks.at(-1);
+    expect(last?.sessions.find((s) => s.kind === 'quality')?.steps.map((s) => [s.zone, s.durationS, s.repeat])).toEqual(
+      [['E', 600, undefined], ['T', 300, 4], ['W', 120, undefined], ['E', 600, undefined]]);
     expect(last?.sessions.map((s) => [daysBetween(s.date, basic.raceDate), s.kind, s.steps[0]?.durationS])).toEqual(
       [[7, 'easy', 5400], [6, 'easy', 3600], [5, 'quality', 600], [4, 'easy', 2700], [3, 'easy', 1800], [1, 'easy', 1800], [0, 'race', undefined]]);
   });

@@ -12,7 +12,7 @@ import type { Write } from '@/data/failure';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { correctVdot, removeVdot, saveVdot } from '@/data/vdotApi';
 import { useSave } from '@/hooks/useSave';
-import { toIsoDate } from '@/i18n/isoDate';
+import { fromIsoDate, toIsoDate } from '@/i18n/isoDate';
 import { track } from '@/monitoring/analytics';
 
 import { initialValues, proposalView, resultValues } from './newResult.logic';
@@ -47,7 +47,12 @@ export function useNewResultScreen() {
     setProposal(null);
     clearError();
   };
-  const { form, valid, submit } = useResultForm({ onEdit, initial: wrong?.result ? resultValues(wrong.result) : initialValues(params) });
+  const { form, valid, submit } = useResultForm({
+    onEdit,
+    initial: wrong?.result ? resultValues(wrong.result) : initialValues(params),
+    // A correction keeps the day the VDOT applied, so a later race cannot be behind it.
+    maxDate: wrong ? fromIsoDate(wrong.appliedOn) : undefined,
+  });
   const before = data?.vdotHistory[wrong ? 1 : 0];
   const nothingToUpdate = status === 'ready' && (editing ? !wrong : !before);
 

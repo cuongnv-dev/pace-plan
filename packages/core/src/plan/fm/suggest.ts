@@ -24,7 +24,9 @@ const inRange = (n: number, [lo, hi]: readonly [number, number]) => n >= lo && n
 
 const fits = (input: PlanInput, id: FmPlanId): boolean => {
   const i = { ...input, fmPlan: id };
-  return validatePlan(generatePlan(i), i).length === 0;
+  const plan = generatePlan(i);
+  // Small weeks can lose every run to the minimum lengths: a full week without a run is not a plan.
+  return validatePlan(plan, i).length === 0 && plan.weeks.every((w) => w.days < 7 || w.sessions.length > 0);
 };
 
 /**

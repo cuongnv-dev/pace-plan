@@ -10,7 +10,7 @@ import PersonalInfoScreen from '../PersonalInfoScreen';
 const mockRouter = { back: jest.fn(), dismissTo: jest.fn(), replace: jest.fn(), navigate: jest.fn() };
 const mockScreen = jest.fn<null, [{ options: object }]>(() => null);
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, Stack: { Screen: (props: { options: object }) => mockScreen(props) } }));
-jest.mock('@/auth/SessionProvider', () => ({ useSession: () => ({ session: { user: { id: 'u1' } }, loading: false }) }));
+jest.mock('@/auth/SessionProvider', () => ({ useSession: () => ({ session: { user: { id: 'u1' } } }) }));
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
 jest.mock('@/data/planApi', () => ({ saveProfile: jest.fn() }));

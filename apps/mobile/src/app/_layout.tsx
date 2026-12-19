@@ -6,8 +6,7 @@ import { navigationTheme } from '@/theme/navigationTheme';
 
 // Tabs only after sign-in (spec 10, D4b): signed out the app is the Pace calculator plus sign-in.
 function Routes() {
-  const { session, loading } = useSession();
-  if (loading) return null; // wait for the stored session, or a signed-in runner sees the calculator flash
+  const { session } = useSession();
   return (
     <PlanDataProvider userId={session?.user.id ?? null}>
       <Stack screenOptions={{ headerShown: false }}>

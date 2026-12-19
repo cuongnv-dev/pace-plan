@@ -23,7 +23,12 @@ const toStep = (p: BasicPiece, paces: ZonePaces): Step =>
       : step(p.z, p.min, paces);
 
 const session = (date: IsoDate, cell: BasicCell, paces: ZonePaces): Session => {
-  const steps = cell.pieces.map((p) => toStep(p, paces));
+  // The walk after the last rep is a step of its own when more running follows: `recoveryS` is shown between reps only.
+  const steps = cell.pieces.flatMap((p, i) => {
+    const next = cell.pieces[i + 1];
+    const walk = 'x' in p && next && !('z' in next && next.z === 'W');
+    return walk ? [toStep(p, paces), step('W', p.walkMin, paces)] : [toStep(p, paces)];
+  });
   const kind = cell.long ? 'long' : steps.some((s) => s.zone === 'T' || s.zone === 'M') ? 'quality' : 'easy';
   return { date, kind, steps, ...(cell.raceSlot ? { raceSlot: true as const } : {}) };
 };
@@ -33,8 +38,9 @@ const hasWalk = (cell: BasicCell) => cell.pieces.some((p) => 'x' in p || ('z' in
 /** A cell with T or M is a Q session (as `session` sets its kind). */
 const hasTOrM = (cell: BasicCell) => cell.pieces.some((p) => { const z = 'x' in p ? p.run.z : 'z' in p ? p.z : undefined; return z === 'T' || z === 'M'; });
 
-/** Session km plus the walks between reps (every `recoveryS` in Basic is a walk). */
-const basicKm = (s: Session) => sessionKm(s) + s.steps.reduce((a, st) => a + walkM((st.recoveryS ?? 0) * (st.repeat ?? 1)), 0) / 1000;
+/** Session km plus the walks of the reps (every `recoveryS` in Basic is a walk); the one after the last rep is the next step, if there is one. */
+const basicKm = (s: Session) =>
+  sessionKm(s) + s.steps.reduce((a, st, i) => a + walkM((st.recoveryS ?? 0) * ((st.repeat ?? 1) - (i < s.steps.length - 1 ? 1 : 0))), 0) / 1000;
 
 /**
  * Daniels' Basic plan (Table 14.2; Plan 2e-d): sessions A–E by minutes with run/walk in weeks 18–10, two Q (long-run
@@ -71,8 +77,8 @@ export const generateBasic = (input: PlanInput): Plan => {
         const date = addDays(input.raceDate, -d);
         if (d === FM_2Q.raceWeekQ2Day) {
           const q = fmSession(BASIC_RACE.q2, { weekKm: Infinity, paces, longCapKm: Infinity, byTime: true });
-          // The shared cell builder calls it a rest; Table 14.2 prints 2:00 W.
-          const steps = q.kind === 'easy' ? [] : q.steps.map((s): Step => (s.recoveryS ? { ...s, recovery: 'walk' } : s));
+          // The shared cell builder calls it a rest; Table 14.2 prints 2:00 W, the one before the last E too.
+          const steps = q.kind === 'easy' ? [] : q.steps.flatMap((s): Step[] => (s.recoveryS ? [{ ...s, recovery: 'walk' }, step('W', s.recoveryS / 60, paces)] : [s]));
           if (q.kind !== 'easy') sessions.push({ date, kind: q.kind, steps });
         } else {
           const min = BASIC_RACE.minutes[d as keyof typeof BASIC_RACE.minutes] ?? BASIC.sixthRunMin;

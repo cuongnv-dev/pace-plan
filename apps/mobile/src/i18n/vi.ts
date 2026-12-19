@@ -272,6 +272,7 @@ const vi = {
     description: 'Đăng nhập để tạo và lưu giáo án.',
     method: 'Dựa trên phương pháp Jack Daniels',
     google: 'Tiếp tục với Google',
+    busy: 'Đang đăng nhập…',
     later: 'Để sau',
     agree: 'Khi tiếp tục, bạn đồng ý với:',
   },

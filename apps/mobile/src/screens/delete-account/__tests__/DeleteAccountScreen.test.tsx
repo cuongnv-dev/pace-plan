@@ -37,6 +37,7 @@ describe('DeleteAccountScreen', () => {
     });
     expect(remove).toHaveBeenCalledTimes(1);
     expect(deleteButton()).toBeDisabled();
+    expect(deleteButton()).toBeBusy();
     expect(keepButton()).toBeDisabled();
     expect(mockScreen).toHaveBeenLastCalledWith({ options: { gestureEnabled: false } });
     await act(async () => finish({ ok: true }));

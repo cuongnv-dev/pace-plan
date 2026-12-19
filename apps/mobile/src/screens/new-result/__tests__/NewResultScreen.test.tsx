@@ -19,7 +19,7 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
   Stack: { Screen: (props: { options: object }) => mockScreen(props) },
 }));
-jest.mock('@/auth/SessionProvider', () => ({ useSession: () => ({ session: { user: { id: 'u1' } }, loading: false }) }));
+jest.mock('@/auth/SessionProvider', () => ({ useSession: () => ({ session: { user: { id: 'u1' } } }) }));
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
 jest.mock('@/monitoring/analytics', () => ({ track: jest.fn() }));
@@ -265,6 +265,7 @@ describe('NewResultScreen: saving', () => {
     await tapUpdate(2);
     expect(save).toHaveBeenCalledTimes(1);
     expect(button(UPDATE)).toBeDisabled();
+    expect(button(UPDATE)).toBeBusy();
     expect(button('Giữ VDOT cũ')).toBeDisabled();
     expect(mockScreen.mock.lastCall?.[0].options).toEqual({ gestureEnabled: false });
     await finish({ ok: false, error: 'failed' });
@@ -319,6 +320,16 @@ describe('NewResultScreen: correcting the newest result', () => {
     const order = [correct, mockPlanData.reload, mockRouter.dismissTo].map((f) => (f as jest.Mock).mock.invocationCallOrder[0]);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(mockRouter.dismissTo.mock.calls).toEqual([['/pace']]);
+  });
+
+  it('offers no race day after the day the corrected VDOT applied', async () => {
+    const lastDay = () => toIsoDate(new Date(screen.getByTestId('result-date').props.range.end));
+    await edit(entry(2, 38, 10), good);
+    expect(lastDay()).toBe(day(-10));
+    await screen.unmount();
+    mockParams = {};
+    await render(<NewResultScreen />);
+    expect(lastDay()).toBe(day(0));
   });
 
   it('a corrected result that changes nothing brings the old VDOT and its paces back, after the confirm only', async () => {

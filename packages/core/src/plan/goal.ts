@@ -16,7 +16,7 @@ const VDOT_EPS = 1e-3;
 
 /**
  * Goal label from `gap = VDOT_goal − VDOT_now` against N/6 and N/4 (× 1.5 below VDOT 40). An unrealistic goal
- * gets the time at VDOT_now + the achievable threshold (spec 7.4).
+ * gets the time at VDOT_now + the achievable threshold (spec 7.4), in whole seconds rounded up: down is a harder goal.
  */
 export const goalCheck = (input: PlanInput, n: number): { label: GoalLabel; suggestedTimeS?: number } => {
   const distanceM = RACE_DISTANCE_M[input.goal];
@@ -27,7 +27,7 @@ export const goalCheck = (input: PlanInput, n: number): { label: GoalLabel; sugg
   if (gap <= VDOT_EPS) return { label: 'conservative' };
   if (gap <= achievable + VDOT_EPS) return { label: 'achievable' };
   if (gap <= ambitious + VDOT_EPS) return { label: 'ambitious' };
-  return { label: 'unrealistic', suggestedTimeS: raceTimeForVdot(distanceM, input.vdot + achievable) };
+  return { label: 'unrealistic', suggestedTimeS: Math.ceil(raceTimeForVdot(distanceM, input.vdot + achievable)) };
 };
 
 /**

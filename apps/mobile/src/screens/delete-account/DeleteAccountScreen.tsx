@@ -19,7 +19,7 @@ export default function DeleteAccountScreen() {
       </ScrollView>
       <ActionBar>
         {error ? <FieldError text={error} /> : null}
-        <Button label={t('deleteAccount.confirm')} variant="danger" onPress={onDelete} disabled={deleting} />
+        <Button label={t('deleteAccount.confirm')} variant="danger" onPress={onDelete} loading={deleting} />
         <Button label={t('deleteAccount.keep')} variant="secondary" onPress={onKeep} disabled={deleting} />
       </ActionBar>
     </View>

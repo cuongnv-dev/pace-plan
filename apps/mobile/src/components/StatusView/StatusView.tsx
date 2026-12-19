@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { AppText } from '../AppText/AppText';
 import { Button } from '../Button/Button';
+import { Loading } from '../Loading/Loading';
 import { styles } from './StatusView.styles';
 
 export type StatusViewProps = { status: 'loading' | 'error'; onRetry: () => void };
@@ -12,8 +13,14 @@ export function StatusView({ status, onRetry }: StatusViewProps) {
   const { t } = useTranslation();
   return (
     <View style={styles.container}>
-      <AppText>{t(status === 'loading' ? 'status.loading' : 'status.error')}</AppText>
-      {status === 'error' ? <Button label={t('status.retry')} onPress={onRetry} /> : null}
+      {status === 'loading' ? (
+        <Loading label={t('status.loading')} />
+      ) : (
+        <>
+          <AppText>{t('status.error')}</AppText>
+          <Button label={t('status.retry')} onPress={onRetry} />
+        </>
+      )}
     </View>
   );
 }

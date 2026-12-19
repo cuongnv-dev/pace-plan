@@ -18,4 +18,15 @@ describe('Button', () => {
     await userEvent.press(button);
     expect(onPress).not.toHaveBeenCalled();
   });
+
+  it('while loading, shows a spinner, says it is busy and ignores presses', async () => {
+    const onPress = jest.fn();
+    await render(<Button label="Lưu" onPress={onPress} loading />);
+    const button = screen.getByRole('button', { name: 'Lưu' });
+    expect(button).toBeBusy();
+    expect(button).toBeDisabled();
+    expect(screen.container.queryAll((n) => n.type === 'ActivityIndicator')).toHaveLength(1);
+    await userEvent.press(button);
+    expect(onPress).not.toHaveBeenCalled();
+  });
 });

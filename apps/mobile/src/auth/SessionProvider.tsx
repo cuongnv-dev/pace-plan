@@ -1,22 +1,25 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
-import { supabase } from './supabase';
+import { storedSession, supabase } from './supabase';
 
-type SessionState = { session: Session | null; loading: boolean };
+type SessionState = { session: Session | null };
 
-const SessionContext = createContext<SessionState>({ session: null, loading: true });
+const SessionContext = createContext<SessionState>({ session: null });
 
-/** The signed-in session for the whole app: INITIAL_SESSION brings the stored one, later events keep it in sync. */
+/** The signed-in session for the whole app: the stored one at once, then kept in sync by auth events. */
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<SessionState>({ session: null, loading: true });
+  const [session, setSession] = useState(storedSession);
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => setState({ session, loading: false }));
+    const { data } = supabase.auth.onAuthStateChange((event, next) =>
+      // Offline with an expired token, INITIAL_SESSION brings null while the session is still stored: not a sign-out.
+      setSession(next ?? (event === 'INITIAL_SESSION' ? storedSession() : null)),
+    );
     return () => data.subscription.unsubscribe();
   }, []);
 
-  return <SessionContext value={state}>{children}</SessionContext>;
+  return <SessionContext value={{ session }}>{children}</SessionContext>;
 }
 
 export const useSession = (): SessionState => use(SessionContext);

@@ -10,6 +10,7 @@ export { ResultForm, type ResultFormProps } from './ResultForm/ResultForm';
 export { formatDuration, formatDurationInput, RACES, resultKmRange, type FormValues } from './ResultForm/resultForm.logic';
 export { useResultForm, type ResultFormModel } from './ResultForm/useResultForm';
 export { ListRow, type ListRowProps } from './ListRow/ListRow';
+export { Loading } from './Loading/Loading';
 export { PersonalFields } from './PersonalFields/PersonalFields';
 export { parseNumber, personalValues, readPersonal, type PersonalErrors, type PersonalValues } from './PersonalFields/personal.logic';
 export { usePersonalForm, type PersonalForm } from './PersonalFields/usePersonalForm';

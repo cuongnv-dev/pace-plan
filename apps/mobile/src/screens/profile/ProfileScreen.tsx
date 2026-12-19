@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
-import { ListRow, ScreenHeader, Section } from '@/components';
+import { ListRow, Loading, ScreenHeader, Section } from '@/components';
 
 import { styles } from './ProfileScreen.styles';
 import { useProfileScreen } from './useProfileScreen';
@@ -17,13 +17,13 @@ export default function ProfileScreen() {
         <ScreenHeader title={t('profileTab.title')} />
         {/* Not a full-screen StatusView: the pages and signing out work without the data. */}
         {status ? (
-          <Section>
-            {status === 'loading' ? (
-              <ListRow label={t('status.loading')} />
-            ) : (
+          status === 'loading' ? (
+            <Loading label={t('status.loading')} />
+          ) : (
+            <Section>
               <ListRow label={t('status.error')} detail={t('status.retry')} onPress={onRetry} chevron={false} />
-            )}
-          </Section>
+            </Section>
+          )
         ) : (
           <>
             <Section>
