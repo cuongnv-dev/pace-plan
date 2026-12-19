@@ -18,6 +18,8 @@ export function fakeQuery(result: { data?: unknown; error?: unknown; status?: nu
   } & PromiseLike<unknown>;
 }
 
+export const storedSession = jest.fn(() => null);
+
 export const supabase = {
   auth: {
     onAuthStateChange: jest.fn(() => ({

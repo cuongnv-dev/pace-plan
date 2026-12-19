@@ -1,20 +1,23 @@
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { act, renderHook } from '@testing-library/react-native';
 
-import { supabase } from '../supabase';
+import { storedSession, supabase } from '../supabase';
 import { SessionProvider, useSession } from '../SessionProvider';
 
 jest.mock('../supabase', () => ({
   supabase: { auth: { onAuthStateChange: jest.fn() } },
+  storedSession: jest.fn(),
 }));
 
 const auth = jest.mocked(supabase.auth);
+const stored = jest.mocked(storedSession);
 const session = { access_token: 't', user: { id: 'u1' } } as Session;
 let emit: (event: AuthChangeEvent, s: Session | null) => void = () => {};
 const unsubscribe = jest.fn();
 
 beforeEach(() => {
   unsubscribe.mockClear();
+  stored.mockReturnValue(null);
   auth.onAuthStateChange.mockImplementation((cb) => {
     emit = cb as typeof emit;
     return { data: { subscription: { id: 's', callback: cb, unsubscribe } } } as never;
@@ -22,18 +25,34 @@ beforeEach(() => {
 });
 
 describe('useSession', () => {
-  it('is loading until auth sends the stored session (INITIAL_SESSION), then returns it', async () => {
+  it('has the stored session from the first render, without waiting for auth', async () => {
+    stored.mockReturnValue(session);
     const { result } = await renderHook(() => useSession(), { wrapper: SessionProvider });
-    expect(result.current).toEqual({ session: null, loading: true });
-    await act(async () => emit('INITIAL_SESSION', session));
-    expect(result.current).toEqual({ session, loading: false });
+    expect(result.current).toEqual({ session });
   });
 
-  it('follows auth changes: signed out clears the session', async () => {
+  it('stays signed in when auth cannot refresh the token offline: INITIAL_SESSION is null but the session is still stored', async () => {
+    stored.mockReturnValue(session);
     const { result } = await renderHook(() => useSession(), { wrapper: SessionProvider });
-    await act(async () => emit('INITIAL_SESSION', session));
+    await act(async () => emit('INITIAL_SESSION', null));
+    expect(result.current).toEqual({ session });
+  });
+
+  it('is signed out when auth removed the stored session before the first event', async () => {
+    stored.mockReturnValueOnce(session); // at mount; gone when INITIAL_SESSION comes
+    const { result } = await renderHook(() => useSession(), { wrapper: SessionProvider });
+    await act(async () => emit('INITIAL_SESSION', null));
+    expect(result.current).toEqual({ session: null });
+  });
+
+  it('follows auth changes: a sign-in, then signed out clears the session', async () => {
+    const { result } = await renderHook(() => useSession(), { wrapper: SessionProvider });
+    expect(result.current).toEqual({ session: null });
+    await act(async () => emit('SIGNED_IN', session));
+    expect(result.current).toEqual({ session });
+    stored.mockReturnValue(session); // SIGNED_OUT wins over anything left in storage
     await act(async () => emit('SIGNED_OUT', null));
-    expect(result.current).toEqual({ session: null, loading: false });
+    expect(result.current).toEqual({ session: null });
   });
 
   it('stops listening on unmount', async () => {
