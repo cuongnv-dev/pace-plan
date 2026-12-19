@@ -65,7 +65,7 @@ One workflow, started by hand, does the release: `apps/mobile/.eas/workflows/rel
 
 Before you start:
 
-1. `npm test`, `npm run typecheck` and `npm run lint` pass, and `npm run e2e --workspace apps/mobile` passes on your Mac with the local Supabase running (it covers the signed-in flow, which EAS cannot). `npm run e2e` reuses an existing `ios/` folder: after a native change (a package, `app.json`), run `npx expo prebuild --platform ios --clean` in `apps/mobile` first, or the build tests the old native code.
+1. `npm test`, `npm run typecheck` and `npm run lint` pass, and `npm run e2e --workspace apps/mobile` passes on your Mac with the local Supabase running (both flows: signed out and signed in). **Nothing else runs them:** the workflow has no test step, because Maestro jobs on EAS need a paid plan (owner, 2026-12-19), so a release started without this check goes out untested. `npm run e2e` reuses an existing `ios/` folder: after a native change (a package, `app.json`), run `npx expo prebuild --platform ios --clean` in `apps/mobile` first, or the build tests the old native code.
 2. Everything is committed, and you are on an up-to-date `develop`. The command uploads whatever is checked out, so start from a clean tree.
 3. A new database migration goes to the cloud before the app that needs it (see "Cloud Supabase", "A new migration").
 4. `npm run e2e` needs Maestro and one booted iPhone simulator.
@@ -80,10 +80,9 @@ The message is the TestFlight note, or the update message.
 
 ### What the workflow decides
 
-1. It builds the `e2e` profile (a simulator build) and runs `.maestro/smoke.yml` on it. If the smoke flow fails, nothing else runs.
-2. It computes the fingerprint: a hash of everything native (Expo SDK, native packages, `app.json`). It looks for a `production` build with the same hash.
-3. **No such build:** the native code changed. It builds `production`, sends the build to TestFlight and adds it to the internal group "Nội bộ".
-4. **A build exists:** only JavaScript changed. It publishes an update to the `production` channel, then uploads source maps to Sentry. The update is published first: if the upload fails, the job fails but the update is already live.
+1. It computes the fingerprint: a hash of everything native (Expo SDK, native packages, `app.json`). It looks for a `production` build with the same hash.
+2. **No such build:** the native code changed. It builds `production`, sends the build to TestFlight and adds it to the internal group "Nội bộ".
+3. **A build exists:** only JavaScript changed. It publishes an update to the `production` channel, then uploads source maps to Sentry. The update is published first: if the upload fails, the job fails but the update is already live.
 
 **Check before the first run:** `ascAppId` is in `eas.json` and the group name in `release.yml` is the one in App Store Connect. The workflow cannot see whether a build reached TestFlight. If `build` succeeds and `testflight` fails, the next run finds that build and publishes an update: the run is green and no tester has the app. The same happens after a manual `production` build. If `testflight` fails:
 
@@ -109,7 +108,7 @@ EAS raises the build number by itself (`appVersionSource: remote`). The `node` v
 - **Apple:** signing credentials and an App Store Connect API key for submit, with `npx eas-cli@latest credentials` (from `apps/mobile`). Passwords and keys are entered by the owner only.
 - **The app in App Store Connect,** and in it the internal TestFlight group **Nội bộ**, with automatic distribution **off** (the workflow adds each build to it; the job only takes groups without it).
 - **`ascAppId`:** the app's Apple ID, in App Store Connect under App Information. It is in `apps/mobile/eas.json` (`submit.production.ios`); it is not secret. Without it the TestFlight job cannot run.
-- **Variables** in the EAS environment `production` (`npx eas-cli@latest env:list --environment production` lists them): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_POSTHOG_KEY`, `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` with visibility `sensitive`. `EXPO_PUBLIC_E2E` must not exist there: it opens the E2E sign-in. The `e2e` profile has its own values in `eas.json`, none of them secret.
+- **Variables** in the EAS environment `production` (`npx eas-cli@latest env:list --environment production` lists them): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_POSTHOG_KEY`, `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` with visibility `sensitive`. `EXPO_PUBLIC_E2E` must not exist there: it opens the E2E sign-in.
 
 The fingerprint job, `get-build` and the production build must use the same environment and profile (`production`). If you change one, change all, or no build is ever found and every release becomes a new build.
 

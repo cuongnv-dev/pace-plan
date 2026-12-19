@@ -1,4 +1,4 @@
-# Signed out: the calculator and the legal pages. Needs no account, so it can also gate a release on EAS.
+# Signed out: the calculator and the legal pages. Needs no account.
 appId: com.cuongnv.paceplan
 ---
 - launchApp:

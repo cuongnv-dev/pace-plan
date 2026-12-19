@@ -29,7 +29,7 @@
 | --- | --- | --- |
 | D1 | Bundle id, permanent | `com.cuongnv.paceplan` |
 | D2 | App icon and splash | I draw 2–3 options in lime on black from the design tokens; you pick one |
-| D3 | Where E2E runs | The signed-in main flow runs on your Mac against local Supabase, one command before each release. The signed-out smoke flow runs on EAS as a gate in the release workflow. EAS Macs cannot reach the local database; a second cloud project only for tests is the alternative |
+| D3 | Where E2E runs | The signed-in main flow runs on your Mac against local Supabase, one command before each release. The signed-out smoke flow runs on EAS as a gate in the release workflow. EAS Macs cannot reach the local database; a second cloud project only for tests is the alternative. **Changed 2026-12-19 (owner):** Maestro jobs on EAS need a paid plan, so both flows run only on the Mac, before each release |
 | D4 | EAS plan | Free: 15 iOS builds and 60 workflow minutes a month. A release uses 1–2 builds, so start it by hand, not on every push |
 | D5 | Usage statistics | Anonymous: a random id per install, never linked to the account, no event properties. This is enough for spec 12 (activation, days opened). No opt-out switch; the legal reader is asked whether one is needed |
 | D6 | Region of Sentry and PostHog | EU for both; it cannot be changed after the project is created |
@@ -323,7 +323,7 @@ Each command runs only after the owner's yes; the owner runs `supabase login`. T
 
 **Files:** Modify `docs/release.md`, `docs/spec.md` (section 11 status), the roadmap row 4.
 
-- [ ] **Step 1:** On a clean, merged `develop`: `npm run e2e`, then the release workflow, after the owner's yes. Expected: `smoke` passes and a build reaches TestFlight.
+- [ ] **Step 1:** On a clean, merged `develop`: `npm run e2e`, then the release workflow, after the owner's yes. Expected: a build reaches TestFlight. (The workflow has no `smoke` job any more, see D3.)
 - [ ] **Step 2: The owner's phone.** Check what no simulator could:
   - sign in with Apple, then with Google; create a plan; delete the account;
   - the icon, VoiceOver on sign-in and create-plan, text size 1.5× on Today and Plan (open since Plan 3b);
