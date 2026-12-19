@@ -45,5 +45,7 @@ export const styles = StyleSheet.create((theme, rt) => {
       gap: stacked ? theme.space.xs : theme.space.md,
     },
     title: { flexShrink: 1, flexGrow: 1 },
+    km: { alignItems: stacked ? 'flex-start' : 'flex-end' },
+    run: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs },
   };
 });

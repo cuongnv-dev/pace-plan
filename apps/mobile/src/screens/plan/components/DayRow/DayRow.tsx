@@ -1,5 +1,7 @@
+import { SymbolView } from 'expo-symbols';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
+import { useUnistyles } from 'react-native-unistyles';
 
 import { AppText } from '@/components';
 import type { PlanDayView } from '@/data/planWeeks.logic';
@@ -11,7 +13,8 @@ export type DayRowProps = { day: PlanDayView; onOpenDay: (date: string) => void 
 /** One day of a week: a session opens its detail, a rest day does nothing. */
 export function DayRow({ day, onOpenDay }: DayRowProps) {
   const { t } = useTranslation();
-  const { date, weekday, isToday, outside, session, label } = day;
+  const { theme } = useUnistyles(); // the symbol takes a color prop, not a style
+  const { date, weekday, isToday, outside, session, run, label } = day;
   const content = (
     <>
       <View style={styles.weekday}>
@@ -29,7 +32,15 @@ export function DayRow({ day, onOpenDay }: DayRowProps) {
         <View style={styles.title}>
           <AppText tone={session ? undefined : 'muted'}>{session ? session.title : outside ? '–' : t('plan.rest')}</AppText>
         </View>
-        {session ? <AppText variant="number">{session.km}</AppText> : null}
+        <View style={styles.km}>
+          {session ? <AppText variant="number">{session.km}</AppText> : null}
+          {run ? (
+            <View style={styles.run}>
+              <SymbolView name="checkmark" size={14} weight="bold" tintColor={theme.color.text} />
+              <AppText variant="number">{run}</AppText>
+            </View>
+          ) : null}
+        </View>
       </View>
     </>
   );

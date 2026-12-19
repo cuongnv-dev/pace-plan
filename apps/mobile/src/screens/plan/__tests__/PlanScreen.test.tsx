@@ -2,6 +2,7 @@ import { addDays, daysBetween, generatePlan, mondayWeeks, type Plan, type PlanIn
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ScrollView } from 'react-native';
 
+import { planData, runLog } from '@/data/testData';
 import { formatDate } from '@/i18n/formatDate';
 
 import PlanScreen from '../PlanScreen';
@@ -9,6 +10,8 @@ import PlanScreen from '../PlanScreen';
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 const mockRouter = { navigate: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+const mockSymbol = jest.fn<null, [{ name: string }]>(() => null);
+jest.mock('expo-symbols', () => ({ SymbolView: (props: { name: string }) => mockSymbol(props) }));
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
 
@@ -24,7 +27,7 @@ const goTo = (date: string) => {
 };
 const load = (input: PlanInput, id = 1): Plan => {
   const plan = generatePlan(input);
-  mockPlanData = { status: 'ready', data: { vdot: input.vdot, active: { id, input, plan, sessionIds: {} }, profile: null }, reload: jest.fn(async () => {}) };
+  mockPlanData = { status: 'ready', data: planData({ vdot: input.vdot, active: { id, input, plan, sessionIds: {} } }), reload: jest.fn(async () => {}) };
   return plan;
 };
 const scrollTo = jest.mocked(ScrollView.prototype.scrollTo);
@@ -69,6 +72,21 @@ describe('PlanScreen', () => {
     const plan = load({ ...fm, raceDate: addDays(fm.today, 84), currentKmPerWeek: 20, longestRunKm: 5, vdot: 70 });
     await render(<PlanScreen />);
     expect(screen.getAllByText('Không có buổi chạy')).toHaveLength(mondayWeeks(plan).filter((w) => !w.sessions.length).length);
+  });
+
+  it('a day and its week show what was run, with a checkmark on the day', async () => {
+    const plan = load(hm);
+    const [{ date }] = plan.weeks[0].sessions;
+    const active = { id: 1, input: hm, plan, sessionIds: { [date]: 7 } };
+    mockPlanData.data = planData({ active });
+    const view = await render(<PlanScreen />);
+    expect(mockSymbol).not.toHaveBeenCalled();
+    mockPlanData = { ...mockPlanData, data: planData({ active, runs: [runLog({ date, sessionId: 7 })] }) };
+    await view.rerender(<PlanScreen />);
+    expect(screen.getByText('8,2 km')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: new RegExp(`${formatDate(date)}, .*, đã chạy 8,2 km$`) })).toBeOnTheScreen();
+    expect(screen.getByText(/^Đã chạy 8,2\/\d+ km \(\d+%\)$/)).toBeOnTheScreen();
+    expect(mockSymbol).toHaveBeenCalledWith(expect.objectContaining({ name: 'checkmark' }));
   });
 
   it('scrolls the current week into view once, without an animation', async () => {

@@ -229,6 +229,16 @@ describe('TodayScreen', () => {
       expect(card()).toBeNull();
     });
 
+    it('once confirmed, the week strip shows the day as run; the week counts it before too', async () => {
+      const [run] = loadRuns(firstDates(1)).runs;
+      await render(<TodayScreen />);
+      expect(screen.getByText(/^Đã chạy 8\/\d+ km \(\d+%\)$/)).toBeOnTheScreen();
+      expect(screen.queryByRole('button', { name: /đã chạy/ })).toBeNull();
+      await fireEvent.press(button(YES));
+      expect(screen.getByRole('button', { name: new RegExp(`${formatDate(run.date)}, .*, đã chạy 8 km$`) })).toBeOnTheScreen();
+      expect(screen.getByText(/^Đã chạy 8\/\d+ km \(\d+%\)$/)).toBeOnTheScreen();
+    });
+
     it('"Không phải" stores it as a free run and counts no match', async () => {
       const [run] = loadRuns(firstDates(1)).runs;
       await render(<TodayScreen />);

@@ -56,7 +56,7 @@ export function useTodayScreen() {
     kind: view.kind,
     runPrompt: runPrompt(),
     card: view.kind === 'session' ? card(view.session, view.week) : view.kind === 'rest' ? card(view.next, view.week) : null,
-    week: active ? (planWeeks(active.plan, today, t).find((w) => w.isCurrent) ?? null) : null,
+    week: data && active ? (planWeeks(active.plan, today, t, { runs: data.runs, sessionIds: active.sessionIds }).find((w) => w.isCurrent) ?? null) : null,
     onOpenDay: (date: IsoDate) => router.navigate(`/session/${date}`), // not push: a double tap must not open it twice
     onConnectHealth: active && available && connection === 'none' ? () => router.navigate('/apple-health') : undefined,
     onCreatePlan: () => router.navigate('/create-plan'), // not push: a double tap must not open it twice

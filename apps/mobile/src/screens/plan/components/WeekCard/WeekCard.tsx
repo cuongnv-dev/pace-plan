@@ -23,6 +23,7 @@ export function WeekCard({ week, onOpenDay, onLayout }: WeekCardProps) {
             ))}
           </View>
           <AppText tone="muted">{week.total}</AppText>
+          {week.done ? <AppText>{week.done}</AppText> : null}
         </View>
         {week.days.map((day) => (
           <DayRow key={day.date} day={day} onOpenDay={onOpenDay} />
