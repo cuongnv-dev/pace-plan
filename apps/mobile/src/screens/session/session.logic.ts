@@ -2,10 +2,6 @@ import type { IsoDate, Plan, RunLog, Session } from '@paceplan/core';
 
 import { isStrides, mainZones } from '@/components';
 
-/** The session on `date` with its week; null when there is none, or when `date` is no date of the plan at all. */
-export const sessionOn = (plan: Plan, date: string) =>
-  plan.weeks.flatMap((week) => week.sessions.map((session) => ({ session, week }))).find(({ session }) => session.date === date) ?? null;
-
 /** The runs of a day, without those tied to another plan's session: they stay with the archived plan (spec 7.2). */
 export const runsOn = (date: string, runs: RunLog[], sessionIds: Record<IsoDate, number>) =>
   runs.filter((r) => r.date === date && (r.sessionId === null || Object.values(sessionIds).includes(r.sessionId)));

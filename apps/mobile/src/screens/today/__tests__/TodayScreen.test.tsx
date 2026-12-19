@@ -1,5 +1,5 @@
 import { addDays, formatPace, generatePlan, pacesForVdot, type Plan, type PlanInput, type RunLog } from '@paceplan/core';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { AppState } from 'react-native';
 
 import { sessionTitle } from '@/components';
@@ -19,7 +19,7 @@ jest.mock('@/monitoring/analytics', () => ({ track: jest.fn() }));
 const link = jest.mocked(linkRuns);
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
-let mockHealth: { available: boolean; connection: string };
+let mockHealth: { available: boolean; connection: string; syncing?: boolean };
 jest.mock('@/data/HealthSyncProvider', () => ({ useHealthSync: () => mockHealth }));
 
 const HEAT = 'Trên 28°C, chạy theo cảm giác, không theo pace.';
@@ -235,7 +235,8 @@ describe('TodayScreen', () => {
       expect(screen.getByText(/^Đã chạy 8\/\d+ km \(\d+%\)$/)).toBeOnTheScreen();
       expect(screen.queryByRole('button', { name: /đã chạy/ })).toBeNull();
       await fireEvent.press(button(YES));
-      expect(screen.getByRole('button', { name: new RegExp(`${formatDate(run.date)}, .*, đã chạy 8 km$`) })).toBeOnTheScreen();
+      const day = screen.getByRole('button', { name: new RegExp(`${formatDate(run.date)}, .*, đã chạy 8 km$`) });
+      expect(within(day).getByText('8')).toBeOnTheScreen(); // the number alone: " km" does not fit the column at large text
       expect(screen.getByText(/^Đã chạy 8\/\d+ km \(\d+%\)$/)).toBeOnTheScreen();
     });
 
@@ -290,6 +291,8 @@ describe('TodayScreen', () => {
       });
       for (const name of [YES, NO, 'Xác nhận cả 3 buổi']) {
         expect(button(name)).toBeDisabled();
+        if (name === YES) expect(button(name)).toBeBusy();
+        else expect(button(name)).not.toBeBusy();
         await fireEvent.press(button(name));
       }
       expect(link).toHaveBeenCalledTimes(1);
@@ -297,6 +300,59 @@ describe('TodayScreen', () => {
       expect(button(YES)).toBeEnabled();
       await fireEvent.press(button(YES));
       expect(link).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([NO, 'Xác nhận cả 3 buổi'])('only the tapped button shows progress: "%s"', async (name) => {
+      loadRuns(firstDates(3));
+      link.mockReturnValueOnce(new Promise(() => {}));
+      await render(<TodayScreen />);
+      const target = button(name);
+      await act(async () => void fireEvent.press(target));
+      expect([YES, NO, 'Xác nhận cả 3 buổi'].filter((n) => button(n).props.accessibilityState.busy)).toEqual([name]);
+    });
+
+    it('during a sync no answer is taken: the sync may just have deleted the run', async () => {
+      loadRuns(firstDates(3));
+      mockHealth = { ...mockHealth, syncing: true };
+      const view = await render(<TodayScreen />);
+      for (const name of [YES, NO, 'Xác nhận cả 3 buổi']) {
+        expect(button(name)).toBeDisabled();
+        expect(button(name)).not.toBeBusy();
+        await fireEvent.press(button(name));
+      }
+      expect(link).not.toHaveBeenCalled();
+      mockHealth = { ...mockHealth, syncing: false };
+      await view.rerender(<TodayScreen />);
+      await fireEvent.press(button(YES));
+      expect(link).toHaveBeenCalledTimes(1);
+    });
+
+    it('an error is gone once the card shows another run, and does not come back with the first one', async () => {
+      const { runs } = loadRuns(firstDates(2));
+      const show = (shown: RunLog[]) => (mockPlanData = { ...mockPlanData, data: { ...mockPlanData.data, runs: shown } });
+      show([runs[0]]);
+      link.mockResolvedValueOnce({ ok: false, error: 'network' });
+      const view = await render(<TodayScreen />);
+      await fireEvent.press(button(YES));
+      const OFFLINE = 'Không có kết nối mạng. Kiểm tra mạng rồi thử lại.';
+      expect(screen.getByText(OFFLINE)).toBeOnTheScreen();
+      show(runs); // a newer run arrived
+      await view.rerender(<TodayScreen />);
+      expect(card()).toBeOnTheScreen();
+      expect(screen.queryByText(OFFLINE)).toBeNull();
+      show([runs[0]]);
+      await view.rerender(<TodayScreen />);
+      expect(screen.queryByText(OFFLINE)).toBeNull();
+    });
+
+    it('an error that ends after the card changed is not shown on the new run', async () => {
+      const { runs } = loadRuns(firstDates(2));
+      mockPlanData = { ...mockPlanData, data: { ...mockPlanData.data, runs: [runs[0]] } };
+      link.mockResolvedValueOnce({ ok: false, error: 'failed' }); // the reload that follows brings the newer run
+      await render(<TodayScreen />);
+      await fireEvent.press(button(YES));
+      expect(button('Xác nhận cả 2 buổi')).toBeOnTheScreen();
+      expect(screen.queryByText(FAILED)).toBeNull();
     });
 
     it('a refused save shows the error and keeps the card; the retry counts one match', async () => {

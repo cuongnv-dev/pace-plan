@@ -6,12 +6,13 @@ import type { ScrollViewInstance } from 'react-native';
 
 import { sessionCard } from '@/components';
 import { usePlanData } from '@/data/PlanDataProvider';
+import { sessionOn } from '@/data/planWeeks.logic';
 import { runText } from '@/data/runText.logic';
 import { sessionPaces } from '@/data/sessionPaces.logic';
 import { useLinkRuns } from '@/hooks/useLinkRuns';
 import { useToday } from '@/hooks/useToday';
 
-import { adviceKeys, resultLink, runsOn, sessionOn } from './session.logic';
+import { adviceKeys, resultLink, runsOn } from './session.logic';
 
 /** Session detail: the plan's session on the day in the route. */
 export function useSessionScreen() {
@@ -23,7 +24,7 @@ export function useSessionScreen() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [adviceOpen, setAdviceOpen] = useState(false);
   const scrollToAdvice = useRef(false);
-  const { link: linkRuns, saving, error } = useLinkRuns();
+  const { link: linkRuns, busy, error } = useLinkRuns();
   const active = data?.active ?? null;
   const found = active && sessionOn(active.plan, date);
   const paces = data && found && sessionPaces(data, found.week, found.session.date);
@@ -44,7 +45,7 @@ export function useSessionScreen() {
         onPress: () => linkRuns(chooseRun(data.runs, run, sessionId)),
       };
     });
-    return runs.length ? { runs, saving, error } : null;
+    return runs.length ? { runs, busy, error } : null;
   };
 
   return {

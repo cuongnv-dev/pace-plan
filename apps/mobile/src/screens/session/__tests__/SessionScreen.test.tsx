@@ -18,6 +18,8 @@ jest.mock('@/monitoring/analytics', () => ({ track: jest.fn() }));
 const link = jest.mocked(linkRuns);
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
+let mockSyncing = false;
+jest.mock('@/data/HealthSyncProvider', () => ({ useHealthSync: () => ({ syncing: mockSyncing }) }));
 
 const fm: PlanInput = {
   goal: 'FM', today: '2026-12-16', raceDate: '2027-04-21', goalTimeS: 14400, runsPerWeek: 5, longRunDay: 6, currentKmPerWeek: 60, longestRunKm: 22,
@@ -31,7 +33,10 @@ const load = (input: PlanInput = fm): Plan => {
 };
 const close = () => fireEvent.press(screen.getByRole('button', { name: 'Đóng' }));
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockSyncing = false;
+});
 
 describe('SessionScreen', () => {
   it('a 2Q session of week 1 shows paces at VDOT − 2', async () => {
@@ -250,6 +255,18 @@ describe('SessionScreen: "Buổi đã chạy"', () => {
     expect(link).toHaveBeenLastCalledWith('u1', [{ ...a, sessionId: ID, freeRun: false }]);
     expect(state(8)).toEqual([true, true]);
     expect(track).toHaveBeenCalledTimes(2);
+  });
+
+  it('during a sync a tap does nothing: the sync may just have deleted the run', async () => {
+    mockSyncing = true;
+    const view = await open([{ uuid: 'a', distanceM: 8000 }]);
+    expect(row(8)).toBeDisabled();
+    await fireEvent.press(row(8));
+    expect(link).not.toHaveBeenCalled();
+    mockSyncing = false;
+    await view.rerender(<SessionScreen />);
+    await fireEvent.press(row(8));
+    expect(link).toHaveBeenCalledTimes(1);
   });
 
   it("a run tied to another plan's session is not listed and not changed (spec 7.2)", async () => {

@@ -36,8 +36,10 @@ export function useSave({ staysOpen = false } = {}) {
     setError(null);
     const res = await write();
     if (!mounted.current) {
-      if (staysOpen) void reload(); // closed meanwhile; after a sign-out the provider drops what this loads
-      return false; // signed out meanwhile: the data and the route are not ours now
+      // Closed or signed out meanwhile, so the route is not ours. The screen below still needs what was written; after a
+      // sign-out this reload does nothing.
+      if (staysOpen) void reload();
+      return false;
     }
     // The server answered, so loading works: the next tap starts from what is stored. Without a network it would only
     // replace the screen by the load error.
