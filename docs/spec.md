@@ -214,6 +214,7 @@ Runs come from sync only; there is no manual log (owner 2026-12-17). Kept as inp
 - Several runs on a session's day: suggest the longest. The runner can pick another on the session screen. One run per session; one question per day. [CHOSEN, owner 2026-12-19]
 - A run deleted in Apple Health is deleted in PacePlan when Apple Health reports the deletion. A run that is only missing is never deleted: it could be a refused permission or a new phone. [CHOSEN, owner 2026-12-19]
 - Week km = every run from Monday to Sunday, matched or free, without the race.
+- Until a run is tied to the race, week km leaves out the unanswered runs of race day: one of them may be the race.
 - Open: 7.7–7.9 use the runner's feel and "bad conditions", which Apple Health does not give. The evaluation plan decides how to get them; `run_logs.feel` is optional in the database (owner 2026-12-19).
 
 ### 7.7 Session evaluation, M2 (R§11)
@@ -275,6 +276,8 @@ Computed over the last 3 weeks (week 0 excluded). [CHOSEN unless noted] Completi
   - Matching: when a session is planned that day, suggest the match (7.6); the user confirms with one tap. Otherwise the run becomes a free run.
   - First connection in the middle of a plan: read runs from the plan's first day (owner 2026-12-19).
   - When: when the app opens, when it returns to the front, and with a button. No background sync (owner 2026-12-19).
+  - "Đồng bộ ngay" reads everything again from the plan's first day; automatic syncs read only what changed.
+  - A connection belongs to one phone: a phone restored from a backup asks again.
   - No manual fallback (owner 2026-12-17).
 - **Strava: not used.** The Strava API Policy (effective 2026-06-01) forbids putting Strava data in an LLM context window (§5.3) and caps storage at 7 days (§6.2, §6.4). Per-user analysis is a gray area (§5.4). Revisit only if Strava confirms in writing that a stored training log and per-user evaluation are allowed (section 13).
 
@@ -392,4 +395,5 @@ During beta onboarding: a 15-minute talk with 3–5 runners about why they drop 
 - [ ] Read App Review Guideline 5.1.3 (health data) before step 9.
 - [ ] Design agent tools and eval scenarios at the start of M2.
 - [x] Schema for disclaimer acceptance time and "bad conditions" (Plan 2b, D3). `profiles` table (name, birth year, sex, weight, height) approved 2026-12-14, lands with Plan 3a.
-- [x] Schema for HealthKit workout IDs (Plan 5, D3). [ ] Schema for HRmax (M2). Needs approval before migration.
+- [x] Schema for HealthKit workout IDs (Plan 5, D3).
+- [ ] Schema for HRmax (M2). Needs approval before migration.

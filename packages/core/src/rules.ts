@@ -393,5 +393,5 @@ export const FM_SUGGEST = {
 /** Screen names only: easy running around the fast part is a warm-up / cool-down below this, a plain easy run from it. [CHOSEN; owner 2026-12-17] */
 export const WARM_UP_BELOW_KM = 4;
 
-/** Apple Health sync (spec 7.6): two workouts are one run when they overlap by more than this share of the shorter one. [CHOSEN] */
+/** Apple Health sync (spec 7.6): two workouts are one run when they overlap by more than this share of the shorter one. [CHOSEN; owner 2026-12-19] */
 export const RUN_SYNC = { sameRunOverlap: 0.5 } as const;
