@@ -1,4 +1,6 @@
 import { FunctionsFetchError, FunctionsHttpError, isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
 
 import { forgetInstall } from '@/monitoring/analytics';
@@ -52,6 +54,33 @@ async function googleFlow(): Promise<SignInResult> {
 
   const exchange = await supabase.auth.exchangeCodeForSession(code);
   return exchange.error ? failure(exchange.error) : { ok: true };
+}
+
+/** False where the system has no Sign in with Apple (the button is then hidden). Never throws. */
+export async function appleSignInAvailable(): Promise<boolean> {
+  try {
+    return await AppleAuthentication.isAvailableAsync();
+  } catch {
+    return false;
+  }
+}
+
+/** Native Sign in with Apple: Apple gets the hash of a random nonce, Supabase the raw one. Never throws. */
+export async function signInWithApple(): Promise<SignInResult> {
+  try {
+    const nonce = randomUUID();
+    const credential = await AppleAuthentication.signInAsync({
+      // Only the email: nothing in the app uses the name.
+      requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
+      nonce: await digestStringAsync(CryptoDigestAlgorithm.SHA256, nonce),
+    });
+    if (!credential.identityToken) return failure(null);
+    const { error } = await supabase.auth.signInWithIdToken({ provider: 'apple', token: credential.identityToken, nonce });
+    return error ? failure(error) : { ok: true };
+  } catch (error) {
+    if ((error as { code?: string }).code === 'ERR_REQUEST_CANCELED') return { ok: false, error: 'cancelled' };
+    return failure(error);
+  }
 }
 
 /** Signs out this phone only: the session is removed first, so it works offline. */

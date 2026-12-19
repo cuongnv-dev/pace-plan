@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText, Button, ScreenHeader } from '@/components';
 
+import { AppleButton } from './components/AppleButton';
 import { GoogleButton } from './components/GoogleButton';
 import { TextLink } from './components/TextLink';
 import { styles } from './SignInScreen.styles';
@@ -11,7 +12,7 @@ import { useSignInScreen } from './useSignInScreen';
 
 export default function SignInScreen() {
   const { t } = useTranslation();
-  const { busy, error, onGoogle, onLater, legal } = useSignInScreen();
+  const { busy, error, appleAvailable, onApple, onGoogle, onLater, legal } = useSignInScreen();
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -30,6 +31,7 @@ export default function SignInScreen() {
               <TextLink key={link.label} {...link} />
             ))}
           </View>
+          {appleAvailable ? <AppleButton onPress={onApple} disabled={busy} /> : null}
           <GoogleButton label={t('signIn.google')} onPress={onGoogle} disabled={busy} />
           <Button label={t('signIn.later')} onPress={onLater} variant="secondary" />
         </View>

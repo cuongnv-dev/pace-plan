@@ -1,14 +1,26 @@
 import { AuthApiError, AuthRetryableFetchError, FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
 
 import { forgetInstall } from '@/monitoring/analytics';
 import { reportFailure } from '@/monitoring/errors';
 
-import { deleteAccount, signInWithGoogle, signOut } from '../auth';
+import { appleSignInAvailable, deleteAccount, signInWithApple, signInWithGoogle, signOut } from '../auth';
 import { e2eToken } from '../e2eToken';
 import { supabase } from '../supabase';
 
 jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn() }));
+jest.mock('expo-apple-authentication', () => ({
+  AppleAuthenticationScope: { FULL_NAME: 0, EMAIL: 1 },
+  isAvailableAsync: jest.fn(),
+  signInAsync: jest.fn(),
+}));
+jest.mock('expo-crypto', () => ({
+  CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+  randomUUID: jest.fn(),
+  digestStringAsync: jest.fn(),
+}));
 jest.mock('@/monitoring/analytics', () => ({ forgetInstall: jest.fn() }));
 jest.mock('@/monitoring/errors', () => ({ reportFailure: jest.fn() }));
 jest.mock('../e2eToken', () => ({ e2eToken: jest.fn(() => null) }));
@@ -16,6 +28,8 @@ jest.mock('../e2eToken', () => ({ e2eToken: jest.fn(() => null) }));
 const auth = jest.mocked(supabase.auth);
 const invoke = jest.mocked(supabase.functions.invoke);
 const browser = jest.mocked(WebBrowser.openAuthSessionAsync);
+const apple = jest.mocked(AppleAuthentication);
+const crypto = jest.mocked(Crypto);
 const REDIRECT = 'paceplan://auth/callback';
 const GOOGLE_URL = 'https://auth.test/authorize?provider=google';
 
@@ -24,6 +38,10 @@ beforeEach(() => {
   jest.mocked(e2eToken).mockReturnValue(null);
   auth.signInWithOAuth.mockResolvedValue({ data: { provider: 'google', url: GOOGLE_URL }, error: null } as never);
   auth.exchangeCodeForSession.mockResolvedValue({ data: {}, error: null } as never);
+  crypto.randomUUID.mockReturnValue('raw-nonce' as never);
+  crypto.digestStringAsync.mockResolvedValue('hashed-nonce');
+  apple.signInAsync.mockResolvedValue({ identityToken: 'apple-jwt' } as never);
+  auth.signInWithIdToken.mockResolvedValue({ data: {}, error: null } as never);
 });
 
 describe('signInWithGoogle', () => {
@@ -82,6 +100,47 @@ describe('signInWithGoogle', () => {
   });
 });
 
+const appleError = (code: string) => Object.assign(new Error('The user canceled the authorization attempt'), { code });
+
+describe('signInWithApple', () => {
+  it('asks Apple for the email and the SHA-256 of a random nonce, and gives Supabase the raw nonce', async () => {
+    await expect(signInWithApple()).resolves.toEqual({ ok: true });
+    expect(crypto.digestStringAsync).toHaveBeenCalledWith('SHA-256', 'raw-nonce');
+    expect(apple.signInAsync).toHaveBeenCalledWith({ requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL], nonce: 'hashed-nonce' });
+    expect(auth.signInWithIdToken).toHaveBeenCalledWith({ provider: 'apple', token: 'apple-jwt', nonce: 'raw-nonce' });
+  });
+
+  it('returns cancelled when the user closes the Apple sheet', async () => {
+    apple.signInAsync.mockRejectedValue(appleError('ERR_REQUEST_CANCELED'));
+    await expect(signInWithApple()).resolves.toEqual({ ok: false, error: 'cancelled' });
+    expect(auth.signInWithIdToken).not.toHaveBeenCalled();
+  });
+
+  it('returns failed, not an exception, when Apple fails or sends no identity token', async () => {
+    apple.signInAsync.mockRejectedValue(appleError('ERR_REQUEST_FAILED'));
+    await expect(signInWithApple()).resolves.toEqual({ ok: false, error: 'failed' });
+    apple.signInAsync.mockResolvedValue({ identityToken: null } as never);
+    await expect(signInWithApple()).resolves.toEqual({ ok: false, error: 'failed' });
+    expect(auth.signInWithIdToken).not.toHaveBeenCalled();
+  });
+
+  it('returns network when Supabase cannot be reached, and failed when it refuses the token', async () => {
+    auth.signInWithIdToken.mockResolvedValue({ data: {}, error: new AuthRetryableFetchError('offline', 0) } as never);
+    await expect(signInWithApple()).resolves.toEqual({ ok: false, error: 'network' });
+    auth.signInWithIdToken.mockResolvedValue({ data: {}, error: new AuthApiError('bad nonce', 400, 'bad_jwt') } as never);
+    await expect(signInWithApple()).resolves.toEqual({ ok: false, error: 'failed' });
+  });
+});
+
+describe('appleSignInAvailable', () => {
+  it('asks the system, and is false when it cannot', async () => {
+    apple.isAvailableAsync.mockResolvedValue(true);
+    await expect(appleSignInAvailable()).resolves.toBe(true);
+    apple.isAvailableAsync.mockRejectedValue(new Error('no module'));
+    await expect(appleSignInAvailable()).resolves.toBe(false);
+  });
+});
+
 describe('error reports', () => {
   it('reports a failed sign-in with the status and code of the refusal', async () => {
     browser.mockResolvedValue({ type: 'success', url: `${REDIRECT}?code=old` });
@@ -96,6 +155,15 @@ describe('error reports', () => {
     expect(reportFailure).toHaveBeenCalledWith('auth', {});
   });
 
+  it('reports a refused Apple token with its status and code only, never the token, nonce or error text', async () => {
+    auth.signInWithIdToken.mockResolvedValue({ data: {}, error: new AuthApiError('apple-jwt raw-nonce', 400, 'bad_jwt') } as never);
+    await signInWithApple();
+    expect(reportFailure).toHaveBeenCalledWith('auth', { status: 400, code: 'bad_jwt' });
+    apple.signInAsync.mockRejectedValue(appleError('ERR_REQUEST_FAILED'));
+    await signInWithApple();
+    expect(reportFailure).toHaveBeenLastCalledWith('auth', {});
+  });
+
   it('reports a failed account deletion with its status', async () => {
     invoke.mockResolvedValue({ data: null, error: new FunctionsHttpError(new Response(null, { status: 500 })) } as never);
     await deleteAccount();
@@ -108,6 +176,11 @@ describe('error reports', () => {
     browser.mockResolvedValue({ type: 'cancel' } as WebBrowser.WebBrowserAuthSessionResult);
     auth.signInWithOAuth.mockResolvedValue({ data: { provider: 'google', url: GOOGLE_URL }, error: null } as never);
     await signInWithGoogle();
+    apple.signInAsync.mockRejectedValue(appleError('ERR_REQUEST_CANCELED'));
+    await signInWithApple();
+    apple.signInAsync.mockResolvedValue({ identityToken: 'apple-jwt' } as never);
+    auth.signInWithIdToken.mockResolvedValue({ data: {}, error: new AuthRetryableFetchError('offline', 0) } as never);
+    await signInWithApple();
     invoke.mockResolvedValue({ data: null, error: new FunctionsFetchError('offline') } as never);
     await deleteAccount();
     expect(reportFailure).not.toHaveBeenCalled();

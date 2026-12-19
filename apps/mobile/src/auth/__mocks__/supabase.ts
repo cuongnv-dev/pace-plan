@@ -24,6 +24,7 @@ export const supabase = {
       data: { subscription: { unsubscribe: jest.fn() } },
     })),
     signInWithOAuth: jest.fn(),
+    signInWithIdToken: jest.fn(),
     exchangeCodeForSession: jest.fn(),
     setSession: jest.fn(),
     getUser: jest.fn(async () => ({ data: { user: { id: 'u1' } }, error: null })),

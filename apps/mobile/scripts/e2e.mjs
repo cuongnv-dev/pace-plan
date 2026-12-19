@@ -3,6 +3,7 @@
 // Usage: npm run e2e --workspace apps/mobile [-- --no-build]
 import { spawnSync, execSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
+import { readdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,6 +15,15 @@ const noBuild = process.argv.includes('--no-build');
 // Fail before creating a user or building.
 if (spawnSync('maestro', ['--version'], { stdio: 'ignore' }).status !== 0) {
   console.error('maestro is not installed or not on PATH. Install it from https://docs.maestro.dev/getting-started/installing-maestro, then run again.');
+  process.exit(1);
+}
+
+// Several simulators can be booted at once (an iPad too): the app and the flows go to the same iPhone.
+const iphone = Object.values(JSON.parse(execSync('xcrun simctl list devices booted -j').toString()).devices)
+  .flat()
+  .find((device) => device.name.startsWith('iPhone'));
+if (!iphone) {
+  console.error('No iPhone simulator is booted. Boot one (open Simulator, or `xcrun simctl boot <name>`), then run again.');
   process.exit(1);
 }
 
@@ -58,10 +68,16 @@ try {
     SENTRY_DISABLE_AUTO_UPLOAD: 'true',
   };
   if (!noBuild) {
-    const build = spawnSync('npx', ['expo', 'run:ios', '--configuration', 'Release', '--no-bundler'], { cwd: root, env: e2eEnv, stdio: 'inherit' });
+    // A generic simulator build needs no signing certificate (run:ios on a device asks for one because of the Apple sign-in entitlement).
+    const out = join(root, '.expo/e2e-build'); // .expo/ is gitignored
+    rmSync(out, { recursive: true, force: true });
+    const build = spawnSync('npx', ['expo', 'run:ios', '--configuration', 'Release', '--device', 'generic', '--output', out, '--no-bundler'], { cwd: root, env: e2eEnv, stdio: 'inherit' });
     if (build.status !== 0) throw new Error('The Release build failed');
+    const app = readdirSync(out).find((name) => name.endsWith('.app'));
+    const install = spawnSync('xcrun', ['simctl', 'install', iphone.udid, join(out, app)], { stdio: 'inherit' });
+    if (install.status !== 0) throw new Error('Installing the app on the simulator failed');
   }
-  const flows = spawnSync('maestro', ['test', '-e', `E2E_TOKEN=${accessToken(userId)}`, '.maestro'], { cwd: root, env: { ...process.env, MAESTRO_CLI_NO_ANALYTICS: '1' }, stdio: 'inherit' });
+  const flows = spawnSync('maestro', ['--device', iphone.udid, 'test', '-e', `E2E_TOKEN=${accessToken(userId)}`, '.maestro'], { cwd: root, env: { ...process.env, MAESTRO_CLI_NO_ANALYTICS: '1' }, stdio: 'inherit' });
   code = flows.status ?? 1;
 } catch (error) {
   console.error(error);

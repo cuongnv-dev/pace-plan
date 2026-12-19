@@ -20,7 +20,7 @@ Expo ships breaking changes every SDK release. Before writing code that touches 
 
 - Routes live in `src/app/`; every file there is a screen, `_layout.tsx` files are navigators. Non-route code stays outside `src/app/`.
 - `ios/` and `android/` are generated (Continuous Native Generation). Never create or edit them; configure native behavior in `app.json` and config plugins.
-- The app uses native modules (Unistyles, later HealthKit), so it does not run in Expo Go. Use a development build: `npx expo run:ios` (simulator, no Apple account needed), then `npx expo start` for later JS changes.
+- The app uses native modules (Unistyles, later HealthKit), so it does not run in Expo Go. Use a development build: `npm run ios [-- --device <simulator>]` (Debug; Metro connects to it), then `npx expo start` for later JS changes. It builds for a generic simulator and installs that binary with `expo run:ios --binary`: no Apple account or signing certificate needed. A plain `npx expo run:ios --device <simulator>` asks for a certificate because of the Sign in with Apple entitlement. Release build for the E2E flows: `npm run e2e` (same route).
 
 ## Code structure
 
