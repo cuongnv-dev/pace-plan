@@ -126,6 +126,30 @@ describe('generatePlan HM (book chapter 13)', () => {
     for (const w of plan.weeks.slice(0, 6)) expect(w.sessions.length, `week ${w.index}`).toBeGreaterThanOrEqual(3);
   });
 
+  it('before the first long run, an E run is at most the long run its week allows (owner 2026-12-19)', () => {
+    const start = { ...base, today: addDays(base.raceDate, -84) }; // 12 weeks and a day: week 1 has no long run
+    const week1 = (i: Partial<PlanInput>) => {
+      const plan = generatePlan({ ...start, ...i });
+      expect(validatePlan(plan, { ...start, ...i })).toEqual([]);
+      return plan.weeks.find((w) => w.index === 1)?.sessions ?? [];
+    };
+    const longest = (s: Session[]) => Math.max(...s.filter((x) => x.kind === 'easy').map(sessionKm));
+    const big = week1({ currentKmPerWeek: 60, longestRunKm: 30, runsPerWeek: 3, vdot: 40 });
+    expect(big.some((s) => s.kind === 'long')).toBe(false);
+    expect(longest(big)).toBeLessThanOrEqual(15); // 25% of 60 km; was 30 km
+    expect(longest(week1({ currentKmPerWeek: 40, longestRunKm: 18, runsPerWeek: 3, vdot: 40 }))).toBeLessThanOrEqual(10);
+    expect(week1({ currentKmPerWeek: 30, longestRunKm: 5, runsPerWeek: 3, vdot: 46.3 }).length).toBeGreaterThan(1); // was one run
+  });
+
+  it('a short first week before the first long run keeps its runs, at the 30-min minimum', () => {
+    const input: PlanInput = { ...base, today: '2026-12-16', raceDate: '2027-05-29', currentKmPerWeek: 30, longestRunKm: 10 };
+    const plan = generatePlan(input);
+    const week1 = plan.weeks[0];
+    expect(week1).toMatchObject({ index: 1, days: 4 });
+    expect(week1?.sessions.map(sessionKm)).toEqual([5.5, 5.5, 5.5]); // its long-run cap is only 4 km
+    expect(validatePlan(plan, input)).toEqual([]);
+  });
+
   it('race week: the book minutes, no cut to 60% of the peak (VDOT 70, 6 runs, 36 km; owner 2026-12-14)', () => {
     const input: PlanInput = { ...base, vdot: 70, runsPerWeek: 6, currentKmPerWeek: 36, longestRunKm: 12 };
     const rw = generatePlan(input).weeks.at(-1)?.sessions ?? [];

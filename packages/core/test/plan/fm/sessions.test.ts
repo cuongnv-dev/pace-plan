@@ -34,6 +34,11 @@ describe('fmSession', () => {
     expect(t).toMatchObject({ distanceM: 3300, repeat: 3, recoveryS: Math.floor((3.3 * p.T) / 60 / 5) * 60 });
     expect((t?.distanceM ?? 1) % 100).toBe(0);
   });
+  it('splits a rep group cut to one rep when that rep is over 20 min', () => {
+    const s = fmSession({ pieces: [{ z: 'E', mi: 2 }, { x: 2, rep: { z: 'T', mi: 3 }, rec: { restMin: 3 } }, { z: 'E', mi: 2 }] }, { ...ctx(60), paces: pacesForVdot(45) });
+    const t = s.kind !== 'easy' ? s.steps.filter((x) => x.zone === 'T') : [];
+    expect(t).toMatchObject([{ distanceM: 2400, repeat: 2, recovery: 'rest' }]); // was 1 × 4800 m, 22.6 min
+  });
   it('limits a long cell by both km and minutes', () => {
     const p = pacesForVdot(50);
     expect(fmSession({ pieces: [{ z: 'L', km: 32, maxMin: 150 }] }, ctx(120))).toEqual({ kind: 'long', steps: [{ zone: 'E', distanceM: Math.min(32, kmForMinutes(150, p.E.slow)) * 1000 }] });

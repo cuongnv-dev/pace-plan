@@ -117,7 +117,9 @@ export const generateHmPlan = (input: PlanInput): Plan => {
       }
       const used = sessions.reduce((sum, s) => sum + sessionKm(s), 0);
       const longRef = sessions.find((s) => s.kind === 'long') ?? longs.at(-1);
-      sessions.push(...easyFill(km - used, eRuns, minE, easyCapKm(longRef, input)));
+      // Before the first long run: the one this week would allow, not the input's longest run (owner 2026-12-19);
+      // in a short first week that is under the 30-min minimum, which would drop every run.
+      sessions.push(...easyFill(km - used, eRuns, minE, longRef ? easyCapKm(longRef, input) : Math.max(longCapKm, minE)));
     }
     sessions.sort((a, b) => a.date.localeCompare(b.date));
     weeks.push({ index: cw.index, phase: spec.phase, start: cw.start, days: cw.days, km, recovery: false, taper: native >= 23, sessions });

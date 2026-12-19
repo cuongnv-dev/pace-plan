@@ -26,13 +26,23 @@ describe('goalCheck (N = 12: N/6 = 2, N/4 = 3)', () => {
   });
 
   it('suggests the time at VDOT_now + N/6 when unrealistic', () => {
-    expect(goalCheck(withGap(3.5), 12)).toEqual({ label: 'unrealistic', suggestedTimeS: raceTimeForVdot(HM, 47) });
+    expect(goalCheck(withGap(3.5), 12)).toEqual({ label: 'unrealistic', suggestedTimeS: Math.ceil(raceTimeForVdot(HM, 47)) });
   });
 
   it('widens both thresholds × 1.5 below VDOT 40 (VDOT 39.5: 3 and 4.5)', () => {
     expect(goalCheck(withGap(2.5, 39.5), 12).label).toBe('achievable');
     expect(goalCheck(withGap(4, 39.5), 12).label).toBe('ambitious');
-    expect(goalCheck(withGap(5, 39.5), 12)).toEqual({ label: 'unrealistic', suggestedTimeS: raceTimeForVdot(HM, 42.5) });
+    expect(goalCheck(withGap(5, 39.5), 12)).toEqual({ label: 'unrealistic', suggestedTimeS: Math.ceil(raceTimeForVdot(HM, 42.5)) });
+  });
+
+  it('calls its own suggested time achievable', () => {
+    for (const goal of ['HM', 'FM'] as const)
+      for (let vdot = 30; vdot <= 60; vdot += 0.5) {
+        const i = { ...input, goal, vdot, goalTimeS: raceTimeForVdot(goal === 'HM' ? HM : 42195, vdot + 10) };
+        const { suggestedTimeS = 0 } = goalCheck(i, 13);
+        expect(Number.isInteger(suggestedTimeS)).toBe(true); // the form takes whole seconds
+        expect(goalCheck({ ...i, goalTimeS: suggestedTimeS }, 13).label, `${goal} ${vdot}`).toBe('achievable');
+      }
   });
 
   it('uses the marathon distance for FM', () => {

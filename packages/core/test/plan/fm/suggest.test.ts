@@ -146,6 +146,16 @@ describe('suggestFmPlan (spec 7.3)', () => {
     }
   });
 
+  it('hides a plan with a full week without any run', () => {
+    const low = { ...fit, today: '2027-02-07', currentKmPerWeek: 20, longestRunKm: 10, longestRunMin: undefined, runsPerWeek: 5 as const, vdot: 40 };
+    const s = suggestFmPlan(low);
+    expect(s.hidden).toContainEqual({ id: 'final12', why: 'cannotFit' });
+    for (const { id } of s.offered) {
+      const weeks = generatePlan({ ...completeLongestRun(low), fmPlan: id }).weeks;
+      expect(weeks.filter((w) => w.days === 7 && w.sessions.length === 0), id).toEqual([]);
+    }
+  });
+
   it('never defaults to a hidden plan (22 weeks, 4 runs → Basic)', () => {
     expect(suggestFmPlan({ ...fit, today: '2026-11-29', runsPerWeek: 4 }).default).toBe('basic');
   });

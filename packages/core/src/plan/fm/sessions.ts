@@ -91,11 +91,11 @@ const cut = (steps: Step[], zone: Fast, cap: number): Step[] => {
   return out;
 };
 
-/** A continuous T over the limit becomes equal reps with 1 min rest per 5 min of rep (D13). */
+/** A continuous T (also a rep group cut to one rep) over the limit becomes equal reps with 1 min rest per 5 min of rep (D13). */
 const splitT = (s: Step, tPace: number): Step => {
   const timeS = (mToKm(s.distanceM ?? 0) * tPace);
   const limitS = QUALITY_LIMITS.T.maxContinuousMinutes * 60;
-  if (s.zone !== 'T' || s.repeat !== undefined || timeS <= limitS) return s;
+  if (s.zone !== 'T' || (s.repeat ?? 1) > 1 || timeS <= limitS) return s;
   const count = Math.ceil(timeS / limitS - 1e-9);
   const repM = floorTo((s.distanceM ?? 0) / count, 100);
   return { zone: 'T', distanceM: repM, repeat: count, recoveryS: tRestS(mToKm(repM), tPace), recovery: 'rest' };
