@@ -6,6 +6,7 @@ import { planData } from '@/data/testData';
 import type { VdotEntry } from '@/data/planApi';
 import { correctVdot, removeVdot, saveVdot } from '@/data/vdotApi';
 import { toIsoDate } from '@/i18n/isoDate';
+import { track } from '@/monitoring/analytics';
 
 import NewResultScreen from '../NewResultScreen';
 
@@ -21,6 +22,7 @@ jest.mock('expo-router', () => ({
 jest.mock('@/auth/SessionProvider', () => ({ useSession: () => ({ session: { user: { id: 'u1' } }, loading: false }) }));
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
+jest.mock('@/monitoring/analytics', () => ({ track: jest.fn() }));
 jest.mock('@/data/vdotApi', () => ({ saveVdot: jest.fn(), correctVdot: jest.fn(), removeVdot: jest.fn() }));
 const save = jest.mocked(saveVdot);
 const correct = jest.mocked(correctVdot);
@@ -155,6 +157,7 @@ describe('NewResultScreen: the proposal', () => {
     await fireEvent.press(button('Giữ VDOT cũ'));
     expect(mockRouter.replace).toHaveBeenCalledWith('/pace');
     expect(save).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalled();
   });
 });
 
@@ -202,6 +205,15 @@ describe('NewResultScreen: saving', () => {
     const order = [save, mockPlanData.reload, mockRouter.dismissTo].map((f) => (f as jest.Mock).mock.invocationCallOrder[0]);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(mockRouter.dismissTo.mock.calls).toEqual([['/pace']]);
+  });
+
+  it('counts one vdot_updated, only after the save worked', async () => {
+    save.mockResolvedValueOnce({ ok: false, error: 'network' });
+    await calculate(T51_3);
+    await fireEvent.press(button(UPDATE));
+    expect(track).not.toHaveBeenCalled();
+    await fireEvent.press(button(UPDATE));
+    expect(jest.mocked(track).mock.calls).toEqual([['vdot_updated']]);
   });
 
   it('confirming a capped 54 saves 52, with the conditions as ticked', async () => {
@@ -303,6 +315,7 @@ describe('NewResultScreen: correcting the newest result', () => {
     ]);
     expect(save).not.toHaveBeenCalled();
     expect(remove).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalled(); // a correction is not a new result
     const order = [correct, mockPlanData.reload, mockRouter.dismissTo].map((f) => (f as jest.Mock).mock.invocationCallOrder[0]);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(mockRouter.dismissTo.mock.calls).toEqual([['/pace']]);
@@ -322,6 +335,7 @@ describe('NewResultScreen: correcting the newest result', () => {
     expect(correct).not.toHaveBeenCalled();
     expect(mockPlanData.reload).toHaveBeenCalledTimes(1);
     expect(mockRouter.dismissTo.mock.calls).toEqual([['/pace']]);
+    expect(track).not.toHaveBeenCalled(); // a removal is not a new result
   });
 
   it('after a removal the older entry, with no result, does not start a second trip to Pace', async () => {

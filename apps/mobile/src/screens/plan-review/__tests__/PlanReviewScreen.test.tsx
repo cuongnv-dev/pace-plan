@@ -7,6 +7,7 @@ import { getPendingResult, setPendingResult } from '@/data/pendingResult';
 import { savePlan, saveProfile } from '@/data/planApi';
 import { clearPlanDraft, getPlanDraft, patchPlanDraft } from '@/data/planDraft';
 import { toIsoDate } from '@/i18n/isoDate';
+import { track } from '@/monitoring/analytics';
 import { planData } from '@/data/testData';
 import { checkPlan } from '@/screens/plan-generating/generating.logic';
 
@@ -18,6 +19,7 @@ jest.mock('expo-router', () => ({ useRouter: () => mockRouter, Stack: { Screen: 
 jest.mock('@/auth/SessionProvider', () => ({ useSession: () => ({ session: { user: { id: 'u1' } }, loading: false }) }));
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
+jest.mock('@/monitoring/analytics', () => ({ track: jest.fn() }));
 jest.mock('@/data/planApi', () => ({ savePlan: jest.fn(), saveProfile: jest.fn() }));
 const save = jest.mocked(savePlan);
 const saveP = jest.mocked(saveProfile);
@@ -228,6 +230,17 @@ describe('PlanReviewScreen: saving', () => {
     expect(saveP).toHaveBeenLastCalledWith('u1', personal);
     expect(save).toHaveBeenCalledTimes(2);
     expect(mockRouter.replace.mock.calls).toEqual([['/today']]);
+  });
+
+  it('counts one plan_created, only for the save that worked (Review Focus 3)', async () => {
+    save.mockResolvedValueOnce({ ok: false, error: 'network', firstResultSaved: false });
+    draft();
+    await render(<PlanReviewScreen />);
+    await tick();
+    await fireEvent.press(create());
+    expect(track).not.toHaveBeenCalled();
+    await fireEvent.press(create());
+    expect(jest.mocked(track).mock.calls).toEqual([['plan_created']]);
   });
 
   it('the plan failing with nothing stored does not reload', async () => {

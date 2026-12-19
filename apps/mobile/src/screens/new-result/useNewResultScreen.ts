@@ -13,6 +13,7 @@ import { usePlanData } from '@/data/PlanDataProvider';
 import { correctVdot, removeVdot, saveVdot } from '@/data/vdotApi';
 import { useSave } from '@/hooks/useSave';
 import { toIsoDate } from '@/i18n/isoDate';
+import { track } from '@/monitoring/analytics';
 
 import { initialValues, proposalView, resultValues } from './newResult.logic';
 
@@ -83,7 +84,10 @@ export function useNewResultScreen() {
     const write = async (): Promise<Write> => {
       if (update.kind === 'keep') return wrong ? removeVdot(wrong) : { ok: true }; // a new result that changes nothing has no button
       const next = { result, badConditions: proposal.badConditions, vdot: update.vdot };
-      return wrong ? correctVdot(wrong, next) : saveVdot({ userId: session.user.id, ...next });
+      if (wrong) return correctVdot(wrong, next);
+      const saved = await saveVdot({ userId: session.user.id, ...next });
+      if (saved.ok) track('vdot_updated'); // counts new results only: a correction is not one
+      return saved;
     };
     if (await save(write)) router.dismissTo('/pace');
   };

@@ -1,6 +1,7 @@
 import { FunctionsFetchError, FunctionsHttpError, isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import * as WebBrowser from 'expo-web-browser';
 
+import { forgetInstall } from '@/monitoring/analytics';
 import { reportFailure } from '@/monitoring/errors';
 
 import { e2eToken } from './e2eToken';
@@ -75,5 +76,10 @@ export async function deleteAccount(): Promise<DeleteAccountResult> {
   }
   // Local only: the server already removed the user and their sessions, so this must not depend on the network.
   await supabase.auth.signOut({ scope: 'local' });
+  try {
+    forgetInstall();
+  } catch {
+    // The account is gone: this must not turn the deletion into a failure.
+  }
   return { ok: true };
 }

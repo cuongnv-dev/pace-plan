@@ -1,6 +1,7 @@
 import { AuthApiError, AuthRetryableFetchError, FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
 import * as WebBrowser from 'expo-web-browser';
 
+import { forgetInstall } from '@/monitoring/analytics';
 import { reportFailure } from '@/monitoring/errors';
 
 import { deleteAccount, signInWithGoogle, signOut } from '../auth';
@@ -8,6 +9,7 @@ import { e2eToken } from '../e2eToken';
 import { supabase } from '../supabase';
 
 jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn() }));
+jest.mock('@/monitoring/analytics', () => ({ forgetInstall: jest.fn() }));
 jest.mock('@/monitoring/errors', () => ({ reportFailure: jest.fn() }));
 jest.mock('../e2eToken', () => ({ e2eToken: jest.fn(() => null) }));
 
@@ -128,10 +130,21 @@ describe('deleteAccount', () => {
     expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
   });
 
+  it('forgets the anonymous install id after a deletion, and a throw there does not undo it', async () => {
+    invoke.mockResolvedValue({ data: null, error: null } as never);
+    await deleteAccount();
+    expect(forgetInstall).toHaveBeenCalledTimes(1);
+    jest.mocked(forgetInstall).mockImplementationOnce(() => {
+      throw new Error('storage');
+    });
+    await expect(deleteAccount()).resolves.toEqual({ ok: true });
+  });
+
   it('returns network and stays signed in when the server cannot be reached', async () => {
     invoke.mockResolvedValue({ data: null, error: new FunctionsFetchError('offline') } as never);
     await expect(deleteAccount()).resolves.toEqual({ ok: false, error: 'network' });
     expect(auth.signOut).not.toHaveBeenCalled();
+    expect(forgetInstall).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -142,11 +155,13 @@ describe('deleteAccount', () => {
     auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: new AuthApiError('gone', 403, 'user_not_found') } as never);
     await expect(deleteAccount()).resolves.toEqual({ ok: true });
     expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(forgetInstall).toHaveBeenCalledTimes(1);
   });
 
   it('returns failed and stays signed in when the server refuses or errors', async () => {
     invoke.mockResolvedValue({ data: null, error: new FunctionsHttpError(new Response(null, { status: 500 })) } as never);
     await expect(deleteAccount()).resolves.toEqual({ ok: false, error: 'failed' });
     expect(auth.signOut).not.toHaveBeenCalled();
+    expect(forgetInstall).not.toHaveBeenCalled();
   });
 });

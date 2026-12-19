@@ -9,6 +9,7 @@ import { savePlan, saveProfile } from '@/data/planApi';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { clearPlanDraft, getPlanDraft, patchPlanDraft } from '@/data/planDraft';
 import { toIsoDate } from '@/i18n/isoDate';
+import { track } from '@/monitoring/analytics';
 
 import { reviewView } from './planReview.logic';
 
@@ -63,6 +64,7 @@ export function usePlanReviewScreen() {
       if (saved.firstResultSaved || getPlanDraft().profileTried) await reload();
       return fail(saved.error);
     }
+    track('plan_created'); // before the reload, which can fail on its own
     setPendingResult(null);
     clearPlanDraft();
     await reload();
