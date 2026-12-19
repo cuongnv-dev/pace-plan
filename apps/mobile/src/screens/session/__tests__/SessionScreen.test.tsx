@@ -20,7 +20,7 @@ const fm: PlanInput = {
 const EMPTY = 'Không có buổi tập trong ngày này';
 const load = (input: PlanInput = fm): Plan => {
   const plan = generatePlan(input);
-  mockPlanData = { status: 'ready', data: planData({ vdot: 50, active: { id: 1, input, plan } }), reload: jest.fn(async () => {}) };
+  mockPlanData = { status: 'ready', data: planData({ vdot: 50, active: { id: 1, input, plan, sessionIds: {} } }), reload: jest.fn(async () => {}) };
   return plan;
 };
 const close = () => fireEvent.press(screen.getByRole('button', { name: 'Đóng' }));
@@ -52,7 +52,7 @@ describe('SessionScreen', () => {
     const appliedOn = sessions[i + 1].date; // a newer VDOT that starts after the session
     mockPlanData.data = planData({
       vdot: 54,
-      active: { id: 1, input: fm, plan },
+      active: { id: 1, input: fm, plan, sessionIds: {} },
       vdotHistory: [
         { id: 2, vdot: 54, appliedOn, result: null },
         { id: 1, vdot: 50, appliedOn: '2026-01-01', result: null },

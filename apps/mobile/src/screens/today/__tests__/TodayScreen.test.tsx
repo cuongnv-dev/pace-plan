@@ -27,7 +27,7 @@ const goTo = (date: string) => {
 };
 const load = (input: PlanInput, vdot: number | null = input.vdot): Plan => {
   const plan = generatePlan(input);
-  mockPlanData = { status: 'ready', data: planData({ vdot, vdotHistory: vdot === null ? [] : [{ id: 1, vdot, appliedOn: '2026-01-01', result: null }], active: { id: 1, input, plan } }), reload: jest.fn(async () => {}) };
+  mockPlanData = { status: 'ready', data: planData({ vdot, vdotHistory: vdot === null ? [] : [{ id: 1, vdot, appliedOn: '2026-01-01', result: null }], active: { id: 1, input, plan, sessionIds: {} } }), reload: jest.fn(async () => {}) };
   return plan;
 };
 /** First quality session with a T step: T shows one pace. */

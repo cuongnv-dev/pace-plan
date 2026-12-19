@@ -16,7 +16,7 @@ jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData })
 const input: PlanInput = {
   goal: 'HM', today: '2026-12-16', raceDate: '2027-04-24', goalTimeS: 6300, runsPerWeek: 4, longRunDay: 6, currentKmPerWeek: 40, longestRunKm: 15, vdot: 50,
 };
-const active = { id: 1, input, plan: generatePlan(input) };
+const active = { id: 1, input, plan: generatePlan(input), sessionIds: {} };
 const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 

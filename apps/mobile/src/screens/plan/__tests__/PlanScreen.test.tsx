@@ -24,7 +24,7 @@ const goTo = (date: string) => {
 };
 const load = (input: PlanInput, id = 1): Plan => {
   const plan = generatePlan(input);
-  mockPlanData = { status: 'ready', data: { vdot: input.vdot, active: { id, input, plan }, profile: null }, reload: jest.fn(async () => {}) };
+  mockPlanData = { status: 'ready', data: { vdot: input.vdot, active: { id, input, plan, sessionIds: {} }, profile: null }, reload: jest.fn(async () => {}) };
   return plan;
 };
 const scrollTo = jest.mocked(ScrollView.prototype.scrollTo);

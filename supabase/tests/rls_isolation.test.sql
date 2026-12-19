@@ -16,8 +16,8 @@ insert into public.plans (id, user_id, input, weeks, peak_km, max_long_run_km, d
 insert into public.planned_sessions (id, user_id, plan_id, week_index, session_date, kind, steps)
   overriding system value
   values (901, '00000000-0000-0000-0000-00000000000b', 900, 1, '2027-01-04', 'easy', '[]');
-insert into public.run_logs (user_id, session_id, run_date, distance_m, duration_s, feel)
-  values ('00000000-0000-0000-0000-00000000000b', 901, '2027-01-04', 8000, 2880, 'ok');
+insert into public.run_logs (user_id, session_id, run_date, distance_m, duration_s, feel, health_uuid, started_at)
+  values ('00000000-0000-0000-0000-00000000000b', 901, '2027-01-04', 8000, 2880, 'ok', gen_random_uuid(), '2027-01-04 07:00+00');
 insert into public.profiles (user_id, display_name) values ('00000000-0000-0000-0000-00000000000b', 'B');
 
 -- Act as A.
@@ -35,8 +35,8 @@ select throws_ok(
     values ('00000000-0000-0000-0000-00000000000a', 900, 1, '2027-01-05', 'easy', '[]')$$,
   '42501', null, 'A cannot add a session to B''s plan');
 select throws_ok(
-  $$insert into public.run_logs (user_id, session_id, run_date, distance_m, duration_s, feel)
-    values ('00000000-0000-0000-0000-00000000000a', 901, '2027-01-04', 5000, 1800, 'ok')$$,
+  $$insert into public.run_logs (user_id, session_id, run_date, distance_m, duration_s, feel, health_uuid, started_at)
+    values ('00000000-0000-0000-0000-00000000000a', 901, '2027-01-04', 5000, 1800, 'ok', gen_random_uuid(), '2027-01-04 07:00+00')$$,
   '42501', null, 'A cannot log against B''s session');
 select throws_ok(
   $$insert into public.results (user_id, distance_m, duration_s, result_date, source)

@@ -1,4 +1,4 @@
-import type { IsoDate, Plan, PlanInput, RaceResult } from '@paceplan/core';
+import { planDays, type IsoDate, type Plan, type PlanInput, type RaceResult, type RunLog } from '@paceplan/core';
 
 import type { Json } from '@/auth/database.types';
 import { supabase } from '@/auth/supabase';
@@ -6,6 +6,7 @@ import { toIsoDate } from '@/i18n/isoDate';
 
 import { failure, type DataError, type Write } from './failure';
 import { fromPlanRows, toPlanRows } from './planRows.logic';
+import { loadRuns } from './runsApi';
 import { saveVdot } from './vdotApi';
 
 export type Profile = {
@@ -26,7 +27,10 @@ export type PlanData = {
   vdot: number | null;
   /** Newest first. */
   vdotHistory: VdotEntry[];
-  active: { id: number; input: PlanInput; plan: Plan } | null;
+  /** Synced runs from the active plan's first day, oldest first; empty without a plan. */
+  runs: RunLog[];
+  /** The id of each planned session by its day. */
+  active: { id: number; input: PlanInput; plan: Plan; sessionIds: Record<IsoDate, number> } | null;
   profile: Profile | null;
 };
 
@@ -64,20 +68,24 @@ export async function loadPlanData(): Promise<{ ok: true; data: PlanData } | { o
     weightKg: p.weight_kg,
     heightCm: p.height_cm,
   };
-  if (!plan.data) return { ok: true, data: { vdot: current, vdotHistory, active: null, profile } };
+  if (!plan.data) return { ok: true, data: { vdot: current, vdotHistory, runs: [], active: null, profile } };
 
-  const sessions = await supabase.from('planned_sessions').select('week_index, session_date, kind, steps').eq('plan_id', plan.data.id);
+  const sessions = await supabase.from('planned_sessions').select('id, week_index, session_date, kind, steps').eq('plan_id', plan.data.id);
   if (sessions.error) return failure(sessions);
   const row = plan.data as unknown as Parameters<typeof fromPlanRows>[0] & {
     id: number;
   };
   const rows = sessions.data as unknown as Parameters<typeof fromPlanRows>[1];
+  const built = fromPlanRows(row, rows);
+  const runs = await loadRuns(planDays(built).first);
+  if (!runs.ok) return runs;
   return {
     ok: true,
     data: {
       vdot: current,
       vdotHistory,
-      active: { id: row.id, input: row.input, plan: fromPlanRows(row, rows) },
+      runs: runs.runs,
+      active: { id: row.id, input: row.input, plan: built, sessionIds: Object.fromEntries(sessions.data.map((x) => [x.session_date, x.id])) },
       profile,
     },
   };

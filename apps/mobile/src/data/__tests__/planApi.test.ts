@@ -1,4 +1,4 @@
-import { generatePlan, type PlanInput } from '@paceplan/core';
+import { generatePlan, planDays, type PlanInput } from '@paceplan/core';
 
 import { fakeQuery } from '@/auth/__mocks__/supabase';
 import { supabase } from '@/auth/supabase';
@@ -128,7 +128,7 @@ describe('loadPlanData', () => {
     db.from.mockImplementation((() => fakeQuery({ data: null })) as never);
     expect(await loadPlanData()).toEqual({
       ok: true,
-      data: { vdot: null, vdotHistory: [], active: null, profile: null },
+      data: { vdot: null, vdotHistory: [], runs: [], active: null, profile: null },
     });
   });
 
@@ -148,6 +148,7 @@ describe('loadPlanData', () => {
           { id: 2, vdot: 52, appliedOn: '2026-12-17', result: { id: 9, distanceM: 10000, durationS: 2400, date: '2026-12-10', badConditions: true } },
           { id: 1, vdot: 50, appliedOn: '2026-11-01', result: null },
         ],
+        runs: [],
         active: null,
         profile: null,
       },
@@ -167,14 +168,27 @@ describe('loadPlanData', () => {
         max_long_run_km: rows.p_max_long_run_km,
       },
     });
-    const sessions = fakeQuery({ data: rows.p_sessions });
+    const sessions = fakeQuery({ data: rows.p_sessions.map((r, i) => ({ ...r, id: 100 + i })) });
+    const runRows = fakeQuery({
+      data: [{ health_uuid: 'a', started_at: '2026-12-15T07:00:00+00:00', run_date: '2026-12-15', distance_m: 8000, duration_s: 2700, avg_hr: 150, session_id: 100, free_run: false }],
+    });
     const profiles = fakeQuery({ data: profileRow });
-    db.from.mockImplementation(((t: string) => ({ vdot_history: vdots, plans, planned_sessions: sessions, profiles })[t]) as never);
+    db.from.mockImplementation(((t: string) => ({ vdot_history: vdots, plans, planned_sessions: sessions, run_logs: runRows, profiles })[t]) as never);
 
+    const sessionIds = Object.fromEntries(rows.p_sessions.map((r, i) => [r.session_date, 100 + i]));
     expect(await loadPlanData()).toEqual({
       ok: true,
-      data: { vdot: 52, vdotHistory: [{ id: 1, vdot: 52, appliedOn: '2026-12-10', result: null }], active: { id: 5, input, plan }, profile },
+      data: {
+        vdot: 52,
+        vdotHistory: [{ id: 1, vdot: 52, appliedOn: '2026-12-10', result: null }],
+        runs: [{ uuid: 'a', startedAt: '2026-12-15T07:00:00.000Z', date: '2026-12-15', distanceM: 8000, durationS: 2700, avgHr: 150, sessionId: 100, freeRun: false }],
+        active: { id: 5, input, plan, sessionIds },
+        profile,
+      },
     });
+    expect(runRows.calls).toContainEqual(['gte', ['run_date', planDays(plan).first]]);
+    expect(runRows.calls).toContainEqual(['order', ['started_at', { ascending: true }]]);
+    expect(sessions.calls).toContainEqual(['select', ['id, week_index, session_date, kind, steps']]);
     expect(vdots.calls).toContainEqual(['order', ['applied_at', { ascending: false }]]);
     expect(plans.calls).toContainEqual(['eq', ['status', 'active']]);
     expect(sessions.calls).toContainEqual(['eq', ['plan_id', 5]]);
@@ -187,9 +201,20 @@ describe('loadPlanData', () => {
     await loading;
   });
 
-  it('reads the profile without an active plan', async () => {
+  it('reads the profile without an active plan, and no runs', async () => {
     db.from.mockImplementation(((t: string) => fakeQuery({ data: t === 'profiles' ? profileRow : null })) as never);
-    expect(await loadPlanData()).toEqual({ ok: true, data: { vdot: null, vdotHistory: [], active: null, profile } });
+    expect(await loadPlanData()).toEqual({ ok: true, data: { vdot: null, vdotHistory: [], runs: [], active: null, profile } });
+    expect(db.from).not.toHaveBeenCalledWith('run_logs');
+  });
+
+  it('a failed run read fails the load', async () => {
+    const rows = toPlanRows(plan);
+    db.from.mockImplementation(((t: string) => {
+      if (t === 'plans') return fakeQuery({ data: { id: 5, input, weeks: rows.p_weeks, peak_km: rows.p_peak_km, max_long_run_km: rows.p_max_long_run_km } });
+      if (t === 'planned_sessions') return fakeQuery({ data: rows.p_sessions.map((r, i) => ({ ...r, id: i })) });
+      return fakeQuery(t === 'run_logs' ? NETWORK : { data: null });
+    }) as never);
+    expect(await loadPlanData()).toEqual({ ok: false, error: 'network' });
   });
 
   it('a failed profile read fails the load', async () => {
