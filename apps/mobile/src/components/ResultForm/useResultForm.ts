@@ -17,9 +17,10 @@ import {
 
 /**
  * Race result form state: what ResultForm shows, plus valid and submit() for the screen's pinned button.
- * onEdit runs on every change, so the screen can drop a result computed from older inputs. `initial` fills fields at the start.
+ * onEdit runs on every change, so the screen can drop a result computed from older inputs. `initial` fills fields at the start;
+ * `maxDate` is the last race day to pick (today when left out).
  */
-export function useResultForm({ onEdit, initial }: { onEdit?: () => void; initial?: Partial<FormValues> } = {}) {
+export function useResultForm({ onEdit, initial, maxDate }: { onEdit?: () => void; initial?: Partial<FormValues>; maxDate?: Date } = {}) {
   const { t } = useTranslation();
   const { values, getValues, edit, showsError } = useFormState<FormValues>(
     () => ({ distance: '5K', customKm: '', duration: '', date: new Date(), ...initial }),
@@ -51,7 +52,7 @@ export function useResultForm({ onEdit, initial }: { onEdit?: () => void; initia
     duration: values.duration,
     onDurationChange: (text: string) => edit({ duration: formatDurationInput(text, getValues().duration) }, 'duration'),
     date: values.date,
-    maxDate: new Date(),
+    maxDate: maxDate ?? new Date(),
     onDateChange: (date: Date) => edit({ date }),
     distanceError: errors.distance && showsError('customKm') ? t(`errors.${errors.distance}`, kmRange) : undefined,
     durationError: errors.duration && showsError('duration') ? t(`errors.${errors.duration}`, durationRange) : undefined,
