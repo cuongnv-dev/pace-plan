@@ -49,7 +49,7 @@ export const PAGES: Record<PageName, Page> = {
     sections: [
       {
         heading: 'Dữ liệu chúng tôi lưu',
-        body: 'Email từ tài khoản Google hoặc Apple bạn dùng để đăng nhập; với Google, cả tên và ảnh đại diện. Với Apple, bạn có thể ẩn email thật. Kết quả chạy bạn nhập, kể cả dấu "Điều kiện xấu (nóng, dốc, gió, ốm)"; VDOT; mục tiêu, thông tin tập luyện và giáo án; thời điểm bạn đồng ý với lưu ý khi tạo giáo án. Tên trong hồ sơ, năm sinh, giới tính, cân nặng và chiều cao chỉ được lưu khi bạn nhập.',
+        body: 'Email từ tài khoản Google hoặc Apple bạn dùng để đăng nhập; với Google, cả tên và ảnh đại diện. Với Apple, bạn có thể ẩn email thật. Kết quả chạy bạn nhập, kể cả dấu "Điều kiện xấu (nóng, dốc, gió, ốm)"; VDOT; mục tiêu, thông tin tập luyện và giáo án; thời điểm bạn đồng ý với lưu ý khi tạo giáo án. Tên trong hồ sơ, năm sinh, giới tính, cân nặng và chiều cao chỉ được lưu khi bạn nhập. Khi bạn đăng nhập, máy chủ cũng lưu địa chỉ IP và thông tin thiết bị của phiên đăng nhập.',
       },
       {
         heading: 'Dùng để làm gì',
@@ -61,7 +61,7 @@ export const PAGES: Record<PageName, Page> = {
       },
       {
         heading: 'Báo lỗi và thống kê',
-        body: 'Khi ứng dụng gặp lỗi, Sentry nhận báo cáo gồm loại máy, phiên bản iOS, vị trí lỗi trong ứng dụng và các yêu cầu mạng ngay trước đó, không kèm nội dung. PostHog đếm số lần mở ứng dụng, lưu giáo án và cập nhật VDOT, kèm loại máy, phiên bản iOS và kích thước màn hình. Hai dịch vụ này phân biệt các máy bằng mã riêng của máy hoặc của lần cài đặt, không gắn với tài khoản của bạn; vì vậy dữ liệu này không bị xóa khi bạn xóa tài khoản. Chúng không nhận tên, email, kết quả chạy, chỉ số VDOT hay thông tin cá nhân trong hồ sơ của bạn, và được cài đặt để không lưu địa chỉ IP. Dữ liệu này được lưu tại Liên minh châu Âu. Mỗi lần mở, ứng dụng hỏi Expo xem có bản cập nhật không. Expo nhận và lưu địa chỉ IP, thông tin về phiên bản ứng dụng và bản cập nhật, cùng một mã ngẫu nhiên của lần cài đặt, không gắn với tài khoản của bạn. Nếu ứng dụng bị dừng vì lỗi khi khởi động, Expo cũng nhận nội dung lỗi đó và xóa sau ba ngày. Dữ liệu này có thể được lưu ngoài Liên minh châu Âu.',
+        body: 'Khi ứng dụng gặp lỗi, Sentry nhận báo cáo gồm loại máy, phiên bản iOS, ngôn ngữ, múi giờ, vị trí lỗi trong ứng dụng và các yêu cầu mạng ngay trước đó, không kèm nội dung. PostHog đếm số lần mở ứng dụng, lưu giáo án và cập nhật VDOT, kèm loại máy, phiên bản iOS và kích thước màn hình. Hai dịch vụ này phân biệt các máy bằng mã riêng của máy hoặc của lần cài đặt, không gắn với tài khoản của bạn; vì vậy dữ liệu này không bị xóa khi bạn xóa tài khoản. Chúng không nhận tên, email, kết quả chạy, chỉ số VDOT hay thông tin cá nhân trong hồ sơ của bạn, và được cài đặt để không lưu địa chỉ IP. Dữ liệu này được lưu tại Liên minh châu Âu. Mỗi lần mở, ứng dụng hỏi Expo xem có bản cập nhật không. Expo nhận và lưu địa chỉ IP, thông tin về phiên bản ứng dụng và bản cập nhật, cùng một mã ngẫu nhiên của lần cài đặt, không gắn với tài khoản của bạn. Nếu ứng dụng bị dừng vì lỗi khi khởi động, Expo cũng nhận nội dung lỗi đó và xóa sau ba ngày. Dữ liệu này có thể được lưu ngoài Liên minh châu Âu.',
       },
       {
         heading: 'Lưu ở đâu',
