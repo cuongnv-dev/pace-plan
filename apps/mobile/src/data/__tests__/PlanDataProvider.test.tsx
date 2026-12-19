@@ -41,6 +41,31 @@ describe('usePlanData', () => {
     expect(result.current.data).toEqual(planData({ vdot: 52 }));
   });
 
+  it('only the newest reload writes: one that started earlier and ends later is dropped', async () => {
+    load.mockResolvedValueOnce({ ok: true, data: EMPTY });
+    const { result } = await renderHook(() => usePlanData(), { wrapper: wrapper('u1') });
+    const finish: ((v: Awaited<ReturnType<typeof loadPlanData>>) => void)[] = [];
+    load.mockImplementation(() => new Promise((r) => finish.push(r)));
+    await act(async () => {
+      void result.current.reload();
+      void result.current.reload();
+    });
+    await act(async () => finish[1]({ ok: true, data: planData({ vdot: 52 }) }));
+    expect(result.current.data?.vdot).toBe(52);
+    await act(async () => finish[0]({ ok: true, data: planData({ vdot: 45 }) }));
+    expect(result.current.data?.vdot).toBe(52);
+  });
+
+  it('a reload during the first load wins over it, whichever ends first', async () => {
+    const finish: ((v: Awaited<ReturnType<typeof loadPlanData>>) => void)[] = [];
+    load.mockImplementation(() => new Promise((r) => finish.push(r)));
+    const { result } = await renderHook(() => usePlanData(), { wrapper: wrapper('u1') });
+    await act(async () => void result.current.reload());
+    await act(async () => finish[1]({ ok: true, data: planData({ vdot: 52 }) }));
+    await act(async () => finish[0]({ ok: true, data: planData({ vdot: 45 }) }));
+    expect(result.current).toMatchObject({ status: 'ready', data: { vdot: 52 } });
+  });
+
   it('a failed load is an error', async () => {
     load.mockResolvedValue({ ok: false, error: 'network' });
     const { result } = await renderHook(() => usePlanData(), {
@@ -117,6 +142,19 @@ describe('usePlanData', () => {
         finish(ready(46));
         await late;
       });
+      expect(screen.getByText('ready 60')).toBeTruthy();
+    });
+
+    it("a late reload asked by the previous account does not drop the next one's first load", async () => {
+      load.mockResolvedValueOnce(ready(45));
+      const view = await render(tree('a'));
+      const reloadA = reload;
+      let finish: (v: Loaded) => void = () => {};
+      load.mockReturnValueOnce(new Promise((r) => (finish = r)));
+      await view.rerender(tree('b'));
+      load.mockResolvedValue(ready(46));
+      await act(() => reloadA());
+      await act(async () => finish(ready(60)));
       expect(screen.getByText('ready 60')).toBeTruthy();
     });
 

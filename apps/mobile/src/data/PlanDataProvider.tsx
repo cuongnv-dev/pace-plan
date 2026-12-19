@@ -1,4 +1,4 @@
-import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { setPendingResult } from './pendingResult';
 import { loadPlanData, type PlanData } from './planApi';
@@ -26,19 +26,25 @@ export function PlanDataProvider({ userId, children }: { userId: string | null; 
   // Kept with its owner, so one account's data is never shown to another.
   const [loaded, setLoaded] = useState<{ userId: string | null; state: Loaded }>({ userId: null, state: LOADING });
 
+  // Loads can end out of order: only the newest one writes, and only for the account that is still signed in.
+  const owner = useRef<string | null>(null);
+  const newest = useRef(0);
+
   const reload = async () => {
+    if (userId === null || owner.current !== userId) return; // asked by a screen of the previous account
+    const load = ++newest.current;
     setLoaded((prev) => (prev.state.status === 'error' ? { ...prev, state: LOADING } : prev)); // a retry must be seen; ready data stays on screen
     const state = toState(await loadPlanData());
-    // The account may have changed meanwhile: never replace the next one's data.
-    setLoaded((prev) => (prev.userId === userId ? { userId, state } : prev));
+    if (owner.current === userId && load === newest.current) setLoaded({ userId, state });
   };
 
   useEffect(() => {
     if (!userId) return;
-    let live = true; // a sign-out mid-load must not write the old user's data
-    void loadPlanData().then((res) => live && setLoaded({ userId, state: toState(res) }));
+    owner.current = userId;
+    const load = ++newest.current;
+    void loadPlanData().then((res) => owner.current === userId && load === newest.current && setLoaded({ userId, state: toState(res) }));
     return () => {
-      live = false;
+      owner.current = null;
       // The next account must not see this one's typed name and weight, nor its race result.
       setLoaded({ userId: null, state: LOADING });
       clearPlanDraft();
