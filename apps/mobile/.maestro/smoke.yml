@@ -9,6 +9,9 @@ appId: com.cuongnv.paceplan
     index: 1 # index 0 is the label above the field; only the field takes the keyboard. ".*" because the field label gains a hint or error
 - inputText: "2000"
 - assertVisible: "20:00" # a dropped or doubled keystroke would otherwise show up as a wrong VDOT
+- tapOn: # the label. While Maestro types, the number pad is hidden and "Tính" sits at the bottom; if the pad returns before the tap, its "0" key is hit. This touch makes the pad return or close first
+    text: "Thời gian.*"
+    index: 0
 - tapOn: "Tính"
 - assertVisible: "VDOT ước tính: 49,8"
 - assertVisible: "T, Threshold, 4 phút 16 giây mỗi km.*" # a zone row reads as one sentence

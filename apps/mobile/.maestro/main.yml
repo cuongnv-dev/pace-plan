@@ -11,6 +11,9 @@ appId: com.cuongnv.paceplan
     index: 1 # index 0 is the label above the field; only the field takes the keyboard
 - inputText: "2000"
 - assertVisible: "20:00" # a dropped or doubled keystroke would otherwise show up as a wrong VDOT
+- tapOn: # the label. While Maestro types, the number pad is hidden and "Tính" sits at the bottom; if the pad returns before the tap, its "0" key is hit. This touch makes the pad return or close first
+    text: "Thời gian.*"
+    index: 0
 - tapOn: "Tính"
 - assertVisible: "VDOT ước tính: 49,8"
 - tapOn: "Tạo giáo án"
@@ -23,6 +26,9 @@ appId: com.cuongnv.paceplan
     index: 1
 - eraseText # the field starts with a suggested time
 - inputText: "14500"
+- tapOn: # the label, see above
+    text: "Thời gian mục tiêu.*"
+    index: 0
 - tapOn: "Tiếp tục"
 
 # Profile: 40 km a week, longest run 15 km, 4 runs, consistent.
@@ -38,11 +44,17 @@ appId: com.cuongnv.paceplan
     text: "Km mỗi tuần, trung bình 6 tuần qua.*"
     index: 1
 - inputText: "40"
+- tapOn: # the label, see above
+    text: "Km mỗi tuần, trung bình 6 tuần qua.*"
+    index: 0
 - tapOn:
     text: "Số km.*"
     index: 1
 - eraseText # the field starts with a suggested value
 - inputText: "15"
+- tapOn: # the label, see above
+    text: "Số km.*"
+    index: 0
 - tapOn: "Tiếp tục"
 - extendedWaitUntil:
     visible: "Xem lại giáo án"
@@ -64,6 +76,9 @@ appId: com.cuongnv.paceplan
     index: 1
 - eraseText
 - inputText: "2100"
+- tapOn: # the label, see above
+    text: "Thời gian.*"
+    index: 0
 - tapOn: "Tính"
 - tapOn: "Lưu sửa đổi"
 - assertVisible: ".*47,0.*"
