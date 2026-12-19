@@ -43,10 +43,11 @@ export function usePlanGeneratingScreen() {
     router.replace('/create-plan/review');
   }, [finished, router, t]);
 
-  if (!('checked' in start)) return { steps: [], spins };
+  if (!('checked' in start)) return { steps: [], done, spins };
   const params = { vdot: formatOneDecimal(start.input.vdot), weeks: planVolume(start.checked.plan).weeks };
   return {
     steps: GENERATING_STEPS.slice(0, done + 1).map((key, i) => ({ key, text: t(`generating.${key}`, params), done: i < done })),
+    done,
     spins,
   };
 }

@@ -87,6 +87,16 @@ describe('PlanGeneratingScreen', () => {
     expect(screen.getByTestId('step-spinner').props.animating).toBe(!reduced);
   });
 
+  it.each([[false, 1, 3], [true, 0, 2]])('with Reduce Motion %s the logo lights %i bars at the start and %i after two steps', async (reduced, start, later) => {
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(reduced);
+    patchPlanDraft({ input: input() });
+    await render(<PlanGeneratingScreen />);
+    const lit = () => screen.queryAllByTestId('pace-bar-fill', { includeHiddenElements: true });
+    expect(lit()).toHaveLength(start);
+    await wait(2000);
+    expect(lit()).toHaveLength(later);
+  });
+
   it('an input typed yesterday is refreshed to today and stored with its plan', async () => {
     patchPlanDraft({ input: input({ today: day(-1) }) });
     await render(<PlanGeneratingScreen />);
