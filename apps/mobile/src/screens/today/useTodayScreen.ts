@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { sessionCard } from '@/components';
 import { useHealthSync } from '@/data/HealthSyncProvider';
 import { usePlanData } from '@/data/PlanDataProvider';
+import { useAppUpdate } from '@/hooks/useAppUpdate';
 import { useListKey } from '@/hooks/useListKey';
 import { planWeeks } from '@/data/planWeeks.logic';
 import { sessionPaces } from '@/data/sessionPaces.logic';
@@ -21,6 +22,7 @@ export function useTodayScreen() {
   const { status, data, reload } = usePlanData();
   const { available, connection } = useHealthSync();
   const today = useToday();
+  const onUpdate = useAppUpdate();
   const active = data?.active ?? null;
   const view = todayView(active?.plan ?? null, today);
 
@@ -41,6 +43,7 @@ export function useTodayScreen() {
     // Not ready yet: the screen shows loading or the retry.
     status: status === 'ready' ? null : status,
     onRetry: reload,
+    onUpdate,
     kind: view.kind,
     runs,
     card: view.kind === 'session' ? card(view.session, view.week) : view.kind === 'rest' ? card(view.next, view.week) : null,

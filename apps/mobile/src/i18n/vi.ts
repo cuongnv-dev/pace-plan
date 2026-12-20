@@ -10,6 +10,8 @@ const vi = {
     noPlan: 'Chưa có giáo án',
     finished: 'Giáo án đã kết thúc.',
     createPlan: 'Tạo giáo án',
+    update: 'Có bản mới',
+    updateNow: 'Cập nhật',
   },
   runs: {
     ofDay: 'Buổi đã chạy',
