@@ -221,8 +221,8 @@ export const PLAN_INPUT_LIMITS = {
   longestRunKm: { min: 5, max: 50 },
   /** Longest run in minutes, FM profile (Q-e1) [CHOSEN: about the span of the km bounds at E pace]. */
   longestRunMin: { min: 20, max: 300 },
-  /** Create-plan form (spec 5.4). */
-  runsPerWeek: { min: 3, max: 6 },
+  /** Create-plan form (spec 5, M1 step 4). HM 7: the book's tables run every day, "6 or 7 days if possible" (p301; owner 2026-12-21). */
+  runsPerWeek: { min: 3, max: { HM: 7, FM: 6 } },
 } as const;
 
 /** A session of an HM week: a code from `hmSession`, E minutes (a number, at E slow), or the race. */

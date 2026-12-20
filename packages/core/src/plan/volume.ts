@@ -1,12 +1,15 @@
 import { HM_VOLUME, VOLUME } from '../rules';
 import type { RunsPerWeek } from './types';
 
+/** FM runs a week as the FM tables index them; 7 (HM only) never passes validatePlanInput. */
+export const fmRuns = (runs: RunsPerWeek): Exclude<RunsPerWeek, 7> => (runs === 7 ? 6 : runs);
+
 /**
  * Staircase level of week `week` (1-based): one step every 4 weeks, whole km (spec 7.3). The runs/week cap only limits
  * growth: a runner above it keeps their km (owner Q-a1, 2026-12-14).
  */
 export const levelAt = (currentKm: number, runs: RunsPerWeek, week: number): number => {
-  const cap = VOLUME.peakCapKm[runs];
+  const cap = VOLUME.peakCapKm[fmRuns(runs)];
   let level = Math.floor(currentKm);
   const steps = Math.floor((week - 1) / VOLUME.stepEveryWeeks);
   for (let i = 0; i < steps; i++) {

@@ -3,6 +3,7 @@ import { BASIC, FM_2Q } from '../../rules';
 import { addDays, sessionKm, weekday } from '../dates';
 import { bookEasyRun, easyDays } from '../fill';
 import { kmForMinutes, longestRecentKm, minEasyRunKm, recentLongCapKm } from '../limits';
+import { fmRuns } from '../volume';
 import type { IsoDate, Plan, PlanInput, Session, Step, Week } from '../types';
 import { BASIC_RACE, BASIC_TABLE, type BasicCell, type BasicPiece } from './basicTable';
 import { fmCalendar, weeksToRace } from './calendar';
@@ -48,7 +49,7 @@ const basicKm = (s: Session) =>
  * week km is the sum of the sessions. More than 18 weeks repeat weeks 18–16 (D8). VDOT now throughout.
  */
 export const generateBasic = (input: PlanInput): Plan => {
-  const runs = input.runsPerWeek;
+  const runs = fmRuns(input.runsPerWeek);
   const paces = pacesForVdot(input.vdot);
   const calendar = fmCalendar(input.today, input.raceDate);
   const n = calendar.weeks.length;

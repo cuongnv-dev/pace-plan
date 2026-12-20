@@ -76,10 +76,25 @@ describe('book order and weekdays', () => {
     expect(first && sessionKm(first)).toBe(10);
   });
 
+  it.each(['2027-05-29', '2027-05-30'])('race %s, 7 runs: every day of the tables is run, strides on the printed days', (raceDate) => {
+    const input: PlanInput = { ...base, raceDate, runsPerWeek: 7, currentKmPerWeek: 70, longestRunKm: 18 };
+    const p = generatePlan(input);
+    expect(validatePlan(p, input)).toEqual([]);
+    for (const w of p.weeks.filter((x) => x.days === 7 && x !== p.weeks.at(-1))) expect(w.sessions, `week ${w.index}`).toHaveLength(7);
+    const sat24 = weekday(raceDate) === 6 ? addDays(raceDate, -1) : raceDate;
+    const strides = (wk: number) => [0, 1, 2, 3, 4, 5, 6].map((o) => {
+      const s = on(p, addDays(sat24, o - 6 - 7 * (24 - wk))); // Sunday of book week `wk` + o
+      return s?.kind === 'easy' ? (s.steps[1]?.repeat ?? 0) : null;
+    });
+    expect(strides(19)).toEqual([null, 8, 0, 0, null, 6, 0]);
+    expect(strides(20)).toEqual([null, 8, 0, 0, null, 6, 0]);
+    expect(strides(21)).toEqual([null, 8, 0, 0, null, 0, 0]);
+  });
+
   it('race on a Monday or Thursday, or a midweek long-run day: valid', () => {
     for (const raceDate of ['2027-05-24', '2027-05-27'])
       for (const longRunDay of [0, 2, 3, 6] as Weekday[])
-        for (const runsPerWeek of [3, 4, 5, 6] as const) {
+        for (const runsPerWeek of [3, 4, 5, 6, 7] as const) {
           const input: PlanInput = { ...base, raceDate, longRunDay, runsPerWeek };
           const p = generatePlan(input);
           expect(validatePlan(p, input), `${raceDate} ${longRunDay} ${runsPerWeek}`).toEqual([]);
@@ -92,7 +107,7 @@ describe('generatePlan HM (book chapter 13)', () => {
   it('gives a valid plan for every grid case', () => {
     let checked = 0;
     let unblocked = 0;
-    for (const runsPerWeek of [3, 4, 5, 6] as const)
+    for (const runsPerWeek of [3, 4, 5, 6, 7] as const)
       for (const n of [12, 16, 20, 24, 26])
         for (const currentKmPerWeek of [10, 30, 60, 90])
           for (const longRunDay of [0, 2, 5, 6] as Weekday[])
@@ -133,7 +148,7 @@ describe('generatePlan HM (book chapter 13)', () => {
                 expect(all.filter((s) => s.kind === 'long' && daysBetween(s.date, input.raceDate) <= 6), label).toEqual([]);
                 checked++;
               }
-    expect(checked).toBe(1920);
+    expect(checked).toBe(2400);
     expect(unblocked).toBeGreaterThan(400);
   }, GRID_TIMEOUT_MS);
 

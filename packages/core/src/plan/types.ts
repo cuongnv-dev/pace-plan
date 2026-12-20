@@ -3,7 +3,7 @@ export type IsoDate = string;
 /** 0 = Monday … 6 = Sunday. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type Goal = 'HM' | 'FM';
-export type RunsPerWeek = 3 | 4 | 5 | 6;
+export type RunsPerWeek = 3 | 4 | 5 | 6 | 7;
 /** `pre` is week 0 (leftover days before the first Monday). */
 export type Phase = 'pre' | 'I' | 'II' | 'III' | 'IV';
 /** `W` = walking (Basic plan); it has no pace. */

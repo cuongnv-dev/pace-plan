@@ -39,9 +39,12 @@ describe('validatePlanInput', () => {
     expect(validatePlanInput({ ...valid, vdot: 85.1 })).toEqual(['vdotOutOfRange']);
   });
 
-  it('needs 3 to 6 whole runs per week (spec 5.4), instead of crashing on others', () => {
+  it('needs 3 to 7 whole runs per week, 6 for FM (spec 5), instead of crashing on others', () => {
     const runs = (n: number) => validatePlanInput({ ...valid, runsPerWeek: n as PlanInput['runsPerWeek'] });
-    expect(runs(7)).toEqual(['runsOutOfRange']);
+    expect(runs(7)).toEqual([]); // HM: the book's tables have 7 days
+    expect(runs(8)).toEqual(['runsOutOfRange']);
+    expect(validatePlanInput({ ...valid, goal: 'FM', goalTimeS: 14400, runsPerWeek: 7 })).toEqual(['runsOutOfRange']);
+    expect(validatePlanInput({ ...valid, goal: 'FM', goalTimeS: 14400, runsPerWeek: 6 })).toEqual([]);
     expect(runs(2)).toEqual(['runsOutOfRange']);
     expect(runs(4.5)).toEqual(['runsOutOfRange']);
     expect(runs(3)).toEqual([]);
