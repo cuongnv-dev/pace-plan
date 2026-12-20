@@ -1,5 +1,5 @@
 import {
-  formatKm, formatMinSec, formatOneDecimal, formatPace, sessionKm, sessionMinutes, WARM_UP_BELOW_KM, zoneKm, type Session, type Step, type StepZone, type ZonePaces,
+  formatKm, formatMinSec, formatOneDecimal, formatPace, restsAfterLastRep, sessionKm, sessionMinutes, WARM_UP_BELOW_KM, zoneKm, type Session, type Step, type StepZone, type ZonePaces,
 } from '@paceplan/core';
 import type { TFunction } from 'i18next';
 
@@ -53,13 +53,13 @@ function stepText({ zone, distanceM = 0, durationS, repeat }: Step, t: TFunction
   return repeat && repeat > 1 ? t('session.reps', { times: repeat, text: size }) : size;
 }
 
-/** "Nghỉ hoàn toàn 1 phút giữa các lần"; null when the step has no recovery. */
-function restText({ repeat = 1, recoveryM, recoveryS, recovery }: Step, t: TFunction): string | null {
-  if (!recoveryM && !recoveryS) return null;
+/** "Nghỉ hoàn toàn 1 phút giữa các lần", or "sau mỗi lần" when `afterLast`; null when there is nothing to rest for. */
+function restText({ repeat = 1, recoveryM, recoveryS, recovery }: Step, afterLast: boolean, t: TFunction): string | null {
+  if ((!recoveryM && !recoveryS) || (repeat === 1 && !afterLast)) return null;
   const rest = recoveryM
     ? t('session.recovery.jog', { rest: distanceText(recoveryM, t) })
     : t(`session.recovery.${recovery ?? 'unknown'}`, { rest: durationText(recoveryS ?? 0, t) });
-  return repeat > 1 ? t('session.betweenReps', { rest }) : rest;
+  return repeat > 1 ? t(afterLast ? 'session.afterEachRep' : 'session.betweenReps', { rest }) : rest;
 }
 
 const paceText = (zone: StepZone, paces: ZonePaces): string | null =>
@@ -73,18 +73,21 @@ const zoneName = (step: Step, t: TFunction): string | null =>
   step.zone === 'W' || step.zone === 'race' ? null : isStrides(step) ? t('session.strides') : t(`zones.${step.zone}.name`);
 
 /** One line per step, a repeated block written once. */
-export const sessionLines = (session: Session, paces: ZonePaces, t: TFunction): SessionLine[] =>
-  groupSteps(session.steps).flatMap(({ times, steps }, g, groups) =>
-    steps.map((step, i) => ({
+export const sessionLines = (session: Session, paces: ZonePaces, t: TFunction): SessionLine[] => {
+  let at = 0; // where the group starts in session.steps
+  return groupSteps(session.steps).flatMap(({ times, steps }) => {
+    const start = at;
+    at += times * steps.length;
+    return steps.map((step, i) => ({
       zone: step.zone,
       name: zoneName(step, t),
       text: stepText(step, t),
-      // The last step of a session has nothing to recover for.
-      rest: times === 1 && g === groups.length - 1 && (step.repeat ?? 1) === 1 ? null : restText(step, t),
+      rest: restText(step, restsAfterLastRep(session.steps, start + i), t),
       pace: paceText(step.zone, paces),
       ...(times > 1 && i === 0 ? { times, blockLines: steps.length } : {}),
-    })),
-  );
+    }));
+  });
+};
 
 /** The lines as the card draws them: each repeated block together, every other line alone. */
 export function lineBlocks(lines: SessionLine[]): SessionLine[][] {

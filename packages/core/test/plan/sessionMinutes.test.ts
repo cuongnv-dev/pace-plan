@@ -13,10 +13,19 @@ describe('sessionMinutes', () => {
     expect(of([{ zone: 'E', durationS: 600 }, { zone: 'T', durationS: 300, distanceM: 1200, repeat: 4, recoveryS: 60, recovery: 'rest' }])).toEqual({ min: 33, max: 33 });
   });
 
-  it('counts the rest of a single rep only when a step follows', () => {
+  it('counts the rest after the last rep only before another fast step (owner 2026-12-20)', () => {
     const t: Step = { zone: 'T', durationS: 600, recoveryS: 120, recovery: 'rest' };
+    const e: Step = { zone: 'E', durationS: 600 };
     expect(of([t]).min).toBe(10);
-    expect(of([t, { zone: 'E', durationS: 600 }]).min).toBe(22);
+    expect(of([t, e]).min).toBe(20);
+    expect(of([t, e, t]).min).toBe(32);
+    expect(of([{ ...t, repeat: 2 }, t, e]).min).toBe(44);
+    expect(of([{ ...t, repeat: 2 }, e]).min).toBe(32);
+  });
+
+  it('a run/walk rep keeps its walk before more easy running', () => {
+    const run: Step = { zone: 'E', durationS: 300, recoveryS: 60, recovery: 'walk' };
+    expect(of([run, { zone: 'E', durationS: 300 }], 'easy').min).toBe(11);
   });
 
   it('a jog by distance is run at E pace', () => {

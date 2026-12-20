@@ -46,7 +46,7 @@ const toSteps = (pieces: Piece[], paces: ZonePaces): Step[] => {
       } else Object.assign(prev, { recoveryS: p.rest * 60, recovery: 'rest' });
     } else if ('x' in p) {
       const step = { ...repStep(p.rep, p.x, paces), ...recOf(p.rec) };
-      // T reps with no printed rest: 1 min per 5 min of rep (DANIELS p354, as the continuous-T split).
+      // T reps with no printed rest: 1 min per 5 min of rep (DANIELS p354).
       if (!p.rec && step.zone === 'T') Object.assign(step, { recoveryS: tRestS(mToKm(step.distanceM ?? 0), paces.T), recovery: 'rest' });
       steps.push(step);
     }
@@ -91,17 +91,7 @@ const cut = (steps: Step[], zone: Fast, cap: number): Step[] => {
   return out;
 };
 
-/** A continuous T (also a rep group cut to one rep) over the limit becomes equal reps with 1 min rest per 5 min of rep (D13). */
-const splitT = (s: Step, tPace: number): Step => {
-  const timeS = (mToKm(s.distanceM ?? 0) * tPace);
-  const limitS = QUALITY_LIMITS.T.maxContinuousMinutes * 60;
-  if (s.zone !== 'T' || (s.repeat ?? 1) > 1 || timeS <= limitS) return s;
-  const count = Math.ceil(timeS / limitS - 1e-9);
-  const repM = floorTo((s.distanceM ?? 0) / count, 100);
-  return { zone: 'T', distanceM: repM, repeat: count, recoveryS: tRestS(mToKm(repM), tPace), recovery: 'rest' };
-};
-
-/** One FM session from a book cell: the cell's shape, cut to this week's zone caps (spec 7.3; Plan 2e-a). */
+/** One FM session from a book cell: the cell's shape, cut to this week's zone caps; a printed continuous T stays whole (owner 2026-12-20) (spec 7.3; Plan 2e-a). */
 export const fmSession = (cell: Cell, { weekKm, paces, longCapKm, byTime }: FmCtx): FmSession => {
   const flag = cell.optional ? { optional: true as const } : {};
   const long = cell.pieces.find((p) => 'z' in p && p.z === 'L');
@@ -125,5 +115,5 @@ export const fmSession = (cell: Cell, { weekKm, paces, longCapKm, byTime }: FmCt
     }
   }
   if (!steps.some((s) => FAST.includes(s.zone as Fast))) return { kind: 'easy' };
-  return { kind: 'quality', steps: steps.map((s) => splitT(s, paces.T)), ...flag };
+  return { kind: 'quality', steps, ...flag };
 };

@@ -43,7 +43,6 @@ describe('sessionLines', () => {
     ['a plan saved before the kind of recovery', { zone: 'T', distanceM: 800, repeat: 5, recoveryS: 120 }, '5 × 800 m', 'Nghỉ 2 phút giữa các lần'],
     ['a short distance', { zone: 'E', distanceM: 200 }, '200 m', null],
     ['run and walk', { zone: 'E', durationS: 60, distanceM: 179, repeat: 15, recoveryS: 60, recovery: 'walk' }, '15 × 1 phút', 'Đi bộ 1 phút giữa các lần'],
-    ['one rep keeps its rest before another step', { zone: 'T', distanceM: 3200, repeat: 1, recoveryS: 120, recovery: 'rest' }, '3,2 km', 'Nghỉ hoàn toàn 2 phút'],
     ['a rest of 0 s is not shown', { zone: 'T', distanceM: 1000, repeat: 3, recoveryS: 0 }, '3 × 1 km', null],
     ['999 m stays in metres, 1200 m and 1600 m reps are km', { zone: 'I', distanceM: 1200, repeat: 3, recoveryM: 1600 }, '3 × 1,2 km', 'Chạy nhẹ 1,6 km giữa các lần'],
     ['a recovery of minutes and seconds', { zone: 'T', distanceM: 999, repeat: 3, recoveryS: 210, recovery: 'jog' }, '3 × 999 m', 'Chạy nhẹ 3 phút 30 giây giữa các lần'],
@@ -72,12 +71,19 @@ describe('sessionLines', () => {
   });
 });
 
-describe('a rest at the end', () => {
+describe('the rest after the last rep (owner 2026-12-20)', () => {
   const T: Step = { zone: 'T', distanceM: 3200, recoveryS: 120, recovery: 'rest' };
   const rests = (steps: Step[]) => lines(steps).map((l) => l.rest);
-  it('is left out after the last step, kept before another one, between reps and inside a repeated block', () => {
+  it('reps before another fast step rest after each one; the last fast step goes straight into the easy run', () => {
+    const steps: Step[] = [{ zone: 'E', durationS: 2400 }, { ...T, distanceM: 2400, repeat: 2 }, { ...T, repeat: 1, recoveryS: 60 }, { zone: 'E', distanceM: 3200 }];
+    expect(rests(steps)).toEqual([null, 'Nghỉ hoàn toàn 2 phút sau mỗi lần', null, null]);
+  });
+
+  it('is left out at the end, kept when a fast step still comes, between reps and inside a repeated block', () => {
     expect(rests([E2, T])).toEqual([null, null]);
-    expect(rests([T, E2])[0]).toBe('Nghỉ hoàn toàn 2 phút');
+    expect(rests([T, E2])).toEqual([null, null]);
+    expect(rests([T, { ...T, distanceM: 1600 }])).toEqual(['Nghỉ hoàn toàn 2 phút', null]);
+    expect(rests([T, E2, { ...T, distanceM: 1600 }])).toEqual(['Nghỉ hoàn toàn 2 phút', null, null]);
     expect(rests([{ ...T, repeat: 1 }])).toEqual([null]);
     expect(rests([{ ...T, repeat: 2 }])).toEqual(['Nghỉ hoàn toàn 2 phút giữa các lần']);
     expect(rests([E2, T, E2, T])).toEqual([null, 'Nghỉ hoàn toàn 2 phút']);

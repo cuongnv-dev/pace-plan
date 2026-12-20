@@ -107,7 +107,7 @@ export const LONG_RUN = {
 
 /**
  * Fast portion of one quality session. M: 30% of a week under 64 km, else min(20%, 29 km); always ≤ 110 min.
- * T: ≤ 10% and ≤ 24 km; a continuous T run ≤ 20 min; T reps rest 1 min per 5 min of rep (p354). No "≥ 80% easy" rule: not in the book (owner 2026-12-14).
+ * T: ≤ 10% and ≤ 24 km; a continuous T run ≤ 20 min (about 20 in the book, p91–93), but a longer block printed in an FM table stays whole (owner 2026-12-20); T reps rest 1 min per 5 min of rep (p354). No "≥ 80% easy" rule: not in the book (owner 2026-12-14).
  * [DANIELS Fig 4.1, p88, p354; floors CHOSEN] spec 7.3
  */
 export const QUALITY_LIMITS = {
