@@ -1,19 +1,16 @@
 import type { ZonePaces } from '../../paces';
-import { FM_2Q, HM_SESSIONS, LONG_RUN, QUALITY_LIMITS, SESSION_TEMPLATES as TPL } from '../../rules';
-import { KM_EPS, floorTo, kmForMinutes, zoneLimitKm } from '../limits';
+import { FM_2Q, LONG_RUN, QUALITY_LIMITS } from '../../rules';
+import { floorTo, kmForMinutes } from '../limits';
 import type { Step } from '../types';
 import type { Cell, Piece, Rec, Rep } from './tables';
 
-/** `byTime`: a time-based plan (Table 14.8): the book's minutes stand, zone caps do not cut them (D19). */
-export type FmCtx = { weekKm: number; paces: ZonePaces; longCapKm: number; byTime?: boolean };
+/** `weekKm` sizes the 5-week cycle's sessions, whose table prints none. */
+export type FmCtx = { weekKm: number; paces: ZonePaces; longCapKm: number };
 /** `easy`: the day becomes an E + strides run sized by the week's E fill. */
 export type FmSession = { kind: 'long' | 'quality'; steps: Step[]; optional?: true } | { kind: 'easy' };
 
 type Fast = 'M' | 'T' | 'I' | 'R';
-const FAST: Fast[] = ['M', 'T', 'I', 'R'];
 const mToKm = (m: number) => m / 1000;
-const totalKm = (steps: Step[], zone: Fast) =>
-  steps.filter((s) => s.zone === zone).reduce((a, s) => a + mToKm((s.distanceM ?? 0) * (s.repeat ?? 1)), 0);
 /** Book miles to metres, rounded to 100 m (D1). */
 const miM = (mi: number) => Math.round(mi * FM_2Q.mileKm * 10) * 100;
 
@@ -68,52 +65,15 @@ const toSteps = (pieces: Piece[], paces: ZonePaces): Step[] => {
   return steps;
 };
 
-/** Cut `zone` to `cap` km from the end of the cell: drop reps of the last group, else shorten the last block in `continuousRoundKm` steps (D2). */
-const cut = (steps: Step[], zone: Fast, cap: number): Step[] => {
-  const out = [...steps];
-  let total = totalKm(out, zone);
-  for (let i = out.length - 1; i >= 0 && total > cap + KM_EPS; i--) {
-    const s = out[i];
-    if (!s || s.zone !== zone) continue;
-    const km = mToKm((s.distanceM ?? 0) * (s.repeat ?? 1));
-    const allowed = cap - (total - km);
-    let next: Step | null = null;
-    if (s.repeat !== undefined) {
-      const n = Math.floor((allowed * 1000) / (s.distanceM ?? 1) + 1e-9);
-      if (n >= 1) next = { ...s, repeat: n };
-    } else if (floorTo(allowed, TPL.T.continuousRoundKm) > 0) {
-      next = { zone: s.zone, distanceM: floorTo(allowed, TPL.T.continuousRoundKm) * 1000, ...(s.recoveryS ? { recoveryS: s.recoveryS, recovery: s.recovery } : {}) };
-    }
-    total += (next ? mToKm((next.distanceM ?? 0) * (next.repeat ?? 1)) : 0) - km;
-    if (next) out[i] = next;
-    else out.splice(i, 1);
-  }
-  return out;
-};
-
-/** One FM session from a book cell: the cell's shape, cut to this week's zone caps; a printed continuous T stays whole (owner 2026-12-20) (spec 7.3; Plan 2e-a). */
-export const fmSession = (cell: Cell, { weekKm, paces, longCapKm, byTime }: FmCtx): FmSession => {
+/** One FM session from a book cell, every piece at its printed size (owner 2026-12-20); only a long run has a cap (spec 7.3). */
+export const fmSession = (cell: Cell, { paces, longCapKm }: Pick<FmCtx, 'paces' | 'longCapKm'>): FmSession => {
   const flag = cell.optional ? { optional: true as const } : {};
   const long = cell.pieces.find((p) => 'z' in p && p.z === 'L');
   if (long && 'z' in long && long.z === 'L') {
     // "L 150" (time table) is a long run of at most 150 min, like `maxMin`.
     const maxMin = 'min' in long ? long.min : 'maxMin' in long ? long.maxMin : undefined;
-    const km = floorTo(Math.min(('km' in long && long.km) || Infinity, maxMin ? kmForMinutes(maxMin, paces.E.slow) : Infinity, longCapKm), LONG_RUN.roundKm);
+    const km = floorTo(Math.min(('km' in long && long.km) || Infinity, maxMin ? (maxMin * 60) / paces.E.slow : Infinity, longCapKm), LONG_RUN.roundKm);
     return km > 0 ? { kind: 'long', steps: [{ zone: 'E', distanceM: km * 1000 }], ...flag } : { kind: 'easy' };
   }
-  let steps = toSteps(cell.pieces, paces);
-  const parts = (['T', 'I', 'R'] as const).filter((z) => steps.some((s) => s.zone === z)).length;
-  for (const zone of byTime ? [] : FAST) {
-    if (!steps.some((s) => s.zone === zone)) continue;
-    const cap = zoneLimitKm(zone, weekKm, paces[zone]) / (zone === 'M' ? 1 : parts);
-    const floor = zone === 'M' ? 0 : parts > 1 ? HM_SESSIONS.combo.floorKm[zone] : QUALITY_LIMITS.floorKm[zone];
-    const before = totalKm(steps, zone);
-    if (cap < floor - KM_EPS) steps = steps.filter((s) => s.zone !== zone);
-    else if (before > cap + KM_EPS) {
-      steps = cut(steps, zone, cap);
-      if (totalKm(steps, zone) < floor - KM_EPS) steps = steps.filter((s) => s.zone !== zone);
-    }
-  }
-  if (!steps.some((s) => FAST.includes(s.zone as Fast))) return { kind: 'easy' };
-  return { kind: 'quality', steps, ...flag };
+  return { kind: 'quality', steps: toSteps(cell.pieces, paces), ...flag };
 };

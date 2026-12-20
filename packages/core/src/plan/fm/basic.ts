@@ -76,7 +76,7 @@ export const generateBasic = (input: PlanInput): Plan => {
       for (const d of keep.slice(0, runs)) {
         const date = addDays(input.raceDate, -d);
         if (d === FM_2Q.raceWeekQ2Day) {
-          const q = fmSession(BASIC_RACE.q2, { weekKm: Infinity, paces, longCapKm: Infinity, byTime: true });
+          const q = fmSession(BASIC_RACE.q2, { paces, longCapKm: Infinity });
           // The shared cell builder calls it a rest; Table 14.2 prints 2:00 W, the one before the last E too.
           const steps = q.kind === 'easy' ? [] : q.steps.flatMap((s): Step[] => (s.recoveryS ? [{ ...s, recovery: 'walk' }, step('W', s.recoveryS / 60, paces)] : [s]));
           if (q.kind !== 'easy') sessions.push({ date, kind: q.kind, steps });

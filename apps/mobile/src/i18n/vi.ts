@@ -82,7 +82,6 @@ const vi = {
     notMain: {
       noFast: '6 tuần qua bạn chưa tập bài tốc độ nên giáo án này có thể nặng.',
       lowKm: 'Bạn đang chạy {{km}} km mỗi tuần nên giáo án này có thể nặng.',
-      fallback: 'Bạn chưa chạy đều đủ lâu nên giáo án Cơ bản hợp hơn.',
       basic: 'Với nền tập hiện tại, "{{plan}}" hợp hơn.',
       final18Time: 'Giống giáo án được gợi ý, nhưng tính theo phút.',
       final18: 'Với {{km}} km mỗi tuần, "{{plan}}" hợp hơn.',

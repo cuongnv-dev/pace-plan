@@ -166,7 +166,7 @@ describe.each(plans)('every session of a %s plan', (_id, input) => {
       const shown = card.parts.flatMap((part) => part.lines);
       expect(shown).toEqual(s.kind === 'race' ? [] : sessionLines(s, p, t)); // the race is its title and km
       expect(shown.length > 0).toBe(s.kind !== 'race');
-      expect(shown.length).toBeLessThanOrEqual(10);
+      expect(shown.length).toBeLessThanOrEqual(11); // Final 12 week 6: 5 T blocks with E between them
       expect(card.time === null).toBe(s.kind === 'race');
       for (const text of [card.title, card.km, card.time ?? '-', ...shown.flatMap((l) => [l.text, l.rest ?? '-', spokenLine(l, t)])]) {
         expect(text).not.toMatch(/\d:\d\d|\d{4} m\b/); // a duration never looks like a pace
