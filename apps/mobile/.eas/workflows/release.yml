@@ -43,7 +43,7 @@ jobs:
     params:
       build_id: ${{ needs.build.outputs.build_id }}
       profile: production
-      groups: ['Nội bộ']
+      # No `groups`: "Nội bộ" gets every build by itself, and Apple refuses to add one by hand.
   update:
     name: Publish the update
     needs: [find_build]
