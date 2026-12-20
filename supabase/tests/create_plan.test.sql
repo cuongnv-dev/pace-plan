@@ -1,7 +1,7 @@
 -- create_plan writes a plan and its sessions in one transaction (D3f, Review Focus 3).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(19);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@test.local'),
@@ -55,6 +55,24 @@ select results_eq(
   $$select (select count(*) from public.plans), (select status from public.plans where id = (select plan_id from ids where n = 2))$$,
   $$values (2::bigint, 'active'::text)$$,
   'a rejected create keeps the active plan');
+
+-- Size limits: the biggest plan the app makes has 158 sessions and 39 kB.
+select throws_ok(
+  $$select public.create_plan('{}', '[]', (select jsonb_agg(jsonb_build_object('week_index', 1, 'session_date', '2027-01-01'::date + i,
+    'kind', 'easy', 'steps', '[]'::jsonb)) from generate_series(1, 401) i), 40, 16, true)$$,
+  '22023', 'create_plan got a plan that is too large', 'no plan with more than 400 sessions');
+select throws_ok(
+  $$select public.create_plan(jsonb_build_object('goal', repeat('x', 200000)), '[]',
+    '[{"week_index":1,"session_date":"2027-03-01","kind":"easy","steps":[]}]', 40, 16, true)$$,
+  '22023', 'create_plan got a plan that is too large', 'no plan of more than 200 kB');
+select results_eq(
+  $$select (select count(*) from public.plans), (select status from public.plans where id = (select plan_id from ids where n = 2))$$,
+  $$values (2::bigint, 'active'::text)$$,
+  'a plan that is too large keeps the active plan');
+select lives_ok(
+  $$select public.create_plan('{}', '[]', (select jsonb_agg(jsonb_build_object('week_index', 1, 'session_date', '2027-01-01'::date + i,
+    'kind', 'easy', 'steps', '[]'::jsonb)) from generate_series(1, 400) i), 40, 16, true)$$,
+  '400 sessions are accepted');
 
 -- B sees none of A's plans.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000000b","role":"authenticated"}', true);

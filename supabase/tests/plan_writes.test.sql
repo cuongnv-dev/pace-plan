@@ -38,8 +38,8 @@ select lives_ok(
 select is((select status from public.plans where id = (select plan_id from ids)), 'archived', 'the old plan is archived');
 
 -- now() is fixed inside this transaction, so the log starts in the past and an edit must move updated_at to now().
-insert into public.run_logs (user_id, run_date, distance_m, duration_s, feel, created_at, updated_at)
-  values ('00000000-0000-0000-0000-00000000000a', '2027-01-04', 5000, 1800, 'ok', '2020-01-01', '2020-01-01');
+insert into public.run_logs (user_id, run_date, distance_m, duration_s, feel, health_uuid, started_at, created_at, updated_at)
+  values ('00000000-0000-0000-0000-00000000000a', '2027-01-04', 5000, 1800, 'ok', gen_random_uuid(), '2027-01-04 07:00+00', '2020-01-01', '2020-01-01');
 update public.run_logs set notes = 'windy' where user_id = '00000000-0000-0000-0000-00000000000a';
 select is((select updated_at from public.run_logs where notes = 'windy'), now(), 'editing a log moves updated_at');
 

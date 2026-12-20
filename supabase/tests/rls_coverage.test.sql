@@ -43,8 +43,8 @@ insert into public.plans (id, user_id, input, weeks, peak_km, max_long_run_km, d
 insert into public.planned_sessions (id, user_id, plan_id, week_index, session_date, kind, steps)
   overriding system value
   values (901, '00000000-0000-0000-0000-00000000000b', 900, 1, '2027-01-04', 'easy', '[]');
-insert into public.run_logs (user_id, session_id, run_date, distance_m, duration_s, feel)
-  values ('00000000-0000-0000-0000-00000000000b', 901, '2027-01-04', 8000, 2880, 'ok');
+insert into public.run_logs (user_id, session_id, run_date, distance_m, duration_s, feel, health_uuid, started_at)
+  values ('00000000-0000-0000-0000-00000000000b', 901, '2027-01-04', 8000, 2880, 'ok', gen_random_uuid(), '2027-01-04 07:00+00');
 insert into public.profiles (user_id, display_name) values ('00000000-0000-0000-0000-00000000000b', 'B');
 delete from auth.users where id = '00000000-0000-0000-0000-00000000000b';
 select is(

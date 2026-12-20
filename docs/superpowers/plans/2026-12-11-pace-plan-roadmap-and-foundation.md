@@ -50,7 +50,8 @@ Each plan below is written as its own file under `docs/superpowers/plans/` when 
 | 3a. Create plan + Today — `2026-12-13-plan-3a-create-plan-today.md` | 5.4; Today and Plan screens; runner profile step, `profiles` table, plan choice (design 5.6–5.7) | Done (Tasks 1–9; Tasks 1–2 in PR #26, #27) | — |
 | 3b. VDOT update, Pace history, Profile, reading pages — `2026-12-17-plan-3b-remaining-screens.md` | 5.6; 6 (Pace, Profile, reading pages); 7.5 (M1 rows); 7.10 | Done (Tasks 1–7) | Design `2026-12-17-remaining-m1-screens-design.md` approved |
 | 4. M1 release — `2026-12-19-plan-4-m1-release.md` | EAS Build/Update, TestFlight, Maestro E2E for the main flow, Sentry, PostHog events (spec 12) | Approved 2026-12-19, in progress | Apple Developer account; Sentry/PostHog projects; terms and privacy policy read by someone who knows Vietnamese data law; privacy policy also on a public web page |
-| 5. M2 sync + evaluation | Section 8 HealthKit config plugin + matching; 7.7, 7.8, 7.9; 7.5 (M2 rows) | — | Schema for HR/age/HRmax/workout IDs approved; Ch.9 table verified or dropped |
+| 5. Apple Health sync — `2026-12-19-plan-5-apple-health-sync.md` | Section 8 HealthKit native module + matching; 7.6 | Code done 2026-12-19 (Tasks 1–7, and the local part of Task 8). Open: cloud migration, TestFlight build, real-phone checks | Schema change approved (Task 2); a phone with real runs |
+| 5b. Run evaluation and feasibility | 7.5 (M2 rows); 7.7, 7.8, 7.9; the feel question; Ch.9 table gate | — | Plan 5 done; Schema for HRmax approved; Ch.9 table verified or dropped |
 | 6. M2 AI coach | Section 9: 9a → 9b → 9c (cut 9c then 9b if late) | — | App Review 5.1.3 read; agent tools + eval scenarios designed |
 
 Book check (2026-12-14): the owner approved `docs/superpowers/specs/2026-12-14-daniels-book-alignment-design.md`. It scopes in all six FM plans, a runner profile and plan choice for M1, so the M1 date (~2027-01-10) will slip; the owner chose scope over date.

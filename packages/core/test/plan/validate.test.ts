@@ -99,6 +99,15 @@ describe('validatePlan', () => {
     expect(rules(plan([week(0, 100, [[1, 'quality', t(25)], ...CLEAN.slice(1)])]))).toEqual(['qualityLimit']);
   });
 
+  it('lets the FM plans with printed T blocks run them over 20 min; the 5-week cycle only in its last 3 weeks (owner 2026-12-20)', () => {
+    const t25: Day[] = [[1, 'quality', [{ zone: 'T', distanceM: Math.round((1500 / P.T) * 1000) }]], ...CLEAN.slice(1)];
+    const four = [0, 1, 2, 3].map((i) => week(i, 100, t25));
+    const weeksOver = (fmPlan: Plan['fmPlan']) => validatePlan({ ...plan(four, 'FM'), fmPlan }, input).map((v) => [v.week, v.rule]);
+    for (const id of ['2Q', 'cycle4', 'final18', 'final12'] as const) expect(weeksOver(id)).toEqual([]);
+    expect(weeksOver('cycle5')).toEqual([[1, 'qualityLimit']]);
+    for (const id of ['basic', 'final18Time'] as const) expect(weeksOver(id)).toHaveLength(4);
+  });
+
   it('allows M up to 30% of a week under 64 km, and 20% from 64 km (DANIELS p354)', () => {
     const m = (km: number): Day => [3, 'quality', [{ zone: 'M', distanceM: km * 1000 }]];
     const days = (km: number): Day[] => [CLEAN[1] as Day, m(km), CLEAN[3] as Day, CLEAN[4] as Day];

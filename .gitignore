@@ -15,3 +15,10 @@ docs/superpowers/journal/
 
 # Agent notes and review recordings: local only. EAS ignores .gitignore files inside dot folders, so this must be here
 .superpowers/
+
+# Security audit reports: they list open defects, local only (public repo)
+security-audit-skill/
+FINAL-REPORT.md
+FINDINGS-DETAIL.md
+NEEDS-VALIDATION.md
+*.sarif

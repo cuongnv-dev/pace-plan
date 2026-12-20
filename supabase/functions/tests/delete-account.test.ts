@@ -51,7 +51,7 @@ async function userWithData(email: string) {
   if (plan.error) throw plan.error;
   const session = await db.from('planned_sessions').select('id').eq('plan_id', plan.data).single();
   if (session.error) throw session.error;
-  const log = await db.from('run_logs').insert({ user_id: id, session_id: session.data.id, run_date: '2027-01-04', distance_m: 8000, duration_s: 2700, feel: 'ok' });
+  const log = await db.from('run_logs').insert({ user_id: id, session_id: session.data.id, run_date: '2027-01-04', distance_m: 8000, duration_s: 2700, feel: 'ok', health_uuid: crypto.randomUUID(), started_at: '2027-01-04T07:00:00Z' });
   if (log.error) throw log.error;
   return { id, token };
 }

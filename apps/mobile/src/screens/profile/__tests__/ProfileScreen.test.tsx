@@ -12,17 +12,20 @@ jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 jest.mock('@/auth/auth', () => ({ signOut: jest.fn(async () => {}), deleteAccount: jest.fn() }));
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
+let mockHealth: { available: boolean; connection: string };
+jest.mock('@/data/HealthSyncProvider', () => ({ useHealthSync: () => mockHealth }));
 
 const input: PlanInput = {
   goal: 'HM', today: '2026-12-16', raceDate: '2027-04-24', goalTimeS: 6300, runsPerWeek: 4, longRunDay: 6, currentKmPerWeek: 40, longestRunKm: 15, vdot: 50,
 };
-const active = { id: 1, input, plan: generatePlan(input) };
+const active = { id: 1, input, plan: generatePlan(input), sessionIds: {} };
 const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockPlanData = { status: 'ready', data: planData(), reload: jest.fn() };
+  mockHealth = { available: true, connection: 'none' };
 });
 
 describe('ProfileScreen', () => {
@@ -74,6 +77,25 @@ describe('ProfileScreen', () => {
     await render(<ProfileScreen />);
     await press(name);
     expect(mockRouter.navigate).toHaveBeenCalledWith(route);
+  });
+
+  it.each([
+    ['none', 'Chưa kết nối'],
+    ['later', 'Chưa kết nối'],
+    ['on', 'Đã kết nối'],
+  ])('the Apple Health row (%s) says "%s" and opens its screen, with or without the plan data', async (connection, text) => {
+    mockHealth.connection = connection;
+    mockPlanData = { ...mockPlanData, status: 'error', data: null };
+    await render(<ProfileScreen />);
+    expect(screen.getByText(text)).toBeOnTheScreen();
+    await press(/Apple Health/);
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/apple-health');
+  });
+
+  it('a device without Apple Health has no row for it', async () => {
+    mockHealth.available = false;
+    await render(<ProfileScreen />);
+    expect(screen.queryByText('Apple Health')).toBeNull();
   });
 
   it('"Đăng xuất" signs out at once', async () => {

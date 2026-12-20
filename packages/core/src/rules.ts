@@ -107,7 +107,7 @@ export const LONG_RUN = {
 
 /**
  * Fast portion of one quality session. M: 30% of a week under 64 km, else min(20%, 29 km); always ≤ 110 min.
- * T: ≤ 10% and ≤ 24 km; a continuous T run ≤ 20 min; T reps rest 1 min per 5 min of rep (p354). No "≥ 80% easy" rule: not in the book (owner 2026-12-14).
+ * T: ≤ 10% and ≤ 24 km; a continuous T run ≤ 20 min (about 20 in the book, p91–93), but a longer block printed in an FM table stays whole (owner 2026-12-20); T reps rest 1 min per 5 min of rep (p354). No "≥ 80% easy" rule: not in the book (owner 2026-12-14).
  * [DANIELS Fig 4.1, p88, p354; floors CHOSEN] spec 7.3
  */
 export const QUALITY_LIMITS = {
@@ -201,8 +201,8 @@ export const GOAL_GAP = {
 /** Block / warn minimums. [CHOSEN; HM fewRuns and noPhaseI DANIELS p300, p303] spec 7.4 */
 export const MINIMUMS = {
   /** fewRuns: the book's HM plan has 5+ runs; noPhaseI: a plan of ≤ 18 weeks has no Phase I, fine only from 5 runs, 48 km and 4 weeks of consistent running. */
-  HM: { blockKm: 10, warnKm: 20, warnPeakKm: 30, warnLongRunKm: 14, fewRunsBelow: 5, noPhaseIMaxWeeks: 18, noPhaseIRuns: 5, noPhaseIKm: 48, noPhaseIConsistent: ['4-5', '6+'] },
-  FM: { blockKm: 20, warnKm: 40, warnPeakKm: 50, warnLongRunKm: 26, warnRuns: 3 },
+  HM: { blockKm: 10, warnKm: 20, warnPeakKm: 30, fewRunsBelow: 5, noPhaseIMaxWeeks: 18, noPhaseIRuns: 5, noPhaseIKm: 48, noPhaseIConsistent: ['4-5', '6+'] },
+  FM: { blockKm: 20, warnKm: 40, warnPeakKm: 50, warnRuns: 3 },
 } as const;
 
 /**
@@ -392,3 +392,6 @@ export const FM_SUGGEST = {
 
 /** Screen names only: easy running around the fast part is a warm-up / cool-down below this, a plain easy run from it. [CHOSEN; owner 2026-12-17] */
 export const WARM_UP_BELOW_KM = 4;
+
+/** Apple Health sync (spec 7.6): two workouts are one run when they overlap by more than this share of the shorter one. [CHOSEN; owner 2026-12-19] */
+export const RUN_SYNC = { sameRunOverlap: 0.5 } as const;

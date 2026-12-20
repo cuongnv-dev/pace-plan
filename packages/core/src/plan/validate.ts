@@ -7,6 +7,9 @@ import type { FmPlanId, Goal, IsoDate, Plan, PlanInput, Session, Week } from './
 /** FM plans by time (D19): the book's minutes stand over the zone caps; M over its limit is the `mOverCap` warning. */
 export const TIME_PLANS: readonly FmPlanId[] = ['final18Time', 'basic'];
 
+/** FM plans whose book tables print the continuous T blocks: those stand, also over 20 min (owner 2026-12-20). */
+const PRINTED_T_PLANS: readonly FmPlanId[] = ['2Q', 'cycle4', 'final18', 'final12'];
+
 export type ViolationRule =
   | 'oneSessionPerDay'
   | 'qualityLimit'
@@ -49,15 +52,18 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
     }
   }
 
-  for (const w of plan.weeks) {
+  for (const [i, w] of plan.weeks.entries()) {
     // Paces of the week's training VDOT (FM book blocks), else the input's.
     const paces = pacesForVdot(w.vdot ?? input.vdot);
 
-    // Fast km per session against this week's caps; a continuous T run ≤ 20 min.
+    // The 5-week cycle ends with 2Q's printed weeks.
+    const printedT = PRINTED_T_PLANS.includes(plan.fmPlan as FmPlanId) || (plan.fmPlan === 'cycle5' && plan.weeks.length - i <= FM_CYCLE5.tailWeeks);
+
+    // Fast km per session against this week's caps; a continuous T run ≤ 20 min unless the book prints it.
     for (const s of w.sessions) {
       // Time plans keep the book's minutes over the zone caps (D19); the 20-min continuous T rule still holds.
       const tooFast = !TIME_PLANS.includes(plan.fmPlan as FmPlanId) && (['T', 'I', 'R', 'M'] as const).some((zone) => zoneKm(s, zone) > zoneLimitKm(zone, w.km, paces[zone]) + KM_EPS);
-      const tooLongT = s.steps.some(
+      const tooLongT = !printedT && s.steps.some(
         (st) => st.zone === 'T' && !st.repeat && ((st.distanceM ?? 0) / 1000) * paces.T > QUALITY_LIMITS.T.maxContinuousMinutes * 60 + KM_EPS,
       );
       if (tooFast || tooLongT) out.push({ week: w.index, date: s.date, rule: 'qualityLimit' });

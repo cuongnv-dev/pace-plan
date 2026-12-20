@@ -14,7 +14,7 @@ const input: PlanInput = {
   vdot: 45,
 };
 const withGap = (gap: number, vdot = 45): PlanInput => ({ ...input, vdot, goalTimeS: raceTimeForVdot(HM, vdot + gap) });
-const plan = (peakKm: number, maxLongRunKm: number): Plan => ({ goal: 'FM', raceDate: input.raceDate, weeks: [], peakKm, maxLongRunKm });
+const plan = (peakKm: number): Plan => ({ goal: 'FM', raceDate: input.raceDate, weeks: [], peakKm, maxLongRunKm: 0 });
 
 describe('goalCheck (N = 12: N/6 = 2, N/4 = 3)', () => {
   it('labels the gap between the goal VDOT and the current VDOT', () => {
@@ -70,12 +70,12 @@ describe('checkMinimums', () => {
     expect(checkMinimums({ ...input, vdot: 30, currentKmPerWeek: 9, longestRunKm: 5 }, null).block).toEqual(['hmKmTooLow']);
   });
 
-  it('warns HM below 20 km/week, peak < 30 or max long run < 14 km', () => {
+  it('warns HM below 20 km/week or peak < 30', () => {
     // 24 weeks, 5 runs: no hmFewRuns / hmNoPhaseI.
     const hm: PlanInput = { ...input, raceDate: '2027-05-30', runsPerWeek: 5 };
     expect(checkMinimums({ ...hm, currentKmPerWeek: 15 }, null).warn).toEqual(['lowKm']);
-    expect(checkMinimums(hm, { ...plan(29, 13), goal: 'HM' }).warn).toEqual(['lowPeak', 'shortLongRun']);
-    expect(checkMinimums(hm, { ...plan(30, 14), goal: 'HM' })).toEqual({ block: [], warn: [], finishGoal: false, fmOverPredicts: false });
+    expect(checkMinimums(hm, { ...plan(29), goal: 'HM' }).warn).toEqual(['lowPeak']);
+    expect(checkMinimums(hm, { ...plan(30), goal: 'HM' })).toEqual({ block: [], warn: [], fmOverPredicts: false });
   });
 
   it('warns HM under 5 runs (the book plans 5+), and a short HM plan without a Phase I base', () => {
@@ -99,14 +99,19 @@ describe('checkMinimums', () => {
     expect(checkMinimums({ ...fm, currentKmPerWeek: 35 }, null).block).toEqual([]);
   });
 
-  it('labels an FM below the warn line a finish goal (3 runs/week)', () => {
-    const result = checkMinimums({ ...input, goal: 'FM', currentKmPerWeek: 50, runsPerWeek: 3 }, plan(60, 26));
-    expect(result).toEqual({ block: [], warn: ['threeRuns'], finishGoal: true, fmOverPredicts: false });
+  it('warns FM with 3 runs/week', () => {
+    const result = checkMinimums({ ...input, goal: 'FM', currentKmPerWeek: 50, runsPerWeek: 3 }, plan(60));
+    expect(result).toEqual({ block: [], warn: ['threeRuns'], fmOverPredicts: false });
+  });
+
+  it('a 99 km/week marathon plan has no warning, also when its longest run is a quality session (owner 2026-12-20)', () => {
+    const fm: PlanInput = { ...input, goal: 'FM', today: '2026-12-20', raceDate: '2027-03-21', goalTimeS: 9900, vdot: 52, currentKmPerWeek: 90, longestRunKm: 25, runsPerWeek: 6, fmPlan: '2Q' };
+    expect(checkMinimums(fm, generatePlan(fm))).toEqual({ block: [], warn: [], fmOverPredicts: false });
   });
 
   it('flags FM over-prediction when the peak is under 60 km', () => {
-    expect(checkMinimums({ ...input, goal: 'FM', currentKmPerWeek: 50 }, plan(55, 26)).fmOverPredicts).toBe(true);
-    expect(checkMinimums({ ...input, goal: 'FM', currentKmPerWeek: 50 }, plan(60, 26)).fmOverPredicts).toBe(false);
+    expect(checkMinimums({ ...input, goal: 'FM', currentKmPerWeek: 50 }, plan(55)).fmOverPredicts).toBe(true);
+    expect(checkMinimums({ ...input, goal: 'FM', currentKmPerWeek: 50 }, plan(60)).fmOverPredicts).toBe(false);
   });
 
   it('works on a generated plan', () => {

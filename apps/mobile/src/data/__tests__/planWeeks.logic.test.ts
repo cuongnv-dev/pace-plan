@@ -1,8 +1,9 @@
-import { addDays, daysBetween, generatePlan, sessionKm, type FmPlanId, type Plan, type PlanInput } from '@paceplan/core';
+import { addDays, daysBetween, generatePlan, mondayWeeks, sessionKm, weekSessionsKm, type FmPlanId, type Plan, type PlanInput, type RunLog } from '@paceplan/core';
 
 import { sessionTitle } from '@/components';
 import i18n from '@/i18n';
 
+import { runLog } from '../testData';
 import { planWeeks, spokenDay, spokenWeek } from '../planWeeks.logic';
 
 const t = i18n.t.bind(i18n);
@@ -85,6 +86,92 @@ describe('planWeeks', () => {
     const tags = views(plan).map((w) => w.tags);
     expect(new Set(tags.flat())).toEqual(new Set(['Tuần hồi phục', 'Giảm tải']));
     for (const list of tags) expect(list.length).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('what was run', () => {
+  const plan = generatePlan(hm);
+  const sessions = plan.weeks.flatMap((w) => w.sessions);
+  const sessionIds = Object.fromEntries(sessions.map((s, i) => [s.date, 100 + i]));
+  const week = mondayWeeks(plan)[2]; // 28/12 to 03/01
+  const planned = weekSessionsKm(week);
+  const [first, second] = week.sessions;
+  const restDay = Array.from({ length: 7 }, (_, i) => addDays(week.start, i)).find((d) => !sessionIds[d]) ?? '';
+  const run = (date: string, distanceM: number, patch: Partial<RunLog> = {}) => runLog({ uuid: `${date}-${distanceM}`, date, distanceM, ...patch });
+  const matched = (date: string, distanceM: number) => run(date, distanceM, { sessionId: sessionIds[date] });
+  const withRuns = (runs: RunLog[], of = plan, today = addDays(week.start, 6)) => planWeeks(of, today, t, { runs, sessionIds });
+  const shown = (runs: RunLog[]) => withRuns(runs)[2];
+  const dayOf = (runs: RunLog[], date: string) => shown(runs).days.find((d) => d.date === date);
+
+  it('a week says the km of every run, the planned km beside its total, and the percentage', () => {
+    const view = shown([matched(first.date, 8200), run(second.date, 10060), run(restDay, 6000, { freeRun: true }), run(addDays(week.start, -1), 5000)]);
+    const done = `Đã chạy 24,3/${planned} km (${Math.round((24.3 / planned) * 100)}%)`;
+    expect(view).toMatchObject({ total: `Tổng: ${planned} km`, done });
+    expect(view.label).toContain(`Tổng: ${planned} km, ${done}`);
+  });
+
+  it('more than planned is shown as it is', () => {
+    expect(shown([matched(first.date, planned * 1500)]).done).toContain('(150%)');
+  });
+
+  it('a week without runs, without `done` or still to come says nothing', () => {
+    expect(shown([]).done).toBeNull();
+    expect(views(plan).every((w) => w.done === null && w.days.every((d) => d.run === null))).toBe(true);
+    expect(withRuns([run(restDay, 5000)], plan, addDays(week.start, -1))[2].done).toBeNull();
+  });
+
+  it.each<[string, Plan['weeks'][number]['sessions']]>([
+    ['only the race planned', [sessions[sessions.length - 1]]],
+    ['nothing planned', []],
+  ])('a week with %s shows the km alone', (_n, kept) => {
+    const race = sessions[sessions.length - 1];
+    const bare = { ...plan, weeks: plan.weeks.map((w) => ({ ...w, sessions: w.sessions.filter((s) => kept.includes(s)) })) };
+    const runs = [run(addDays(race.date, -3), 5000, { freeRun: true }), matched(race.date, 21300)]; // the race is not in the week km
+    expect(withRuns(runs, bare, race.date).at(-1)?.done).toBe('Đã chạy 5 km');
+  });
+
+  it('a week where only the race was run says nothing: the race is not in the week km', () => {
+    const race = sessions[sessions.length - 1];
+    const last = withRuns([matched(race.date, 21300)], plan, race.date).at(-1);
+    expect(last?.done).toBeNull();
+    expect(last?.days.find((d) => d.date === race.date)?.run).toBe('21,3 km');
+  });
+
+  describe('race day', () => {
+    const race = sessions[sessions.length - 1];
+    const doneOf = (runs: RunLog[]) => withRuns([run(addDays(race.date, -3), 5000, { freeRun: true }), ...runs], plan, race.date).at(-1)?.done;
+
+    it('until a run is tied to the race, its unanswered runs are not in the week km; a free one is', () => {
+      expect(doneOf([run(race.date, 21300)])).toMatch(/^Đã chạy 5\//);
+      expect(doneOf([run(race.date, 21300), run(race.date, 2000, { freeRun: true })])).toMatch(/^Đã chạy 7\//);
+    });
+
+    it('once the race is tied, the other runs of that day count', () => {
+      expect(doneOf([matched(race.date, 21300), run(race.date, 2000)])).toMatch(/^Đã chạy 7\//);
+    });
+  });
+
+  it('a session day shows its matched run, not a free one, and says it', () => {
+    const day = dayOf([run(first.date, 3000, { freeRun: true }), matched(first.date, 8240)], first.date);
+    expect(day).toMatchObject({ run: '8,2 km', runKm: '8,2' });
+    expect(day?.label).toMatch(/, đã chạy 8,2 km$/);
+  });
+
+  it.each<[string, Partial<RunLog>]>([
+    ['an unanswered run', {}],
+    ['a free run', { freeRun: true }],
+    ['a run of another plan', { sessionId: 9 }],
+  ])('a session day does not show %s as done; the week counts it', (_n, patch) => {
+    const runs = [run(first.date, 8200, patch)];
+    expect(dayOf(runs, first.date)?.run).toBeNull();
+    expect(dayOf(runs, first.date)?.label).not.toContain('đã chạy');
+    expect(shown(runs).done).toContain('Đã chạy 8,2/');
+  });
+
+  it('a rest day shows its runs together', () => {
+    const day = dayOf([run(restDay, 3040), run(restDay, 5040, { freeRun: true })], restDay);
+    expect(day).toMatchObject({ session: null, run: '8,1 km' });
+    expect(day?.label).toMatch(/, Nghỉ, đã chạy 8,1 km$/);
   });
 });
 

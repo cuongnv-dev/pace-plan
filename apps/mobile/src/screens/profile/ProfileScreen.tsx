@@ -8,7 +8,7 @@ import { useProfileScreen } from './useProfileScreen';
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
-  const { listKey, status, onRetry, personal, goal, onNewPlan, help, legal, onSignOut, onDeleteAccount } = useProfileScreen();
+  const { listKey, status, onRetry, personal, goal, onNewPlan, appleHealth, help, legal, onSignOut, onDeleteAccount } = useProfileScreen();
   return (
     <View style={styles.screen}>
       {/* "automatic" clears the floating tab bar: without an ActionBar the content scrolls behind it.
@@ -35,6 +35,11 @@ export default function ProfileScreen() {
             </Section>
           </>
         )}
+        {appleHealth ? (
+          <Section>
+            <ListRow {...appleHealth} />
+          </Section>
+        ) : null}
         <Section title={t('profileTab.help')}>
           {help.map((link) => (
             <ListRow key={link.label} {...link} />

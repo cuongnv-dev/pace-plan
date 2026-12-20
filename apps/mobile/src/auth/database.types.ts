@@ -87,14 +87,14 @@ isOneToOne: false
                   ]
                 },"run_logs": {
                   Row: {
-                    "bad_conditions": boolean,"created_at": string,"distance_m": number,"duration_s": number,"feel": string,"id": number,"notes": string | null,"run_date": string,"session_id": number | null,"updated_at": string,"user_id": string
+                    "avg_hr": number | null,"bad_conditions": boolean,"created_at": string,"distance_m": number,"duration_s": number,"feel": string | null,"free_run": boolean,"health_uuid": string,"id": number,"notes": string | null,"run_date": string,"session_id": number | null,"started_at": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "bad_conditions"?: boolean,"created_at"?: string,"distance_m": number,"duration_s": number,"feel": string,"id"?: never,"notes"?: string | null,"run_date": string,"session_id"?: number | null,"updated_at"?: string,"user_id": string
+                    "avg_hr"?: number | null,"bad_conditions"?: boolean,"created_at"?: string,"distance_m": number,"duration_s": number,"feel"?: string | null,"free_run"?: boolean,"health_uuid": string,"id"?: never,"notes"?: string | null,"run_date": string,"session_id"?: number | null,"started_at": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "bad_conditions"?: boolean,"created_at"?: string,"distance_m"?: number,"duration_s"?: number,"feel"?: string,"id"?: never,"notes"?: string | null,"run_date"?: string,"session_id"?: number | null,"updated_at"?: string,"user_id"?: string
+                    "avg_hr"?: number | null,"bad_conditions"?: boolean,"created_at"?: string,"distance_m"?: number,"duration_s"?: number,"feel"?: string | null,"free_run"?: boolean,"health_uuid"?: string,"id"?: never,"notes"?: string | null,"run_date"?: string,"session_id"?: number | null,"started_at"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

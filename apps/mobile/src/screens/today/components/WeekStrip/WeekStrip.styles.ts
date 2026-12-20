@@ -26,6 +26,7 @@ export const styles = StyleSheet.create((theme, rt) => {
       backgroundColor: today ? theme.color.accent : 'transparent',
     }),
     mark: { minHeight: MARK, justifyContent: 'center' },
+    done: { paddingHorizontal: theme.space.md, paddingVertical: theme.space.sm },
     race: { width: MARK, height: MARK, borderRadius: theme.radius.sm, backgroundColor: theme.color.text },
   };
 });

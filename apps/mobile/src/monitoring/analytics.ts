@@ -3,7 +3,7 @@ import 'expo-sqlite/localStorage/install';
 import PostHog from 'posthog-react-native';
 import { AppState } from 'react-native';
 
-type UsageEvent = 'app_opened' | 'plan_created' | 'vdot_updated';
+type UsageEvent = 'app_opened' | 'plan_created' | 'vdot_updated' | 'health_synced' | 'session_matched';
 
 let client: PostHog | null = null;
 

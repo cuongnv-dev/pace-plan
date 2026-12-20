@@ -14,7 +14,7 @@ const entry = (id: number, vdot: number, appliedOn: string) => ({ id, vdot, appl
 const data = planData({
   vdot: 52,
   vdotHistory: [entry(2, 52, '2026-12-17'), entry(1, 50, '2026-11-01')],
-  active: { id: 1, input, plan },
+  active: { id: 1, input, plan, sessionIds: {} },
 });
 
 describe('sessionPaces', () => {

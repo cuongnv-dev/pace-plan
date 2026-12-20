@@ -31,7 +31,7 @@ export function scrubEvent(event: Event): Event {
 }
 
 /** Reports a refused request by status and error code only: a database message or detail can hold the row. */
-export function reportFailure(area: 'data' | 'auth' | 'delete-account', f: { status?: number; code?: string }): void {
+export function reportFailure(area: 'data' | 'auth' | 'delete-account' | 'health', f: { status?: number; code?: string }): void {
   const parts = [f.status, f.code].filter((p) => p !== undefined && p !== '');
   Sentry.captureMessage(`${area} failed${parts.length ? `: ${parts.join(' ')}` : ''}`, 'error');
 }

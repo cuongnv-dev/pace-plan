@@ -22,22 +22,23 @@ describe('fmSession', () => {
     expect(s.steps.filter((x) => x.zone === 'M').map((x) => x.distanceM)).toEqual([6000]);
     expect(zoneKm(s, 'T')).toBe(0); // T cap 2 km < T floor 3 -> removed
   });
-  it('splits a continuous T over 20 min into equal reps, 1 min rest per 5 min (D13)', () => {
-    const s = fmSession({ pieces: [{ z: 'E', mi: 2 }, { z: 'T', mi: 4 }, { z: 'E', mi: 1 }] }, ctx(400));
-    const t = s.kind !== 'easy' ? s.steps.find((x) => x.zone === 'T') : undefined;
-    expect(t).toMatchObject({ distanceM: 3200, repeat: 2, recoveryS: 120 });
+  it('keeps a printed continuous T whole, however long it takes, with its printed rest (owner 2026-12-20)', () => {
+    const E2 = { z: 'E', mi: 2 } as const;
+    const T4 = { z: 'T', mi: 4 } as const;
+    // 6.4 km at VDOT 35 is 36 min of T.
+    const s = fmSession({ pieces: [E2, T4, { rest: 4 }, T4, E2] }, { ...ctx(400), paces: pacesForVdot(35) });
+    expect(s.kind !== 'easy' && s.steps.filter((x) => x.zone === 'T')).toEqual([
+      { zone: 'T', distanceM: 6400, recoveryS: 240, recovery: 'rest' },
+      { zone: 'T', distanceM: 6400 },
+    ]);
   });
-  it('splits a T that does not divide evenly into reps of whole 100 m, rest from the rounded rep', () => {
-    const s = fmSession({ pieces: [{ z: 'E', mi: 1 }, { z: 'T', mi: 6.2 }, { z: 'E', mi: 1 }] }, ctx(400));
-    const t = s.kind !== 'easy' ? s.steps.find((x) => x.zone === 'T') : undefined;
-    const p = pacesForVdot(50);
-    expect(t).toMatchObject({ distanceM: 3300, repeat: 3, recoveryS: Math.floor((3.3 * p.T) / 60 / 5) * 60 });
-    expect((t?.distanceM ?? 1) % 100).toBe(0);
+  it('still cuts a continuous T to the T cap (10% of 50 km = 5 km)', () => {
+    const s = fmSession({ pieces: [{ z: 'E', mi: 2 }, { z: 'T', mi: 4 }, { z: 'E', mi: 2 }] }, ctx(50));
+    expect(s.kind !== 'easy' && s.steps.filter((x) => x.zone === 'T')).toEqual([{ zone: 'T', distanceM: 5000 }]);
   });
-  it('splits a rep group cut to one rep when that rep is over 20 min', () => {
+  it('keeps the printed rep whole when the T cap leaves one rep of the group', () => {
     const s = fmSession({ pieces: [{ z: 'E', mi: 2 }, { x: 2, rep: { z: 'T', mi: 3 }, rec: { restMin: 3 } }, { z: 'E', mi: 2 }] }, { ...ctx(60), paces: pacesForVdot(45) });
-    const t = s.kind !== 'easy' ? s.steps.filter((x) => x.zone === 'T') : [];
-    expect(t).toMatchObject([{ distanceM: 2400, repeat: 2, recovery: 'rest' }]); // was 1 × 4800 m, 22.6 min
+    expect(s.kind !== 'easy' && s.steps.filter((x) => x.zone === 'T')).toMatchObject([{ distanceM: 4800, repeat: 1 }]); // 22 min
   });
   it('limits a long cell by both km and minutes', () => {
     const p = pacesForVdot(50);
@@ -72,13 +73,9 @@ describe('fmSession', () => {
       { zone: 'E', durationS: 600, distanceM: expect.any(Number) },
     ]);
   });
-  it('takes km pieces: 14 E + 5 km T (split per D13) + 2 mi E', () => {
-    const p = pacesForVdot(50);
+  it('takes km pieces: 14 E + 5 km T + 2 mi E', () => {
     const s = fmSession({ pieces: [{ z: 'E', km: 14 }, { z: 'T', km: 5 }, { z: 'E', mi: 2 }] }, ctx(100));
-    expect(s.kind).toBe('quality');
-    const steps = s.kind !== 'easy' ? s.steps : [];
-    expect(steps.map((x) => [x.zone, x.distanceM, x.repeat])).toEqual([['E', 14000, undefined], ['T', 2500, 2], ['E', 3200, undefined]]);
-    expect(steps[1]?.recoveryS).toBe(Math.floor((2.5 * p.T) / 60 / 5) * 60);
+    expect(s).toEqual({ kind: 'quality', steps: [{ zone: 'E', distanceM: 14000 }, { zone: 'T', distanceM: 5000 }, { zone: 'E', distanceM: 3200 }] });
   });
   it('takes a T rep in km', () => {
     const s = fmSession({ pieces: [{ x: 4, rep: { z: 'T', km: 1.2 }, rec: { restMin: 2 } }] }, ctx(100));

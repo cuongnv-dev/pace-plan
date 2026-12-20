@@ -42,6 +42,11 @@ describe('CreatePlanScreen', () => {
     expect(screen.queryByText('Về Pace')).toBeNull();
   });
 
+  it('the calendar offers no race day after 26 weeks', async () => {
+    await render(<CreatePlanScreen />);
+    expect(new Date(screen.getByTestId('race-date').props.range.end).toDateString()).toBe(daysFromNow(182).toDateString());
+  });
+
   it.each([
     [83, 'Ngày đua phải cách hôm nay ít nhất 12 tuần'],
     [183, 'Ngày đua không được cách hôm nay quá 26 tuần'],

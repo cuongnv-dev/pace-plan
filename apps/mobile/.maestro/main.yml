@@ -1,10 +1,12 @@
 # Signed in with the access token the e2e script passes in (Google cannot be automated).
+# e2eRunKm stands in for Apple Health: one run of that many km, today at 00:05.
 appId: com.cuongnv.paceplan
 ---
 - launchApp:
     clearState: true
     arguments:
       e2eToken: ${E2E_TOKEN}
+      e2eRunKm: "8"
 - tapOn: "5K"
 - tapOn:
     text: "Thời gian.*"
@@ -61,7 +63,19 @@ appId: com.cuongnv.paceplan
     timeout: 30000
 - tapOn: ".*Tôi hiểu giáo án.*"
 - tapOn: "Lưu giáo án"
-- assertVisible: "Tuần 1 · Tổng.*" # the Today screen; its title changes with the day (rest or a session)
+- assertVisible: "Tuần 1 · .*" # the Today screen; its title changes with the day (rest or a session), and on a Sunday week 1 has no session
+
+# Run sync. Whether the run is offered for a session depends on the weekday; its km count in the week on every day.
+- scrollUntilVisible:
+    element: "Kết nối Apple Health.*"
+    centerElement: true # at rest the row can sit under the tab bar
+- tapOn: "Kết nối Apple Health.*"
+- tapOn: "Kết nối"
+- assertVisible: ".*Đồng bộ lần cuối.*"
+- tapOn: "Đóng"
+- scrollUntilVisible:
+    element: ".*Đã chạy 8.*"
+    direction: UP
 
 - tapOn: "Giáo án"
 - assertVisible: ".*Half marathon.*"
@@ -88,9 +102,13 @@ appId: com.cuongnv.paceplan
 - launchApp:
     arguments:
       e2eToken: ${E2E_TOKEN}
-- assertVisible: "Tuần 1 · Tổng.*"
+      e2eRunKm: "8"
+- assertVisible: "Tuần 1 · .*"
 - tapOn: "Giáo án"
 - assertVisible: ".*Half marathon.*"
+- tapOn: "Hôm nay" # after the other tab, so the sync of this start has had time to end
+- scrollUntilVisible: # the same run came again: still 8, not 16
+    element: ".*Đã chạy 8.*"
 
 # Delete the account; the app returns to the signed-out calculator.
 - tapOn: "Hồ sơ"

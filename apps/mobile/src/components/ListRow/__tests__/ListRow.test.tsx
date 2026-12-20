@@ -35,4 +35,16 @@ describe('ListRow', () => {
     expect(screen.getByRole('button', { name: 'Đăng xuất' })).toBeOnTheScreen();
     expect(mockSymbol).not.toHaveBeenCalled();
   });
+
+  it('a row to pick shows and says whether it is picked, instead of a chevron', async () => {
+    const onPress = jest.fn();
+    const { rerender } = await render(<ListRow label="8 km" onPress={onPress} selected />);
+    expect(mockSymbol).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'checkmark.circle.fill' }));
+    expect(screen.getByRole('button', { name: '8 km' })).toBeSelected();
+    await rerender(<ListRow label="8 km" onPress={onPress} selected={false} disabled />);
+    expect(mockSymbol).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'circle' }));
+    expect(screen.getByRole('button', { name: '8 km' })).not.toBeSelected();
+    await fireEvent.press(screen.getByRole('button', { name: '8 km' }));
+    expect(onPress).not.toHaveBeenCalled();
+  });
 });
