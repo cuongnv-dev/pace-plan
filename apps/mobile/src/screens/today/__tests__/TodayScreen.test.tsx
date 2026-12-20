@@ -59,6 +59,11 @@ describe('TodayScreen', () => {
     expect(screen.getAllByText(tPace(48)).length).toBeGreaterThan(0);
     expect(screen.queryByText(tPace(50))).toBeNull();
     expect(screen.queryByText(/28°C/)).toBeNull(); // it is in the session
+    for (const part of [screen.getByRole('button', { name: new RegExp(`^${sessionTitle(session, i18n.t).replace(/[()]/g, '\\$&')}, `) }), screen.getAllByText(tPace(48))[0]]) {
+      mockRouter.navigate.mockClear();
+      await fireEvent.press(part); // anywhere on the card
+      expect(mockRouter.navigate).toHaveBeenCalledWith(`/session/${session.date}`);
+    }
     expect(screen.queryByRole('button', { name: 'Tạo giáo án' })).toBeNull();
   });
 
@@ -94,7 +99,8 @@ describe('TodayScreen', () => {
     expect(screen.getByRole('header', { name: 'Buổi tiếp theo' })).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Bài hôm nay' })).toBeNull();
     expect(screen.getByText(formatDate(next.date))).toBeOnTheScreen();
-    expect(screen.getByText(sessionTitle(next, i18n.t))).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText(sessionTitle(next, i18n.t)));
+    expect(mockRouter.navigate).toHaveBeenCalledWith(`/session/${next.date}`);
   });
 
   it('the week strip shows Monday to Sunday; a day with a session opens it, a rest day does nothing', async () => {
@@ -118,7 +124,7 @@ describe('TodayScreen', () => {
     load(hm);
     goTo(hm.raceDate);
     await render(<TodayScreen />);
-    expect(screen.getByRole('header', { name: 'Ngày đua, Thứ Tư 21 tháng 4, 21,1 km' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Ngày đua, Thứ Tư 21 tháng 4, 21,1 km' })).toBeOnTheScreen();
   });
 
   it('left open overnight: the next day shows when the app comes to the front (Review Focus 2)', async () => {
@@ -200,7 +206,7 @@ describe('TodayScreen', () => {
         { uuid: 'b', date, distanceM: 5200 },
       ]);
       expect(screen.getAllByRole('header').map((h) => h.props.children)).toEqual([
-        'Hôm nay', expect.stringMatching(/^Tuần 1 · /), 'Bài hôm nay', expect.anything(), 'Bài đã chạy hôm nay',
+        'Hôm nay', expect.stringMatching(/^Tuần 1 · /), 'Bài hôm nay', 'Bài đã chạy hôm nay',
       ]);
       expect(screen.getAllByText(/ km · 45 phút$/).map((x) => x.props.children)).toEqual(['5 km · 45 phút', '5,2 km · 45 phút']);
       expect(screen.getByText(formatDate(today))).toBeOnTheScreen();

@@ -65,6 +65,13 @@ appId: com.cuongnv.paceplan
 - tapOn: "Lưu giáo án"
 - assertVisible: "Tuần 1 · .*" # the Today screen; its title changes with the day (rest or a session), and on a Sunday week 1 has no session
 
+# The card opens the same screen as its day in the strip.
+- tapOn:
+    text: ".* tháng .*"
+    below: "Bài hôm nay|Buổi tiếp theo"
+- assertVisible: "Buổi tập"
+- tapOn: "Đóng"
+
 # Run sync. Whether the run is tied to a session depends on the weekday; its km count in the week, and Today lists it, on every day.
 - scrollUntilVisible:
     element: "Kết nối Apple Health.*"

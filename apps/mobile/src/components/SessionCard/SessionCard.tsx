@@ -1,5 +1,7 @@
+import { SymbolView } from 'expo-symbols';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { useUnistyles } from 'react-native-unistyles';
 
 import { AppText } from '../AppText/AppText';
 import { ListRow } from '../ListRow/ListRow';
@@ -8,14 +10,24 @@ import { ZoneBadge } from '../ZoneBadge/ZoneBadge';
 import { styles } from './SessionCard.styles';
 import { lineBlocks, lineLabel, spokenLine, type SessionLine, type SessionPart } from './sessionCard.logic';
 
-export type SessionCardProps = { title: string; date: string; km: string; time: string | null; tags: string[]; parts: SessionPart[] };
+export type SessionCardProps = {
+  title: string;
+  date: string;
+  km: string;
+  time: string | null;
+  tags: string[];
+  parts: SessionPart[];
+  /** Makes the whole card a button, with a chevron. */
+  onPress?: () => void;
+};
 
 /** A number and its unit stay on one line. */
 const glue = (text: string) => text.replace(/ (?=(k?m|phút|giây)\b)/g, '\u00a0');
 
 /** One session: what it is, then its parts, a row per step with its target pace and its recovery; a repeated block is grouped under its label. */
-export function SessionCard({ title, date, km, time, tags, parts }: SessionCardProps) {
+export function SessionCard({ title, date, km, time, tags, parts, onPress }: SessionCardProps) {
   const { t } = useTranslation();
+  const { theme } = useUnistyles(); // the symbol takes a color prop, not a style
   const row = (line: SessionLine, key: string | number) => (
     <ListRow
       key={key}
@@ -26,28 +38,36 @@ export function SessionCard({ title, date, km, time, tags, parts }: SessionCardP
       accessibilityLabel={spokenLine(line, t)}
     />
   );
-  return (
+  const card = (
     <Section>
-      <View accessible accessibilityRole="header" accessibilityLabel={[title, date, km, ...(time ? [time] : []), ...tags].join(', ')} style={styles.header}>
-        <AppText variant="caption" tone="muted">
-          {date}
-        </AppText>
-        <AppText variant="headline">{title}</AppText>
-        <AppText variant="unit">{km}</AppText>
-        {time ? (
+      <View
+        accessible
+        accessibilityRole={onPress ? 'button' : 'header'}
+        accessibilityLabel={[title, date, km, ...(time ? [time] : []), ...tags].join(', ')}
+        style={styles.header}
+      >
+        <View style={styles.headerText}>
           <AppText variant="caption" tone="muted">
-            {glue(time)}
+            {date}
           </AppText>
-        ) : null}
-        {tags.length ? (
-          <View style={styles.tags}>
-            {tags.map((tag) => (
-              <View key={tag} style={styles.tag}>
-                <AppText variant="caption">{tag}</AppText>
-              </View>
-            ))}
-          </View>
-        ) : null}
+          <AppText variant="headline">{title}</AppText>
+          <AppText variant="unit">{km}</AppText>
+          {time ? (
+            <AppText variant="caption" tone="muted">
+              {glue(time)}
+            </AppText>
+          ) : null}
+          {tags.length ? (
+            <View style={styles.tags}>
+              {tags.map((tag) => (
+                <View key={tag} style={styles.tag}>
+                  <AppText variant="caption">{tag}</AppText>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </View>
+        {onPress ? <SymbolView name="chevron.right" size={16} tintColor={theme.color.textMuted} /> : null}
       </View>
       {parts.flatMap((part, p) => [
         part.title ? (
@@ -74,5 +94,12 @@ export function SessionCard({ title, date, km, time, tags, parts }: SessionCardP
         }),
       ])}
     </Section>
+  );
+  if (!onPress) return card;
+  // Not one element for VoiceOver: each line is still read on its own, and the first one is the button.
+  return (
+    <Pressable accessible={false} onPress={onPress} style={({ pressed }) => styles.pressable(pressed)}>
+      {card}
+    </Pressable>
   );
 }

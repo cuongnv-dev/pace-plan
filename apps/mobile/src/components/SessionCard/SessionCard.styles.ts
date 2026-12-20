@@ -1,7 +1,9 @@
 import { StyleSheet } from 'react-native-unistyles';
 
 export const styles = StyleSheet.create((theme) => ({
-  header: { padding: theme.space.md, gap: theme.space.xs },
+  pressable: (pressed: boolean) => ({ opacity: pressed ? theme.opacity.pressed : 1 }),
+  header: { flexDirection: 'row', alignItems: 'center', gap: theme.space.md, padding: theme.space.md },
+  headerText: { flex: 1, gap: theme.space.xs },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.space.sm, paddingTop: theme.space.xs },
   tag: {
     paddingHorizontal: theme.space.sm,
