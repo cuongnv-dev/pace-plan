@@ -167,7 +167,7 @@ export const PAGES: Record<PageName, Page> = {
       },
       {
         heading: 'Những buổi rất dài',
-        body: 'Phần lớn giáo án marathon giữ nguyên độ dài các bài chính trong sách, nên có tuần bài giữa tuần dài hơn cả buổi chạy dài. Buổi chạy dài chỉ có E không quá 2 giờ 30 phút, với half marathon là 2 giờ.',
+        body: 'Phần lớn giáo án marathon giữ nguyên độ dài các bài chính trong sách, nên có tuần bài giữa tuần dài hơn cả buổi chạy dài. Buổi chạy dài chỉ có E không quá 2 giờ 30 phút. Với half marathon là 2 giờ, kể từ khi hết giai đoạn chạy nhẹ.',
       },
       {
         heading: 'Phần PacePlan tự chọn',
