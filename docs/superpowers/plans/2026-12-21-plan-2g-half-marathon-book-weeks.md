@@ -145,7 +145,7 @@ describe('book order and weekdays', () => {
 
   Open counts, VDOT 52: `T3200R` 2 reps at 80 km and 1 at 50 km; `T1600R` 4 reps at 80 km and 3 at 50 km. With `printed: false` every printed cell keeps its present size (the existing tests, with `printed: false`).
 
-  `generate.test.ts`: with 5 runs at VDOT 50, 31 km/week (peak 47) keeps week 21's long run all E, and 32 km/week (peak 48) prints `EMT` (E 8 km; M 6.5 km; T 1200 s); VDOT 70 at 50 km/week stays valid and no week passes its km; race week has 3 × 1600 m from a 48 km peak and 2 from 32 km. `limits.test.ts`: HM long run is 25% / 120 min (Phase I: 150 min) whatever the longest recent run is; FM 5-week cycle and Basic keep the 110% rule. `goal.test.ts`: a 6.5 km longest run no longer blocks HM.
+  `generate.test.ts`: with 5 runs at VDOT 50, 31 km/week (peak 47) keeps week 21's long run E + M without T, and 32 km/week (peak 48) prints `EMT` (E 8 km; M 6.5 km; T 1200 s); VDOT 70 at 50 km/week stays valid and no week passes its km; race week has 3 × 1600 m from a 48 km peak and 2 from 32 km. `limits.test.ts`: HM long run is 25% / 120 min (Phase I: 150 min) whatever the longest recent run is; FM 5-week cycle and Basic keep the 110% rule. `goal.test.ts`: a 6.5 km longest run no longer blocks HM.
 
 - [ ] **Step 2:** Run. Expected: FAIL with the old sizes.
 - [ ] **Step 3: Implement.**

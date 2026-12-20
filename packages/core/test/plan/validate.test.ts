@@ -106,6 +106,22 @@ describe('validatePlan', () => {
     expect(rules(plan([week(0, 100, [[1, 'quality', t(25)], ...CLEAN.slice(1)])]))).toEqual(['qualityLimit']);
   });
 
+  it('lets an HM plan from a 48 km peak run the printed amounts over the limits (owner 2026-12-21)', () => {
+    const secs = (zone: 'T' | 'M' | 'I', s: number): Step => ({ zone, durationS: s, distanceM: Math.floor((s / P[zone]) * 1000) });
+    const t40: Day = [1, 'quality', [{ ...secs('T', 600), repeat: 4 }]];
+    const at = (peakKm: number, days: Day[]) => rules({ ...plan([week(0, 50, days)]), peakKm });
+    expect(at(48, [t40])).toEqual([]);
+    expect(at(47, [t40])).toEqual(['qualityLimit']);
+    expect(at(48, [[1, 'quality', [{ ...secs('T', 600), repeat: 5 }]]])).toEqual(['qualityLimit']);
+    expect(at(48, [[1, 'quality', [secs('M', 3600)]]])).toEqual([]);
+    expect(at(48, [[1, 'quality', [{ ...secs('I', 180), repeat: 3 }]]])).toEqual([]);
+    expect(at(48, [[1, 'quality', [{ zone: 'T', distanceM: 5000 }]]])).toEqual([]); // 23 min
+    const mLong: Day = [6, 'long', [{ zone: 'E', distanceM: 8000 }, { zone: 'M', distanceM: 6000 }]];
+    expect(at(48, [mLong])).toEqual([]);
+    expect(at(47, [mLong])).toEqual(['longRunCap']);
+    expect(at(48, [[2, 'quality', [{ zone: 'E', distanceM: 40000 }, secs('T', 600)]], [6, 'long', easyRun(12, false)]])).toEqual(['sessionsOverWeek']);
+  });
+
   it('lets the FM plans with printed T blocks run them over 20 min; the 5-week cycle only in its last 3 weeks (owner 2026-12-20)', () => {
     const t25: Day[] = [[1, 'quality', [{ zone: 'T', distanceM: Math.round((1500 / P.T) * 1000) }]], ...CLEAN.slice(1)];
     const four = [0, 1, 2, 3].map((i) => week(i, 100, t25));
@@ -135,7 +151,8 @@ describe('validatePlan', () => {
 
   it('caps the long run (110% of the longest run in the last 6 weeks)', () => {
     const days: Day[] = [...CLEAN.slice(0, 4), [6, 'long', easyRun(14, false)]];
-    expect(rules(plan([week(0, 60, days)]))).toEqual(['longRunCap']);
+    expect(rules(plan([week(0, 60, days)], 'FM'))).toEqual(['longRunCap']);
+    expect(rules(plan([week(0, 60, days)]))).toEqual([]); // HM: 25% of the week, no 110% rule (owner 2026-12-21)
   });
 
   it('allows FM 2 Q a week whatever the runs/week, none in a base week (book 2Q)', () => {

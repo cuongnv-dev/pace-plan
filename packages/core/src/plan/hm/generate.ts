@@ -3,13 +3,13 @@ import { pacesForVdot } from '../../paces';
 import { HM_Q_PER_WEEK, HM_RUNS, HM_SESSIONS, HM_WEEKS, type HmDayCode, type HmWeekSpec } from '../../rules';
 import { addDays, sessionKm, weekday } from '../dates';
 import { addStridesNear, buildWeek0, easyCapKm, easyDays, easyFill, type EDay } from '../fill';
-import { kmForMinutes, longestRecentKm, longRunKm, minEasyRunKm } from '../limits';
+import { kmForMinutes, longRunKm, minEasyRunKm } from '../limits';
 import { easyRun } from '../templates';
 import type { IsoDate, Plan, PlanInput, Session, Week } from '../types';
 import { hmLevelAt } from '../volume';
 import { raceCalendar } from './calendar';
 import { hmNativeWeek, hmPhaseLengths } from './pattern';
-import { hmSession, type HmCode } from './sessions';
+import { hmSession } from './sessions';
 
 /** A code on its date; `native`: its book week; `long`: the week's long-run-day code. */
 type Placed = { date: IsoDate; code: HmDayCode; native: number; long: boolean };
@@ -77,7 +77,6 @@ export const generateHmPlan = (input: PlanInput): Plan => {
   const lengths = hmPhaseLengths(n);
   const lastII = lengths.I + lengths.II;
   const peak = hmLevelAt(input.currentKmPerWeek, input.runsPerWeek, lastII);
-  const longs: Session[] = [];
   const timeline = placeCodes(n, input);
   const stridesOn = calendar.weeks.flatMap(({ index }) => (weekSpec(hmNativeWeek(n, index)).stridesOn ?? []).map(([o, count]) => ({ date: addDays(longDay(n, index, input), o), count })));
   const weeks: Week[] = calendar.week0 ? [buildWeek0(calendar.week0, input, minE)] : [];
@@ -100,21 +99,26 @@ export const generateHmPlan = (input: PlanInput): Plan => {
     if (native === 24) km = Math.floor(raceE.reduce((a, b) => a + b, 0) + (HM_SESSIONS.raceT.reps * HM_SESSIONS.raceT.repM) / 1000);
 
     const anchor = lastWeekday(end, input.longRunDay);
-    const longDate = placed.find((p) => p.long)?.date ?? anchor;
-    let longCapKm = longRunKm({ goal: 'HM', weekKm: km, eSlowSecPerKm: eSlow, longestRecentKm: longestRecentKm(longs, longDate, input) });
-    if (cw.days < 7) longCapKm = Math.min(longCapKm, input.longestRunKm);
+    const longNative = placed.find((p) => p.long)?.native;
+    const longCapKm = longRunKm({ goal: 'HM', weekKm: km, eSlowSecPerKm: eSlow, longestRecentKm: input.longestRunKm, hmPhaseI: longNative !== undefined && weekSpec(longNative).phase === 'I' });
+
+    // The printed amounts run uncut from a 48 km peak, when they and one 30-min E run fit in the week's km.
+    const ctx = { weekKm: native === 24 ? peak : km, paces, vdot: input.vdot, longCapKm };
+    const codeKm = ({ code, date }: Placed): number => {
+      if (code === 'race') return 0;
+      if (typeof code === 'number') return kmForMinutes(code, eSlow);
+      const s = hmSession(code, { ...ctx, printed: true });
+      return s.kind === 'easy' ? 0 : sessionKm({ date, ...s });
+    };
+    const printed = peak >= HM_SESSIONS.printedFromPeakKm && (native === 24 || placed.reduce((sum, p) => sum + codeKm(p), 0) + minE <= km);
 
     for (const { date, code } of placed) {
       if (code === 'race') sessions.push({ date, kind: 'race', steps: [{ zone: 'race', distanceM: RACE_DISTANCE_M.HM }] });
       else if (typeof code === 'number') sessions.push({ date, kind: 'easy', steps: easyRun(kmForMinutes(code, eSlow), false) });
       else {
-        const s = hmSession(code as HmCode, { weekKm: native === 24 ? peak : km, paces, vdot: input.vdot, longCapKm });
+        const s = hmSession(code, { ...ctx, printed });
         if (s.kind === 'easy') eRuns.push({ date, strides: true, ...stride });
-        else {
-          const session: Session = { date, kind: s.kind, steps: s.steps };
-          sessions.push(session);
-          if (s.kind === 'long') longs.push(session);
-        }
+        else sessions.push({ date, ...s });
       }
     }
     if (native === 24) {

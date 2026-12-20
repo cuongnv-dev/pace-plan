@@ -4,7 +4,7 @@ import {
   type HmCode, type HmCtx, type Session, type Step,
 } from '../../../src/index';
 
-const ctx = (vdot: number, weekKm: number, longCapKm: number): HmCtx => ({ vdot, weekKm, longCapKm, paces: pacesForVdot(vdot) });
+const ctx = (vdot: number, weekKm: number, longCapKm: number): HmCtx => ({ vdot, weekKm, longCapKm, paces: pacesForVdot(vdot), printed: false });
 const BIG = ctx(50, 60, 15);
 const SMALL = ctx(30, 20, 5);
 const CODES: HmCode[] = [
@@ -88,8 +88,9 @@ describe('hmSession', () => {
       expect(main('TR1')).toEqual([{ zone: 'T', distanceM: 1600, repeat: 1, recoveryS: 60, recovery: 'rest' }, r200(4)]);
     });
 
-    it('weeks 8 and 11: 3200 m T reps (2 min) for half the T cap, then 4 × 200 R (p308)', () => {
-      expect(main('T3200R')).toEqual([{ zone: 'T', distanceM: 3200, repeat: 1, recoveryS: 120, recovery: 'rest' }, r200(4)]);
+    it('weeks 8 and 11: 3200 m T reps (2 min) to at least 6 km within the T cap (p303), then 4 × 200 R', () => {
+      expect(main('T3200R')).toEqual([{ zone: 'T', distanceM: 3200, repeat: 2, recoveryS: 120, recovery: 'rest' }, r200(4)]);
+      expect(main('T3200R', ctx(52, 50, 12.5))[0]?.repeat).toBe(1);
     });
 
     it('week 9: 5–6 km continuous T within the 20-min limit, then 4 × 200 R', () => {
@@ -119,8 +120,9 @@ describe('hmSession', () => {
       expect(main('T3200')).toEqual([{ zone: 'T', distanceM: 3200, repeat: 2, recoveryS: 120, recovery: 'rest' }]);
     });
 
-    it('week 17: 1600 m T reps for half the T cap, then 4 × 200 R', () => {
-      expect(main('T1600R')).toEqual([{ zone: 'T', distanceM: 1600, repeat: 2, recoveryS: 60, recovery: 'rest' }, r200(4)]);
+    it('week 17: 1600 m T reps to at least 6 km within the T cap (p303), then 4 × 200 R', () => {
+      expect(main('T1600R')).toEqual([{ zone: 'T', distanceM: 1600, repeat: 4, recoveryS: 60, recovery: 'rest' }, r200(4)]);
+      expect(main('T1600R', ctx(52, 50, 12.5))[0]?.repeat).toBe(3);
     });
 
     it('weeks 14, 16, 18: 20 min continuous T, then 6 or 4 × 200 R', () => {
@@ -170,6 +172,44 @@ describe('hmSession', () => {
       const tet = hmSession('TET', ctx(52, 80, 8));
       expect(tet.kind === 'quality' && tet.steps.filter((st) => st.zone === 'E').length).toBe(3);
       expect(hmSession('ET', ctx(52, 80, 8)).kind).toBe('quality');
+    });
+  });
+
+  describe('printed amounts uncut, VDOT 52 at 50 km (Tables 13.1–13.3)', () => {
+    const P52 = { ...ctx(52, 50, 12.5), printed: true };
+    const e = (km: number): Step => ({ zone: 'E', distanceM: km * 1000 });
+    const m = (km: number): Step => ({ zone: 'M', distanceM: km * 1000 });
+    const rest = (repeat: number, recoveryS: number): Partial<Step> => ({ repeat, recoveryS, recovery: 'rest' });
+    const t10 = tTime(600, rest(2, 60));
+    it.each<[HmCode, Step[]]>([
+      ['T56R', [{ zone: 'T', distanceM: 5000 }, r200(4)]],
+      ['T20R6', [tTime(1200), r200(6)]],
+      ['T20R4', [tTime(1200), r200(4)]],
+      ['TIR', [
+        tTime(300, rest(3, 60)),
+        { zone: 'I', durationS: 180, distanceM: Math.floor((180 / I52) * 1000), repeat: 3, recoveryS: 120, recovery: 'jog' },
+        { zone: 'R', distanceM: 400, repeat: 3, recoveryM: 400 },
+      ]],
+      ['TET', [t10, e(11), t10]],
+      ['T10', [tTime(600, rest(2, 120)), tTime(300, rest(2, 60))]],
+      ['M60', [m(13.5)]],
+      ['T1600x3', [{ zone: 'T', distanceM: 1600, ...rest(3, 120) }]],
+    ])('%s', (code, steps) => expect(main(code, P52)).toEqual(steps));
+
+    it('ET: 60 min E, then 20, 10 and 5 min T with 5 min E between', () => {
+      expect(hmSession('ET', P52)).toEqual({ kind: 'quality', steps: [e(11), tTime(1200), e(1), tTime(600), e(1), tTime(300), e(2)] });
+    });
+    it('long-run-day cells: E90, MTM, EMT', () => {
+      expect(hmSession('E90', P52)).toEqual({ kind: 'long', steps: [e(16.5)] });
+      expect(hmSession('MTM', P52)).toEqual({ kind: 'long', steps: [e(2), m(6.5), tTime(300), m(6.5)] });
+      expect(hmSession('EMT', P52)).toEqual({ kind: 'long', steps: [e(8), m(6.5), tTime(1200)] });
+    });
+    it('a slow runner keeps the printed minutes (EMT at VDOT 30: M under 6 km)', () => {
+      const s = hmSession('EMT', { ...ctx(30, 50, 12.5), printed: true });
+      expect(s.kind === 'long' && s.steps.map((st) => st.zone)).toEqual(['E', 'M', 'T']);
+    });
+    it('open cells keep their limits', () => {
+      for (const code of ['L', 'M', 'Rset', 'R200', 'R400', 'H4', 'I1000', 'T1600', 'T3200R', 'T5'] as const) expect(hmSession(code, P52), code).toEqual(hmSession(code, { ...P52, printed: false }));
     });
   });
 

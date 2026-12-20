@@ -91,9 +91,9 @@ export const VOLUME = {
  */
 export const HM_VOLUME = { stepMaxStartKm: 80, maxKm: 129 } as const;
 
-/** Long-run caps; HM: 25% of the week and 120 min (Ch.13). [DANIELS Ch.4, Ch.13 p303; OTHER Frandsen et al. BJSM 2025 for the 110% rule; 6-week window as the create-plan input, owner 2026-12-15; 150 min only where the plan's table prints the long run, p322–374, owner 2026-12-20] spec 7.3 */
+/** Long-run caps; HM: 25% of the week and 120 min (150 in Phase I, p301), no 110% rule: not in Ch.13 (owner 2026-12-21). [DANIELS Ch.4, Ch.13 p303; OTHER Frandsen et al. BJSM 2025 for the 110% rule; 6-week window as the create-plan input, owner 2026-12-15; 150 min only where the plan's table prints the long run, p322–374, owner 2026-12-20] spec 7.3 */
 export const LONG_RUN = {
-  hm: { maxShare: 0.25, maxMinutes: 120 },
+  hm: { maxShare: 0.25, maxMinutes: 120, phaseIMaxMinutes: 150 },
   splitWeekKm: 64,
   maxShareBelowSplit: 0.3,
   maxShareFromSplit: 0.25,
@@ -154,27 +154,32 @@ export const SESSION_TEMPLATES = {
 } as const;
 
 /**
- * HM session sizes (Plan 2d, 2d-b): one code per book cell, its printed shape, rests and fixed amounts; a printed amount
- * is a maximum the zone caps (T 10%, I 8% / 10 km, R 5%, continuous T 20 min) cut, since the app checks them on every
- * session. Rep counts the cell leaves open fill the zone cap; "repeated 3200 / 1600 T + 4 × 200 R" uses ½ the T cap
- * (p308). M day ≤ 10% and ≥ 6 km (p303); last long run ≤ 20% and 110 min (wk 22); H: I-effort reps by time, total ≤
+ * HM session sizes (Plan 2d, 2d-b): one code per book cell, its printed shape, rests and fixed amounts. From a 48 km peak
+ * (the book's bar for Phase II, p300) the `printedCodes` run as printed where the week has room (owner 2026-12-21); else a
+ * printed amount is a maximum the zone caps (T 10%, I 8% / 10 km, R 5%, continuous T 20 min) cut. Rep counts the cell
+ * leaves open fill the zone cap; "repeated 3200 / 1600 T + 4 × 200 R" runs ≥ 6 km of T within the cap (p303; p308's half
+ * amounts are for Phase IV). M day ≤ 10% and ≥ 6 km (p303); last long run ≤ 20% and 110 min (wk 22); H: I-effort reps by time, total ≤
  * the time of min(10 km, 8%) at 5K race pace (p306), rep / jog by cell. TIR, ET, T10: printed reps, the last dropped to
  * fit the T cap. Strides 15 s (p300 10–15 s), in Phase I with 45 s rest (p300). A part of a combo needs T ≥ 1.6 km, I ≥ 1 km, R ≥ 0.8 km (owner
  * 2026-12-14). EMT keeps ≥ 10 min E before its M as a warm-up.
  * [DANIELS Ch.13 p300–311; EMT 10-min E, combo floors, caps cutting printed amounts CHOSEN] spec 7.3
  */
 export const HM_SESSIONS = {
+  printedFromPeakKm: 48,
+  printedCodes: ['T56R', 'T20R6', 'T20R4', 'MTM', 'TET', 'ET', 'EMT', 'TIR', 'M60', 'T10', 'E90', 'T1600x3'],
+  /** Most fast running the tables print in one session: T 4 × 10 min (wk 19), M 60 min (wk 19, 22), I 3 × 3 min, R 3 × 400 m or 6 × 200 m. */
+  printedMax: { tS: 2400, mS: 3600, iS: 540, rKm: 1.2 },
   mDay: { share: 0.1, minKm: 6 },
   lastLong: { share: 0.2, maxMinutes: 110 },
   l90: { minutes: 90 },
   h: { share: 0.08, maxKm: 10, repJogS: { H2: [120, 60], H3: [180, 120], H4: [240, 180], H5: [300, 240] } },
   i1000: { repM: 1000, jogS: 180 },
-  t: { rep1600RestS: 60, rep3200RestS: 120, cruiseMinutes: 20, t56MaxKm: 6 },
+  t: { rep1600RestS: 60, rep3200RestS: 120, cruiseMinutes: 20, t56Km: { min: 5, max: 6 }, repeatMinKm: 6 },
   combo: { tShare: 1 / 2, rRepM: 200, rReps: { short: 4, long: 6 }, floorKm: { T: 1.6, I: 1, R: 0.8 } },
   rSet: { setM: 800 },
   tir: { reps: 3, tRepS: 300, tRestS: 60, iRepS: 180, iJogS: 120, rRepM: 400 },
   mtm: { eMinutes: 10, tMinutes: 5, mMinutes: 60 },
-  tet: { eMinutes: 60, repMaxS: 600 },
+  tet: { eMinutes: 60, reps: 2, repMaxS: 600 },
   et: { eMinutes: 60, tMinutes: [20, 10, 5], eBetweenMinutes: 5 },
   emt: { eMinutes: 45, mMinutes: 30, tMinutes: 20 },
   t5: { repMaxS: 300 },
@@ -209,7 +214,7 @@ export const MINIMUMS = {
 
 /**
  * Create-plan input bounds (D2v). [CHOSEN] Longest run ≥ 5 km: the plans need a runner who already runs 5K (spec 7.2),
- * and below 5 km the 110% long-run cap never grows past the 0.5 km rounding.
+ * and below 5 km FM's 110% long-run cap never grows past the 0.5 km rounding.
  */
 export const PLAN_INPUT_LIMITS = {
   kmPerWeek: { min: 0, max: 200 },

@@ -49,8 +49,8 @@ describe('readProfile', () => {
     expect(read({ km: '8', longest: '5' })).toMatchObject({ ok: false, errors: {}, blocks: expect.arrayContaining(['hmKmTooLow']) });
   });
 
-  it('the other block minimums go to blocks too: a short longest run for an HM, few km for an FM', () => {
-    expect(readProfile({ ...base, longest: '5' }, hm, 60, TODAY)).toMatchObject({ ok: false, errors: {}, blocks: ['hmLongRunTooShort'] });
+  it('a short longest run does not block an HM; few km block an FM', () => {
+    expect(readProfile({ ...base, longest: '5' }, hm, 60, TODAY)).toMatchObject({ ok: true });
     expect(read({ km: '15', longest: '10', fastWorkouts: false }, fm)).toMatchObject({ ok: false, errors: {}, blocks: ['fmKmTooLow'] });
   });
 

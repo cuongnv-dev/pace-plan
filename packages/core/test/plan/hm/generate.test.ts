@@ -49,6 +49,33 @@ describe('book order and weekdays', () => {
     expect([20, 17, 14, 10, 7, 4].map(kind)).toEqual(['long', 'quality', 'quality', 'quality', 'long', 'quality']);
   });
 
+  it('prints the book amounts from a 48 km peak where the week has room', () => {
+    const run = (i: Partial<PlanInput>) => {
+      const input: PlanInput = { ...base, runsPerWeek: 5, longestRunKm: 8, ...i };
+      const p = generatePlan(input);
+      expect(validatePlan(p, input)).toEqual([]);
+      return { p, emt: on(p, addDays(base.raceDate, -28)), raceT: on(p, addDays(base.raceDate, -5))?.steps[1]?.repeat };
+    };
+    const at47 = run({ currentKmPerWeek: 31 });
+    const at48 = run({ currentKmPerWeek: 32 });
+    expect([at47.p.peakKm, at48.p.peakKm]).toEqual([47, 48]);
+    expect(at47.emt?.steps.map((s) => s.zone)).toEqual(['E', 'M']); // no room for T
+    expect(at48.emt?.steps).toMatchObject([{ zone: 'E', distanceM: 8000 }, { zone: 'M', distanceM: 6500 }, { zone: 'T', durationS: 1200 }]);
+    expect([at47.raceT, at48.raceT]).toEqual([2, 3]);
+    expect(run({ currentKmPerWeek: 16 }).raceT).toBe(2); // peak 32 km
+    // Few km for the pace: the week keeps today's sizes and its km.
+    const fast = run({ vdot: 70, currentKmPerWeek: 50, longestRunKm: 15, goalTimeS: 4500 }).p;
+    for (const w of fast.weeks.filter((x) => x.days === 7 && x !== fast.weeks.at(-1))) {
+      expect(w.sessions.reduce((a, s) => a + sessionKm(s), 0), `week ${w.index}`).toBeLessThanOrEqual(w.km + 1e-6);
+    }
+  });
+
+  it('the first long run is 25% of the week, whatever the longest recent run (owner 2026-12-21)', () => {
+    const p = generatePlan({ ...base, currentKmPerWeek: 40, longestRunKm: 6 });
+    const first = sessions(p).find((s) => s.kind === 'long');
+    expect(first && sessionKm(first)).toBe(10);
+  });
+
   it('race on a Monday or Thursday, or a midweek long-run day: valid', () => {
     for (const raceDate of ['2027-05-24', '2027-05-27'])
       for (const longRunDay of [0, 2, 3, 6] as Weekday[])
