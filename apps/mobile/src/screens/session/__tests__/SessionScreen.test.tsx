@@ -26,6 +26,7 @@ const fm: PlanInput = {
   vdot: 50, consistentWeeks: '6+', fastWorkouts6w: true, fmPlan: '2Q',
 };
 const EMPTY = 'Không có buổi tập trong ngày này';
+const HEAT = 'Trên 28°C, chạy theo cảm giác, không theo pace.';
 const load = (input: PlanInput = fm): Plan => {
   const plan = generatePlan(input);
   mockPlanData = { status: 'ready', data: planData({ vdot: 50, active: { id: 1, input, plan, sessionIds: {} } }), reload: jest.fn(async () => {}) };
@@ -50,6 +51,7 @@ describe('SessionScreen', () => {
     expect(screen.getByText(formatDate(session.date))).toBeOnTheScreen();
     expect(screen.getAllByText(formatPace(pacesForVdot(48).T)).length).toBeGreaterThan(0);
     expect(screen.queryByText(formatPace(pacesForVdot(50).T))).toBeNull();
+    expect(screen.getByText(HEAT)).toBeOnTheScreen();
     expect(screen.queryByText(EMPTY)).toBeNull();
   });
 
@@ -125,6 +127,7 @@ describe('SessionScreen', () => {
     mockDate = date;
     await render(<SessionScreen />);
     expect(screen.getByText(EMPTY)).toBeOnTheScreen();
+    expect(screen.queryByText(HEAT)).toBeNull();
     await close();
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });

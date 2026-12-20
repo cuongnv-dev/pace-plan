@@ -35,7 +35,7 @@ const input: PlanInput = {
 };
 
 describe('routes', () => {
-  it.each(['/today', '/create-plan', '/create-plan/profile', '/create-plan/plans', '/create-plan/generating', '/create-plan/review', '/session/2027-01-03', '/new-result', '/profile', '/personal-info', '/delete-account', '/apple-health'])('signed out, %s lands on the Pace calculator (Review Focus 5)', async (url) => {
+  it.each(['/today', '/create-plan', '/create-plan/profile', '/create-plan/plans', '/create-plan/generating', '/create-plan/review', '/session/2027-01-03', '/run/x', '/new-result', '/profile', '/personal-info', '/delete-account', '/apple-health'])('signed out, %s lands on the Pace calculator (Review Focus 5)', async (url) => {
     signedIn(null);
     await renderRouter(APP_DIR, { initialUrl: url });
     expect(await screen.findByRole('header', { name: 'Pace' })).toBeOnTheScreen();

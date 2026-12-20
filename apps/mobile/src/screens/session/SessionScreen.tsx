@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
-import { ActionBar, Button, ScreenHeader, SessionCard, StatusView } from '@/components';
+import { ActionBar, AppText, Button, ScreenHeader, SessionCard, StatusView } from '@/components';
 
 import { AdviceNote } from './components/AdviceNote/AdviceNote';
 import { RunList } from './components/RunList/RunList';
@@ -18,7 +18,14 @@ export default function SessionScreen() {
       ) : (
         <ScrollView testID="session-scroll" ref={scrollRef} onContentSizeChange={onContentSizeChange} contentContainerStyle={styles.content}>
           <ScreenHeader title={t('session.screenTitle')} description={card ? undefined : t('session.none')} />
-          {card ? <SessionCard {...card} /> : null}
+          {card ? (
+            <>
+              <SessionCard {...card} />
+              <AppText variant="caption" tone="muted">
+                {t('session.heatNote')}
+              </AppText>
+            </>
+          ) : null}
           {runList ? <RunList {...runList} /> : null}
           {advice.length ? <AdviceNote items={advice} open={adviceOpen} onToggle={onToggleAdvice} /> : null}
         </ScrollView>

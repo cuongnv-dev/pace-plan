@@ -1,4 +1,4 @@
-import { planDays, type IsoDate, type Plan, type PlanInput, type RaceResult, type RunLog } from '@paceplan/core';
+import { matchSingleRuns, planDays, type IsoDate, type Plan, type PlanInput, type RaceResult, type RunLog } from '@paceplan/core';
 
 import type { Json } from '@/auth/database.types';
 import { supabase } from '@/auth/supabase';
@@ -27,7 +27,7 @@ export type PlanData = {
   vdot: number | null;
   /** Newest first. */
   vdotHistory: VdotEntry[];
-  /** Synced runs from the active plan's first day, oldest first; empty without a plan. */
+  /** Synced runs from the active plan's first day, oldest first; empty without a plan. The only run of a session's day is tied to it here, not in the database. */
   runs: RunLog[];
   /** The id of each planned session by its day. */
   active: { id: number; input: PlanInput; plan: Plan; sessionIds: Record<IsoDate, number> } | null;
@@ -81,13 +81,14 @@ export async function loadPlanData(): Promise<{ ok: true; data: PlanData } | { o
   if (!runs.ok) return runs;
   const rows = sessions.data as unknown as Parameters<typeof fromPlanRows>[1];
   const built = fromPlanRows(row, rows);
+  const sessionIds: Record<IsoDate, number> = Object.fromEntries(sessions.data.map((x) => [x.session_date, x.id]));
   return {
     ok: true,
     data: {
       vdot: current,
       vdotHistory,
-      runs: runs.runs,
-      active: { id: row.id, input: row.input, plan: built, sessionIds: Object.fromEntries(sessions.data.map((x) => [x.session_date, x.id])) },
+      runs: matchSingleRuns(sessionIds, runs.runs),
+      active: { id: row.id, input: row.input, plan: built, sessionIds },
       profile,
     },
   };

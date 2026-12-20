@@ -3,7 +3,7 @@ import { addDays } from './plan/dates';
 import type { IsoDate } from './plan/types';
 
 export type SyncedRun = { uuid: string; startedAt: string; date: IsoDate; distanceM: number; durationS: number; avgHr: number | null };
-/** `sessionId` null and `freeRun` false: the runner has not answered yet. */
+/** `sessionId` null and `freeRun` false: no session yet, and the runner has not said there is none. */
 export type RunLog = SyncedRun & { sessionId: number | null; freeRun: boolean };
 
 const startMs = (r: SyncedRun) => Date.parse(r.startedAt);
@@ -24,16 +24,11 @@ export function newRuns(stored: SyncedRun[], incoming: SyncedRun[]): SyncedRun[]
   return kept;
 }
 
-/** One suggestion per session day: the longest run, unless the runner already answered for a run of that day. Newest first. */
-export function suggestMatches(sessionIds: Record<IsoDate, number>, runs: RunLog[]): RunLog[] {
-  const out: RunLog[] = [];
-  for (const [date, sessionId] of Object.entries(sessionIds)) {
-    const day = runs.filter((r) => r.date === date);
-    if (day.length === 0 || day.some((r) => r.sessionId !== null || r.freeRun)) continue;
-    const longest = day.reduce((a, b) => (b.distanceM > a.distanceM ? b : a));
-    out.push({ ...longest, sessionId });
-  }
-  return out.sort((a, b) => (a.date < b.date ? 1 : -1));
+/** The runs with the only run of a session's day tied to it. An answered run stays as it is; several runs wait for the runner's choice. */
+export function matchSingleRuns(sessionIds: Record<IsoDate, number>, runs: RunLog[]): RunLog[] {
+  const perDay = new Map<IsoDate, number>();
+  for (const r of runs) perDay.set(r.date, (perDay.get(r.date) ?? 0) + 1);
+  return runs.map((r) => (r.sessionId === null && !r.freeRun && perDay.get(r.date) === 1 ? { ...r, sessionId: sessionIds[r.date] ?? null } : r));
 }
 
 /** The rows to write when the runner picks `run` for a session: the run holding it is released first; picking the held run releases it. */

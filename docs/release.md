@@ -129,7 +129,8 @@ Before external testers get this build, the legal reader sees the new privacy te
 - [ ] The same, but refuse only workouts, then allow them in Settings and sync: the old runs come.
 - [ ] Allow only "Past 30 Days" first. Later change it to all data in Settings, then tap "Đồng bộ ngay": the older runs arrive.
 - [ ] Turn off only distance, then sync a watch run. Note whether its km arrive: on the simulator they did, for a workout typed into Health.
-- [ ] Record or import a run and open the app again: the run is offered. Confirm it. Delete it in Health: it leaves PacePlan after the next sync.
+- [ ] Record or import a run and open the app again: it is in the list of Today and, alone that day, tied to the session. Delete it in Health: it leaves PacePlan after the next sync.
+- [ ] Two runs on a session's day: none is tied. Pick one in the session detail; it stays after the next sync.
 - [ ] A run that both the watch app and Strava wrote appears once.
 - [ ] Turn on airplane mode during a sync, then go online: nothing is missing or doubled.
 - [ ] Sentry and PostHog show no km, time, heart rate or date.
@@ -145,16 +146,21 @@ The fingerprint job, `get-build` and the production build must use the same envi
 
 ### Reading "auto-match" (spec 12)
 
-PostHog gets no run data, so this number comes from `run_logs`, in the SQL editor of the cloud project:
+The app ties the only run of a session's day to the session when it loads the data, and does not store that. Only the runner's own picks are in `run_logs`. PostHog gets no run data, so the number comes from the SQL editor of the cloud project: of the runs that were alone on a session's day, the share the runner did not release.
 
 ```sql
-select count(*) as answered,
-       round(100.0 * count(session_id) / nullif(count(*), 0)) as matched_percent
-from public.run_logs
-where session_id is not null or free_run;
+select count(*) as tied,
+       round(100.0 * count(*) filter (where not r.free_run) / nullif(count(*), 0)) as kept_percent
+from public.run_logs r
+join public.plans p on p.user_id = r.user_id and p.status = 'active'
+join public.planned_sessions s on s.plan_id = p.id and s.session_date = r.run_date
+where not exists (
+  select 1 from public.run_logs o
+  where o.user_id = r.user_id and o.run_date = r.run_date and o.id <> r.id
+);
 ```
 
-A run is answered when the runner tied it to a session (`session_id`) or said it is none (`free_run`). Runs still waiting for an answer are left out, and so are runs on days without a session, which the app never asks about. The target is 70% or more. The number cannot see corrections: a run the runner tied to another session than the suggested one counts as matched too, while spec section 12 means "without a correction".
+The target is 70% or more. Days with several runs are left out: there the runner chooses. The PostHog event `session_matched` counts only those choices.
 
 ### What the app sends to Expo
 
