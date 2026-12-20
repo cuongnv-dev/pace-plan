@@ -61,7 +61,7 @@ export const PAGES: Record<PageName, Page> = {
       },
       {
         heading: 'Báo lỗi và thống kê',
-        body: 'Khi ứng dụng gặp lỗi, Sentry nhận báo cáo gồm loại máy, phiên bản iOS, ngôn ngữ, múi giờ, vị trí lỗi trong ứng dụng và các yêu cầu mạng ngay trước đó, không kèm nội dung. PostHog đếm số lần mở ứng dụng, lưu giáo án, cập nhật VDOT, đồng bộ và ghép buổi chạy, kèm loại máy, phiên bản iOS và kích thước màn hình. Hai dịch vụ này phân biệt các máy bằng mã riêng của máy hoặc của lần cài đặt, không gắn với tài khoản của bạn; vì vậy dữ liệu này không bị xóa khi bạn xóa tài khoản. Chúng không nhận tên, email, kết quả chạy, chỉ số VDOT hay thông tin cá nhân trong hồ sơ của bạn, và được cài đặt để không lưu địa chỉ IP. Sentry và PostHog không nhận dữ liệu từ Apple Health. Dữ liệu này được lưu tại Liên minh châu Âu.',
+        body: 'Khi ứng dụng gặp lỗi, Sentry nhận báo cáo gồm loại máy, phiên bản iOS, ngôn ngữ, múi giờ, vị trí lỗi trong ứng dụng và các yêu cầu mạng ngay trước đó, không kèm nội dung. PostHog đếm số lần mở ứng dụng, lưu giáo án, cập nhật VDOT, đồng bộ và ghép buổi chạy, kèm loại máy, phiên bản iOS và kích thước màn hình. Hai dịch vụ này phân biệt các máy bằng mã riêng của máy hoặc của lần cài đặt, không gắn với tài khoản của bạn; vì vậy dữ liệu này không bị xóa khi bạn xóa tài khoản. Chúng không nhận tên, email, kết quả chạy, chỉ số VDOT, dữ liệu từ Apple Health hay thông tin cá nhân trong hồ sơ của bạn, và được cài đặt để không lưu địa chỉ IP. Dữ liệu báo lỗi và thống kê được lưu tại Liên minh châu Âu.',
       },
       {
         heading: 'Cập nhật ứng dụng',
@@ -73,7 +73,7 @@ export const PAGES: Record<PageName, Page> = {
       },
       {
         heading: 'Quyền của bạn',
-        body: 'Xem và sửa thông tin cá nhân trong Hồ sơ. Bạn có thể ngừng đồng bộ trong Hồ sơ bất cứ lúc nào. Xóa tài khoản trong Hồ sơ sẽ xóa dữ liệu khỏi cơ sở dữ liệu ngay. Các yêu cầu khác, hãy gửi email cho chúng tôi.',
+        body: 'Xem và sửa thông tin cá nhân trong Hồ sơ. Ngừng đồng bộ bất cứ lúc nào trong Hồ sơ > Apple Health; các buổi chạy đã lưu vẫn còn trong PacePlan. Xóa tài khoản trong Hồ sơ sẽ xóa dữ liệu khỏi cơ sở dữ liệu ngay. Các yêu cầu khác, hãy gửi email cho chúng tôi.',
       },
       {
         heading: 'Liên hệ',

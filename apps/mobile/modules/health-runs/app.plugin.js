@@ -1,6 +1,6 @@
 import { withEntitlementsPlist, withInfoPlist } from 'expo/config-plugins';
 
-const READ_REASON = 'PacePlan đọc các buổi chạy của bạn (quãng đường, thời gian, nhịp tim trung bình) để đối chiếu với giáo án.';
+const READ_REASON = 'PacePlan đọc các buổi chạy của bạn (quãng đường, thời gian, giờ bắt đầu, nhịp tim trung bình) để đối chiếu với giáo án.';
 
 export default (config) =>
   withInfoPlist(
