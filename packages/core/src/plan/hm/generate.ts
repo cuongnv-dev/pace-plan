@@ -1,9 +1,9 @@
 import { RACE_DISTANCE_M } from '../../distances';
 import { pacesForVdot } from '../../paces';
-import { HM_RUNS, HM_SESSIONS, HM_WEEKS, SESSION_TEMPLATES as TPL, type HmDayCode, type HmWeekSpec } from '../../rules';
-import { addDays, daysBetween, HARD_KINDS, sessionKm, weekday } from '../dates';
+import { HM_Q_PER_WEEK, HM_RUNS, HM_SESSIONS, HM_WEEKS, type HmDayCode, type HmWeekSpec } from '../../rules';
+import { addDays, sessionKm, weekday } from '../dates';
 import { addStridesNear, buildWeek0, easyCapKm, easyDays, easyFill, type EDay } from '../fill';
-import { floorTo, kmForMinutes, longestRecentKm, longRunKm, minEasyRunKm } from '../limits';
+import { kmForMinutes, longestRecentKm, longRunKm, minEasyRunKm } from '../limits';
 import { easyRun } from '../templates';
 import type { IsoDate, Plan, PlanInput, Session, Week } from '../types';
 import { hmLevelAt } from '../volume';
@@ -11,40 +11,57 @@ import { raceCalendar } from './calendar';
 import { hmNativeWeek, hmPhaseLengths } from './pattern';
 import { hmSession, type HmCode } from './sessions';
 
-type Placed = { date: IsoDate; code: HmDayCode };
+/** A code on its date; `native`: its book week; `long`: the week's long-run-day code. */
+type Placed = { date: IsoDate; code: HmDayCode; native: number; long: boolean };
 
 const isTType = (c: HmDayCode) => (HM_RUNS.tTypeCodes as readonly HmDayCode[]).includes(c);
-const isAnchor = (c: HmDayCode) => (HM_RUNS.raceAnchorCodes as readonly HmDayCode[]).includes(c);
+const isQCode = (c: HmDayCode) => typeof c !== 'number' && c !== 'race' && !(HM_RUNS.plainLongCodes as readonly HmDayCode[]).includes(c);
+const weekSpec = (native: number): HmWeekSpec => {
+  const spec = HM_WEEKS[native];
+  if (!spec) throw new RangeError(`No HM week ${native}`);
+  return spec;
+};
+
+/** The last `weekdayNo` on or before `date`. */
+const lastWeekday = (date: IsoDate, weekdayNo: number): IsoDate => addDays(date, -((weekday(date) - weekdayNo + 7) % 7));
+/** Long-run day of plan week `i` (1-based) of `n`, counted back from week 22's, the last long run before the race weeks. */
+const longDay = (n: number, i: number, input: PlanInput): IsoDate =>
+  addDays(lastWeekday(addDays(input.raceDate, -HM_RUNS.lastLongMinDaysBeforeRace), input.longRunDay), -7 * (n - 2 - i));
 
 /**
- * Codes of one native week placed on dates, kept by runs/week (spec 7.3, HM_RUNS): weeks 1–21 from the long-run
- * day, wrapping inside the 7 days ending on `end`; weeks 22–24 by days before the race.
+ * Every code of the plan on one line of dates, kept by runs/week (spec 7.3, HM_RUNS): weeks 1–21 count from their
+ * long-run day; weeks 22–24 count back from the race, one day earlier for a Sunday race so the sessions keep the
+ * weekdays of Table 13.3 ("race today or tomorrow", p311).
  */
-const placeCodes = (spec: HmWeekSpec, native: number, end: IsoDate, input: PlanInput): Placed[] => {
+const placeCodes = (n: number, input: PlanInput): Placed[] => {
   const runs = input.runsPerWeek;
-  if (spec.fromRace) {
-    const all = spec.fromRace.map(([d, code]): Placed => ({ date: addDays(input.raceDate, -d), code }));
+  const sunday = weekday(input.raceDate) === 6 ? 1 : 0;
+  const { from, to } = HM_RUNS.phaseIIIFourRunsShift;
+  return Array.from({ length: n }, (_, k) => k + 1).flatMap((i): Placed[] => {
+    const native = hmNativeWeek(n, i);
+    const spec = weekSpec(native);
+    const longDate = longDay(n, i, input);
+    const codes = spec.fromRace
+      ? spec.fromRace.map(([d, code]) => ({
+          date: code === 'race' ? input.raceDate : code === 'L22' ? longDate : addDays(input.raceDate, -d - sunday),
+          code, native, long: (HM_RUNS.raceAnchorCodes as readonly HmDayCode[]).includes(code),
+        }))
+      : spec.fromLong.map(([o, code], j) => ({ date: addDays(longDate, runs === 4 && spec.phase === 'III' && o === from ? to : o), code, native, long: j === 0 }));
     if (native === 24) {
       // Race week: T and the race, then E days in the book order until the runs are used.
-      const keepE = HM_RUNS.raceWeekEasyOrder.slice(0, runs - 1).map((d) => addDays(input.raceDate, -d));
-      return all.filter((p) => typeof p.code !== 'number' || keepE.includes(p.date));
+      const keepE = HM_RUNS.raceWeekEasyOrder.slice(0, runs - 1).map((d) => addDays(input.raceDate, -d - sunday));
+      return codes.filter((p) => typeof p.code !== 'number' || keepE.includes(p.date));
     }
-    return runs === 3 ? all.filter((p) => isAnchor(p.code) || isTType(p.code)) : all;
-  }
-  const winStart = addDays(end, -6);
-  let longDate = addDays(winStart, (input.longRunDay - weekday(winStart) + 7) % 7);
-  // Week 21's EMT sits ≥ 3 days before week 22's long run, the day after `end` (owner 2026-12-14).
-  const lastEmt = addDays(end, 1 - HM_RUNS.week21.emtDaysBeforeL22);
-  if (native === 21 && longDate > lastEmt) longDate = lastEmt;
-  const longOffset = daysBetween(winStart, longDate);
-  const { from, to } = HM_RUNS.phaseIIIFourRunsShift;
-  const placed = spec.fromLong.map(([offset, code]): Placed => {
-    const o = runs === 4 && spec.phase === 'III' && offset === from ? to : offset;
-    const date = addDays(winStart, (longOffset + o) % 7);
-    // Week 21's other Q never sits the day before L22: one day earlier, still 3 days after the EMT.
-    return { date: native === 21 && o > 0 && date === end ? addDays(date, -1) : date, code };
-  });
-  return runs === 3 ? placed.filter((p, i) => i === 0 || isTType(p.code)) : placed;
+    return runs === 3 ? codes.filter((p) => p.long || isTType(p.code)) : codes;
+  }).sort((a, b) => a.date.localeCompare(b.date));
+};
+
+/** The codes of one calendar week; where two phases meet it can hold too many Q: the earliest besides the long-run day's go. */
+const weekCodes = (timeline: Placed[], start: IsoDate, end: IsoDate, runs: number): Placed[] => {
+  const codes = timeline.filter((p) => p.date >= start && p.date <= end);
+  const over = codes.filter((p) => isQCode(p.code)).length - (runs === 3 ? HM_Q_PER_WEEK.threeRuns : HM_Q_PER_WEEK.max);
+  const drop = over > 0 ? codes.filter((p) => isQCode(p.code) && !p.long).slice(0, over) : [];
+  return codes.filter((p) => !drop.includes(p));
 };
 
 /**
@@ -61,14 +78,15 @@ export const generateHmPlan = (input: PlanInput): Plan => {
   const lastII = lengths.I + lengths.II;
   const peak = hmLevelAt(input.currentKmPerWeek, input.runsPerWeek, lastII);
   const longs: Session[] = [];
+  const timeline = placeCodes(n, input);
+  const stridesOn = calendar.weeks.flatMap(({ index }) => (weekSpec(hmNativeWeek(n, index)).stridesOn ?? []).map(([o, count]) => ({ date: addDays(longDay(n, index, input), o), count })));
   const weeks: Week[] = calendar.week0 ? [buildWeek0(calendar.week0, input, minE)] : [];
 
   for (const cw of calendar.weeks) {
     const native = hmNativeWeek(n, cw.index);
-    const spec = HM_WEEKS[native];
-    if (!spec) throw new RangeError(`No HM week ${native}`);
+    const spec = weekSpec(native);
     const end = addDays(cw.start, cw.days - 1);
-    const placed = placeCodes(spec, native, end, input).filter((p) => p.date >= cw.start && p.date <= end);
+    const placed = weekCodes(timeline, cw.start, end, input.runsPerWeek);
 
     let km = cw.index <= lastII ? hmLevelAt(input.currentKmPerWeek, input.runsPerWeek, cw.index) : peak;
     if (native === 23) km = Math.floor(HM_RUNS.week23Share * peak);
@@ -77,19 +95,20 @@ export const generateHmPlan = (input: PlanInput): Plan => {
     const sessions: Session[] = [];
     const stride = { durationS: HM_SESSIONS.stridesS, ...(spec.phase === 'I' ? { restS: HM_SESSIONS.phaseIStridesRestS } : {}) };
     const eRuns: EDay[] = [];
-    // Race week: E runs by the book's minutes, T sized against the E km plus its 3 × 1600 m.
+    // Race week: E runs by the book's minutes plus its 3 × 1600 m; its T is sized by the peak week.
     const raceE = placed.filter((p) => typeof p.code === 'number').map((p) => kmForMinutes(p.code as number, eSlow));
     if (native === 24) km = Math.floor(raceE.reduce((a, b) => a + b, 0) + (HM_SESSIONS.raceT.reps * HM_SESSIONS.raceT.repM) / 1000);
 
-    const anchor = placed.find((p) => p.code === spec.fromLong[0]?.[1] || isAnchor(p.code))?.date ?? end;
-    let longCapKm = longRunKm({ goal: 'HM', weekKm: km, eSlowSecPerKm: eSlow, longestRecentKm: longestRecentKm(longs, anchor, input) });
+    const anchor = lastWeekday(end, input.longRunDay);
+    const longDate = placed.find((p) => p.long)?.date ?? anchor;
+    let longCapKm = longRunKm({ goal: 'HM', weekKm: km, eSlowSecPerKm: eSlow, longestRecentKm: longestRecentKm(longs, longDate, input) });
     if (cw.days < 7) longCapKm = Math.min(longCapKm, input.longestRunKm);
 
     for (const { date, code } of placed) {
       if (code === 'race') sessions.push({ date, kind: 'race', steps: [{ zone: 'race', distanceM: RACE_DISTANCE_M.HM }] });
       else if (typeof code === 'number') sessions.push({ date, kind: 'easy', steps: easyRun(kmForMinutes(code, eSlow), false) });
       else {
-        const s = hmSession(code as HmCode, { weekKm: km, paces, vdot: input.vdot, longCapKm });
+        const s = hmSession(code as HmCode, { weekKm: native === 24 ? peak : km, paces, vdot: input.vdot, longCapKm });
         if (s.kind === 'easy') eRuns.push({ date, strides: true, ...stride });
         else {
           const session: Session = { date, kind: s.kind, steps: s.steps };
@@ -98,7 +117,6 @@ export const generateHmPlan = (input: PlanInput): Plan => {
         }
       }
     }
-    sessions.splice(0, sessions.length, ...sessions.filter((s) => !eRuns.some((r) => r.date === s.date)));
     if (native === 24) {
       // A T below its floor becomes a 30-min E run (no strides in race week).
       eRuns.forEach((r) => sessions.push({ date: r.date, kind: 'easy', steps: easyRun(minE, false) }));
@@ -111,52 +129,19 @@ export const generateHmPlan = (input: PlanInput): Plan => {
       const free = Array.from({ length: cw.days }, (_, i) => addDays(cw.start, i)).filter((d) => !taken.has(d));
       const days = easyDays(free, anchor, input.runsPerWeek - placed.length).sort();
       days.forEach((date, i) => eRuns.push({ date, strides: i < (spec.strides?.days ?? 0), count: spec.strides?.count, ...stride }));
-      const winStart = addDays(end, -6);
-      for (const [o, count] of spec.stridesOn ?? []) {
-        addStridesNear(eRuns, addDays(winStart, (daysBetween(winStart, anchor) + o) % 7), count);
-      }
+      for (const { date, count } of stridesOn.filter((x) => x.date >= cw.start && x.date <= end)) addStridesNear(eRuns, date, count);
       const used = sessions.reduce((sum, s) => sum + sessionKm(s), 0);
-      const longRef = sessions.find((s) => s.kind === 'long') ?? longs.at(-1);
-      // Before the first long run: the one this week would allow, not the input's longest run (owner 2026-12-19);
+      const longRef = sessions.find((s) => s.kind === 'long');
+      // Without a long run this week: the one it would allow, not the last long run or the input's longest run (owner 2026-12-19);
       // in a short first week that is under the 30-min minimum, which would drop every run.
       sessions.push(...easyFill(km - used, eRuns, minE, longRef ? easyCapKm(longRef, input) : Math.max(longCapKm, minE)));
     }
     sessions.sort((a, b) => a.date.localeCompare(b.date));
-    weeks.push({ index: cw.index, phase: spec.phase, start: cw.start, days: cw.days, km, recovery: false, taper: native >= 23, sessions });
+    // A calendar week can hold the first Q of the next book phase.
+    const phase = weekSpec(placed.find((p) => isQCode(p.code))?.native ?? native).phase;
+    weeks.push({ index: cw.index, phase, start: cw.start, days: cw.days, km, recovery: false, taper: native >= 23, sessions });
   }
 
-  const natives = new Map(calendar.weeks.map((cw) => [cw.index, hmNativeWeek(n, cw.index)]));
-  const final = breakQAcrossWeeks(weeks, input, minE, natives);
-  const longKms = final.flatMap((w) => w.sessions.filter((s) => s.kind === 'long').map(sessionKm));
-  return { goal: 'HM', raceDate: input.raceDate, weeks: final, peakKm: peak, maxLongRunKm: longKms.length ? Math.max(...longKms) : 0 };
-};
-
-/**
- * A Q next to a hard day of another week becomes an E run of the same km, at least 30 min (capped by the long run,
- * dropped under 30 min). Inside a week, and between weeks that follow each other in the book (week 9's Saturday Q
- * before week 10's long run), the book's pairs stay (spec 7.3; owner 2026-12-14).
- */
-const breakQAcrossWeeks = (weeks: Week[], input: PlanInput, minE: number, natives: Map<number, number>): Week[] => {
-  const hardWeek = new Map<IsoDate, number>();
-  weeks.forEach((w) => w.sessions.filter((s) => HARD_KINDS.includes(s.kind)).forEach((s) => hardWeek.set(s.date, w.index)));
-  let lastLong: Session | undefined;
-  return weeks.map((w) => {
-    const longRef = w.sessions.find((s) => s.kind === 'long') ?? lastLong;
-    lastLong = longRef;
-    const sessions = w.sessions
-      .map((s): Session | null => {
-        const clash = [-1, 1].some((d) => {
-          const other = hardWeek.get(addDays(s.date, d));
-          const book = Math.abs((natives.get(other ?? -1) ?? NaN) - (natives.get(w.index) ?? NaN)) === 1;
-          return other !== undefined && other !== w.index && !book;
-        });
-        if (s.kind !== 'quality' || !clash) return s;
-        hardWeek.delete(s.date);
-        // At least the 30-min E minimum, so a short Q keeps its run day.
-        const km = floorTo(Math.min(Math.max(sessionKm(s), minE), easyCapKm(longRef, input)), TPL.easyRoundKm);
-        return km < minE ? null : { date: s.date, kind: 'easy', steps: easyRun(km, false) };
-      })
-      .filter((s): s is Session => s !== null);
-    return { ...w, sessions };
-  });
+  const longKms = weeks.flatMap((w) => w.sessions.filter((s) => s.kind === 'long').map(sessionKm));
+  return { goal: 'HM', raceDate: input.raceDate, weeks, peakKm: peak, maxLongRunKm: longKms.length ? Math.max(...longKms) : 0 };
 };

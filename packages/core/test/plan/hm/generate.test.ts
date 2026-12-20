@@ -30,6 +30,37 @@ describe('raceCalendar', () => {
   });
 });
 
+describe('book order and weekdays', () => {
+  const cases = [['2027-05-30', 6], ['2027-05-30', 5], ['2027-05-29', 5], ['2027-05-29', 6]] as const; // Sun, Sat races
+  it.each(cases)('race %s, long-run day %i: EMT, TIR 4 days later, the last long run 7 days after EMT', (raceDate, longRunDay) => {
+    const all = sessions(generatePlan({ ...base, raceDate, longRunDay, runsPerWeek: 6, currentKmPerWeek: 70, longestRunKm: 18 }));
+    const emt = all.find((s) => s.kind === 'long' && s.steps.at(-1)?.zone === 'T');
+    const tir = all.find((s) => s.kind === 'quality' && zoneKm(s, 'I') > 0 && zoneKm(s, 'R') > 0 && zoneKm(s, 'T') > 0);
+    expect(daysBetween(emt?.date ?? '', tir?.date ?? '')).toBe(4);
+    const last = all.find((s) => s.kind === 'long' && s.date > (tir?.date ?? ''));
+    expect(daysBetween(emt?.date ?? '', last?.date ?? '')).toBe(7);
+    expect(weekday(last?.date ?? '')).toBe(longRunDay);
+  });
+
+  it.each(['2027-05-29', '2027-05-30'])('race %s: weeks 22–24 on the weekdays of Table 13.3', (raceDate) => {
+    const p = generatePlan({ ...base, raceDate, runsPerWeek: 6, currentKmPerWeek: 70, longestRunKm: 18 });
+    const sat = weekday(raceDate) === 6 ? addDays(raceDate, -1) : raceDate; // Saturday of book week 24
+    const kind = (d: number) => on(p, addDays(sat, -d))?.kind;
+    expect([20, 17, 14, 10, 7, 4].map(kind)).toEqual(['long', 'quality', 'quality', 'quality', 'long', 'quality']);
+  });
+
+  it('race on a Monday or Thursday, or a midweek long-run day: valid', () => {
+    for (const raceDate of ['2027-05-24', '2027-05-27'])
+      for (const longRunDay of [0, 2, 3, 6] as Weekday[])
+        for (const runsPerWeek of [3, 4, 5, 6] as const) {
+          const input: PlanInput = { ...base, raceDate, longRunDay, runsPerWeek };
+          const p = generatePlan(input);
+          expect(validatePlan(p, input), `${raceDate} ${longRunDay} ${runsPerWeek}`).toEqual([]);
+          for (const w of p.weeks.filter((x) => x.days === 7 && x !== p.weeks.at(-1))) expect(w.sessions.length).toBeGreaterThanOrEqual(3);
+        }
+  });
+});
+
 describe('generatePlan HM (book chapter 13)', () => {
   it('gives a valid plan for every grid case', () => {
     let checked = 0;
@@ -37,7 +68,7 @@ describe('generatePlan HM (book chapter 13)', () => {
     for (const runsPerWeek of [3, 4, 5, 6] as const)
       for (const n of [12, 16, 20, 24, 26])
         for (const currentKmPerWeek of [10, 30, 60, 90])
-          for (const longRunDay of [5, 6] as Weekday[])
+          for (const longRunDay of [0, 2, 5, 6] as Weekday[])
             for (const today of ['2026-12-14', '2026-12-17', '2026-12-20']) // Mon, Thu, Sun
               for (const vdot of [30, 70]) {
                 const input: PlanInput = {
@@ -67,11 +98,15 @@ describe('generatePlan HM (book chapter 13)', () => {
                 for (const st of all.flatMap((x) => x.steps).filter((y) => y.zone === 'R' && y.durationS && !y.distanceM)) {
                   expect(st.durationS, `${label} strides`).toBe(15);
                 }
+                // Never three hard days in a row, and no Q in a week labelled Phase I.
+                const hard = all.filter((s) => s.kind === 'quality' || s.kind === 'long').map((s) => s.date);
+                expect(hard.filter((d) => hard.includes(addDays(d, 1)) && hard.includes(addDays(d, 2))), label).toEqual([]);
+                expect(plan.weeks.filter((w) => w.phase === 'I' && w.sessions.some((s) => s.kind === 'quality')), label).toEqual([]);
                 // No long run in the 6 days before the race.
                 expect(all.filter((s) => s.kind === 'long' && daysBetween(s.date, input.raceDate) <= 6), label).toEqual([]);
                 checked++;
               }
-    expect(checked).toBe(960);
+    expect(checked).toBe(1920);
     expect(unblocked).toBeGreaterThan(400);
   }, GRID_TIMEOUT_MS);
 
@@ -91,13 +126,13 @@ describe('generatePlan HM (book chapter 13)', () => {
     });
 
     it('week 13: H and T on consecutive days', () => {
-      const q = week(13)?.sessions.filter((s) => s.kind === 'quality') ?? [];
+      const q = week(13)?.sessions.filter((s) => s.kind === 'quality' && weekday(s.date) !== 6) ?? []; // Sunday: week 14's M
       expect(q).toHaveLength(2);
       expect(Math.abs(daysBetween(q[0]?.date ?? '', q[1]?.date ?? ''))).toBe(1);
     });
 
-    it('week 22: the last long run 20 days before the race, ≤ 110 min at E slow', () => {
-      const s = on(plan, addDays(base.raceDate, -20));
+    it('week 22: the last long run on the Sunday 21 days before the race, ≤ 110 min at E slow', () => {
+      const s = on(plan, addDays(base.raceDate, -21));
       expect(s?.kind).toBe('long');
       expect(((s ? sessionKm(s) : 99) * pacesForVdot(50).E.slow) / 60).toBeLessThanOrEqual(110);
     });
@@ -107,9 +142,9 @@ describe('generatePlan HM (book chapter 13)', () => {
       expect(last3.filter((s) => s.steps.some((st) => st.durationS && st.zone === 'R'))).toEqual([]);
     });
 
-    it('race week: T 1600 m reps with 2 min rest 4 days before (2 here: 10% of the week), E runs by the book minutes', () => {
-      expect(on(plan, addDays(base.raceDate, -4))?.steps[1]).toEqual({ zone: 'T', distanceM: 1600, repeat: 2, recoveryS: 120, recovery: 'rest' });
-      expect(week(24)?.sessions.map((s) => s.kind)).toEqual(['easy', 'easy', 'quality', 'easy', 'easy', 'race']);
+    it('race week: 3 × 1600 m T with 2 min rest on Tuesday, sized by the peak week; E runs by the book minutes', () => {
+      expect(on(plan, addDays(base.raceDate, -5))?.steps[1]).toEqual({ zone: 'T', distanceM: 1600, repeat: 3, recoveryS: 120, recovery: 'rest' });
+      expect(week(24)?.sessions.map((s) => s.kind)).toEqual(['easy', 'quality', 'easy', 'easy', 'race']); // the first 45 min is the Sunday before
     });
 
     it('holds the peak through Phase III and weeks 19–22, then 85% in week 23', () => {
@@ -127,7 +162,8 @@ describe('generatePlan HM (book chapter 13)', () => {
   });
 
   it('before the first long run, an E run is at most the long run its week allows (owner 2026-12-19)', () => {
-    const start = { ...base, today: addDays(base.raceDate, -84) }; // 12 weeks and a day: week 1 has no long run
+    // Saturday race, 12 weeks and a day: week 1 is book week 9, its Sunday an M day.
+    const start = { ...base, raceDate: '2027-05-29', today: addDays('2027-05-29', -84) };
     const week1 = (i: Partial<PlanInput>) => {
       const plan = generatePlan({ ...start, ...i });
       expect(validatePlan(plan, { ...start, ...i })).toEqual([]);
@@ -152,12 +188,12 @@ describe('generatePlan HM (book chapter 13)', () => {
 
   it('race week: the book minutes, no cut to 60% of the peak (VDOT 70, 6 runs, 36 km; owner 2026-12-14)', () => {
     const input: PlanInput = { ...base, vdot: 70, runsPerWeek: 6, currentKmPerWeek: 36, longestRunKm: 12 };
-    const rw = generatePlan(input).weeks.at(-1)?.sessions ?? [];
+    const rw = sessions(generatePlan(input)); // Sunday race: every run a day earlier, the book's weekdays
     const e = (d: number) => {
       const s = rw.find((x) => x.date === addDays(input.raceDate, -d));
       return s ? sessionKm(s) : 0;
     };
-    expect([6, 5, 3, 2, 1].map(e)).toEqual([45, 45, 40, 30, 30].map((m) => kmForMinutes(m, pacesForVdot(70).E.slow)));
+    expect([7, 6, 4, 3, 2].map(e)).toEqual([45, 45, 40, 30, 30].map((m) => kmForMinutes(m, pacesForVdot(70).E.slow)));
   });
 
   describe('weekly km as the book (p301–302; owner 2026-12-14)', () => {
@@ -199,32 +235,29 @@ describe('generatePlan HM (book chapter 13)', () => {
     expect(st(8)).toEqual([]);
     expect(st(15)).toEqual([[1, 6], [4, 6]]); // Monday is the rest day: Tuesday; Friday
     expect(st(19)).toEqual([[1, 8], [4, 6]]);
-    expect(st(21)).toEqual([[6, 8]]); // EMT moved to Friday (≥ 3 days before L22): the day after it is the rest day, so Sunday
+    expect(st(21)).toEqual([[1, 8]]);
   });
 
   it('race week keeps the book minutes when 60% of the peak allows them (90 km, VDOT 50, 6 runs)', () => {
     const input: PlanInput = { ...base, runsPerWeek: 6, currentKmPerWeek: 90, longestRunKm: 22 };
-    const rw = generatePlan(input).weeks.at(-1)?.sessions ?? [];
+    const rw = sessions(generatePlan(input)); // Sunday race: every run a day earlier, the book's weekdays
     const e = (d: number) => {
       const s = rw.find((x) => x.date === addDays(input.raceDate, -d));
       return s ? sessionKm(s) : 0;
     };
-    expect([6, 5, 3, 2, 1].map(e)).toEqual([45, 45, 40, 30, 30].map((m) => kmForMinutes(m, pacesForVdot(50).E.slow)));
+    expect([7, 6, 4, 3, 2].map(e)).toEqual([45, 45, 40, 30, 30].map((m) => kmForMinutes(m, pacesForVdot(50).E.slow)));
   });
 
-  it('week 21: EMT ≥ 3 days before L22 and TIR not next to it, for every long-run day (owner 2026-12-14)', () => {
+  it('week 21: EMT 7 days and TIR 3 days before the last long run, for every long-run day (Table 13.3)', () => {
     for (const longRunDay of [0, 1, 2, 3, 4, 5, 6] as const) {
-      const input: PlanInput = { ...base, runsPerWeek: 6, currentKmPerWeek: 70, longestRunKm: 18, longRunDay };
-      const plan = generatePlan(input);
-      const l22 = addDays(input.raceDate, -20);
-      const w21 = plan.weeks.find((w) => w.index === 21)?.sessions ?? [];
-      const emt = w21.find((s) => s.kind === 'long');
-      const tir = w21.find((s) => s.kind === 'quality' && zoneKm(s, 'I') > 0 && zoneKm(s, 'R') > 0);
-      expect(tir, `day ${longRunDay} TIR`).toBeDefined();
+      const plan = generatePlan({ ...base, runsPerWeek: 6, currentKmPerWeek: 70, longestRunKm: 18, longRunDay });
+      const l22 = sessions(plan).filter((s) => s.kind === 'long' && daysBetween(s.date, base.raceDate) >= 20).at(-1)?.date ?? '';
+      expect(weekday(l22), `day ${longRunDay}`).toBe(longRunDay);
+      expect(daysBetween(l22, base.raceDate), `day ${longRunDay}`).toBeLessThanOrEqual(26);
+      const emt = on(plan, addDays(l22, -7));
+      const tir = on(plan, addDays(l22, -3));
       expect(emt && zoneKm(emt, 'M') > 0 && zoneKm(emt, 'T') > 0, `day ${longRunDay} EMT`).toBe(true);
-      expect(emt && daysBetween(emt.date, l22), `day ${longRunDay} EMT gap`).toBeGreaterThanOrEqual(3);
-      expect(tir && daysBetween(tir.date, l22), `day ${longRunDay} TIR gap`).toBeGreaterThanOrEqual(2);
-      expect(tir && emt && Math.abs(daysBetween(emt.date, tir.date)), `day ${longRunDay} TIR–EMT`).toBeGreaterThanOrEqual(2);
+      expect(tir && zoneKm(tir, 'I') > 0 && zoneKm(tir, 'R') > 0, `day ${longRunDay} TIR`).toBe(true);
     }
   });
 

@@ -67,6 +67,13 @@ describe('validatePlan', () => {
     expect(rules(plan([week(0, 40, days)]))).toEqual([]);
   });
 
+  it('asks a Q 2–3 days from the long run in FM only: HM weeks 9–10 put R on Wednesday, T + R on Saturday, L on Sunday', () => {
+    const r400 = qualitySession('R', 2, P);
+    const days: Day[] = [[0, 'easy', easyRun(6, false)], [2, 'quality', r400], [5, 'quality', r400], [6, 'long', easyRun(9, false)]];
+    expect(rules(plan([week(0, 40, days)]))).toEqual([]);
+    expect(rules(plan([week(0, 40, days)], 'FM'))).toContain('q2Spacing');
+  });
+
   it('lets only the 5-week cycle hold T and R/I on consecutive days and 3 Q a week (book Table 14.5)', () => {
     const mLong: Day = [0, 'long', [{ zone: 'E', distanceM: 3000 }, { zone: 'M', distanceM: 6000 }]];
     const days: Day[] = [mLong, [1, 'easy', easyRun(8, false)], [3, 'quality', qualitySession('T', 4, P)], [4, 'quality', I2], [5, 'easy', easyRun(6, false)]];
@@ -145,9 +152,9 @@ describe('validatePlan', () => {
     expect(validatePlan(plan([{ ...week(0, 100, t), vdot: 30 }], 'FM'), input)).toEqual([{ week: 1, date: '2027-01-05', rule: 'qualityLimit' }]);
   });
 
-  it('puts one of two Qs 2–3 days from a long run', () => {
+  it('puts one of two Qs 2–3 days from a long run (FM)', () => {
     const far: Day[] = [[0, 'quality', I2], [2, 'quality', qualitySession('T', 4, P)], [4, 'easy', easyRun(8, false)], [5, 'easy', easyRun(6, false)], [6, 'long', easyRun(9, false)]];
-    expect(validatePlan(plan([week(0, 40, far)]), input)).toEqual([{ week: 1, rule: 'q2Spacing' }]);
+    expect(validatePlan(plan([week(0, 40, far)], 'FM'), input)).toEqual([{ week: 1, rule: 'q2Spacing' }]);
   });
 
   it('keeps every E run at most as long as the week\'s long run (owner 2026-12-11)', () => {
