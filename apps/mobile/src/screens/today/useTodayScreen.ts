@@ -24,9 +24,11 @@ export function useTodayScreen() {
   const active = data?.active ?? null;
   const view = todayView(active?.plan ?? null, today);
 
+  const openDay = (date: IsoDate) => router.navigate(`/session/${date}`); // not push: a double tap must not open it twice
+
   const card = (session: Session, week: Week) => {
     const paces = data && sessionPaces(data, week, session.date);
-    return paces && sessionCard(session, paces, t);
+    return paces && { ...sessionCard(session, paces, t), onPress: () => openDay(session.date) };
   };
 
   const runs = (data?.runs ?? []).filter((r) => r.date === today).map((run) => {
@@ -43,7 +45,7 @@ export function useTodayScreen() {
     runs,
     card: view.kind === 'session' ? card(view.session, view.week) : view.kind === 'rest' ? card(view.next, view.week) : null,
     week: data && active ? (planWeeks(active.plan, today, t, { runs: data.runs, sessionIds: active.sessionIds }).find((w) => w.isCurrent) ?? null) : null,
-    onOpenDay: (date: IsoDate) => router.navigate(`/session/${date}`), // not push: a double tap must not open it twice
+    onOpenDay: openDay,
     onConnectHealth: active && available && connection === 'none' ? () => router.navigate('/apple-health') : undefined,
     onCreatePlan: () => router.navigate('/create-plan'), // not push: a double tap must not open it twice
   };
