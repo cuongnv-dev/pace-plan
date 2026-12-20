@@ -50,7 +50,7 @@ describe('planOptions', () => {
   });
 
   it.each([
-    ['fallback', 'basic', 'Bạn chưa chạy đều đủ lâu nên giáo án Cơ bản hợp hơn.'],
+    ['fallback', 'basic', 'Với nền tập hiện tại, "Cơ bản" hợp hơn.'],
     ['final18', 'final18', 'Với 60 km mỗi tuần, "18 tuần cuối, theo km" hợp hơn.'],
     ['longWindow', 'cycle4', 'Còn 17 tuần đến ngày đua nên "Chu kỳ 4 tuần" hợp hơn.'],
   ] as const)('picked by %s, another plan says why it is not the main choice', (pickedBy, suggested, text) => {

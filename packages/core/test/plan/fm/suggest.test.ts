@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
-// The generators fit every sample runner, so the cannotFit path is forced: plans of `broken.id` get one violation.
+// The 18-week sample runner fits every plan, so a hidden default is forced: plans of `broken.id` get one violation.
 const broken = vi.hoisted(() => ({ id: undefined as string | undefined }));
 vi.mock('../../../src/plan/validate', async (importOriginal) => {
   const m = await importOriginal<typeof import('../../../src/plan/validate')>();
   return { ...m, validatePlan: (...a: Parameters<typeof m.validatePlan>) =>
     a[0].fmPlan === broken.id ? [{ week: 1, rule: 'longRunCap' as const }] : m.validatePlan(...a) };
 });
-import { completeLongestRun, generatePlan, planVolume, suggestFmPlan, validatePlan, type PlanInput } from '../../../src/index';
+import { addDays, completeLongestRun, generatePlan, planVolume, sessionKm, suggestFmPlan, TIME_PLANS, validatePlan, type PlanInput } from '../../../src/index';
 
 const base: PlanInput = {
   goal: 'FM', today: '2026-12-27', raceDate: '2027-05-02', goalTimeS: 3 * 3600 + 30 * 60, runsPerWeek: 6, longRunDay: 6,
@@ -133,6 +133,34 @@ describe('suggestFmPlan (spec 7.3)', () => {
     const s = suggestFmPlan({ ...fit, currentKmPerWeek: 120, longestRunKm: 32 });
     expect(s.hidden).toContainEqual({ id: 'final18', why: 'conditions' });
     expect(s.hidden).toContainEqual({ id: 'final18Time', why: 'conditions' });
+  });
+
+  it('hides a plan whose printed sessions are longer than a week: Final 12 at 50 km, not 2Q at 60 km (owner 2026-12-20)', () => {
+    const twelve = { ...fit, today: '2027-02-07' };
+    expect(suggestFmPlan({ ...twelve, currentKmPerWeek: 50, longestRunKm: 20 }).hidden).toContainEqual({ id: 'final12', why: 'cannotFit' });
+    expect(ids(suggestFmPlan({ ...twelve, currentKmPerWeek: 110 }).offered)).toContain('final12');
+    expect(ids(suggestFmPlan({ ...twelve, currentKmPerWeek: 60, longestRunKm: 20 }).offered)).toContain('2Q');
+  });
+
+  it('offers only plans whose weeks hold their Q and long sessions, and always one, across a grid', () => {
+    const bad: string[] = [];
+    for (const runsPerWeek of [3, 4, 5, 6] as const)
+      for (const currentKmPerWeek of [20, 40, 60, 80, 100, 130, 160])
+        for (const weeks of [12, 18, 26])
+          for (const longRunDay of [5, 6] as const) {
+            const i = { ...fit, runsPerWeek, currentKmPerWeek, longestRunKm: Math.min(currentKmPerWeek / 3, 32), today: addDays(fit.raceDate, -7 * weeks), longRunDay };
+            const { offered } = suggestFmPlan(i);
+            const label = `runs=${runsPerWeek} km=${currentKmPerWeek} weeks=${weeks} long=${longRunDay}`;
+            if (!offered.length) bad.push(`${label}: nothing offered`);
+            for (const { id } of offered) {
+              if (TIME_PLANS.includes(id)) continue; // their week km is the sum of the sessions
+              for (const w of generatePlan({ ...completeLongestRun(i), fmPlan: id }).weeks.filter((x) => x.days === 7).slice(0, -1)) {
+                const hardKm = w.sessions.filter((s) => s.kind !== 'easy').reduce((a, s) => a + sessionKm(s), 0);
+                if (hardKm > w.km + 1e-6) bad.push(`${label}: ${id} week ${w.index}`);
+              }
+            }
+          }
+    expect(bad).toEqual([]);
   });
 
   it('hides a plan that cannot fit, and falls back past it to Basic', () => {

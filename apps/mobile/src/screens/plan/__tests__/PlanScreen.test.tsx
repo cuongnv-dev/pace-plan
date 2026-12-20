@@ -69,7 +69,7 @@ describe('PlanScreen', () => {
   });
 
   it('a week with no session says so (D5d)', async () => {
-    const plan = load({ ...fm, raceDate: addDays(fm.today, 84), currentKmPerWeek: 20, longestRunKm: 5, vdot: 70 });
+    const plan = load({ ...fm, raceDate: addDays(fm.today, 154), currentKmPerWeek: 5, longestRunKm: 5, vdot: 70 });
     await render(<PlanScreen />);
     expect(screen.getAllByText('Không có buổi chạy')).toHaveLength(mondayWeeks(plan).filter((w) => !w.sessions.length).length);
   });

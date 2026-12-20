@@ -108,6 +108,16 @@ describe('validatePlan', () => {
     for (const id of ['basic', 'final18Time'] as const) expect(weeksOver(id)).toHaveLength(4);
   });
 
+  it('finds a full week shorter than its printed Q and long sessions; first days and the race week are not checked (owner 2026-12-20)', () => {
+    const big: Day[] = [[2, 'quality', [{ zone: 'E', distanceM: 5000 }, { zone: 'T', distanceM: 10000 }]], [6, 'long', easyRun(26, false)]];
+    const check = (w: Week, fmPlan: Plan['fmPlan'] = '2Q') => rules({ ...plan([w], 'FM'), fmPlan }).filter((r) => r === 'sessionsOverWeek');
+    expect(check(week(0, 40, big))).toEqual(['sessionsOverWeek']);
+    expect(check(week(0, 41, big))).toEqual([]);
+    expect(check({ ...week(0, 20, big), days: 4 })).toEqual([]);
+    expect(check(week(0, 40, [...big, [5, 'race', [{ zone: 'M', distanceM: 42195 }]]]))).toEqual([]);
+    expect(check(week(0, 40, big), 'basic')).toEqual([]);
+  });
+
   it('allows M up to 30% of a week under 64 km, and 20% from 64 km (DANIELS p354)', () => {
     const m = (km: number): Day => [3, 'quality', [{ zone: 'M', distanceM: km * 1000 }]];
     const days = (km: number): Day[] => [CLEAN[1] as Day, m(km), CLEAN[3] as Day, CLEAN[4] as Day];

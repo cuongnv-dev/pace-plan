@@ -91,13 +91,13 @@ export const VOLUME = {
  */
 export const HM_VOLUME = { stepMaxStartKm: 80, maxKm: 129 } as const;
 
-/** Long-run caps; HM: 25% of the week and 120 min (Ch.13). [DANIELS Ch.4, Ch.13 p303; OTHER Frandsen et al. BJSM 2025 for the 110% rule; 6-week window as the create-plan input, owner 2026-12-15; no 25% where the plan's table prints the long run, p322–374, owner 2026-12-20] spec 7.3 */
+/** Long-run caps; HM: 25% of the week and 120 min (Ch.13). [DANIELS Ch.4, Ch.13 p303; OTHER Frandsen et al. BJSM 2025 for the 110% rule; 6-week window as the create-plan input, owner 2026-12-15; 150 min only where the plan's table prints the long run, p322–374, owner 2026-12-20] spec 7.3 */
 export const LONG_RUN = {
   hm: { maxShare: 0.25, maxMinutes: 120 },
   splitWeekKm: 64,
   maxShareBelowSplit: 0.3,
   maxShareFromSplit: 0.25,
-  /** FM plans whose tables print the long runs (Tables 14.3, 14.4, 14.7–14.9): the print stands over `maxShareFromSplit`. */
+  /** FM plans whose tables print the long runs (Tables 14.3, 14.4, 14.7–14.9): only `maxMinutes` caps them, no share of the week and no 110%. */
   printedPlans: ['2Q', 'cycle4', 'final12', 'final18', 'final18Time'] as readonly string[],
   /** Time cap at the slow end of E. */
   maxMinutes: 150,
@@ -108,8 +108,8 @@ export const LONG_RUN = {
 } as const;
 
 /**
- * Fast portion of one quality session. M: 30% of a week under 64 km, else min(20%, 29 km); always ≤ 110 min.
- * T: ≤ 10% and ≤ 24 km; a continuous T run ≤ 20 min (about 20 in the book, p91–93), but a longer block printed in an FM table stays whole (owner 2026-12-20); T reps rest 1 min per 5 min of rep (p354). No "≥ 80% easy" rule: not in the book (owner 2026-12-14).
+ * Fast portion of one quality session where the app sizes it (HM, FM 5-week cycle before its last 3 weeks); sessions printed in the FM tables stand as printed (owner 2026-12-20). M: 30% of a week under 64 km, else min(20%, 29 km); always ≤ 110 min.
+ * T: ≤ 10% and ≤ 24 km; a continuous T run ≤ 20 min (about 20 in the book, p91–93); T reps rest 1 min per 5 min of rep (p354). No "≥ 80% easy" rule: not in the book (owner 2026-12-14).
  * [DANIELS Fig 4.1, p88, p354; floors CHOSEN] spec 7.3
  */
 export const QUALITY_LIMITS = {
@@ -376,7 +376,7 @@ export const BASIC = {
 
 /**
  * FM plan suggestion (spec 7.3, Plan 2e-e): offered when runs ≥ `minRuns` (2Q, 4-week, 5-week, Final 12 — D9; Final 18
- * by time, owner 2026-12-16: with fewer runs the long-run caps leave about half of the runner's km or less),
+ * by time, owner 2026-12-16: with fewer runs the weeks stay well below the runner's km),
  * consistent ≥ 6 weeks (2Q) or ≥ 4 weeks (4-week, Final 12), Final 18 at ≥ 125 km/week and a long run ≥ 120 min
  * [DANIELS p357–358, p364], Final 12 with 12–17 weeks; default Basic below 40 km/week, the 4-week cycle with 19–26
  * weeks, 2Q with 12–18 weeks. Windows are weeks to race, both ends included. [CHOSEN; book p319, p357–358]

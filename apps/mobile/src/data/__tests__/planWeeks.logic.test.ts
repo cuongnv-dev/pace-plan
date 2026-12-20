@@ -13,8 +13,8 @@ const hm: PlanInput = {
   vdot: 50, consistentWeeks: '6+',
 };
 const fm: PlanInput = { ...hm, goal: 'FM', raceDate: '2027-04-20', goalTimeS: 14400, fastWorkouts6w: true, fmPlan: '2Q' };
-/** 2Q with few km: some weeks hold no session (D5d). */
-const sparse: PlanInput = { ...fm, raceDate: addDays(fm.today, 84), currentKmPerWeek: 20, longestRunKm: 5, vdot: 70 };
+/** 22 weeks with few km: the base weeks before the 18 book weeks hold no session (D5d). */
+const sparse: PlanInput = { ...fm, raceDate: addDays(fm.today, 154), currentKmPerWeek: 5, longestRunKm: 5, vdot: 70 };
 const views = (plan: Plan, today = '2026-12-16') => planWeeks(plan, today, t);
 const kmNumber = (total: string) => Number(/^Tổng: (\d+) km$/.exec(total)?.[1] ?? 0);
 

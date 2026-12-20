@@ -1,26 +1,64 @@
 import { describe, expect, it } from 'vitest';
 import { pacesForVdot } from '../../../src/index';
 import { zoneKm } from '../../../src/plan/dates';
-import { KM_EPS, kmForMinutes } from '../../../src/plan/limits';
+import { kmForMinutes } from '../../../src/plan/limits';
 import { fmSession, type FmCtx, type FmSession } from '../../../src/plan/fm/sessions';
-import { FINAL18_TIME } from '../../../src/plan/fm/final18Tables';
-import { TABLE_2Q, TABLE_4W, type Band2Q, type Band2QFull } from '../../../src/plan/fm/tables';
+import { FINAL18_KM, FINAL18_RACE_KM, FINAL18_TIME } from '../../../src/plan/fm/final18Tables';
+import { TABLE_2Q, TABLE_4W, TABLE_F12, type Band2Q, type Band2QFull, type Cell } from '../../../src/plan/fm/tables';
 import type { Session } from '../../../src/plan/types';
 
 const B = (i: number) => TABLE_2Q[i] as Band2QFull;
 const ctx = (weekKm: number): FmCtx => ({ weekKm, paces: pacesForVdot(50), longCapKm: 100 });
 const asSession = (s: FmSession): Session => ({ date: '2027-01-01', kind: 'quality', steps: s.kind === 'easy' ? [] : s.steps });
 
+/** Printed km of a zone in a cell, read from the book's units. */
+const printedKm = ({ pieces }: Cell, zone: 'M' | 'T' | 'I' | 'R'): number => {
+  const pace = pacesForVdot(50)[zone];
+  const km = (v: object): number => {
+    const u = v as { mi?: number; km?: number; m?: number; min?: number };
+    if (u.mi !== undefined) return Math.round(u.mi * 16.09) / 10;
+    if (u.km !== undefined) return Math.round(u.km * 10) / 10;
+    return u.m !== undefined ? u.m / 1000 : ((u.min ?? 0) * 60) / pace;
+  };
+  return pieces.reduce((sum, p) => sum + ('x' in p ? (p.rep.z === zone ? p.x * km(p.rep) : 0) : 'z' in p && p.z === zone ? km(p) : 0), 0);
+};
+
+describe('fmSession: printed sessions stand (owner 2026-12-20)', () => {
+  const bandCells = (name: string, bands: readonly Band2Q[]) =>
+    bands.flatMap((b, i) => [
+      ...Object.entries(b.weeks).flatMap(([w, wk]) => ('noQ' in wk ? [] : [[`${name} band ${i + 1} wk ${w} Q1`, wk.q1], [`${name} band ${i + 1} wk ${w} Q2`, wk.q2]] as const)),
+      [`${name} band ${i + 1} race Q2`, b.race.q2] as const,
+    ]);
+  const cells: (readonly [string, Cell])[] = [
+    ...bandCells('14.3', TABLE_2Q), ...bandCells('14.4', TABLE_4W), ...bandCells('14.9', TABLE_F12),
+    ...Object.entries(FINAL18_KM).flatMap(([w, wk]) => wk.sessions.map((s, i) => [`14.7 wk ${w} #${i + 1}`, s.cell] as const)),
+    ['14.7 race Q2', FINAL18_RACE_KM.q2],
+  ];
+  it('every cell of Tables 14.3, 14.4, 14.7 and 14.9 keeps its M, T, I and R km, whatever the week km', () => {
+    const wrong: string[] = [];
+    for (const weekKm of [20, 400])
+      for (const [label, cell] of cells) {
+        const s = asSession(fmSession(cell, ctx(weekKm)));
+        for (const z of ['M', 'T', 'I', 'R'] as const)
+          if (Math.abs(zoneKm(s, z) - printedKm(cell, z)) > 0.02) wrong.push(`${label} at ${weekKm} km: ${z} ${zoneKm(s, z)} printed ${printedKm(cell, z)}`);
+      }
+    expect(cells.length).toBeGreaterThan(400);
+    expect(wrong).toEqual([]);
+  });
+  it('Final 12 wk 6 Q2: 5 + 4 + 3 + 2 + 1 miles of T, with 5, 4, 3 and 2 min of E between them', () => {
+    const wk = TABLE_F12[0].weeks[6];
+    const s = fmSession(wk && 'q2' in wk ? wk.q2 : { pieces: [] }, ctx(100));
+    expect(s.kind !== 'easy' && s.steps.map((x) => [x.zone, x.durationS ? `${x.durationS / 60} min` : x.distanceM])).toEqual([
+      ['E', 3200], ['T', 8000], ['E', '5 min'], ['T', 6400], ['E', '4 min'], ['T', 4800], ['E', '3 min'], ['T', 3200], ['E', '2 min'], ['T', 1600], ['E', 3200],
+    ]);
+  });
+});
+
 describe('fmSession', () => {
   it('converts miles: band 1 wk 18 Q1 at a big week keeps its shape', () => {
     const s = fmSession(B(0).weeks[18].q1, ctx(120));
     expect(s).toMatchObject({ kind: 'quality' });
     expect(s.kind !== 'easy' && s.steps.map((x) => [x.zone, x.distanceM])).toEqual([['E', 4800], ['M', 6400], ['T', 1600], ['M', 1600], ['E', 3200]]);
-  });
-  it('cuts M from the end of the cell to the M cap (30% of 20 km = 6 km): 4M + 1M -> 6.0 km M', () => {
-    const s = asSession(fmSession(B(0).weeks[18].q1, ctx(20)));
-    expect(s.steps.filter((x) => x.zone === 'M').map((x) => x.distanceM)).toEqual([6000]);
-    expect(zoneKm(s, 'T')).toBe(0); // T cap 2 km < T floor 3 -> removed
   });
   it('keeps a printed continuous T whole, however long it takes, with its printed rest (owner 2026-12-20)', () => {
     const E2 = { z: 'E', mi: 2 } as const;
@@ -32,32 +70,14 @@ describe('fmSession', () => {
       { zone: 'T', distanceM: 6400 },
     ]);
   });
-  it('still cuts a continuous T to the T cap (10% of 50 km = 5 km)', () => {
-    const s = fmSession({ pieces: [{ z: 'E', mi: 2 }, { z: 'T', mi: 4 }, { z: 'E', mi: 2 }] }, ctx(50));
-    expect(s.kind !== 'easy' && s.steps.filter((x) => x.zone === 'T')).toEqual([{ zone: 'T', distanceM: 5000 }]);
-  });
-  it('keeps the printed rep whole when the T cap leaves one rep of the group', () => {
-    const s = fmSession({ pieces: [{ z: 'E', mi: 2 }, { x: 2, rep: { z: 'T', mi: 3 }, rec: { restMin: 3 } }, { z: 'E', mi: 2 }] }, { ...ctx(60), paces: pacesForVdot(45) });
-    expect(s.kind !== 'easy' && s.steps.filter((x) => x.zone === 'T')).toMatchObject([{ distanceM: 4800, repeat: 1 }]); // 22 min
-  });
   it('limits a long cell by both km and minutes', () => {
     const p = pacesForVdot(50);
-    expect(fmSession({ pieces: [{ z: 'L', km: 32, maxMin: 150 }] }, ctx(120))).toEqual({ kind: 'long', steps: [{ zone: 'E', distanceM: Math.min(32, kmForMinutes(150, p.E.slow)) * 1000 }] });
+    expect(fmSession({ pieces: [{ z: 'L', km: 32, maxMin: 150 }] }, ctx(120))).toEqual({ kind: 'long', steps: [{ zone: 'E', distanceM: Math.floor((2 * 150 * 60) / p.E.slow) * 500 }] });
   });
   it('keeps an M-only cell a quality session', () => {
     expect(fmSession({ pieces: [{ z: 'E', mi: 2 }, { z: 'M', mi: 6 }, { z: 'E', mi: 1 }] }, ctx(60))).toMatchObject({ kind: 'quality' });
   });
-  it('halves I and R in an I + R cell (DANIELS p354): band 2 wk 17 Q2 at 80 km', () => {
-    const s = asSession(fmSession(B(1).weeks[17].q2, ctx(80)));
-    const p = pacesForVdot(50);
-    const iRep = Math.floor((180 / p.I) * 1000) / 1000;
-    expect(zoneKm(s, 'I')).toBeCloseTo(Math.min(5, Math.floor(3.2 / iRep)) * iRep, 3);
-    expect(zoneKm(s, 'R')).toBeLessThanOrEqual(2 + KM_EPS);
-  });
-  it('turns a cell with no fast piece left into an E + strides day', () => {
-    expect(fmSession({ pieces: [{ z: 'E', mi: 2 }, { x: 2, rep: { z: 'T', mi: 1 }, rec: { restMin: 1 } }, { z: 'E', mi: 2 }] }, ctx(20))).toEqual({ kind: 'easy' });
-  });
-  it('makes continuous E cells long runs, capped by the week long-run cap', () => {
+  it('makes continuous E cells long runs, cut to the long-run cap', () => {
     expect(fmSession({ pieces: [{ z: 'L', maxMin: 110 }] }, { ...ctx(80), longCapKm: 18 })).toEqual({ kind: 'long', steps: [{ zone: 'E', distanceM: 18000 }] });
   });
   it('keeps the optional flag', () => {
@@ -69,7 +89,7 @@ describe('fmSession', () => {
       { zone: 'E', distanceM: 1600 },
       { zone: 'T', distanceM: 3200, recoveryS: 120, recovery: 'rest' },
       { zone: 'R', distanceM: 400, repeat: 4, recoveryM: 400 },
-      { zone: 'I', distanceM: 1000, repeat: 2, recoveryS: 120, recovery: 'jog' }, // T + I + R: a third each, I cap 8 / 3 = 2.67 km
+      { zone: 'I', distanceM: 1000, repeat: 3, recoveryS: 120, recovery: 'jog' },
       { zone: 'E', durationS: 600, distanceM: expect.any(Number) },
     ]);
   });
@@ -115,8 +135,8 @@ describe('fmSession: a standing rest after a rep group', () => {
 describe('fmSession: time cells (Table 14.8)', () => {
   const p = pacesForVdot(50);
   const at = (z: 'M' | 'T' | 'I' | 'R', min: number) => Math.floor(((min * 60) / p[z]) * 1000);
-  it('TIR 15-10-5: 10 E, 3 × 5 min T (1 min rest), 5 × 2 min I (2 jog), 5 × 1 min R (2 jog), 10 E; no zone caps', () => {
-    const s = fmSession(FINAL18_TIME[1]?.sessions[1]?.cell ?? { pieces: [] }, { ...ctx(20), byTime: true });
+  it('TIR 15-10-5: 10 E, 3 × 5 min T (1 min rest), 5 × 2 min I (2 jog), 5 × 1 min R (2 jog), 10 E; at any week km', () => {
+    const s = fmSession(FINAL18_TIME[1]?.sessions[1]?.cell ?? { pieces: [] }, ctx(20));
     const e = { zone: 'E', durationS: 600, distanceM: kmForMinutes(10, p.E.slow) * 1000 };
     expect(s.kind !== 'easy' && s.steps).toEqual([
       e,
@@ -127,13 +147,13 @@ describe('fmSession: time cells (Table 14.8)', () => {
     ]);
   });
   it('T 20-20-15-12-6: blocks of equal length grouped, 2 min rest', () => {
-    const s = fmSession(FINAL18_TIME[14]?.sessions[0]?.cell ?? { pieces: [] }, { ...ctx(400), byTime: true });
+    const s = fmSession(FINAL18_TIME[14]?.sessions[0]?.cell ?? { pieces: [] }, ctx(400));
     expect(s.kind !== 'easy' && s.steps.filter((x) => x.zone === 'T').map((x) => [x.durationS, x.repeat, x.recoveryS])).toEqual([
       [1200, 2, 120], [900, undefined, 120], [720, undefined, 120], [360, undefined, 120],
     ]);
   });
   it('M by minutes at M pace', () => {
-    const s = fmSession({ pieces: [{ z: 'M', min: 80 }] }, { ...ctx(20), byTime: true });
+    const s = fmSession({ pieces: [{ z: 'M', min: 80 }] }, ctx(20));
     expect(s.kind !== 'easy' && s.steps).toEqual([{ zone: 'M', durationS: 4800, distanceM: at('M', 80) }]);
   });
   it('L by minutes: a long run of those minutes at E slow, cut to the long-run cap', () => {

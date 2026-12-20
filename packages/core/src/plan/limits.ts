@@ -35,13 +35,15 @@ export const repLengthM = (zone: 'I' | 'R', paceSecPerKm: number): number => {
 /** 110% of the longest recent run [OTHER, Frandsen et al.], rounded down to 0.5 km (D2h). */
 export const recentLongCapKm = (longestRecentKm: number): number => floorTo(LONG_RUN.maxOfRecentLongest * longestRecentKm, LONG_RUN.roundKm);
 
-/** Longest allowed long run of a week (spec 7.3), rounded down to 0.5 km (D2h). `fmPlan`: one that prints its long runs has no 25% cap. */
+/** Longest allowed long run of a week (spec 7.3), rounded down to 0.5 km (D2h). `fmPlan`: one that prints its long runs has the 150 min only (owner 2026-12-20). */
 export const longRunKm = ({ goal, fmPlan, weekKm, eSlowSecPerKm, longestRecentKm }: { goal: Goal; fmPlan?: FmPlanId; weekKm: number; eSlowSecPerKm: number; longestRecentKm: number }): number => {
+  const byTime = (LONG_RUN.maxMinutes * 60) / eSlowSecPerKm;
+  if (fmPlan && LONG_RUN.printedPlans.includes(fmPlan)) return floorTo(byTime, LONG_RUN.roundKm);
   const share = goal === 'HM'
     ? Math.min(LONG_RUN.hm.maxShare * weekKm, (LONG_RUN.hm.maxMinutes * 60) / eSlowSecPerKm)
     : weekKm < LONG_RUN.splitWeekKm
       ? LONG_RUN.maxShareBelowSplit * weekKm
-      : Math.min(fmPlan && LONG_RUN.printedPlans.includes(fmPlan) ? Infinity : LONG_RUN.maxShareFromSplit * weekKm, (LONG_RUN.maxMinutes * 60) / eSlowSecPerKm);
+      : Math.min(LONG_RUN.maxShareFromSplit * weekKm, byTime);
   return Math.min(floorTo(share, LONG_RUN.roundKm), recentLongCapKm(longestRecentKm));
 };
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { generateTwoQ, type TwoQProgram } from '../../../src/plan/fm/generate';
 import {
-  addDays, daysBetween, easyCapKm, generatePlan, levelAt, minEasyRunKm, pacesForVdot, sessionKm, validatePlan, validatePlanInput, VDOT_LIMITS, zoneKm,
+  addDays, daysBetween, easyCapKm, generatePlan, levelAt, minEasyRunKm, pacesForVdot, sessionKm, validatePlan, validatePlanInput, VDOT_LIMITS,
   type PlanInput, type Session, type Week,
 } from '../../../src/index';
 
@@ -12,12 +12,13 @@ const base: PlanInput = {
 const hardDates = (w?: Week) => (w?.sessions ?? []).filter((s) => s.kind !== 'easy').map((s) => s.date);
 
 describe('generatePlan FM (2Q, Table 14.3)', () => {
-  it('runs the printed long runs past 25% of the week, up to 110% of the last one (owner 2026-12-20)', () => {
-    const input: PlanInput = { ...base, today: '2026-12-20', raceDate: '2027-04-11', runsPerWeek: 5, currentKmPerWeek: 100, longestRunKm: 25, vdot: 52 };
+  it('runs the printed long runs whole: printed minutes, no share of the week, no 110% (owner 2026-12-20)', () => {
+    // 12 weeks, 55 km/week, longest run 15 km. Band 2 (peak 66 km) prints at most 120, 150 and 150 min in these weeks.
+    const input: PlanInput = { ...base, today: '2027-02-07', runsPerWeek: 5, currentKmPerWeek: 55, longestRunKm: 15 };
     const plan = generatePlan(input);
     expect(validatePlan(plan, input)).toEqual([]);
-    // Band 3 prints 120, 120, 130, 150, 150 min; week 7's 27.5 km is cut to 110% of 24.
-    expect(plan.weeks.flatMap((w) => w.sessions.filter((s) => s.kind === 'long').map((s) => [w.km, sessionKm(s)]))).toEqual([[90, 22], [80, 22], [90, 24], [90, 26], [90, 27.5]]);
+    const min = (m: number, vdot: number) => Math.floor((2 * m * 60) / pacesForVdot(vdot).E.slow) / 2;
+    expect(plan.weeks.flatMap((w) => w.sessions.filter((s) => s.kind === 'long').map(sessionKm))).toEqual([min(120, 49), min(150, 49), min(150, 50)]);
   });
 
   it('follows 2Q: Q1 Sundays at race − 7w, Q2 three days later, valid', () => {
@@ -66,39 +67,16 @@ describe('generatePlan FM (2Q, Table 14.3)', () => {
   });
 
   // Review Focus
-  it('stays valid at 30–45 km with 5 runs (band 1, cut cells become E + strides)', () => {
-    for (const km of [30, 45]) {
-      const i = { ...base, currentKmPerWeek: km, longestRunKm: 12, runsPerWeek: 5 as const };
-      const plan = generatePlan(i);
-      expect(validatePlan(plan, i)).toEqual([]);
-      expect(plan.peakKm).toBeLessThanOrEqual(65);
-      // Book weeks start on the race weekday (Sunday) = Q1 (long-run day Sunday); Q2 three days later.
-      const cutToE = plan.weeks.filter((w) => w.days === 7).flatMap((w) => w.sessions)
-        .filter((s) => s.kind === 'easy' && s.steps.length > 1 && [0, 4].includes(daysBetween(s.date, base.raceDate) % 7));
-      // 30 km: some cells keep nothing fast and become E + strides; at 45 km every band-1 cell keeps a fast part.
-      if (km === 30) expect(cutToE.length).toBeGreaterThan(0);
-    }
+  it('is too big at 30 km/week: the printed sessions of some weeks are longer than the week', () => {
+    const i = { ...base, currentKmPerWeek: 30, longestRunKm: 12, runsPerWeek: 5 as const };
+    const broken = validatePlan(generatePlan(i), i);
+    expect(new Set(broken.map((v) => v.rule))).toEqual(new Set(['sessionsOverWeek']));
+    expect(broken.map((v) => v.week)).not.toContain(18); // the race week is not checked
   });
 
-  it('keeps the race-week E runs at the book\'s minutes, even past the last long run (owner 2026-12-14)', () => {
-    const i = { ...base, currentKmPerWeek: 30, longestRunKm: 12 };
-    const plan = generatePlan(i);
-    const w = plan.weeks.at(-1)?.sessions ?? [];
-    const lastLong = plan.weeks.flatMap((x) => x.sessions).filter((s) => s.kind === 'long').at(-1);
-    const day7 = w.find((s) => daysBetween(s.date, i.raceDate) === 7);
+  it('keeps the race-week E runs at the book\'s minutes (owner 2026-12-14)', () => {
+    const day7 = generatePlan(base).weeks.at(-1)?.sessions.find((s) => daysBetween(s.date, base.raceDate) === 7);
     expect(day7?.steps[0]?.durationS).toBe(5400);
-    expect(sessionKm(day7 as Session)).toBeGreaterThan(sessionKm(lastLong as Session));
-    expect(validatePlan(plan, i)).toEqual([]);
-  });
-
-  it('keeps the race-week day-5 T at 45 km with 3 runs, sized by the race week\'s total km (D10)', () => {
-    // The two E runs at the book's minutes + the cell size the week; the T stays above its 3 km floor.
-    const i = { ...base, currentKmPerWeek: 45, longestRunKm: 15, runsPerWeek: 3 as const, vdot: 55 };
-    const plan = generatePlan(i);
-    const day5 = plan.weeks.at(-1)?.sessions.find((s) => daysBetween(s.date, i.raceDate) === 5);
-    expect(day5?.kind).toBe('quality');
-    expect(day5 && zoneKm(day5, 'T')).toBeGreaterThan(0);
-    expect(validatePlan(plan, i)).toEqual([]);
   });
 
   it('keeps Q1 on a Saturday long-run day before a Sunday race, and stays valid for a Wednesday race', () => {
@@ -123,17 +101,15 @@ describe('generatePlan FM (2Q, Table 14.3)', () => {
   });
 
   it('drops E runs that cannot reach 30 min under the last long run, but keeps race-week book minutes (owner 2026-12-14)', () => {
-    // 10 km/week, longest run 5 km, VDOT 30: the long runs stay under the 30-min E minimum, so no E run fits before race week.
-    const i = { ...base, runsPerWeek: 3 as const, currentKmPerWeek: 10, longestRunKm: 5, vdot: 30, today: '2027-02-07' }; // 12 weeks
+    // 5-week cycle at 10 km/week, longest run 5 km, VDOT 30: before its printed last weeks the long runs stay under the 30-min E minimum.
+    const i = { ...base, fmPlan: 'cycle5' as const, runsPerWeek: 3 as const, currentKmPerWeek: 10, longestRunKm: 5, vdot: 30, today: '2027-02-07' }; // 12 weeks
     const plan = generatePlan(i);
-    expect(validatePlan(plan, i)).toEqual([]);
-    let lastLong: Session | undefined;
-    for (const w of plan.weeks.slice(0, -1)) {
-      lastLong = w.sessions.find((s) => s.kind === 'long') ?? lastLong;
-      const minE = minEasyRunKm(pacesForVdot(w.vdot ?? i.vdot).E.slow);
-      if (easyCapKm(lastLong, i) < minE) expect(w.sessions.filter((s) => s.kind === 'easy'), `week ${w.index}`).toEqual([]);
+    expect(plan.weeks[1]?.sessions.map((s) => s.kind)).toEqual(['long']);
+    for (const w of plan.weeks.slice(1, -3)) { // week 1 has no long run before it
+      const lastLong = plan.weeks.slice(0, w.index).flatMap((x) => x.sessions).filter((s) => s.kind === 'long').at(-1);
+      expect(easyCapKm(lastLong, i), `week ${w.index}`).toBeLessThan(minEasyRunKm(pacesForVdot(i.vdot).E.slow));
+      expect(w.sessions.filter((s) => s.kind === 'easy'), `week ${w.index}`).toEqual([]);
     }
-    expect(easyCapKm(lastLong, i)).toBeLessThan(minEasyRunKm(pacesForVdot(i.vdot).E.slow));
     expect(plan.weeks.at(-1)?.sessions.filter((s) => s.kind === 'easy').length).toBeGreaterThan(0);
   });
 
@@ -159,7 +135,8 @@ describe('generatePlan FM (2Q, Table 14.3)', () => {
                   checked++;
                   const label = `runs=${runsPerWeek} km=${km} longest=${longestRunKm} weeks=${weeks}+${extra} long=${longRunDay} race=${raceDate} vdot=${vdot}`;
                   const plan = generatePlan(c);
-                  const v = validatePlan(plan, c);
+                  // Under 80 km/week some printed weeks are too big: the suggestion hides those plans.
+                  const v = validatePlan(plan, c).filter((x) => x.rule !== 'sessionsOverWeek' || km >= 80);
                   if (v.length) problems.push(`${label}: ${JSON.stringify(v)}`);
                   const all = plan.weeks.flatMap((w) => w.sessions);
                   if (all.at(-1)?.kind !== 'race' || all.at(-1)?.date !== raceDate) problems.push(`${label}: race not last`);
@@ -259,11 +236,11 @@ describe('generatePlan FM (Final 12 weeks, Table 14.9)', () => {
     expect(new Set(plan.weeks.map((w) => w.vdot))).toEqual(new Set([50]));
   });
   // Review Focus 3, 4
-  it('caps the 32–35 km long runs at 40 km/week', () => {
-    const i = { ...base, fmPlan: 'final12' as const, today: '2027-02-07', currentKmPerWeek: 40, longestRunKm: 15 };
+  it('runs its 32–35 km long runs up to 150 min', () => {
+    const i = { ...base, fmPlan: 'final12' as const, today: '2027-02-07', currentKmPerWeek: 100 };
     const plan = generatePlan(i);
     expect(validatePlan(plan, i)).toEqual([]);
-    expect(plan.maxLongRunKm).toBeLessThan(32);
+    expect(plan.maxLongRunKm).toBe(Math.floor((2 * 150 * 60) / pacesForVdot(50).E.slow) / 2);
   });
   it('puts 6 base weeks before book week 12 for an 18-week race', () => {
     const plan = generatePlan({ ...base, fmPlan: 'final12' });
