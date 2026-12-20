@@ -126,7 +126,7 @@ Status (Plan 2d, 2026-12-14): shared book rules are in code (12–26 weeks, step
 
 **Training-block VDOT** [DANIELS p321, p336]: 2Q runs its first 6 weeks at VDOT_now − 2, the next 6 at − 1; the 4-week cycle runs 8 weeks at − 3, then + 1 per 8 weeks. Other plans use VDOT_now. Offsets follow weeks to race; the base is always VDOT_now (7.4).
 
-**Long run.** FM: ≤ 30% of the week below 64 km, else ≤ 25%; ≤ 150 min [DANIELS p85, p354]. HM: ≤ min(25% of the week, 120 min) [DANIELS Ch.13]. The time cap uses the slow end of E. [OTHER, Frandsen et al. BJSM 2025] ≤ 110% of the longest run in the last 6 weeks (42 days; owner 2026-12-15, code used 30 days before). FM Basic: this rule only, counting any earlier run; a long run over it is cut and loses its book minutes (owner 2026-12-15).
+**Long run.** FM: ≤ 30% of the week below 64 km, else ≤ 25%; ≤ 150 min [DANIELS p85, p354]. From 64 km/week, the plans whose tables print the long run (2Q, 4-week cycle, Final 12, Final 18 km and time) have no 25% limit: the printed km and minutes stand, as they pass 25% in the book itself (p324–327; owner 2026-12-20); the 5-week cycle prints no size and keeps it. HM: ≤ min(25% of the week, 120 min) [DANIELS Ch.13]. The time cap uses the slow end of E. [OTHER, Frandsen et al. BJSM 2025] ≤ 110% of the longest run in the last 6 weeks (42 days; owner 2026-12-15, code used 30 days before). FM Basic: this rule only, counting any earlier run; a long run over it is cut and loses its book minutes (owner 2026-12-15).
 
 **Quality limits per session** (fast portion only) [DANIELS Fig 4.1, p303–308, p353–354]:
 
