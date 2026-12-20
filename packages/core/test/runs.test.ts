@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseRun, newRuns, suggestMatches, weekRunKm, type RunLog } from '../src/index';
+import { chooseRun, newRuns, matchSingleRuns, weekRunKm, type RunLog } from '../src/index';
 
 const run = (over: Partial<RunLog> = {}): RunLog => ({
   uuid: 'a', startedAt: '2027-01-04T23:00:00.000Z', date: '2027-01-05', distanceM: 8000, durationS: 2700, avgHr: 148, sessionId: null, freeRun: false, ...over,
@@ -22,16 +22,20 @@ describe('newRuns', () => {
     expect(newRuns([run()], [run({ uuid: 'b', startedAt: at('23:35'), durationS: 1200 })])).toHaveLength(1));
 });
 
-describe('suggestMatches', () => {
+describe('matchSingleRuns', () => {
   const ids = { '2027-01-05': 7, '2027-01-07': 9 };
-  it('suggests the longest run of the day', () =>
-    expect(suggestMatches(ids, [run({ uuid: 'w', distanceM: 2000 }), run()])).toEqual([run({ sessionId: 7 })]));
-  it('newest first, and nothing for a day without a session', () =>
-    expect(suggestMatches(ids, [run(), run({ uuid: 'r', date: '2027-01-06' }), run({ uuid: 'c', date: '2027-01-07' })]).map((r) => r.uuid)).toEqual(['c', 'a']));
-  it('asks once a day: no second suggestion after a match or a "no"', () => {
-    const other = run({ uuid: 'w', distanceM: 2000 });
-    expect(suggestMatches(ids, [run({ sessionId: 7 }), other])).toEqual([]);
-    expect(suggestMatches(ids, [run({ freeRun: true }), other])).toEqual([]);
+  it('the only run of a session day belongs to it', () => expect(matchSingleRuns(ids, [run()])).toEqual([run({ sessionId: 7 })]));
+  it('each day on its own, and a run on a day without a session stays free', () =>
+    expect(matchSingleRuns(ids, [run(), run({ uuid: 'r', date: '2027-01-06' }), run({ uuid: 'c', date: '2027-01-07' })]).map((r) => r.sessionId)).toEqual([7, null, 9]));
+  it('several runs that day: none is matched, the runner chooses', () => {
+    const day = [run(), run({ uuid: 'b', distanceM: 2000 })];
+    expect(matchSingleRuns(ids, day)).toEqual(day);
+  });
+  it('keeps what the runner answered: a match, a "none", and the runs beside them', () => {
+    for (const answer of [{ sessionId: 3 }, { sessionId: 7 }, { freeRun: true }]) {
+      expect(matchSingleRuns(ids, [run(answer)])).toEqual([run(answer)]);
+      expect(matchSingleRuns(ids, [run(answer), run({ uuid: 'b' })])).toEqual([run(answer), run({ uuid: 'b' })]);
+    }
   });
 });
 

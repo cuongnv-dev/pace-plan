@@ -24,6 +24,7 @@ function Routes() {
             <Stack.Screen name="create-plan/generating" />
             <Stack.Screen name="create-plan/review" />
             <Stack.Screen name="session/[date]" />
+            <Stack.Screen name="run/[id]" />
             <Stack.Screen name="new-result" />
             <Stack.Screen name="personal-info" />
             <Stack.Screen name="delete-account" />

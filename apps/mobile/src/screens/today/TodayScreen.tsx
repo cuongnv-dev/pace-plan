@@ -3,14 +3,13 @@ import { ScrollView, View } from 'react-native';
 
 import { ActionBar, AppText, Button, ListRow, ScreenHeader, Section, SessionCard, StatusView } from '@/components';
 
-import { RunPrompt } from './components/RunPrompt/RunPrompt';
 import { WeekStrip } from './components/WeekStrip/WeekStrip';
 import { styles } from './TodayScreen.styles';
 import { useTodayScreen } from './useTodayScreen';
 
 export default function TodayScreen() {
   const { t } = useTranslation();
-  const { listKey, status, onRetry, kind, runPrompt, card, week, onOpenDay, onConnectHealth, onCreatePlan } = useTodayScreen();
+  const { listKey, status, onRetry, kind, card, week, runs, onOpenDay, onConnectHealth, onCreatePlan } = useTodayScreen();
   if (status) {
     return (
       <View style={styles.screen}>
@@ -25,24 +24,23 @@ export default function TodayScreen() {
           The key: see useListKey. */}
       <ScrollView key={listKey} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <ScreenHeader title={t(kind === 'rest' ? 'today.rest' : 'today.title')} description={noSession ? t(`today.${kind}`) : undefined} />
-        {runPrompt ? <RunPrompt {...runPrompt} /> : null}
         {week ? <WeekStrip week={week} onOpenDay={onOpenDay} /> : null}
         {card ? (
-          <>
-            <View style={styles.next}>
-              {kind === 'rest' ? (
-                <View style={styles.nextTitle}>
-                  <AppText variant="caption" tone="muted" accessibilityRole="header">
-                    {t('today.next')}
-                  </AppText>
-                </View>
-              ) : null}
-              <SessionCard {...card} />
+          <View style={styles.session}>
+            <View style={styles.sessionTitle}>
+              <AppText variant="caption" tone="muted" accessibilityRole="header">
+                {t(kind === 'rest' ? 'today.next' : 'today.session')}
+              </AppText>
             </View>
-            <AppText variant="caption" tone="muted">
-              {t('today.heatNote')}
-            </AppText>
-          </>
+            <SessionCard {...card} />
+          </View>
+        ) : null}
+        {runs.length ? (
+          <Section title={t('today.runs')}>
+            {runs.map(({ id, title, detail, label, onPress }) => (
+              <ListRow key={id} label={title} detail={detail} accessibilityLabel={label} onPress={onPress} />
+            ))}
+          </Section>
         ) : null}
         {onConnectHealth ? (
           <Section>

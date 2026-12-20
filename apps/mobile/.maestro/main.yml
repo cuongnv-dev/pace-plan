@@ -65,7 +65,7 @@ appId: com.cuongnv.paceplan
 - tapOn: "Lưu giáo án"
 - assertVisible: "Tuần 1 · .*" # the Today screen; its title changes with the day (rest or a session), and on a Sunday week 1 has no session
 
-# Run sync. Whether the run is offered for a session depends on the weekday; its km count in the week on every day.
+# Run sync. Whether the run is tied to a session depends on the weekday; its km count in the week, and Today lists it, on every day.
 - scrollUntilVisible:
     element: "Kết nối Apple Health.*"
     centerElement: true # at rest the row can sit under the tab bar
@@ -76,6 +76,12 @@ appId: com.cuongnv.paceplan
 - scrollUntilVisible:
     element: ".*Đã chạy 8.*"
     direction: UP
+- scrollUntilVisible: # at rest the list can sit under the tab bar
+    element: "8 km, .*"
+    centerElement: true
+- tapOn: "8 km, .*"
+- assertVisible: "Quãng đường, 8 km"
+- tapOn: "Đóng"
 
 - tapOn: "Giáo án"
 - assertVisible: ".*Half marathon.*"

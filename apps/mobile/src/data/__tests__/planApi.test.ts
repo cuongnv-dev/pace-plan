@@ -156,7 +156,7 @@ describe('loadPlanData', () => {
     expect(vdots.calls).toContainEqual(['select', ['id, vdot, applied_at, results(id, distance_m, duration_s, result_date, bad_conditions)']]);
   });
 
-  it('reads the VDOT history, the active plan with its sessions, and the profile', async () => {
+  it('reads the VDOT history, the active plan with its sessions, and the profile; the only run of a session day is tied to it', async () => {
     const rows = toPlanRows(plan);
     const vdots = fakeQuery({ data: [{ id: 1, vdot: 52, applied_at: '2026-12-10T05:00:00Z', results: null }] });
     const plans = fakeQuery({
@@ -170,7 +170,7 @@ describe('loadPlanData', () => {
     });
     const sessions = fakeQuery({ data: rows.p_sessions.map((r, i) => ({ ...r, id: 100 + i })) });
     const runRows = fakeQuery({
-      data: [{ health_uuid: 'a', started_at: '2026-12-15T07:00:00+00:00', run_date: '2026-12-15', distance_m: 8000, duration_s: 2700, avg_hr: 150, session_id: 100, free_run: false }],
+      data: [{ health_uuid: 'a', started_at: '2026-12-15T07:00:00+00:00', run_date: rows.p_sessions[0].session_date, distance_m: 8000, duration_s: 2700, avg_hr: 150, session_id: null, free_run: false }],
     });
     const profiles = fakeQuery({ data: profileRow });
     db.from.mockImplementation(((t: string) => ({ vdot_history: vdots, plans, planned_sessions: sessions, run_logs: runRows, profiles })[t]) as never);
@@ -181,7 +181,7 @@ describe('loadPlanData', () => {
       data: {
         vdot: 52,
         vdotHistory: [{ id: 1, vdot: 52, appliedOn: '2026-12-10', result: null }],
-        runs: [{ uuid: 'a', startedAt: '2026-12-15T07:00:00.000Z', date: '2026-12-15', distanceM: 8000, durationS: 2700, avgHr: 150, sessionId: 100, freeRun: false }],
+        runs: [{ uuid: 'a', startedAt: '2026-12-15T07:00:00.000Z', date: rows.p_sessions[0].session_date, distanceM: 8000, durationS: 2700, avgHr: 150, sessionId: 100, freeRun: false }],
         active: { id: 5, input, plan, sessionIds },
         profile,
       },
