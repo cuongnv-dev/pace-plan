@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addDays, checkMinimums, daysBetween, generatePlan, kmForMinutes, minEasyRunKm, pacesForVdot, raceCalendar, sessionKm, validatePlan, weekday, zoneKm,
+  addDays, checkMinimums, daysBetween, generatePlan, hmBlockKm, kmForMinutes, minEasyRunKm, pacesForVdot, raceCalendar, sessionKm, validatePlan, weekday, zoneKm,
   type Plan, type PlanInput, type Session, type Weekday,
 } from '../../../src/index';
 
@@ -100,6 +100,23 @@ describe('book order and weekdays', () => {
           expect(validatePlan(p, input), `${raceDate} ${longRunDay} ${runsPerWeek}`).toEqual([]);
           for (const w of p.weeks.filter((x) => x.days === 7 && x !== p.weeks.at(-1))) expect(w.sessions.length).toBeGreaterThanOrEqual(3);
         }
+  });
+});
+
+describe('generatePlan HM just above the block minimum', () => {
+  it('a low-km runner never gets a full week of one run', () => {
+    for (const raceDate of ['2027-04-03', '2027-04-04'])
+      for (const longRunDay of [2, 5, 6] as Weekday[])
+        for (const runsPerWeek of [3, 4, 5] as const)
+          for (const vdot of [40, 50, 60])
+            for (const extra of [0, 1, 2]) {
+              const currentKmPerWeek = hmBlockKm(vdot) + extra;
+              const input: PlanInput = { ...base, today: '2027-01-04', raceDate, longRunDay, runsPerWeek, vdot, currentKmPerWeek, longestRunKm: 8 };
+              const p = generatePlan(input);
+              const at = `${raceDate} day ${longRunDay} runs ${runsPerWeek} vdot ${vdot} km ${currentKmPerWeek}`;
+              expect(validatePlan(p, input), at).toEqual([]);
+              for (const w of p.weeks.slice(0, -1).filter((x) => x.days === 7)) expect(w.sessions.length, `${at} week ${w.index}`).toBeGreaterThanOrEqual(2);
+            }
   });
 });
 

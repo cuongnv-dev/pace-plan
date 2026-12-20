@@ -1,7 +1,7 @@
 import type { ZonePaces } from '../../paces';
 import { HM_SESSIONS as HM, QUALITY_LIMITS, SESSION_TEMPLATES as TPL, WARMUP_MINUTES } from '../../rules';
 import { raceTimeForVdot } from '../../vdot';
-import { floorTo, kmForMinutes, zoneLimitKm } from '../limits';
+import { floorTo, kmForMinutes, minEasyRunKm, zoneLimitKm } from '../limits';
 import { wrapQ } from '../templates';
 import type { Step } from '../types';
 
@@ -83,7 +83,8 @@ export const hmSession = (code: HmCode, { weekKm, paces, vdot, longCapKm, printe
     case 'L90':
       return plainLong(Math.min(longCapKm, kmIn(HM.l90.minutes, eSlow)));
     case 'L22':
-      return plainLong(Math.min(longCapKm, HM.lastLong.share * weekKm, kmIn(HM.lastLong.maxMinutes, eSlow)));
+      // Never under the 30-min minimum (p83): E runs are capped by the week's long run, so a shorter one would drop them all.
+      return plainLong(Math.min(longCapKm, Math.max(minEasyRunKm(eSlow), HM.lastLong.share * weekKm), kmIn(HM.lastLong.maxMinutes, eSlow)));
     case 'E90':
       return plainLong(Math.min(asPrinted ? Infinity : longCapKm, kmIn(HM.e90.minutes, eSlow)));
     case 'M':
