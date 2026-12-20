@@ -49,6 +49,15 @@ describe('PlanChoiceScreen', () => {
     expect(within(card('Chu kỳ 4 tuần')).getByText('Còn 18 tuần đến ngày đua nên "Hai buổi chính mỗi tuần" hợp hơn.')).toBeOnTheScreen();
   });
 
+  it('shows the size on every card, not only the suggested one', async () => {
+    patchPlanDraft({ input: fm() });
+    await render(<PlanChoiceScreen />);
+    for (const name of [TWO_Q, 'Cơ bản', 'Chu kỳ 4 tuần', 'Chu kỳ 5 tuần']) {
+      expect(within(card(name)).getByText(/^Tổng [\d.]+ km · tuần cao nhất \d+ km$/)).toBeOnTheScreen();
+      expect(within(card(name)).getByText(/^Buổi dài nhất [\d,]+ km$/)).toBeOnTheScreen();
+    }
+  });
+
   it('suggests Cơ bản when there were no fast workouts, and the others say why', async () => {
     patchPlanDraft({ input: fm({ fastWorkouts6w: false }) });
     await render(<PlanChoiceScreen />);

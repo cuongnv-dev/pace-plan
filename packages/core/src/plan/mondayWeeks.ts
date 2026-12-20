@@ -1,4 +1,4 @@
-import { addDays, daysBetween, weekday } from './dates';
+import { addDays, daysBetween, sessionKm, weekday } from './dates';
 import { weekSessionsKm } from './limits';
 import type { IsoDate, Plan, Session } from './types';
 
@@ -36,8 +36,18 @@ export const mondayWeeks = (plan: Plan): MondayWeek[] => {
   });
 };
 
-/** What the screens say about a plan's size: calendar weeks and the highest week km (sessions without the race, D5k). */
-export const planVolume = (plan: Plan): { weeks: number; peakKm: number } => {
+/**
+ * What the screens say about a plan's size, the race left out (D5k): calendar weeks, the highest week and the total in whole km,
+ * and the longest run of any kind (a quality session is often longer than `maxLongRunKm`, the `long` kind only).
+ */
+export type PlanVolume = { weeks: number; peakKm: number; totalKm: number; longestKm: number };
+export const planVolume = (plan: Plan): PlanVolume => {
   const weeks = mondayWeeks(plan);
-  return { weeks: weeks.length, peakKm: Math.max(...weeks.map(weekSessionsKm)) };
+  const sessions = plan.weeks.flatMap((w) => w.sessions).filter((s) => s.kind !== 'race');
+  return {
+    weeks: weeks.length,
+    peakKm: Math.max(...weeks.map(weekSessionsKm)),
+    totalKm: weekSessionsKm({ sessions }),
+    longestKm: Math.max(0, ...sessions.map(sessionKm)),
+  };
 };

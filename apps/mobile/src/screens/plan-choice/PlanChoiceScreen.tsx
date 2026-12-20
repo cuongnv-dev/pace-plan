@@ -22,6 +22,7 @@ export default function PlanChoiceScreen() {
                   key={o.id}
                   name={o.name}
                   description={o.description}
+                  size={o.size}
                   checked={o.checked}
                   onPress={o.onSelect}
                   tag={o.suggested ? t('planChoice.tag') : undefined}

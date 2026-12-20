@@ -1,7 +1,8 @@
 import { FM_SUGGEST } from '../../rules';
 import { generatePlan } from '../generate';
 import { completeLongestRun, validatePlanInput, type PlanInputDraft } from '../input';
-import type { ConsistentWeeks, FmPlanId, PlanInput } from '../types';
+import { planVolume, type PlanVolume } from '../mondayWeeks';
+import type { ConsistentWeeks, FmPlanId, Plan, PlanInput } from '../types';
 import { validatePlan } from '../validate';
 import { fmCalendar } from './calendar';
 
@@ -13,8 +14,8 @@ export type FmSuggestion = {
   default: FmPlanId;
   /** The rule that chose `default`, in the order they are checked (owner 2026-12-15, D5h). */
   pickedBy: PickedBy;
-  /** Basic first, then book order: 2Q, cycle4, cycle5, final18, final18Time, final12. */
-  offered: { id: FmPlanId; reasons: SuggestReason[] }[];
+  /** Basic first, then book order: 2Q, cycle4, cycle5, final18, final18Time, final12. `volume`: the size of the plan it would give. */
+  offered: { id: FmPlanId; reasons: SuggestReason[]; volume: PlanVolume }[];
   hidden: { id: FmPlanId; why: 'conditions' | 'cannotFit' }[];
 };
 
@@ -22,11 +23,9 @@ const ORDER: readonly FmPlanId[] = ['basic', '2Q', 'cycle4', 'cycle5', 'final18'
 const RANK: Record<ConsistentWeeks, number> = { '<4': 0, '4-5': 1, '6+': 2 };
 const inRange = (n: number, [lo, hi]: readonly [number, number]) => n >= lo && n <= hi;
 
-const fits = (input: PlanInput, id: FmPlanId): boolean => {
-  const i = { ...input, fmPlan: id };
-  const plan = generatePlan(i);
+const fits = (plan: Plan, input: PlanInput): boolean => {
   // Small weeks can lose every run to the minimum lengths: a full week without a run is not a plan.
-  return validatePlan(plan, i).length === 0 && plan.weeks.every((w) => w.days < 7 || w.sessions.length > 0);
+  return validatePlan(plan, input).length === 0 && plan.weeks.every((w) => w.days < 7 || w.sessions.length > 0);
 };
 
 /**
@@ -69,9 +68,14 @@ export const suggestFmPlan = (input: PlanInputDraft): FmSuggestion => {
   for (const id of ORDER) {
     const reasons = rows[id];
     // Basic is always offered (spec 7.3): it is the fallback default.
-    if (id !== 'basic' && !reasons) hidden.push({ id, why: 'conditions' });
-    else if (id !== 'basic' && !fits(full, id)) hidden.push({ id, why: 'cannotFit' });
-    else offered.push({ id, reasons: reasons ?? [] });
+    if (!reasons) {
+      hidden.push({ id, why: 'conditions' });
+      continue;
+    }
+    const i = { ...full, fmPlan: id };
+    const plan = generatePlan(i);
+    if (id !== 'basic' && !fits(plan, i)) hidden.push({ id, why: 'cannotFit' });
+    else offered.push({ id, reasons, volume: planVolume(plan) });
   }
 
   const has = (id: FmPlanId) => offered.some((o) => o.id === id);

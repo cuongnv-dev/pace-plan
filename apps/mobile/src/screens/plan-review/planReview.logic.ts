@@ -1,4 +1,4 @@
-import { formatKm, planVolume, sessionKm } from '@paceplan/core';
+import { formatKm, planVolume } from '@paceplan/core';
 import type { TFunction } from 'i18next';
 
 import { formatDuration } from '@/components';
@@ -11,13 +11,12 @@ export function reviewView({ plan, goal, minimums }: NonNullable<PlanDraft['chec
     ...minimums.warn,
     ...(plan.warnings ?? []),
   ];
-  // Every run but the race: a quality session with warm-up is often longer than plan.maxLongRunKm, the `long` kind only (D5k).
-  const longest = Math.max(0, ...plan.weeks.flatMap((w) => w.sessions).filter((s) => s.kind !== 'race').map(sessionKm));
+  const volume = planVolume(plan);
   return {
     name: plan.fmPlan ? t(`planChoice.plans.${plan.fmPlan}.name`) : null,
     summary: t('planReview.summary', {
-      ...planVolume(plan),
-      longKm: formatKm(Math.round(longest * 10) * 100), // one decimal
+      ...volume,
+      longKm: formatKm(Math.round(volume.longestKm * 10) * 100), // one decimal
     }),
     goal: t(`planReview.goal.${goal.label}`, { time: formatDuration(Math.round(goal.suggestedTimeS ?? 0)) }),
     warnings: warnings.map((code) => t(`planReview.warning.${code}`)),
