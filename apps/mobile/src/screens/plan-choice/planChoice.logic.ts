@@ -7,6 +7,8 @@ export type PlanOptionData = {
   id: FmPlanId;
   name: string;
   description: string;
+  /** Total and highest week, then the longest run. */
+  size: string[];
   reasons: string[];
   suggested: boolean;
   /** Why this plan is not the main choice (D5h); null for the suggested one. */
@@ -32,12 +34,16 @@ export function planOptions(s: FmSuggestion, input: PlanInput, t: TFunction): Pl
     return t('planChoice.notMain.window', p); // longWindow, shortWindow
   };
   const ordered = [...s.offered].sort((a, b) => Number(b.id === s.default) - Number(a.id === s.default)); // stable: keeps the rest in order
-  return ordered.map(({ id, reasons }) => {
+  return ordered.map(({ id, reasons, volume }) => {
     const suggested = id === s.default;
     return {
       id,
       name: name(id),
       description: t(`planChoice.plans.${id}.description`, { final18Km: FM_SUGGEST.final18.km }),
+      size: [
+        t('planChoice.volume', { totalKm: String(volume.totalKm).replace(/\B(?=\d{3}$)/, '.'), peakKm: volume.peakKm }),
+        t('planChoice.longest', { longKm: formatKm(Math.round(volume.longestKm * 10) * 100) }), // one decimal
+      ],
       reasons: suggested ? reasons.map(reason) : [],
       suggested,
       notMain: suggested ? null : notMain(id),

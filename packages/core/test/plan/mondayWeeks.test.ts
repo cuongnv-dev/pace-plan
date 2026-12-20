@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, generatePlan, mondayWeeks, weekday, type FmPlanId, type PlanInput } from '../../src/index';
+import { addDays, generatePlan, mondayWeeks, planVolume, weekday, type FmPlanId, type Plan, type PlanInput } from '../../src/index';
 
 const base: PlanInput = {
   goal: 'FM', today: '2026-12-16', raceDate: '2027-04-18', goalTimeS: 14400, runsPerWeek: 5, longRunDay: 6,
@@ -31,5 +31,15 @@ describe('mondayWeeks', () => {
       expect(recovery).toBeGreaterThan(0);
       expect(weeks.filter((w) => w.tag === 'recovery')).toHaveLength(recovery);
     }
+  });
+});
+
+describe('planVolume', () => {
+  it('sums the runs without the race, and takes the highest calendar week and the longest run of any kind', () => {
+    const run = (date: string, kind: 'long' | 'quality' | 'race', m: number) => ({ date, kind, steps: [{ zone: 'E' as const, distanceM: m }] });
+    const week = { index: 1, phase: 'I' as const, start: '2027-01-04', days: 14, km: 50, recovery: false, taper: false };
+    const sessions = [run('2027-01-05', 'long', 18_000), run('2027-01-07', 'quality', 25_460), run('2027-01-12', 'long', 10_300), run('2027-01-17', 'race', 42_195)];
+    const plan: Plan = { goal: 'FM', raceDate: '2027-01-17', weeks: [{ ...week, sessions }], peakKm: 50, maxLongRunKm: 18 };
+    expect(planVolume(plan)).toEqual({ weeks: 2, peakKm: 43, totalKm: 53, longestKm: 25.46 });
   });
 });

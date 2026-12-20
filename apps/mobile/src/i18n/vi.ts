@@ -57,6 +57,8 @@ const vi = {
   planChoice: {
     title: 'Chọn giáo án',
     tag: 'Gợi ý cho bạn',
+    volume: 'Tổng {{totalKm}} km · tuần cao nhất {{peakKm}} km',
+    longest: 'Buổi dài nhất {{longKm}} km',
     plans: {
       basic: { name: 'Cơ bản', description: 'Tập theo phút, giai đoạn đầu xen kẽ chạy và đi bộ. Hợp với người mới hoặc vừa quay lại tập.' },
       '2Q': { name: 'Hai buổi chính mỗi tuần', description: 'Ngoài hai buổi chính, các ngày còn lại đều chạy nhẹ.' },

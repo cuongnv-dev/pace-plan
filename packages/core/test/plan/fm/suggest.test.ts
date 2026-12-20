@@ -7,7 +7,7 @@ vi.mock('../../../src/plan/validate', async (importOriginal) => {
   return { ...m, validatePlan: (...a: Parameters<typeof m.validatePlan>) =>
     a[0].fmPlan === broken.id ? [{ week: 1, rule: 'longRunCap' as const }] : m.validatePlan(...a) };
 });
-import { completeLongestRun, generatePlan, suggestFmPlan, validatePlan, type PlanInput } from '../../../src/index';
+import { completeLongestRun, generatePlan, planVolume, suggestFmPlan, validatePlan, type PlanInput } from '../../../src/index';
 
 const base: PlanInput = {
   goal: 'FM', today: '2026-12-27', raceDate: '2027-05-02', goalTimeS: 3 * 3600 + 30 * 60, runsPerWeek: 6, longRunDay: 6,
@@ -162,9 +162,10 @@ describe('suggestFmPlan (spec 7.3)', () => {
 
   it('every offered plan generates a valid plan for sample runners', () => {
     for (const input of [fit, { ...fit, currentKmPerWeek: 130, longestRunKm: 32 }, { ...fit, today: '2027-01-31' }]) {
-      for (const { id } of suggestFmPlan(input).offered) {
+      for (const { id, volume } of suggestFmPlan(input).offered) {
         const i = { ...input, fmPlan: id };
         expect(validatePlan(generatePlan(i), i)).toEqual([]);
+        expect(volume, id).toEqual(planVolume(generatePlan(i))); // the size the choice screen shows is the plan's own
       }
     }
   });
