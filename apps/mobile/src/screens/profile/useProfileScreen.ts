@@ -47,7 +47,7 @@ export function useProfileScreen() {
           onPress: () => router.navigate('/apple-health'),
         }
       : null,
-    help: pageLinks(['help', 'health', 'about']),
+    help: pageLinks(['help', 'method', 'health', 'about']),
     legal: pageLinks(['terms', 'privacy']),
     onSignOut: () => void signOut(),
     onDeleteAccount: () => router.navigate('/delete-account'),

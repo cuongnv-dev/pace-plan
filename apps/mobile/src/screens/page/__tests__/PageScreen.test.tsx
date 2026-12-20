@@ -61,6 +61,14 @@ describe('PageScreen', () => {
     expect(screen.getByText(/PostHog đếm.*đồng bộ.*ghép buổi chạy.*Chúng không nhận.*dữ liệu từ Apple Health.*Dữ liệu báo lỗi và thống kê được lưu tại Liên minh châu Âu/)).toBeOnTheScreen();
   });
 
+  it('the method page explains the five paces and what PacePlan decides by itself', async () => {
+    await show('method');
+    expect(screen.getByRole('header', { name: 'Phương pháp tập' })).toBeOnTheScreen();
+    expect(screen.getByText(/^E \(Easy\):.*\nM \(Marathon\):.*\nT \(Threshold\):.*\nI \(Interval\):.*\nR \(Repetition\):/, { normalizer: (text) => text })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Phần PacePlan tự chọn' })).toBeOnTheScreen();
+    expect(screen.getByText(/PacePlan không liên kết với Jack Daniels/)).toBeOnTheScreen();
+  });
+
   it.each(['nope', 'constructor'])('an unknown page (%s) says so and can be closed', async (name) => {
     await show(name);
     expect(screen.getByText('Không tìm thấy trang')).toBeOnTheScreen();

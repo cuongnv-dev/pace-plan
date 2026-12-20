@@ -3,8 +3,8 @@ import type { IsoDate } from '@paceplan/core';
 import { CONTACT } from './contact';
 import licenses from './licenses.json';
 
-// Texts approved in docs/superpowers/specs/2026-12-17-remaining-m1-screens-design.md, section 8.
-export type PageName = 'terms' | 'privacy' | 'health' | 'help' | 'about' | 'licenses';
+// Texts approved in docs/superpowers/specs/2026-12-17-remaining-m1-screens-design.md, section 8; `method` by the owner on 2026-12-21.
+export type PageName = 'terms' | 'privacy' | 'health' | 'help' | 'method' | 'about' | 'licenses';
 export type Page = { title: string; updated?: IsoDate; sections: { heading: string; body: string }[]; links?: PageName[] };
 
 const MISSING = '[chưa điền]';
@@ -136,6 +136,46 @@ export const PAGES: Record<PageName, Page> = {
       {
         heading: 'Ứng dụng có lấy buổi chạy từ đồng hồ không?',
         body: 'Có, qua Apple Health. Kết nối trong Hồ sơ > Apple Health.',
+      },
+    ],
+  },
+  // Checked against the book: p81–85, 88, 90, 92, 96, 98, 105, 300–311, 314–321, 336. In our own words, never the book's text.
+  method: {
+    title: 'Phương pháp tập',
+    sections: [
+      {
+        heading: 'Jack Daniels',
+        body: "Huấn luyện viên chạy bộ và tiến sĩ người Mỹ, sinh năm 1933, mất năm 2025. Ông giành huy chương Olympic đồng đội năm 1956 và 1960 ở môn năm môn phối hợp hiện đại, rồi huấn luyện chạy bộ nhiều năm. Cuốn sách nổi tiếng nhất của ông là Daniels' Running Formula.",
+      },
+      {
+        heading: 'Tập đúng sức, đúng mục đích',
+        body: 'Trước khi chạy, hãy biết buổi đó để làm gì. Với bài T và I, chạy nhanh hơn pace được giao không giúp bài tập hiệu quả hơn. Pace tính từ kết quả chạy gần đây, không phải từ mục tiêu. Giáo án 2Q và chu kỳ 4 tuần bắt đầu với pace chậm hơn một chút rồi tăng dần. Khi có kết quả tốt hơn, nhập vào ứng dụng để cập nhật pace.',
+      },
+      {
+        heading: 'Năm loại pace',
+        body: [
+          'E (Easy): xây nền, giúp cơ thể chịu tập tốt hơn và tim khỏe hơn.',
+          'M (Marathon): làm quen với tốc độ ngày đua, thêm tự tin và tập uống nước khi chạy.',
+          'T (Threshold): giúp bạn giữ tốc độ khá nhanh được lâu hơn.',
+          'I (Interval): nâng khả năng dùng oxy tối đa của cơ thể.',
+          'R (Repetition): tăng tốc độ và giúp chạy đỡ tốn sức. Nghỉ đủ giữa các lần để giữ dáng chạy.',
+        ].join('\n'),
+      },
+      {
+        heading: 'Các giai đoạn của giáo án',
+        body: 'Giáo án half marathon đủ dài bắt đầu bằng chạy nhẹ. Sau đó là bài R và T, rồi bài I thay cho R. Những tuần cuối chủ yếu là T và M. Giáo án marathon có sáu kiểu, tùy số km và kinh nghiệm của bạn. Gần ngày đua, khối lượng giảm dần.',
+      },
+      {
+        heading: 'Những buổi rất dài',
+        body: 'Phần lớn giáo án marathon giữ nguyên độ dài các bài chính trong sách, nên có tuần bài giữa tuần dài hơn cả buổi chạy dài. Buổi chạy dài chỉ có E không quá 2 giờ 30 phút, với half marathon là 2 giờ.',
+      },
+      {
+        heading: 'Phần PacePlan tự chọn',
+        body: 'Sách mô tả từng giáo án hợp với ai. Các mốc cụ thể để gợi ý giáo án, và lúc nào cảnh báo mục tiêu quá cao, phần lớn do PacePlan đặt ra.',
+      },
+      {
+        heading: 'Đọc thêm',
+        body: "Daniels' Running Formula, Jack Daniels, ấn bản 4. PacePlan không liên kết với Jack Daniels hay đơn vị nào sở hữu tên VDOT.",
       },
     ],
   },

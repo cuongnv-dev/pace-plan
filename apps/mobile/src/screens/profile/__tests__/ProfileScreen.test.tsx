@@ -69,6 +69,7 @@ describe('ProfileScreen', () => {
 
   it.each([
     ['Hướng dẫn và câu hỏi thường gặp', '/page/help'],
+    ['Phương pháp tập', '/page/method'],
     ['Lưu ý sức khỏe', '/page/health'],
     ['Giới thiệu', '/page/about'],
     ['Điều khoản sử dụng', '/page/terms'],
