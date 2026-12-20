@@ -81,14 +81,14 @@ The message is shown on the build or update in the Expo dashboard. Testers do no
 ### What the workflow decides
 
 1. It computes the fingerprint: a hash of everything native (Expo SDK, native packages, `app.json`). It looks for a `production` build with the same hash.
-2. **No such build:** the native code changed. It builds `production`, sends the build to TestFlight and adds it to the internal group "Nội bộ".
+2. **No such build:** the native code changed. It builds `production` and sends the build to TestFlight. The internal group "Nội bộ" gets every build by itself.
 3. **A build exists:** only JavaScript changed. It publishes an update to the `production` channel, then uploads source maps to Sentry. The update is published first: if the upload fails, the job fails but the update is already live.
 
-**Check before the first run:** `ascAppId` is in `eas.json` and the group name in `release.yml` is the one in App Store Connect. The workflow cannot see whether a build reached TestFlight. If `build` succeeds and `testflight` fails, the next run finds that build and publishes an update: the run is green and no tester has the app. The same happens after a manual `production` build. If `testflight` fails:
+**Check before the first run:** `ascAppId` is in `eas.json`. The workflow cannot see whether a build reached TestFlight. If `build` succeeds and `testflight` fails, the next run finds that build and publishes an update: the run is green and no tester has the app. The same happens after a manual `production` build. If `testflight` fails:
 
 - A temporary error: re-run the same run from its failed jobs (Expo dashboard, "Re-run from failed jobs").
-- A wrong `eas.json` or group name: fix it, then send the build that already exists: `npx eas-cli@latest submit --platform ios --latest --profile production --groups "Nội bộ"` (from `apps/mobile`).
-- Do not start the workflow again until that build is in TestFlight.
+- A wrong `eas.json`: fix it, then send the build that already exists: `npx eas-cli@latest submit --platform ios --latest --profile production` (from `apps/mobile`).
+- Do not start the workflow again until that build is in TestFlight. `npx eas-cli@latest submit:status --platform ios` lists the builds that are.
 
 Why the fingerprint: `runtimeVersion` is the fingerprint, so an update only reaches builds with the same native code. An older build never gets JavaScript that needs native code it lacks. The fingerprint does not change when only JavaScript changes (checked: same hash after editing `src/` and `packages/core`). It does change with a native package, most of `app.json`, or the `scripts` block of `apps/mobile/package.json`. It does **not** change when you raise `version` or `ios.buildNumber` in `app.json` (`@expo/fingerprint` removes both), so a new version number alone never makes a new build.
 
@@ -96,7 +96,7 @@ To force a new build when the fingerprint is the same (for example a TestFlight 
 
 ```bash
 npx eas-cli@latest build --platform ios --profile production
-npx eas-cli@latest submit --platform ios --latest --profile production --groups "Nội bộ"
+npx eas-cli@latest submit --platform ios --latest --profile production
 ```
 
 The app starts at once with the bundle it has, also offline. It checks for an update at every launch, downloads it in the background, and runs it at the next start.
@@ -137,7 +137,7 @@ Before external testers get this build, the legal reader sees the new privacy te
 ### What the owner did once
 
 - **Apple:** signing credentials and an App Store Connect API key for submit, with `npx eas-cli@latest credentials` (from `apps/mobile`). Passwords and keys are entered by the owner only.
-- **The app in App Store Connect,** and in it the internal TestFlight group **Nội bộ**, with automatic distribution **off** (the workflow adds each build to it; the job only takes groups without it).
+- **The app in App Store Connect,** and in it the internal TestFlight group **Nội bộ**, with automatic distribution **on**. Do not name the group in a submit: Apple answers "Builds cannot be assigned to this internal group" and the job fails after the upload, although testers have the build (build 4, 2026-12-20).
 - **`ascAppId`:** the app's Apple ID, in App Store Connect under App Information. It is in `apps/mobile/eas.json` (`submit.production.ios`); it is not secret. Without it the TestFlight job cannot run.
 - **Variables** in the EAS environment `production` (`npx eas-cli@latest env:list --environment production` lists them): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_POSTHOG_KEY`, `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` with visibility `sensitive`. `EXPO_PUBLIC_E2E` must not exist there: it opens the E2E sign-in.
 
