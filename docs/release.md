@@ -111,9 +111,9 @@ The app reads and writes the new columns of `run_logs` (`supabase/migrations/202
 2. Push the migrations ("A new migration" above). `20261220082500_size_limits.sql` goes with it: it limits the size of a plan and of `run_logs.notes`.
 3. Start the release workflow. Expect a new build, not an update: the HealthKit module is native code.
 
-EAS turns on the HealthKit capability of the app id by itself. If the build asks for credentials, the owner runs `npx eas-cli@latest credentials`.
+A new native capability (HealthKit here) needs a new provisioning profile, and the workflow cannot make one: the build fails with "Provisioning profile doesn't include the HealthKit capability". The owner runs `npx eas-cli@latest build --platform ios --profile production` once, from `apps/mobile`, and signs in to Apple: EAS turns the capability on and renews the profile. Done for HealthKit on 2026-12-20.
 
-App Store Connect may refuse the build because `NSHealthUpdateUsageDescription` is missing. Then stop and ask the owner. The app never writes to Apple Health, so a text about writing would be false.
+App Store Connect refuses a build without `NSHealthUpdateUsageDescription` (build 3, 2026-12-20), although the app never asks to write. So `apps/mobile/modules/health-runs/app.plugin.js` sets it to "PacePlan không ghi dữ liệu nào vào Apple Health." (owner, 2026-12-20).
 
 What App Store Connect must say, typed by hand:
 
