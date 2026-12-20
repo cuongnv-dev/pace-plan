@@ -15,11 +15,12 @@ import { readGoal, type GoalErrors } from './createPlan.logic';
 const DAYS_OUT = 126; // 18 weeks: the native length of the Basic, 2Q and Final 18 plans (D5c)
 const WEEKS = { raceTooSoon: PLAN_WEEKS.minDaysOut / 7, raceTooFar: PLAN_WEEKS.maxDaysOut / 7 } as const;
 
-const defaultGoal = (): GoalValues => {
-  const raceDate = new Date();
-  raceDate.setDate(raceDate.getDate() + DAYS_OUT);
-  return { goal: 'HM', raceDate, goalTime: '' };
+const daysFromNow = (days: number): Date => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return date;
 };
+const defaultGoal = (): GoalValues => ({ goal: 'HM', raceDate: daysFromNow(DAYS_OUT), goalTime: '' });
 
 /** Goal step of create-plan: goal, race date and goal time, or the notice when there is no VDOT to plan from. */
 export function useCreatePlanScreen() {
@@ -57,7 +58,8 @@ export function useCreatePlanScreen() {
       goal: values.goal,
       onGoalChange: (goal: 'HM' | 'FM') => edit({ goal }),
       raceDate: values.raceDate,
-      minDate: new Date(), // the 12–26 week window is not enforced by the picker, so its errors can be reached
+      minDate: new Date(), // not 12 weeks out: a runner with a closer race must see why it is refused (spec 7.2)
+      maxDate: daysFromNow(PLAN_WEEKS.maxDaysOut),
       onRaceDateChange: (raceDate: Date) => edit({ raceDate }),
       raceDateError: errors.raceDate && t(`errors.${errors.raceDate}`, { weeks: WEEKS[errors.raceDate] }),
       goalTime: values.goalTime,

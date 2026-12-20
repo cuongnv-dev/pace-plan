@@ -28,6 +28,7 @@ export default function CreatePlanScreen() {
               testID="race-date"
               value={form.raceDate}
               min={form.minDate}
+              max={form.maxDate}
               onChange={form.onRaceDateChange}
               error={form.raceDateError}
             />

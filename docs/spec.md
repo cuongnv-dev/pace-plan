@@ -102,7 +102,7 @@ VDOT     = VO2 / %VO2max
 - Result age: up to 6 weeks is normal. 6–12 weeks: accepted with a warning that paces may be off. Older: a warning that asks for a newer result; the calculator still works. No 5K time-trial guide (owner 2026-12-17).
 - No "can you run 5K without stopping" question: a runner who uses the app already can (owner 2026-12-16). The 5 km lower bound of the longest run below stays.
 - Goal time: same duration bounds; a time faster than VDOT 85 for the goal distance is also rejected (owner 2026-12-15), e.g. `430` read as 4 min 30 s instead of 4 h 30.
-- Race date: 12–26 weeks out [owner 2026-12-14: 12 = the shortest book plan, 26 = the longest]. Below 12 weeks plan creation is blocked with the reason.
+- Race date: 12–26 weeks out [owner 2026-12-14: 12 = the shortest book plan, 26 = the longest]. Below 12 weeks plan creation is blocked with the reason. The calendar offers no day after 26 weeks (owner 2026-12-20).
 - Create-plan bounds [CHOSEN, owner 2026-12-13, D2v]: current km/week 0–200; longest run in the last 6 weeks 5–50 km and at most the current km/week (window changed from 30 days to 6 weeks to match the book's runner profile, owner 2026-12-14). Below 5 km the 110% long-run cap never grows past the 0.5 km rounding.
 - One active plan per user. Creating a new plan archives the active one; an archived plan and its sessions are kept, read-only. Synced runs (M2) are kept, tied to their date; a run matched to a session still points to it after the plan is archived. [CHOSEN, owner 2026-12-12, D3; confirmed 2026-12-13]
 
