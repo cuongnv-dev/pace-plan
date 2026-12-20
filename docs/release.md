@@ -108,7 +108,7 @@ EAS raises the build number by itself (`appVersionSource: remote`). The `node` v
 The app reads and writes the new columns of `run_logs` (`supabase/migrations/20261219144942_run_sync.sql`), so the order matters. The owner gives a yes before each cloud step: the migration, the build and the submit. The release workflow builds and submits in one run, so get both yeses before you start it.
 
 1. In the SQL editor of the cloud project, `select count(*) from public.run_logs;` must answer 0. If it is above 0, stop and ask the owner. The migration adds required columns without a default, so with rows in the table it fails and changes nothing.
-2. Push the migration ("A new migration" above).
+2. Push the migrations ("A new migration" above). `20261220082500_size_limits.sql` goes with it: it limits the size of a plan and of `run_logs.notes`.
 3. Start the release workflow. Expect a new build, not an update: the HealthKit module is native code.
 
 EAS turns on the HealthKit capability of the app id by itself. If the build asks for credentials, the owner runs `npx eas-cli@latest credentials`.

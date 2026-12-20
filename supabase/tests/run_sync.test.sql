@@ -1,7 +1,7 @@
 -- Synced runs (Plan 5 D3): one row per Apple Health workout and user, free runs, and swapping a session's run.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(9);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@test.local'),
@@ -62,6 +62,13 @@ select throws_ok(
   $$insert into public.run_logs (user_id, run_date, distance_m, duration_s, health_uuid, started_at, session_id)
     values ('00000000-0000-0000-0000-00000000000a', '2027-01-04', 5000, 1800, gen_random_uuid(), '2027-01-04 17:00+00', 901)$$,
   '42501', null, 'A cannot match a run to a session of B');
+
+select lives_ok(
+  $$update public.run_logs set notes = repeat('x', 2000) where health_uuid = '11111111-1111-1111-1111-111111111111'$$,
+  'notes of 2000 characters are accepted');
+select throws_ok(
+  $$update public.run_logs set notes = repeat('x', 2001) where health_uuid = '11111111-1111-1111-1111-111111111111'$$,
+  '23514', null, 'longer notes are refused');
 
 select * from finish();
 rollback;
