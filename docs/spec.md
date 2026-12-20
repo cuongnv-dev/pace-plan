@@ -212,7 +212,7 @@ Runs come from sync only; there is no manual log (owner 2026-12-17). Kept as inp
 - A run that differs from the planned session still counts for that session.
 - Two workouts of one run (a watch app and Strava, both writing to Apple Health) count once: they are the same run when they overlap by more than half of the shorter one. A stored run stays; among new ones, keep the one with a heart rate, then the longer one. [CHOSEN, owner 2026-12-19]
 - Several runs on a session's day: suggest the longest. The runner can pick another on the session screen. One run per session; one question per day. [CHOSEN, owner 2026-12-19]
-- A run deleted in Apple Health is deleted in PacePlan when Apple Health reports the deletion. A run that is only missing is never deleted: it could be a refused permission or a new phone. [CHOSEN, owner 2026-12-19]
+- A run deleted in Apple Health is deleted in PacePlan when Apple Health reports the deletion. Only runs from the active plan's first day on: an older one stays stored (owner 2026-12-20). A run that is only missing is never deleted: it could be a refused permission or a new phone. [CHOSEN, owner 2026-12-19]
 - Week km = every run from Monday to Sunday, matched or free, without the race.
 - Until a run is tied to the race, week km leaves out the unanswered runs of race day: one of them may be the race.
 - Open: 7.7–7.9 use the runner's feel and "bad conditions", which Apple Health does not give. The evaluation plan decides how to get them; `run_logs.feel` is optional in the database (owner 2026-12-19).
