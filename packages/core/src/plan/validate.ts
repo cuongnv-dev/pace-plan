@@ -91,7 +91,7 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
       const longest = longestRecentKm(plan.fmPlan === 'basic' ? all.map(({ s: o }) => o).filter((o) => o.kind !== 'race') : longRuns, s.date, input);
       const cap = plan.fmPlan === 'basic'
         ? recentLongCapKm(longest)
-        : longRunKm({ goal: plan.goal, weekKm: w.km, eSlowSecPerKm: paces.E.slow, longestRecentKm: longest });
+        : longRunKm({ goal: plan.goal, fmPlan: plan.fmPlan, weekKm: w.km, eSlowSecPerKm: paces.E.slow, longestRecentKm: longest });
       if (sessionKm(s) > cap + KM_EPS) out.push({ week: w.index, date: s.date, rule: 'longRunCap' });
     }
   }

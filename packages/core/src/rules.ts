@@ -91,12 +91,14 @@ export const VOLUME = {
  */
 export const HM_VOLUME = { stepMaxStartKm: 80, maxKm: 129 } as const;
 
-/** Long-run caps; HM: 25% of the week and 120 min (Ch.13). [DANIELS Ch.4, Ch.13 p303; OTHER Frandsen et al. BJSM 2025 for the 110% rule; 6-week window as the create-plan input, owner 2026-12-15] spec 7.3 */
+/** Long-run caps; HM: 25% of the week and 120 min (Ch.13). [DANIELS Ch.4, Ch.13 p303; OTHER Frandsen et al. BJSM 2025 for the 110% rule; 6-week window as the create-plan input, owner 2026-12-15; no 25% where the plan's table prints the long run, p322–374, owner 2026-12-20] spec 7.3 */
 export const LONG_RUN = {
   hm: { maxShare: 0.25, maxMinutes: 120 },
   splitWeekKm: 64,
   maxShareBelowSplit: 0.3,
   maxShareFromSplit: 0.25,
+  /** FM plans whose tables print the long runs (Tables 14.3, 14.4, 14.7–14.9): the print stands over `maxShareFromSplit`. */
+  printedPlans: ['2Q', 'cycle4', 'final12', 'final18', 'final18Time'] as readonly string[],
   /** Time cap at the slow end of E. */
   maxMinutes: 150,
   maxOfRecentLongest: 1.1,

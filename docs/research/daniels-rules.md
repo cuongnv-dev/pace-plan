@@ -127,7 +127,7 @@ Daniels dùng cùng một giới hạn chạy dài cho mọi cự ly. Ngưỡng 
 | Km/tuần | Giới hạn một buổi chạy dài |
 | --- | --- |
 | < 64 km (40 dặm) | ≤ 30% km/tuần |
-| ≥ 64 km | ≤ min(25% km/tuần, 150 phút) |
+| ≥ 64 km | ≤ min(25% km/tuần, 150 phút); riêng giáo án FM có số chạy dài in trong bảng (2Q, chu kỳ 4 tuần, Final 12, Final 18) theo số in, không cắt 25% (owner 2026-12-20): bảng của sách cũng vượt 25%, ví dụ 150 phút ở tuần 0,9P (tr.324–327) |
 
 Quy tắc code:
 

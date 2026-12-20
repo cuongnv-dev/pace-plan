@@ -57,7 +57,7 @@ describe('generatePlan FM (Final 18 by km, Table 14.7)', () => {
     const i = { ...f18, currentKmPerWeek: 60, longestRunKm: 20 };
     const plan = generatePlan(i);
     expect(validatePlan(plan, i)).toEqual([]);
-    const cap = longRunKm({ goal: 'FM', weekKm: plan.peakKm, eSlowSecPerKm: pacesForVdot(50).E.slow, longestRecentKm: Infinity });
+    const cap = longRunKm({ goal: 'FM', fmPlan: 'final18', weekKm: plan.peakKm, eSlowSecPerKm: pacesForVdot(50).E.slow, longestRecentKm: Infinity });
     expect(plan.maxLongRunKm).toBeLessThanOrEqual(cap + KM_EPS);
     expect(plan.maxLongRunKm).toBeLessThan(30);
   });
@@ -145,7 +145,7 @@ describe('generatePlan FM (Final 18 by time, Table 14.8)', () => {
 
   it('caps L 150 by the long-run cap', () => {
     const plan = generatePlan(f18t);
-    const cap = longRunKm({ goal: 'FM', weekKm: plan.weeks[0]?.km ?? 0, eSlowSecPerKm: pacesForVdot(50).E.slow, longestRecentKm: 32 });
+    const cap = longRunKm({ goal: 'FM', fmPlan: 'final18Time', weekKm: plan.weeks[0]?.km ?? 0, eSlowSecPerKm: pacesForVdot(50).E.slow, longestRecentKm: 32 });
     expect(plan.weeks[0]?.sessions.find((s) => s.kind === 'long')?.steps).toEqual([{ zone: 'E', distanceM: cap * 1000 }]);
   });
 

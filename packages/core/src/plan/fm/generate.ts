@@ -91,7 +91,7 @@ export const generateFm = (input: PlanInput, program: FmSource): Plan => {
     const winStart = addDays(input.raceDate, -7 * w);
     const q1Date = addDays(winStart, (input.longRunDay - weekday(winStart) + 7) % 7);
     const longCap = (date: IsoDate, weekKm: number) =>
-      longRunKm({ goal: 'FM', weekKm, eSlowSecPerKm: paces.E.slow, longestRecentKm: longestRecentKm(longs, date, input) });
+      longRunKm({ goal: 'FM', fmPlan: program.id, weekKm, eSlowSecPerKm: paces.E.slow, longestRecentKm: longestRecentKm(longs, date, input) });
     const sessions: Session[] = [];
     let km: number;
     let noQ = false;

@@ -12,6 +12,14 @@ const base: PlanInput = {
 const hardDates = (w?: Week) => (w?.sessions ?? []).filter((s) => s.kind !== 'easy').map((s) => s.date);
 
 describe('generatePlan FM (2Q, Table 14.3)', () => {
+  it('runs the printed long runs past 25% of the week, up to 110% of the last one (owner 2026-12-20)', () => {
+    const input: PlanInput = { ...base, today: '2026-12-20', raceDate: '2027-04-11', runsPerWeek: 5, currentKmPerWeek: 100, longestRunKm: 25, vdot: 52 };
+    const plan = generatePlan(input);
+    expect(validatePlan(plan, input)).toEqual([]);
+    // Band 3 prints 120, 120, 130, 150, 150 min; week 7's 27.5 km is cut to 110% of 24.
+    expect(plan.weeks.flatMap((w) => w.sessions.filter((s) => s.kind === 'long').map((s) => [w.km, sessionKm(s)]))).toEqual([[90, 22], [80, 22], [90, 24], [90, 26], [90, 27.5]]);
+  });
+
   it('follows 2Q: Q1 Sundays at race − 7w, Q2 three days later, valid', () => {
     const plan = generatePlan(base);
     expect(plan.fmPlan).toBe('2Q');

@@ -1,6 +1,6 @@
 import { EASY, LONG_RUN, QUALITY_LIMITS, REP_CAPS } from '../rules';
 import { daysBetween, sessionKm } from './dates';
-import type { Goal, IsoDate, Plan, PlanInput, Session, Week } from './types';
+import type { FmPlanId, Goal, IsoDate, Plan, PlanInput, Session, Week } from './types';
 
 /** Float tolerance for km and seconds sums: a value equal to a limit stays within it. */
 export const KM_EPS = 1e-6;
@@ -35,13 +35,13 @@ export const repLengthM = (zone: 'I' | 'R', paceSecPerKm: number): number => {
 /** 110% of the longest recent run [OTHER, Frandsen et al.], rounded down to 0.5 km (D2h). */
 export const recentLongCapKm = (longestRecentKm: number): number => floorTo(LONG_RUN.maxOfRecentLongest * longestRecentKm, LONG_RUN.roundKm);
 
-/** Longest allowed long run of a week (spec 7.3), rounded down to 0.5 km (D2h). */
-export const longRunKm = ({ goal, weekKm, eSlowSecPerKm, longestRecentKm }: { goal: Goal; weekKm: number; eSlowSecPerKm: number; longestRecentKm: number }): number => {
+/** Longest allowed long run of a week (spec 7.3), rounded down to 0.5 km (D2h). `fmPlan`: one that prints its long runs has no 25% cap. */
+export const longRunKm = ({ goal, fmPlan, weekKm, eSlowSecPerKm, longestRecentKm }: { goal: Goal; fmPlan?: FmPlanId; weekKm: number; eSlowSecPerKm: number; longestRecentKm: number }): number => {
   const share = goal === 'HM'
     ? Math.min(LONG_RUN.hm.maxShare * weekKm, (LONG_RUN.hm.maxMinutes * 60) / eSlowSecPerKm)
     : weekKm < LONG_RUN.splitWeekKm
       ? LONG_RUN.maxShareBelowSplit * weekKm
-      : Math.min(LONG_RUN.maxShareFromSplit * weekKm, (LONG_RUN.maxMinutes * 60) / eSlowSecPerKm);
+      : Math.min(fmPlan && LONG_RUN.printedPlans.includes(fmPlan) ? Infinity : LONG_RUN.maxShareFromSplit * weekKm, (LONG_RUN.maxMinutes * 60) / eSlowSecPerKm);
   return Math.min(floorTo(share, LONG_RUN.roundKm), recentLongCapKm(longestRecentKm));
 };
 

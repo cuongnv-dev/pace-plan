@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { longestRecentKm, longRunKm, zoneLimitKm, type Session } from '../../src/index';
+import { longestRecentKm, longRunKm, zoneLimitKm, type FmPlanId, type Session } from '../../src/index';
 
 describe('longRunKm', () => {
+  it('leaves the 25% out from 64 km in FM plans whose table prints the long run, not the 150 min, the 110% or the 30% below 64 km (owner 2026-12-20)', () => {
+    const cap = (weekKm: number, fmPlan: FmPlanId, eSlowSecPerKm = 330, longestRecentKm = 40) => longRunKm({ goal: 'FM', fmPlan, weekKm, eSlowSecPerKm, longestRecentKm });
+    for (const id of ['2Q', 'cycle4', 'final12', 'final18', 'final18Time'] as const) expect(cap(64, id), id).toBe(27); // 27.3 km in 150 min
+    expect(cap(64, '2Q', 420)).toBe(21); // 21.4 km in 150 min
+    expect(cap(64, '2Q', 330, 20)).toBe(22); // 110%
+    expect(cap(63, '2Q')).toBe(18.5); // 30% of 63 = 18.9
+    expect(cap(64, 'cycle5')).toBe(16); // Table 14.5 prints no size: 25%
+  });
+
   it('HM: 25% of the week and 120 min at E slow, ≤ 110% of the recent longest (DANIELS Ch.13 p303)', () => {
     expect(longRunKm({ goal: 'HM', weekKm: 50, eSlowSecPerKm: 360, longestRecentKm: 30 })).toBe(12.5);
     expect(longRunKm({ goal: 'HM', weekKm: 100, eSlowSecPerKm: 360, longestRecentKm: 30 })).toBe(20);
