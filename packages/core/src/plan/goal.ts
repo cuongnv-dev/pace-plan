@@ -40,9 +40,7 @@ export const hmBlockKm = (vdot: number): number =>
 
 export type MinimumCheck = {
   block: ('hmKmTooLow' | 'hmLongRunTooShort' | 'fmKmTooLow')[];
-  warn: ('lowKm' | 'lowPeak' | 'shortLongRun' | 'threeRuns' | 'hmFewRuns' | 'hmNoPhaseI')[];
-  /** FM below the warn line: a "finish" goal, not a "time" goal. */
-  finishGoal: boolean;
+  warn: ('lowKm' | 'lowPeak' | 'threeRuns' | 'hmFewRuns' | 'hmNoPhaseI')[];
   /** FM with peak < 60 km: VDOT from shorter races often over-predicts the marathon. */
   fmOverPredicts: boolean;
 };
@@ -60,18 +58,16 @@ export const checkMinimums = (input: PlanInput, plan: Plan | null): MinimumCheck
     if (firstLong < minEasyRunKm(pacesForVdot(input.vdot).E.slow)) block.push('hmLongRunTooShort');
     if (km < m.warnKm) warn.push('lowKm');
     if (plan && plan.peakKm < m.warnPeakKm) warn.push('lowPeak');
-    if (plan && plan.maxLongRunKm < m.warnLongRunKm) warn.push('shortLongRun');
     if (input.runsPerWeek < m.fewRunsBelow) warn.push('hmFewRuns');
     const n = raceCalendar(input.today, input.raceDate).weeks.length;
     const consistent = (m.noPhaseIConsistent as readonly string[]).includes(input.consistentWeeks ?? '<4'); // missing = least fit (owner 2026-12-15, D5e)
     if (n <= m.noPhaseIMaxWeeks && !(input.runsPerWeek >= m.noPhaseIRuns && km >= m.noPhaseIKm && consistent)) warn.push('hmNoPhaseI');
-    return { block, warn, finishGoal: false, fmOverPredicts: false };
+    return { block, warn, fmOverPredicts: false };
   }
   const m = MINIMUMS.FM;
   if (km < m.blockKm) block.push('fmKmTooLow');
   if (km < m.warnKm) warn.push('lowKm');
   if (plan && plan.peakKm < m.warnPeakKm) warn.push('lowPeak');
-  if (plan && plan.maxLongRunKm < m.warnLongRunKm) warn.push('shortLongRun');
   if (input.runsPerWeek <= m.warnRuns) warn.push('threeRuns');
-  return { block, warn, finishGoal: warn.length > 0, fmOverPredicts: plan !== null && plan.peakKm < GOAL_GAP.fmOverPredictPeakKm };
+  return { block, warn, fmOverPredicts: plan !== null && plan.peakKm < GOAL_GAP.fmOverPredictPeakKm };
 };

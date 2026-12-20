@@ -7,7 +7,6 @@ import type { PlanDraft } from '@/data/planDraft';
 /** The texts of the review: FM plan name, summary, goal label and one line per warning (spec 7.4). */
 export function reviewView({ plan, goal, minimums }: NonNullable<PlanDraft['checked']>, t: TFunction) {
   const warnings = [
-    ...(minimums.finishGoal ? (['finishGoal'] as const) : []),
     ...(minimums.fmOverPredicts ? (['fmOverPredicts'] as const) : []),
     ...minimums.warn,
     ...(plan.warnings ?? []),

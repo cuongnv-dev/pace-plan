@@ -102,11 +102,9 @@ const vi = {
       unrealistic: 'Mục tiêu khó đạt. Gợi ý: {{time}}',
     },
     warning: {
-      finishGoal: 'Lần này nên đặt mục tiêu về đích.',
       fmOverPredicts: 'VDOT tính từ cự ly ngắn thường cho thời gian marathon nhanh hơn thực tế.',
       lowKm: 'Số km mỗi tuần hiện tại còn thấp so với cự ly này.',
       lowPeak: 'Tuần cao nhất của giáo án còn ít km so với cự ly này.',
-      shortLongRun: 'Các buổi "Chạy dài" còn ngắn so với cự ly này.',
       threeRuns: '3 buổi mỗi tuần là ít cho marathon.',
       hmFewRuns: 'Sách của Jack Daniels khuyên chạy từ 5 buổi mỗi tuần.',
       hmNoPhaseI: 'Giáo án này bỏ qua giai đoạn xây nền. Hãy chạy nhẹ nếu thấy quá sức.',

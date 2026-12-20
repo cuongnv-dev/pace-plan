@@ -201,8 +201,8 @@ export const GOAL_GAP = {
 /** Block / warn minimums. [CHOSEN; HM fewRuns and noPhaseI DANIELS p300, p303] spec 7.4 */
 export const MINIMUMS = {
   /** fewRuns: the book's HM plan has 5+ runs; noPhaseI: a plan of ≤ 18 weeks has no Phase I, fine only from 5 runs, 48 km and 4 weeks of consistent running. */
-  HM: { blockKm: 10, warnKm: 20, warnPeakKm: 30, warnLongRunKm: 14, fewRunsBelow: 5, noPhaseIMaxWeeks: 18, noPhaseIRuns: 5, noPhaseIKm: 48, noPhaseIConsistent: ['4-5', '6+'] },
-  FM: { blockKm: 20, warnKm: 40, warnPeakKm: 50, warnLongRunKm: 26, warnRuns: 3 },
+  HM: { blockKm: 10, warnKm: 20, warnPeakKm: 30, fewRunsBelow: 5, noPhaseIMaxWeeks: 18, noPhaseIRuns: 5, noPhaseIKm: 48, noPhaseIConsistent: ['4-5', '6+'] },
+  FM: { blockKm: 20, warnKm: 40, warnPeakKm: 50, warnRuns: 3 },
 } as const;
 
 /**

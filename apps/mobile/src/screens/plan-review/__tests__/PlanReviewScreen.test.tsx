@@ -90,7 +90,7 @@ describe('PlanReviewScreen: what it shows', () => {
     draft(hm({ goal: 'FM', goalTimeS: 14400, currentKmPerWeek: 30, fmPlan: 'basic' }));
     await render(<PlanReviewScreen />);
     expect(screen.getByText('Cơ bản')).toBeOnTheScreen();
-    expect(screen.getByText('Lần này nên đặt mục tiêu về đích.')).toBeOnTheScreen();
+    expect(screen.getByText('Số km mỗi tuần hiện tại còn thấp so với cự ly này.')).toBeOnTheScreen();
   });
 
   it('without a checked plan it replaces to the start of the flow', async () => {

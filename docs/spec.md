@@ -177,10 +177,10 @@ Status (Plan 2d, 2026-12-14): shared book rules are in code (12–26 weeks, step
 
 | Goal | Block | Warn (plan still created) |
 | --- | --- | --- |
-| HM | km/week < 10 | km/week < 20, or peak < 30, or max long run < 14 km |
-| FM | km/week < 20 (race dates under 12 weeks are already blocked, 7.2) | km/week < 40, or peak < 50, or max long run < 26 km, or 3 runs/week |
+| HM | km/week < 10 | km/week < 20, or peak < 30 |
+| FM | km/week < 20 (race dates under 12 weeks are already blocked, 7.2) | km/week < 40, or peak < 50, or 3 runs/week |
 
-FM below the warn line is labeled a "finish" goal, not a "time" goal.
+No warning about a short long run and no "finish goal" label (owner 2026-12-20): they also showed on plans whose longest run is a quality session.
 
 ### 7.5 VDOT updates (R§7)
 
