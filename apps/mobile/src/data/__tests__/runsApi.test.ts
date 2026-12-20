@@ -3,7 +3,7 @@ import type { RunLog, SyncedRun } from '@paceplan/core';
 import { fakeQuery } from '@/auth/__mocks__/supabase';
 import { supabase } from '@/auth/supabase';
 
-import { addRuns, deleteRuns, linkRuns, loadRuns } from '../runsApi';
+import { addRuns, deleteRuns, fillHeartRates, linkRuns, loadRuns } from '../runsApi';
 
 const db = jest.mocked(supabase);
 const NETWORK = { data: null, error: { message: 'FetchError: Network request failed', code: '' }, status: 0 };
@@ -54,6 +54,21 @@ describe('addRuns', () => {
   it('no network is a network error', async () => {
     db.from.mockReturnValue(fakeQuery(NETWORK) as never);
     expect(await addRuns('u1', [run])).toEqual({ ok: false, error: 'network' });
+  });
+});
+
+describe('fillHeartRates', () => {
+  it('updates stored rows without sending the session answer, so one given meanwhile stays', async () => {
+    const q = fakeQuery({});
+    db.from.mockReturnValue(q as never);
+    const answered: RunLog = { ...run, sessionId: 5, freeRun: false };
+    expect(await fillHeartRates('u1', [answered])).toEqual({ ok: true });
+    expect(q.calls).toEqual([['upsert', [[row], { onConflict: 'user_id,health_uuid' }]]]);
+  });
+
+  it('no network is a network error', async () => {
+    db.from.mockReturnValue(fakeQuery(NETWORK) as never);
+    expect(await fillHeartRates('u1', [run])).toEqual({ ok: false, error: 'network' });
   });
 });
 

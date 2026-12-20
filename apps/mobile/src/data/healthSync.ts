@@ -7,7 +7,7 @@ import { reportFailure } from '@/monitoring/errors';
 import type { DataError } from './failure';
 import { readRuns, toSyncedRuns } from './health';
 import { getConnection, setConnection } from './healthConnection';
-import { addRuns, deleteRuns, loadRuns } from './runsApi';
+import { addRuns, deleteRuns, fillHeartRates, loadRuns } from './runsApi';
 
 export type SyncResult = { ok: true; changed: boolean } | { ok: false; error: DataError | 'locked' };
 
@@ -20,7 +20,7 @@ function current(userId: string) {
 /**
  * Brings the plan's runs from Apple Health to the database. The anchor is stored last, so whatever fails is read again;
  * a stop or an account change during a wait ends it there.
- * `full` reads everything again: the runner may have given access to older runs, which iOS does not report.
+ * `full` reads everything again: the runner may have given access to older runs or to heart rate, which iOS does not report.
  * shortcut: if the kept copy of a run is deleted in Health, its other copy does not come back; read without the anchor if runners report it
  */
 export async function syncHealth(userId: string, plan: { id: number; first: IsoDate; last: IsoDate }, full = false): Promise<SyncResult> {
@@ -48,9 +48,20 @@ export async function syncHealth(userId: string, plan: { id: number; first: IsoD
 
     const deleted = stored.runs.filter((r) => read.deleted.includes(r.uuid));
     // A deleted run must not hide the copy that replaces it.
-    const added = newRuns(stored.runs.filter((r) => !deleted.includes(r)), incoming);
+    const kept = stored.runs.filter((r) => !deleted.includes(r));
+    const added = newRuns(kept, incoming);
     if (added.length > 0) {
       const res = await addRuns(userId, added);
+      if (!res.ok) return res;
+      changed = true;
+      if (!current(userId)) return { ok: true, changed };
+    }
+    const filled = kept.flatMap((r) => {
+      const avgHr = r.avgHr === null ? incoming.find((i) => i.uuid === r.uuid)?.avgHr : null;
+      return avgHr ? [{ ...r, avgHr }] : [];
+    });
+    if (filled.length > 0) {
+      const res = await fillHeartRates(userId, filled);
       if (!res.ok) return res;
       changed = true;
       if (!current(userId)) return { ok: true, changed };

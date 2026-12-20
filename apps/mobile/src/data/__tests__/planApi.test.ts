@@ -201,6 +201,25 @@ describe('loadPlanData', () => {
     await loading;
   });
 
+  it('asks for the sessions and the runs at once too', async () => {
+    const rows = toPlanRows(plan);
+    const order: string[] = [];
+    db.from.mockImplementation(((t: string) => {
+      order.push(`ask ${t}`);
+      const data = { plans: { id: 5, input, weeks: rows.p_weeks, peak_km: rows.p_peak_km, max_long_run_km: rows.p_max_long_run_km }, planned_sessions: [] }[t] ?? null;
+      const q = fakeQuery({ data }) as unknown as { then: (...a: unknown[]) => unknown };
+      const then = q.then;
+      q.then = (...a) => {
+        order.push(`wait ${t}`);
+        return then(...a);
+      };
+      return q;
+    }) as never);
+    await loadPlanData();
+    const [sessions, runs] = ['ask planned_sessions', 'ask run_logs'].map((x) => order.indexOf(x));
+    expect(runs).toBe(sessions + 1);
+  });
+
   it('reads the profile without an active plan, and no runs', async () => {
     db.from.mockImplementation(((t: string) => fakeQuery({ data: t === 'profiles' ? profileRow : null })) as never);
     expect(await loadPlanData()).toEqual({ ok: true, data: { vdot: null, vdotHistory: [], runs: [], active: null, profile } });

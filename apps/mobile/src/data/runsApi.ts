@@ -46,6 +46,12 @@ export async function addRuns(userId: string, runs: SyncedRun[]): Promise<Write>
   return res.error ? failure(res) : { ok: true };
 }
 
+/** Writes stored runs again with the heart rate they lacked. The session answer is not sent: one given meanwhile stays. */
+export async function fillHeartRates(userId: string, runs: SyncedRun[]): Promise<Write> {
+  const res = await supabase.from('run_logs').upsert(runs.map((r) => toRow(userId, r)), { onConflict: CONFLICT });
+  return res.error ? failure(res) : { ok: true };
+}
+
 /**
  * Writes the session answers of stored runs in one request, all or nothing, in the order given (the released run
  * first, or the session's one-run index refuses the swap). `feel`, `bad_conditions` and `notes` are not sent: answers stored later stay.

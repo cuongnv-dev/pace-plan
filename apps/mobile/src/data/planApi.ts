@@ -70,15 +70,17 @@ export async function loadPlanData(): Promise<{ ok: true; data: PlanData } | { o
   };
   if (!plan.data) return { ok: true, data: { vdot: current, vdotHistory, runs: [], active: null, profile } };
 
-  const sessions = await supabase.from('planned_sessions').select('id, week_index, session_date, kind, steps').eq('plan_id', plan.data.id);
-  if (sessions.error) return failure(sessions);
   const row = plan.data as unknown as Parameters<typeof fromPlanRows>[0] & {
     id: number;
   };
+  const [sessions, runs] = await Promise.all([
+    supabase.from('planned_sessions').select('id, week_index, session_date, kind, steps').eq('plan_id', row.id),
+    loadRuns(planDays(fromPlanRows(row, [])).first), // the days need no sessions
+  ]);
+  if (sessions.error) return failure(sessions);
+  if (!runs.ok) return runs;
   const rows = sessions.data as unknown as Parameters<typeof fromPlanRows>[1];
   const built = fromPlanRows(row, rows);
-  const runs = await loadRuns(planDays(built).first);
-  if (!runs.ok) return runs;
   return {
     ok: true,
     data: {

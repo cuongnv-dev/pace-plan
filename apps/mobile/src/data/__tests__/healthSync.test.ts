@@ -7,16 +7,17 @@ import { deviceId, type HealthRun } from '../../../modules/health-runs';
 import { readRuns } from '../health';
 import { getConnection, setConnection } from '../healthConnection';
 import { syncHealth } from '../healthSync';
-import { addRuns, deleteRuns, loadRuns } from '../runsApi';
+import { addRuns, deleteRuns, fillHeartRates, loadRuns } from '../runsApi';
 
 jest.mock('../health', () => ({ ...jest.requireActual('../health'), readRuns: jest.fn() }));
-jest.mock('../runsApi', () => ({ loadRuns: jest.fn(), addRuns: jest.fn(), deleteRuns: jest.fn() }));
+jest.mock('../runsApi', () => ({ loadRuns: jest.fn(), addRuns: jest.fn(), deleteRuns: jest.fn(), fillHeartRates: jest.fn() }));
 jest.mock('@/monitoring/errors', () => ({ reportFailure: jest.fn() }));
 
 const read = jest.mocked(readRuns);
 const load = jest.mocked(loadRuns);
 const add = jest.mocked(addRuns);
 const remove = jest.mocked(deleteRuns);
+const fill = jest.mocked(fillHeartRates);
 
 const PLAN = { id: 7, first: '2027-01-04', last: '2027-03-14' };
 const ON = { planId: 7, anchor: 'a1', syncedAt: '2027-01-05T00:00:00.000Z' };
@@ -51,6 +52,7 @@ beforeEach(() => {
   load.mockResolvedValue({ ok: true, runs: [] });
   add.mockResolvedValue({ ok: true });
   remove.mockResolvedValue({ ok: true });
+  fill.mockResolvedValue({ ok: true });
 });
 afterEach(() => jest.useRealTimers());
 
@@ -134,6 +136,33 @@ describe('what is stored', () => {
     reads([], ['old']);
     call.mockReset().mockResolvedValueOnce({ ok: false, error: 'failed' });
     expect(await syncHealth('u1', PLAN)).toEqual({ ok: false, error: 'failed' });
+    expect(getConnection('u1')).toEqual(ON);
+  });
+});
+
+describe('heart rate allowed after the runs were stored', () => {
+  const noHr = (uuid: string, day: number): RunLog => ({ ...stored(uuid, day), avgHr: null });
+
+  it('a full read fills only the stored runs that had none', async () => {
+    load.mockResolvedValue({ ok: true, runs: [noHr('a', 5), stored('b', 6), noHr('c', 7)] });
+    reads([run('A', 5, { avgHr: 142 }), run('B', 6, { avgHr: 160 }), run('C', 7, { avgHr: null })]);
+    expect(await syncHealth('u1', PLAN, true)).toEqual({ ok: true, changed: true });
+    expect(fill.mock.calls).toEqual([['u1', [{ ...noHr('a', 5), avgHr: 142 }]]]);
+    expect(add).not.toHaveBeenCalled();
+  });
+
+  it('a run deleted in the same read is not written back', async () => {
+    load.mockResolvedValue({ ok: true, runs: [noHr('a', 5)] });
+    reads([run('A', 5)], ['a']);
+    await syncHealth('u1', PLAN, true);
+    expect(fill).not.toHaveBeenCalled();
+  });
+
+  it('a failure keeps the old anchor', async () => {
+    load.mockResolvedValue({ ok: true, runs: [noHr('a', 5)] });
+    reads([run('A', 5)]);
+    fill.mockResolvedValueOnce({ ok: false, error: 'network' });
+    expect(await syncHealth('u1', PLAN, true)).toEqual({ ok: false, error: 'network' });
     expect(getConnection('u1')).toEqual(ON);
   });
 });
