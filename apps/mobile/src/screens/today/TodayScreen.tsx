@@ -3,13 +3,14 @@ import { ScrollView, View } from 'react-native';
 
 import { ActionBar, AppText, Button, ListRow, ScreenHeader, Section, SessionCard, StatusView } from '@/components';
 
+import { UpdateBanner } from './components/UpdateBanner/UpdateBanner';
 import { WeekStrip } from './components/WeekStrip/WeekStrip';
 import { styles } from './TodayScreen.styles';
 import { useTodayScreen } from './useTodayScreen';
 
 export default function TodayScreen() {
   const { t } = useTranslation();
-  const { listKey, status, onRetry, kind, card, week, runs, onOpenDay, onConnectHealth, onCreatePlan } = useTodayScreen();
+  const { listKey, status, onRetry, onUpdate, kind, card, week, runs, onOpenDay, onConnectHealth, onCreatePlan } = useTodayScreen();
   if (status) {
     return (
       <View style={styles.screen}>
@@ -24,6 +25,7 @@ export default function TodayScreen() {
           The key: see useListKey. */}
       <ScrollView key={listKey} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
         <ScreenHeader title={t(kind === 'rest' ? 'today.rest' : 'today.title')} description={noSession ? t(`today.${kind}`) : undefined} />
+        {onUpdate ? <UpdateBanner onUpdate={onUpdate} /> : null}
         {week ? <WeekStrip week={week} onOpenDay={onOpenDay} /> : null}
         {card ? (
           <View style={styles.session}>

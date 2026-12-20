@@ -22,3 +22,11 @@ jest.mock('./modules/health-runs', () => ({
   requestAccess: jest.fn(async () => {}),
   readRuns: jest.fn(async () => ({ runs: [], deleted: [], anchor: '' })),
 }));
+
+// The real module talks to the native updater; tests set what it reports.
+jest.mock('expo-updates', () => ({
+  useUpdates: jest.fn(() => ({ isUpdatePending: false })),
+  checkForUpdateAsync: jest.fn(async () => ({ isAvailable: false })),
+  fetchUpdateAsync: jest.fn(async () => ({ isNew: true })),
+  reloadAsync: jest.fn(async () => {}),
+}));
