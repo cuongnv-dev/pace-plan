@@ -25,9 +25,9 @@ describe('Final 18 by time (Table 14.8)', () => {
   it('runs two sessions in the printed order: the first on the long-run day', () => {
     for (const w of range(1, 17)) if (FINAL18_TIME[w]?.sessions.length === 2) expect(FINAL18_TIME[w]?.sessions.map((s) => s.slot), `week ${w}`).toEqual(['long', 'day4']);
   });
-  it('has weeks 1…17 with p = 1 and 1 or 2 sessions', () => {
+  it('has weeks 1…15 with p = 1, the last two full weeks with the fractions of the km table, and 1 or 2 sessions', () => {
     for (const w of range(1, 17)) {
-      expect(FINAL18_TIME[w]?.p).toBe(1);
+      expect(FINAL18_TIME[w]?.p).toBe(w < 16 ? 1 : FM_FINAL18.fractions[w - 1]);
       expect([1, 2]).toContain(FINAL18_TIME[w]?.sessions.length);
     }
   });

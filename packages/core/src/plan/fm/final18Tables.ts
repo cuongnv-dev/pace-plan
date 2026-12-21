@@ -78,8 +78,8 @@ export const FINAL18_TIME: Readonly<Record<number, F18Week>> = {
   13: wk(1, s(TIR(20, 15, 10), 'day4')),
   14: wk(1, s(q(Em(10), Tb(20, 20, 15, 12, 6)), 'day4')),
   15: wk(1, s(q(Lm(150)), 'long'), s(q(Em(10), { z: 'I', totalMin: 20, repMin: 4, jogMin: 3 }), 'day4', true)),
-  16: wk(1, s(q(Mm(80), Em(60)), 'long')),
-  17: wk(1, s(TL(80), 'long'), s(T40, 'day4')),
+  16: wk(0.7, s(q(Mm(80), Em(60)), 'long')),
+  17: wk(0.65, s(TL(80), 'long'), s(T40, 'day4')),
 };
 
 /** Race week by time: 90 L, 60 E, T 20, 60 E, 40 E, 30, 30. */

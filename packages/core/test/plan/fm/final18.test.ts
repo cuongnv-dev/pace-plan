@@ -116,8 +116,17 @@ describe('generatePlan FM (Final 18 by time, Table 14.8)', () => {
     }
   });
 
+  it('budgets the last two full weeks at 0.7 and 0.65 of P, as the km table (owner 2026-12-21)', () => {
+    const { peakKm, weeks } = generatePlan(f18t);
+    expect(peakKm).toBe(130);
+    for (const [i, p] of [[15, 0.7], [16, 0.65]] as const) {
+      expect(weeks[i]?.km).toBeLessThanOrEqual(p * 130);
+      expect(weeks[i]?.km).toBeGreaterThan(p * 130 - 4); // E runs in 0.5 km steps
+    }
+  });
+
   it('keeps every run and the staircase km when the E runs can hold them (audit 2026-12-16: rounding shrank the weeks)', () => {
-    for (const w of generatePlan(f18t).weeks.slice(0, 17)) {
+    for (const w of generatePlan(f18t).weeks.slice(0, 15)) { // the last two full weeks budget less
       expect(w.sessions, `week ${w.index}`).toHaveLength(6);
       expect(w.km, `week ${w.index}`).toBeGreaterThan(0.95 * levelAt(130, 6, w.index));
     }
@@ -128,7 +137,7 @@ describe('generatePlan FM (Final 18 by time, Table 14.8)', () => {
       const i = { ...f18t, runsPerWeek: 5 as const, currentKmPerWeek: km, vdot };
       const plan = generatePlan(i);
       expect(validatePlan(plan, i)).toEqual([]);
-      for (const w of plan.weeks.slice(3, 17)) expect(w.km, `${km} km, week ${w.index}`).toBeGreaterThan(0.95 * km);
+      for (const w of plan.weeks.slice(3, 15)) expect(w.km, `${km} km, week ${w.index}`).toBeGreaterThan(0.95 * km);
     }
   });
 
