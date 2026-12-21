@@ -954,8 +954,9 @@ describe('replays', () => {
     expect(mine('vdot_history').map((h) => h.vdot)).toEqual([44, 46]);
   });
 
-  it('the goal step, left open until the race is too close, says so when "Tiếp tục" is tapped', async () => {
-    expect(await broken('vdotA', [['create'], ['race', 84], ['time', '1:50:00'], ['day', 1], ['next']])).toBeNull();
+  it('the goal step, left open until the race is too close, says so when the app comes to the front', async () => {
+    expect(await broken('vdotA', [['create'], ['race', 84], ['time', '1:50:00'], ['day', 1]])).toBeNull();
+    expect(seen()).toContain(t('errors.raceTooSoon', { weeks: 12 }));
   });
   it('the profile step, left open until the race is too close, says so when "Tiếp tục" is tapped', async () => {
     expect(await broken('vdotA', [['create'], ['race', 84], ...GOAL, ...ANSWERS, ['day', 1], ['next']])).toBeNull();

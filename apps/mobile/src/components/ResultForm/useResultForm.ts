@@ -2,6 +2,8 @@ import { RESULT_LIMITS } from '@paceplan/core';
 import { useTranslation } from 'react-i18next';
 
 import { useFormState } from '@/hooks/useFormState';
+import { useToday } from '@/hooks/useToday';
+import { fromIsoDate } from '@/i18n/isoDate';
 
 import type { ChipOption } from '../ChipGroup/ChipGroup';
 import {
@@ -22,11 +24,12 @@ import {
  */
 export function useResultForm({ onEdit, initial, maxDate }: { onEdit?: () => void; initial?: Partial<FormValues>; maxDate?: Date } = {}) {
   const { t } = useTranslation();
+  const today = fromIsoDate(useToday()); // not new Date(): the React Compiler would keep the first one
   const { values, getValues, edit, showsError } = useFormState<FormValues>(
-    () => ({ distance: '5K', customKm: '', duration: '', date: new Date(), ...initial }),
+    () => ({ distance: '5K', customKm: '', duration: '', date: today, ...initial }),
     onEdit,
   );
-  const read = readForm(values, new Date());
+  const read = readForm(values, today);
   const errors: FormErrors = read.ok ? {} : read.errors;
 
   const distanceOptions: ChipOption<DistanceChoice>[] = [
@@ -52,7 +55,7 @@ export function useResultForm({ onEdit, initial, maxDate }: { onEdit?: () => voi
     duration: values.duration,
     onDurationChange: (text: string) => edit({ duration: formatDurationInput(text, getValues().duration) }, 'duration'),
     date: values.date,
-    maxDate: maxDate ?? new Date(),
+    maxDate: maxDate ?? today,
     onDateChange: (date: Date) => edit({ date }),
     distanceError: errors.distance && showsError('customKm') ? t(`errors.${errors.distance}`, kmRange) : undefined,
     durationError: errors.duration && showsError('duration') ? t(`errors.${errors.duration}`, durationRange) : undefined,

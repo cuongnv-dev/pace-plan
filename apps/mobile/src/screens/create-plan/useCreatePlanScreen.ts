@@ -1,6 +1,5 @@
-import { formatOneDecimal, PLAN_WEEKS } from '@paceplan/core';
+import { addDays, formatOneDecimal, PLAN_WEEKS } from '@paceplan/core';
 import { useCanGoBack, useFocusEffect, useRouter } from 'expo-router';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard } from 'react-native';
 
@@ -10,19 +9,13 @@ import { getPendingResult } from '@/data/pendingResult';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { getPlanDraft, patchPlanDraft, resolveStart, type GoalValues } from '@/data/planDraft';
 import { useFormState } from '@/hooks/useFormState';
-import { toIsoDate } from '@/i18n/isoDate';
+import { useTodayState } from '@/hooks/useToday';
+import { fromIsoDate, toIsoDate } from '@/i18n/isoDate';
 
 import { isSavedResult, readGoal, savedResultWarning, type GoalErrors } from './createPlan.logic';
 
 const DAYS_OUT = 126; // 18 weeks: the native length of the Basic, 2Q and Final 18 plans (D5c)
 const WEEKS = { raceTooSoon: PLAN_WEEKS.minDaysOut / 7, raceTooFar: PLAN_WEEKS.maxDaysOut / 7 } as const;
-
-const daysFromNow = (days: number): Date => {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  return date;
-};
-const defaultGoal = (): GoalValues => ({ goal: 'HM', raceDate: daysFromNow(DAYS_OUT), goalTime: '' });
 
 /** Goal step of create-plan: goal, race date and goal time, or the notice when there is no VDOT to plan from. */
 export function useCreatePlanScreen() {
@@ -30,13 +23,13 @@ export function useCreatePlanScreen() {
   const router = useRouter();
   const planData = usePlanData();
   const canGoBack = useCanGoBack(); // not router.canGoBack(): read while rendering, it does not know this screen yet
+  // Read again when the runner comes back or continues: the race may have come too close since the form was opened.
+  const [today, setToday] = useTodayState();
+  useFocusEffect(() => setToday(toIsoDate(new Date())));
   const { values, getValues, edit, showsError } = useFormState<GoalValues>(
-    () => getPlanDraft().goal ?? defaultGoal(),
+    () => getPlanDraft().goal ?? { goal: 'HM', raceDate: fromIsoDate(addDays(today, DAYS_OUT)), goalTime: '' },
     (goal) => patchPlanDraft({ goal }),
   );
-  // Read again when the runner comes back or continues: the race may have come too close since the form was opened.
-  const [today, setToday] = useState(() => toIsoDate(new Date()));
-  useFocusEffect(() => setToday(toIsoDate(new Date())));
   const read = readGoal(values, today);
   const errors: GoalErrors = read.ok ? {} : read.errors;
 
@@ -78,8 +71,8 @@ export function useCreatePlanScreen() {
       goal: values.goal,
       onGoalChange: (goal: 'HM' | 'FM') => edit({ goal }),
       raceDate: values.raceDate,
-      minDate: new Date(), // not 12 weeks out: a runner with a closer race must see why it is refused (spec 7.2)
-      maxDate: daysFromNow(PLAN_WEEKS.maxDaysOut),
+      minDate: fromIsoDate(today), // not 12 weeks out: a runner with a closer race must see why it is refused (spec 7.2)
+      maxDate: fromIsoDate(addDays(today, PLAN_WEEKS.maxDaysOut)),
       onRaceDateChange: (raceDate: Date) => edit({ raceDate }),
       raceDateError: errors.raceDate && t(`errors.${errors.raceDate}`, { weeks: WEEKS[errors.raceDate] }),
       goalTime: values.goalTime,

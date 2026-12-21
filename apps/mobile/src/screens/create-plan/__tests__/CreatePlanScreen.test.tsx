@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AppState } from 'react-native';
 
 import { clearPlanDraft, getPlanDraft } from '@/data/planDraft';
 import { setPendingResult } from '@/data/pendingResult';
@@ -126,6 +127,21 @@ describe('CreatePlanScreen', () => {
     await typeTime('14500');
     nextDay();
     await act(() => mockFocus());
+    expect(screen.getByText(TOO_SOON)).toBeOnTheScreen();
+  });
+
+  it('in front again on a later day, the calendar and the check move to that day', async () => {
+    const listen = jest.mocked(AppState.addEventListener); // a mock already, in React Native's own Jest setup
+    const range = () => {
+      const { start, end } = screen.getByTestId('race-date').props.range;
+      return [start, end].map((d) => toIsoDate(new Date(d)));
+    };
+    await render(<CreatePlanScreen />);
+    await pickDate(84);
+    expect(range()).toEqual([toIsoDate(daysFromNow(0)), toIsoDate(daysFromNow(182))]);
+    nextDay();
+    await act(async () => listen.mock.calls.forEach(([, onChange]) => onChange('active')));
+    expect(range()).toEqual([toIsoDate(daysFromNow(0)), toIsoDate(daysFromNow(182))]);
     expect(screen.getByText(TOO_SOON)).toBeOnTheScreen();
   });
 
