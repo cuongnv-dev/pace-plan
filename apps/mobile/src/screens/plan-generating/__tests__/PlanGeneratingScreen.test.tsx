@@ -35,7 +35,7 @@ describe('PlanGeneratingScreen', () => {
     await render(<PlanGeneratingScreen />);
     expect(screen.getByRole('header', { name: 'Đang tạo giáo án' })).toBeOnTheScreen();
     expect(done()).toHaveLength(0);
-    expect(screen.queryByText('Xếp khối lượng từng tuần')).toBeNull();
+    expect(screen.queryByText('Tính số km từng tuần')).toBeNull();
     await wait(4999);
     expect(done()).toHaveLength(4);
     expect(screen.getByText('Kiểm tra mục tiêu và mức an toàn')).toBeOnTheScreen();
