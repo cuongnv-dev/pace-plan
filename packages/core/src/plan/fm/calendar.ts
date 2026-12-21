@@ -1,6 +1,7 @@
 import type { PlanCalendar } from '../calendar';
-import { addDays } from '../dates';
-import type { IsoDate } from '../types';
+import { FM_2Q } from '../../rules';
+import { addDays, lastWeekday } from '../dates';
+import type { IsoDate, PlanInput } from '../types';
 import { raceCalendar } from '../hm/calendar';
 
 /**
@@ -16,3 +17,10 @@ export const fmCalendar = (today: IsoDate, raceDate: IsoDate): PlanCalendar => {
 
 /** Book week number (weeks to race) of calendar week `index` (1-based) in a plan of `n` weeks. */
 export const weeksToRace = (n: number, index: number): number => n - index + 1;
+
+/**
+ * First day (Q1) of book week `w`, all on one line of dates (spec 7.3): week 2's is the last long-run day at least 14 days before the
+ * race, the others whole weeks earlier. A calendar week holds days of book weeks `w` and `w` − 1; the days between week 2 and race week are E only.
+ */
+export const q1DateOf = (w: number, { raceDate, longRunDay }: Pick<PlanInput, 'raceDate' | 'longRunDay'>): IsoDate =>
+  addDays(lastWeekday(addDays(raceDate, -FM_2Q.lastQ1MinDaysBeforeRace), longRunDay), -7 * (w - 2));

@@ -21,7 +21,9 @@ export type ProfileFieldError =
   | 'notNumber'
   | 'kmOutOfRange'
   | 'longestRunOutOfRange'
-  | 'longestRunMin';
+  | 'longestRunMin'
+  | 'longestRunMinTooShort'
+  | 'longestRunMinTooLong';
 export type ProfileErrors = Partial<Record<Exclude<keyof ProfileValues, keyof PersonalValues>, ProfileFieldError>> & PersonalErrors;
 /** Form-level codes: no field of this step owns them. */
 export type ProfileBlock = Exclude<PlanInputError, 'kmOutOfRange' | 'longestRunOutOfRange' | 'longestRunMin'> | MinimumCheck['block'][number];

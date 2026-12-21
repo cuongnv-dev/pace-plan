@@ -44,7 +44,7 @@ export const generateCycle5 = (input: PlanInput): Plan =>
       }
       const i = 4 - ((w - FM_CYCLE5.tailWeeks - 1) % 5); // 0-based cycle week
       const longDay = FM_CYCLE5.longDay[i] === 'L' ? LONG : mRun;
-      return { p: 1, sessions: [{ cell: longDay, slot: 'long' }, { cell: fast('T'), slot: 'day4' }, { cell: fast(FM_CYCLE5.fast[i] ?? 'R'), slot: 'day5' }] };
+      return { p: 1, sessions: [{ cell: longDay, slot: 'long' }, { cell: fast('T'), slot: 'day4' }, { cell: fast(FM_CYCLE5.fast[i] ?? 'R'), slot: 'day5' }], strides: FM_CYCLE5.strides[i] };
     },
     race: (peak) => bandOf(peak).race,
   });

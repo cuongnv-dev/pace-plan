@@ -95,9 +95,10 @@ describe('runner-profile fields (Plan 2e-e, Q-e1)', () => {
     expect(completeLongestRun(d).longestRunMin).toBeGreaterThan(300);
   });
 
-  it('reports a derived km outside 5-50 on the minutes field', () => {
-    expect(validateLongestRunDraft(draft(30, { longestRunMin: 25 }))).toBe('longestRunMin');
-    expect(validateLongestRunDraft(draft(85, { longestRunMin: 300 }))).toBe('longestRunMin');
+  it('says which way a derived km is outside 5-50: the minutes themselves are fine (A4)', () => {
+    expect(validateLongestRunDraft(draft(30, { longestRunMin: 25 }))).toBe('longestRunMinTooShort');
+    expect(validateLongestRunDraft(draft(30, { longestRunMin: 40 }))).toBe('longestRunMinTooShort'); // about 4.5 km
+    expect(validateLongestRunDraft(draft(85, { longestRunMin: 300 }))).toBe('longestRunMinTooLong');
   });
 
   it('fills km from minutes and minutes from km at E slow pace (hard-coded for VDOT 50)', () => {

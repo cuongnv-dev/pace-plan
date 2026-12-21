@@ -1,6 +1,6 @@
 import type { ZonePaces } from '../paces';
 import { QUALITY_LIMITS, SESSION_TEMPLATES as TPL, WARMUP_MINUTES } from '../rules';
-import { floorTo, kmForMinutes, repLengthM } from './limits';
+import { floorTo, kmForMinutes, repLengthM, timedRecovery, tRestS } from './limits';
 import type { QualityZone, Step } from './types';
 
 const E = (km: number): Step => ({ zone: 'E', distanceM: Math.round(km * 1000) });
@@ -23,7 +23,7 @@ export const wrapQ = (main: Step[], paces: ZonePaces): Step[] => {
 
 /**
  * One quality session from its fast km (spec 7.3): R reps with an equal jog; I reps with a jog of the rep time
- * (rounded down to 30 s); T continuous up to 20 min, else 1600 m cruise reps with 1 min rest.
+ * (rounded down to 30 s); T continuous up to 20 min, else 1600 m cruise reps with `tRestS`.
  */
 export const qualitySession = (zone: QualityZone, fastKm: number, paces: ZonePaces): Step[] => {
   if (zone === 'R') {
@@ -33,10 +33,10 @@ export const qualitySession = (zone: QualityZone, fastKm: number, paces: ZonePac
   if (zone === 'I') {
     const rep = repLengthM('I', paces.I);
     const jogS = Math.floor(((rep / 1000) * paces.I) / 30) * 30;
-    return wrapQ([{ zone: 'I', distanceM: rep, repeat: Math.floor((fastKm * 1000) / rep), recoveryS: jogS, recovery: 'jog' }], paces);
+    return wrapQ([{ zone: 'I', distanceM: rep, repeat: Math.floor((fastKm * 1000) / rep), ...timedRecovery('jog', jogS, paces.E.slow) }], paces);
   }
   if (fastKm * paces.T <= QUALITY_LIMITS.T.maxContinuousMinutes * 60) {
     return wrapQ([{ zone: 'T', distanceM: floorTo(fastKm, TPL.T.continuousRoundKm) * 1000 }], paces);
   }
-  return wrapQ([{ zone: 'T', distanceM: TPL.T.repM, repeat: Math.floor((fastKm * 1000) / TPL.T.repM), recoveryS: TPL.T.restS, recovery: 'rest' }], paces);
+  return wrapQ([{ zone: 'T', distanceM: TPL.T.repM, repeat: Math.floor((fastKm * 1000) / TPL.T.repM), recoveryS: tRestS(TPL.T.repM / 1000, paces.T), recovery: 'rest' }], paces);
 };

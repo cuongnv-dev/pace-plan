@@ -56,9 +56,9 @@ function stepText({ zone, distanceM = 0, durationS, repeat }: Step, t: TFunction
 /** "Nghỉ hoàn toàn 1 phút giữa các lần", or "sau mỗi lần" when `afterLast`; null when there is nothing to rest for. */
 function restText({ repeat = 1, recoveryM, recoveryS, recovery }: Step, afterLast: boolean, t: TFunction): string | null {
   if ((!recoveryM && !recoveryS) || (repeat === 1 && !afterLast)) return null;
-  const rest = recoveryM
-    ? t('session.recovery.jog', { rest: distanceText(recoveryM, t) })
-    : t(`session.recovery.${recovery ?? 'unknown'}`, { rest: durationText(recoveryS ?? 0, t) });
+  const rest = recoveryS // first: a timed jog or walk also holds its estimated metres
+    ? t(`session.recovery.${recovery ?? 'unknown'}`, { rest: durationText(recoveryS, t) })
+    : t('session.recovery.jog', { rest: distanceText(recoveryM ?? 0, t) });
   return repeat > 1 ? t(afterLast ? 'session.afterEachRep' : 'session.betweenReps', { rest }) : rest;
 }
 

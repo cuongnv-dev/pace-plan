@@ -42,4 +42,12 @@ describe('planVolume', () => {
     const plan: Plan = { goal: 'FM', raceDate: '2027-01-17', weeks: [{ ...week, sessions }], peakKm: 50, maxLongRunKm: 18 };
     expect(planVolume(plan)).toEqual({ weeks: 2, peakKm: 43, totalKm: 53, longestKm: 25.46 });
   });
+
+  it('the total is the sum of the week totals on screen', () => {
+    const at = (date: string) => ({ date, kind: 'easy' as const, steps: [{ zone: 'E' as const, distanceM: 10_400 }] });
+    const weeks = ['2027-01-04', '2027-01-11', '2027-01-18'].map((start, i) => ({
+      index: i + 1, phase: 'I' as const, start, days: 7, km: 10, recovery: false, taper: false, sessions: [at(start)],
+    }));
+    expect(planVolume({ goal: 'FM', raceDate: '2027-01-24', weeks, peakKm: 10, maxLongRunKm: 0 })).toMatchObject({ peakKm: 10, totalKm: 30 });
+  });
 });

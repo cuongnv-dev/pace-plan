@@ -17,18 +17,19 @@ const zonesOf = (s: Session | undefined): string => {
 
 describe('generatePlan FM (5-week cycle, Table 14.5)', () => {
   it('holds the book pattern as data', () => {
-    expect(FM_CYCLE5).toEqual({ longDay: ['L', 'M', 'L', 'M', 'L'], fast: ['R', 'R', 'I', 'R', 'IR'], fastOffset: 4, tailWeeks: 3, maxQPerWeek: 3, mRoundKm: 0.5 });
+    expect(FM_CYCLE5).toEqual({ longDay: ['L', 'M', 'L', 'M', 'L'], fast: ['R', 'R', 'I', 'R', 'IR'], fastOffset: 4, tailWeeks: 3, maxQPerWeek: 3, mRoundKm: 0.5, strides: [[8, 6], [6, 8], [8, 6], [6, 8], [8, 8]] });
   });
 
   it('runs L/M on the long-run day, T at +3, R/I at +4 by cycle week, valid', () => {
-    const plan = generatePlan(c5); // 18 weeks: book weeks 18…4 = 3 cycles
+    const input = { ...c5, today: '2026-12-26' }; // 18 weeks: book weeks 18…4 = 3 cycles; the day before them, as a plan's first day is never hard
+    const plan = generatePlan(input);
     expect(plan.fmPlan).toBe('cycle5');
-    expect(validatePlan(plan, c5)).toEqual([]);
-    const kinds = plan.weeks.slice(0, 15).map((w) => w.sessions.filter((s) => s.kind !== 'easy').map(zonesOf).join('|'));
+    expect(validatePlan(plan, input)).toEqual([]);
+    const kinds = plan.weeks.slice(1, 16).map((w) => w.sessions.filter((s) => s.kind !== 'easy').map(zonesOf).join('|'));
     expect(kinds.slice(0, 5)).toEqual(['E|T|R', 'M|T|R', 'E|T|I', 'M|T|R', 'E|T|I+R']);
     expect(kinds.slice(5, 10)).toEqual(kinds.slice(0, 5));
     expect(kinds.slice(10, 15)).toEqual(kinds.slice(0, 5));
-    const wk1 = plan.weeks[0];
+    const wk1 = plan.weeks[1];
     expect(wk1?.sessions.filter((s) => s.kind !== 'easy').map((s) => s.date)).toEqual(['2026-12-27', '2026-12-30', '2026-12-31']);
   });
 
@@ -36,6 +37,13 @@ describe('generatePlan FM (5-week cycle, Table 14.5)', () => {
     const plan = generatePlan(c5);
     expect(plan.weeks.slice(0, 15).map((w) => w.km)).toEqual(plan.weeks.slice(0, 15).map((_, i) => levelAt(80, 6, i + 1)));
     expect(new Set(plan.weeks.map((w) => w.vdot))).toEqual(new Set([50]));
+  });
+
+  it('runs the printed strides, 8 or 6, on + 1 and + 6 of each cycle week (photo 111, p355)', () => {
+    // 6 runs: + 1 is the rest day, so its strides are on the E day after it.
+    const strides = generatePlan(c5).weeks.slice(0, 15).map((w) => w.sessions.filter((s) => s.kind === 'easy').flatMap((s) => s.steps[1]?.repeat ?? []));
+    const cycle = [[8, 6], [6, 8], [8, 6], [6, 8], [8, 8]];
+    expect(strides).toEqual([...cycle, ...cycle, ...cycle]);
   });
 
   it('sizes sessions from the zone limits (VDOT 50, 80 km, 6 runs)', () => {

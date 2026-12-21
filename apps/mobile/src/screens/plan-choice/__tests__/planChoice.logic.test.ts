@@ -7,7 +7,7 @@ import { planOptions } from '../planChoice.logic';
 const PLANS: Record<FmPlanId, true> = { basic: true, '2Q': true, cycle4: true, cycle5: true, final18: true, final18Time: true, final12: true };
 const REASONS: Record<SuggestReason, true> = {
   newRunner: true, lowVolume: true, highVolume: true, longRunTwoHours: true, longWindow: true, shortWindow: true,
-  consistent: true, fiveRuns: true, fallback: true,
+  consistent: true, fiveRuns: true, steady: true, fallback: true,
 };
 const input = { currentKmPerWeek: 60, longestRunMin: 130, runsPerWeek: 5, today: '2027-01-01', raceDate: '2027-05-01' } as PlanInput;
 const volume = { weeks: 17, peakKm: 108, totalKm: 1239, longestKm: 27.46 };
@@ -26,7 +26,7 @@ describe('planOptions', () => {
       expect(o.name).not.toMatch(/planChoice|^$/);
       expect(o.description).not.toMatch(/planChoice|^$/);
     }
-    expect(options[0].reasons).toHaveLength(9);
+    expect(options[0].reasons).toHaveLength(10);
     for (const r of options[0].reasons) expect(r).not.toMatch(/planChoice|\{\{/);
   });
 
@@ -51,6 +51,7 @@ describe('planOptions', () => {
 
   it.each([
     ['fallback', 'basic', 'Với nền tập hiện tại, "Cơ bản" hợp hơn.'],
+    ['steady', 'cycle4', 'Với nền tập hiện tại, "Chu kỳ 4 tuần" hợp hơn.'],
     ['final18', 'final18', 'Với 60 km mỗi tuần, "18 tuần cuối, theo km" hợp hơn.'],
     ['longWindow', 'cycle4', 'Còn 17 tuần đến ngày đua nên "Chu kỳ 4 tuần" hợp hơn.'],
   ] as const)('picked by %s, another plan says why it is not the main choice', (pickedBy, suggested, text) => {

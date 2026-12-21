@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assertIsoDate, addDays, daysBetween, stepKm, trainingWeekCount, weekday, weekSessionsKm, type Session, type Week } from '../../src/index';
+import { assertIsoDate, addDays, daysBetween, printedKm, sessionKm, stepKm, trainingWeekCount, weekday, weekSessionsKm, type Session, type Step, type Week } from '../../src/index';
 
 describe('plan dates', () => {
   it('names no date in the error: it can reach Expo as crash text', () => {
@@ -33,12 +33,35 @@ describe('step km', () => {
   });
 });
 
+describe('session km', () => {
+  const session = (...steps: Step[]): Session => ({ date: '2027-01-04', kind: 'quality', steps });
+  const E: Step = { zone: 'E', distanceM: 2000 };
+  const jogs: Step = { zone: 'R', distanceM: 200, repeat: 4, recoveryM: 200 };
+
+  it('counts the recovery after the last rep when another fast step follows, as the time does', () => {
+    expect(sessionKm(session(E, jogs, E))).toBeCloseTo(5.4);
+    expect(sessionKm(session(E, jogs, { zone: 'T', distanceM: 1600 }, E))).toBeCloseTo(7.2);
+  });
+
+  it('counts the ground of a timed jog or walk; a rest, and a plan stored without that estimate, count 0', () => {
+    const I: Step = { zone: 'I', distanceM: 1000, repeat: 5, recoveryS: 180, recovery: 'jog' };
+    expect(sessionKm(session(E, { ...I, recoveryM: 500 }, E))).toBeCloseTo(11);
+    expect(sessionKm(session(E, I, E))).toBeCloseTo(9);
+  });
+
+  it('printedKm: the jogs by distance between the reps only', () => {
+    const I: Step = { zone: 'I', distanceM: 1000, repeat: 5, recoveryS: 180, recoveryM: 500, recovery: 'jog' };
+    expect(printedKm(session(E, jogs, I, E))).toBeCloseTo(2 + 1.4 + 5 + 2);
+  });
+});
+
 describe('weekSessionsKm', () => {
   const run = (km: number, kind: Session['kind'] = 'easy'): Session => ({ date: '2027-01-04', kind, steps: [{ zone: 'E', distanceM: km * 1000 }] });
   const week = (sessions: Session[]): Week => ({ index: 1, phase: 'I', start: '2027-01-04', days: 7, km: 99, recovery: false, taper: false, sessions });
 
-  it('adds the km of the sessions, floored, not the planned week km', () => {
-    expect(weekSessionsKm(week([run(10), run(8.7)]))).toBe(18);
+  it('adds the km of the sessions, to the nearest whole km, not the planned week km', () => {
+    expect(weekSessionsKm(week([run(10), run(8.7)]))).toBe(19);
+    expect(weekSessionsKm(week([run(10), run(8.4)]))).toBe(18);
     expect(weekSessionsKm(week([]))).toBe(0);
   });
 
@@ -46,8 +69,9 @@ describe('weekSessionsKm', () => {
     expect(weekSessionsKm(week([run(5), run(21.0975, 'race')]))).toBe(5);
   });
 
-  it('a float sum just under a whole km is not cut to the km below', () => {
+  it('a float sum just under a half km is not cut to the km below', () => {
     expect(weekSessionsKm(week([...Array(10)].map(() => run(0.1))))).toBe(1); // 0.1 ten times is 0.9999999999999999
+    expect(weekSessionsKm(week([run(1.5), ...[...Array(10)].map(() => run(0.1))]))).toBe(3);
   });
 });
 

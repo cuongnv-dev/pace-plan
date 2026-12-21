@@ -13,6 +13,9 @@ export const restsAfterLastRep = (steps: Step[], i: number): boolean => {
   return isFast(step) ? steps.slice(i + 1).some(isFast) : i < steps.length - 1;
 };
 
+/** How many times the recovery of step `i` is taken: between its reps, and after the last one when `restsAfterLastRep`. */
+export const recoveryCount = (steps: Step[], i: number): number => (steps[i]?.repeat ?? 1) - 1 + (restsAfterLastRep(steps, i) ? 1 : 0);
+
 /**
  * How long a session takes at these paces, in minutes (not rounded): `min` at the fast E pace, `max` at the slow one.
  * An estimate for the screen only, no training rule uses it. 0 for the race: its time is the goal's.
@@ -22,8 +25,7 @@ export const sessionMinutes = ({ steps }: Session, paces: ZonePaces): { min: num
     steps.reduce((sum, { zone, distanceM = 0, durationS, repeat = 1, recoveryM = 0, recoveryS = 0 }, i) => {
       if (zone === 'race') return sum;
       const pace = zone === 'E' ? easy : zone === 'W' ? 0 : paces[zone]; // a walk always has its time
-      const recoveries = repeat - 1 + (restsAfterLastRep(steps, i) ? 1 : 0);
-      return sum + (durationS ?? (distanceM / 1000) * pace) * repeat + (recoveryS + (recoveryM / 1000) * easy) * recoveries;
+      return sum + (durationS ?? (distanceM / 1000) * pace) * repeat + (recoveryS || (recoveryM / 1000) * easy) * recoveryCount(steps, i);
     }, 0) / 60;
   return { min: at(paces.E.fast), max: at(paces.E.slow) };
 };

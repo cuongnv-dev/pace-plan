@@ -70,6 +70,61 @@ describe('book order and weekdays', () => {
     }
   });
 
+  it('timed jogs do not make a week too small for its printed amounts (owner 2026-12-21)', () => {
+    const input: PlanInput = { ...base, today: '2026-12-21', raceDate: '2027-03-15', vdot: 58, currentKmPerWeek: 48, longestRunKm: 16 }; // 12 weeks, Monday race
+    const p = generatePlan(input);
+    expect(validatePlan(p, input)).toEqual([]);
+    const t20 = Math.floor((1200 / pacesForVdot(58).T) * 1000) / 1000; // 5.3 km
+    expect(zoneKm(on(p, '2027-02-11') as Session, 'T')).toBeCloseTo(t20);
+    expect(zoneKm(on(p, '2027-02-14') as Session, 'T')).toBeCloseTo(t20); // the long run with M and T
+  });
+
+  // Three plan lengths, the same 49 km peak and 41 km week 23.
+  it.each([[33, 24], [41, 18], [49, 13]])('a Sunday race at %i km, %i weeks, keeps week 23 as printed: its 45-min run is the one E run the week must hold', (currentKmPerWeek, n) => {
+    const input: PlanInput = { ...base, today: addDays(base.raceDate, 1 - 7 * n), currentKmPerWeek, longestRunKm: 15 };
+    const p = generatePlan(input);
+    expect(p.peakKm).toBe(49);
+    expect(validatePlan(p, input)).toEqual([]);
+    const at = (d: number) => on(p, addDays(base.raceDate, -d))?.steps;
+    expect(at(11)?.slice(1, -1)).toMatchObject([{ zone: 'T', durationS: 600, repeat: 2 }, { zone: 'T', durationS: 300, repeat: 2 }]);
+    expect(at(8)).toEqual([{ zone: 'E', distanceM: 16000 }]); // 90 min
+    expect(at(7)).toEqual([{ zone: 'E', distanceM: kmForMinutes(45, pacesForVdot(50).E.slow) * 1000 }]);
+  });
+
+  it('a week whose hard sessions are longer than its km gives up its earliest Q besides the long-run day (owner 2026-12-21)', () => {
+    const input: PlanInput = { ...base, today: '2027-05-06', raceDate: '2027-09-05', goalTimeS: 3990, runsPerWeek: 6, longRunDay: 4, currentKmPerWeek: 40.9, longestRunKm: 35.9, vdot: 77.4 };
+    const p = generatePlan(input);
+    expect(validatePlan(p, input)).toEqual([]);
+    const week = p.weeks.find((w) => w.index === 3);
+    const hard = week?.sessions.filter(isHard) ?? [];
+    expect(hard).toHaveLength(3); // four before
+    expect(hard.reduce((a, s) => a + sessionKm(s), 0)).toBeLessThanOrEqual(week?.km ?? 0);
+    expect(week?.sessions.length).toBeGreaterThan(3); // the freed km are E runs
+  });
+
+  // Both under the 48 km peak: the rule does not wait for the printed amounts.
+  it.each([
+    ['the Q of 04-12, the earliest, not the one of 04-18', { vdot: 46, runsPerWeek: 4, longRunDay: 2, today: '2027-01-25', raceDate: '2027-05-30' }, '2027-04-12', 34,
+      [['2027-04-13', 'easy'], ['2027-04-14', 'long'], ['2027-04-18', 'quality']]],
+    ['the Q of 04-22, not the long run with M and T of 04-18', { vdot: 77, runsPerWeek: 3, longRunDay: 6, today: '2027-01-24', raceDate: '2027-05-29' }, '2027-04-18', 32,
+      [['2027-04-18', 'long'], ['2027-04-20', 'easy'], ['2027-04-22', 'easy']]],
+  ] as const)('a week too small for its hard sessions gives up %s', (_, runner, start, km, days) => {
+    const input: PlanInput = { ...base, ...runner, currentKmPerWeek: 28, longestRunKm: 14 };
+    const p = generatePlan(input);
+    expect(p.peakKm).toBeLessThan(48);
+    const week = p.weeks.find((w) => w.start === start);
+    expect(week?.km).toBe(km);
+    expect(week?.sessions.map((s) => [s.date, s.kind])).toEqual(days);
+  });
+
+  it('no strides in the last 21 days, also when a Q becomes an E run (24, 28, 40 and 70 km)', () => {
+    for (const raceDate of ['2027-05-29', '2027-05-30', '2027-06-02']) for (const currentKmPerWeek of [12, 24, 28, 40, 70]) for (const runsPerWeek of [3, 5, 7] as const) for (const longRunDay of [2, 6] as const) {
+      const p = generatePlan({ ...base, raceDate, currentKmPerWeek, runsPerWeek, longRunDay, longestRunKm: 8 });
+      const late = sessions(p).filter((s) => daysBetween(s.date, raceDate) < 21 && s.steps.some((st) => st.zone === 'R' && st.durationS));
+      expect(late.map((s) => s.date), `${raceDate}, ${currentKmPerWeek} km, ${runsPerWeek} runs, day ${longRunDay}`).toEqual([]);
+    }
+  });
+
   it('the first long run is 25% of the week, whatever the longest recent run (owner 2026-12-21)', () => {
     const p = generatePlan({ ...base, currentKmPerWeek: 40, longestRunKm: 6 });
     const first = sessions(p).find((s) => s.kind === 'long');

@@ -5,7 +5,7 @@ import i18n from '@/i18n';
 import { reviewView } from '../planReview.logic';
 
 // Typecheck fails when core gains a code that is not listed here; the test then needs a text for it.
-const WARN: Record<MinimumCheck['warn'][number], true> = { lowKm: true, lowPeak: true, threeRuns: true, hmFewRuns: true, hmNoPhaseI: true };
+const WARN: Record<MinimumCheck['warn'][number], true> = { lowKm: true, lowPeak: true, threeRuns: true, twoRunWeek: true, hmFewRuns: true, hmNoPhaseI: true };
 const PLAN_WARN: Record<PlanWarning, true> = { mOverCap: true };
 const GOALS: Record<GoalLabel, string> = {
   conservative: 'Mục tiêu dễ, bạn có thể đặt cao hơn',
@@ -25,8 +25,8 @@ describe('reviewView', () => {
   it('gives one line per warning, each with a text', () => {
     const minimums = { block: [], warn: Object.keys(WARN) as MinimumCheck['warn'], fmOverPredicts: true };
     const { warnings } = reviewView({ plan: { ...plan, warnings: Object.keys(PLAN_WARN) as PlanWarning[] }, goal: { label: 'achievable' }, minimums }, t);
-    expect(warnings).toHaveLength(7);
-    expect(new Set(warnings).size).toBe(7);
+    expect(warnings).toHaveLength(8);
+    expect(new Set(warnings).size).toBe(8);
     for (const w of warnings) expect(w).not.toMatch(/planReview|\{\{/);
   });
 

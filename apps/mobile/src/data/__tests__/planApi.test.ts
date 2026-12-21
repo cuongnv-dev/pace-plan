@@ -181,7 +181,7 @@ describe('loadPlanData', () => {
       data: {
         vdot: 52,
         vdotHistory: [{ id: 1, vdot: 52, appliedOn: '2026-12-10', result: null }],
-        runs: [{ uuid: 'a', startedAt: '2026-12-15T07:00:00.000Z', date: rows.p_sessions[0].session_date, distanceM: 8000, durationS: 2700, avgHr: 150, sessionId: 100, freeRun: false }],
+        runs: [{ uuid: 'a', startedAt: '2026-12-15T07:00:00.000Z', date: rows.p_sessions[0].session_date, distanceM: 8000, durationS: 2700, endedAt: null, avgHr: 150, sessionId: 100, freeRun: false }],
         active: { id: 5, input, plan, sessionIds },
         profile,
       },

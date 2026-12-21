@@ -46,6 +46,7 @@ export function toSyncedRuns(runs: HealthRun[]): SyncedRun[] {
         date: toIsoDate(start),
         distanceM: Math.round(r.distanceM ?? 0),
         durationS: Math.round(r.durationS),
+        endedAt: null, // the native module does not give the end yet
         avgHr: avgHr !== null && avgHr >= 30 && avgHr <= 250 ? avgHr : null,
       };
     })

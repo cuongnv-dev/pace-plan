@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pacesForVdot } from '../src/index';
+import { FM_2Q, FM_CYCLE4, FM_FINAL12, FM_FINAL18, pacesForVdot, VDOT_LIMITS } from '../src/index';
 import book from './fixtures/daniels-table-5-2.json';
 
 const ZONES = ['M', 'T', 'I', 'R'] as const;
@@ -29,8 +29,17 @@ describe('pacesForVdot', () => {
     expect(Math.abs(p.I - 235)).toBeLessThanOrEqual(2);
   });
 
-  // 28: training blocks may sit up to 3 below the input minimum of 30 (spec 7.3).
-  const range = Array.from({ length: 85 - 28 + 1 }, (_, i) => 28 + i);
+  it.each([[27, 395, 375], [28, 385, 365], [29, 370, 350]])('follows book Table 5.3 for I and R within 2 s/km at VDOT %s (owner 2026-12-21)', (vdot, i, r) => {
+    const { I, R } = pacesForVdot(vdot);
+    expect(Math.abs(I - i)).toBeLessThanOrEqual(2);
+    expect(Math.abs(R - r)).toBeLessThanOrEqual(2);
+  });
+
+  // Training blocks may sit below the input minimum of 30 (spec 7.3): the 4-week cycle starts at -3.
+  const LOWEST = VDOT_LIMITS.min + Math.min(...[FM_2Q, FM_CYCLE4, FM_FINAL12, FM_FINAL18].flatMap((p) => p.vdotOffset.map(([, offset]) => offset)));
+  const range = Array.from({ length: 85 - LOWEST + 1 }, (_, i) => LOWEST + i);
+
+  it('starts at VDOT 27, the lowest a training block uses', () => expect(LOWEST).toBe(27));
 
   it.each(range)('orders E.slow > E.fast > M > T > I > R, all finite and positive, at VDOT %s', (vdot) => {
     const { E, M, T, I, R } = pacesForVdot(vdot);
@@ -45,8 +54,8 @@ describe('pacesForVdot', () => {
     expect(I).toBeGreaterThan(R);
   });
 
-  it('has no jump: VDOT 0.1 apart differ by < 1.5 s/km in every zone, 28–85', () => {
-    for (let v = 28; v < 85; v = Math.round((v + 0.1) * 10) / 10) {
+  it('has no jump: VDOT 0.1 apart differ by < 1.5 s/km in every zone, 27–85', () => {
+    for (let v = LOWEST; v < 85; v = Math.round((v + 0.1) * 10) / 10) {
       const a = pacesForVdot(v);
       const b = pacesForVdot(v + 0.1);
       const pairs: [number, number][] = [[a.E.fast, b.E.fast], [a.E.slow, b.E.slow], [a.M, b.M], [a.T, b.T], [a.I, b.I], [a.R, b.R]];

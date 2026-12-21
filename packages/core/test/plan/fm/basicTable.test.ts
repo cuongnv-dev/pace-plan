@@ -10,10 +10,17 @@ describe('Basic table (Table 14.2)', () => {
     for (const w of range(2, 9)) expect(Object.keys(BASIC_TABLE[w] ?? {}).sort()).toEqual(['q1', 'q2']);
     expect(BASIC.nativeWeeks).toBe(18);
   });
-  it('reads wk 18 A as 15 × 1:00 E with 1:00 walk, B and D as A', () => {
-    const w = BASIC_TABLE[18] as { A: BasicCell; B: BasicCell; D: BasicCell };
+  it('reads wk 18 A as 15 × 1:00 E with 1:00 walk; B repeats A', () => {
+    const w = BASIC_TABLE[18] as { A: BasicCell; B: BasicCell };
     expect(w.A.pieces).toEqual([{ x: 15, run: { z: 'E', min: 1 }, walkMin: 1 }]);
-    expect([w.B, w.D]).toEqual([w.A, w.A]);
+    expect(w.B).toEqual(w.A);
+  });
+  it('wk 18–14 D repeats the row above it, C (photo 146, p317)', () => {
+    for (const n of [18, 17, 16, 15, 14]) {
+      const w = BASIC_TABLE[n] as { A: BasicCell; C: BasicCell; D: BasicCell };
+      expect(w.D, `week ${n}`).toEqual(w.C);
+      expect(w.D, `week ${n}`).not.toEqual(w.A);
+    }
   });
   it('reads the 9–2 long runs as minutes (wk 4 L 150, wk 7 M 105, wk 3 M 135)', () => {
     expect([BASIC_TABLE[4], BASIC_TABLE[7], BASIC_TABLE[3]].map((w) => (w as { q1: BasicCell }).q1.pieces))

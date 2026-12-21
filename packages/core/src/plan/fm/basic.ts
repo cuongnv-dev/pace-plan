@@ -1,26 +1,22 @@
 import { pacesForVdot, type ZonePaces } from '../../paces';
 import { BASIC, FM_2Q } from '../../rules';
-import { addDays, sessionKm, weekday } from '../dates';
+import { addDays, daysBetween, sessionKm } from '../dates';
 import { bookEasyRun, easyDays } from '../fill';
-import { kmForMinutes, longestRecentKm, minEasyRunKm, recentLongCapKm } from '../limits';
+import { kmForMinutes, longestRecentKm, metresIn, minEasyRunKm, recentLongCapKm, timedRecovery, walkMetres } from '../limits';
 import { fmRuns } from '../volume';
 import type { IsoDate, Plan, PlanInput, Session, Step, Week } from '../types';
-import { BASIC_RACE, BASIC_TABLE, type BasicCell, type BasicPiece } from './basicTable';
-import { fmCalendar, weeksToRace } from './calendar';
+import { BASIC_RACE, BASIC_TABLE, type BasicCell, type BasicPiece, type BasicWeek } from './basicTable';
+import { fmCalendar, q1DateOf, weeksToRace } from './calendar';
 import { fmPlanOf, fmRaceSession } from './plan';
 import { mOverCap } from './warnings';
 import { fmSession } from './sessions';
 
-/** Metres in `s` seconds at `secPerKm`, rounded down. */
-const metres = (s: number, secPerKm: number) => Math.floor((s / secPerKm) * 1000);
-const walkM = (s: number) => Math.round((s * BASIC.walkKmh * 1000) / 3600);
-
 const step = (z: 'E' | 'T' | 'M' | 'W', min: number, paces: ZonePaces): Step => ({
-  zone: z, durationS: min * 60, distanceM: z === 'W' ? walkM(min * 60) : metres(min * 60, z === 'E' ? paces.E.slow : paces[z]),
+  zone: z, durationS: min * 60, distanceM: z === 'W' ? walkMetres(min * 60) : metresIn(min * 60, z === 'E' ? paces.E.slow : paces[z]),
 });
 const toStep = (p: BasicPiece, paces: ZonePaces): Step =>
   'st' in p ? { zone: 'R', durationS: BASIC.strideS, repeat: p.st, recoveryS: BASIC.strideWalkS, recovery: 'rest' }
-    : 'x' in p ? { ...step(p.run.z, p.run.min, paces), repeat: p.x, recoveryS: p.walkMin * 60, recovery: 'walk' }
+    : 'x' in p ? { ...step(p.run.z, p.run.min, paces), repeat: p.x, ...timedRecovery('walk', p.walkMin * 60, paces.E.slow) }
       : step(p.z, p.min, paces);
 
 const session = (date: IsoDate, cell: BasicCell, paces: ZonePaces): Session => {
@@ -39,9 +35,12 @@ const hasWalk = (cell: BasicCell) => cell.pieces.some((p) => 'x' in p || ('z' in
 /** A cell with T or M is a Q session (as `session` sets its kind). */
 const hasTOrM = (cell: BasicCell) => cell.pieces.some((p) => { const z = 'x' in p ? p.run.z : 'z' in p ? p.z : undefined; return z === 'T' || z === 'M'; });
 
-/** Session km plus the walks of the reps (every `recoveryS` in Basic is a walk); the one after the last rep is the next step, if there is one. */
-const basicKm = (s: Session) =>
-  sessionKm(s) + s.steps.reduce((a, st, i) => a + walkM((st.recoveryS ?? 0) * ((st.repeat ?? 1) - (i < s.steps.length - 1 ? 1 : 0))), 0) / 1000;
+/** Book week `w`; plans over 18 weeks repeat weeks 16–18 (D8). */
+const bookWeek = (w: number): BasicWeek => {
+  const book = BASIC_TABLE[w > BASIC.nativeWeeks ? (BASIC.repeatWeeks[(w - BASIC.nativeWeeks - 1) % BASIC.repeatWeeks.length] as number) : w];
+  if (!book) throw new RangeError(`No Basic week ${w}`);
+  return book;
+};
 
 /**
  * Daniels' Basic plan (Table 14.2; Plan 2e-d): sessions A–E by minutes with run/walk in weeks 18–10, two Q (long-run
@@ -59,16 +58,15 @@ export const generateBasic = (input: PlanInput): Plan => {
   const weeks: Week[] = calendar.week0 ? [{ index: 0, phase: 'pre', ...calendar.week0, km: 0, recovery: false, taper: false, sessions: [] }] : [];
 
   // A long run over 110% of the longest recent run is cut to it and loses its book minutes (owner 2026-12-15).
-  const capLong = (s: Session): Session => {
-    const cap = recentLongCapKm(longestRecentKm(done, s.date, input));
+  const capLong = (s: Session, thisWeek: Session[]): Session => {
+    const cap = recentLongCapKm(longestRecentKm([...done, ...thisWeek], s.date, input));
     return s.kind === 'long' && sessionKm(s) > cap ? { ...s, steps: [{ zone: 'E', distanceM: cap * 1000 }] } : s;
   };
 
   for (const cw of calendar.weeks) {
     const w = weeksToRace(n, cw.index);
     const winStart = addDays(input.raceDate, -7 * w);
-    const dOff = (input.longRunDay - weekday(winStart) + 7) % 7;
-    const on = (days: number) => addDays(winStart, (dOff + days) % 7);
+    const end = addDays(cw.start, cw.days - 1);
     const sessions: Session[] = [];
 
     if (w === 1) {
@@ -79,7 +77,7 @@ export const generateBasic = (input: PlanInput): Plan => {
         if (d === FM_2Q.raceWeekQ2Day) {
           const q = fmSession(BASIC_RACE.q2, { paces, longCapKm: Infinity });
           // The shared cell builder calls it a rest; Table 14.2 prints 2:00 W, the one before the last E too.
-          const steps = q.kind === 'easy' ? [] : q.steps.flatMap((s): Step[] => (s.recoveryS ? [{ ...s, recovery: 'walk' }, step('W', s.recoveryS / 60, paces)] : [s]));
+          const steps = q.kind === 'easy' ? [] : q.steps.flatMap((s): Step[] => (s.recoveryS ? [{ ...s, ...timedRecovery('walk', s.recoveryS, paces.E.slow) }, step('W', s.recoveryS / 60, paces)] : [s]));
           if (q.kind !== 'easy') sessions.push({ date, kind: q.kind, steps });
         } else {
           const min = BASIC_RACE.minutes[d as keyof typeof BASIC_RACE.minutes] ?? BASIC.sixthRunMin;
@@ -87,27 +85,31 @@ export const generateBasic = (input: PlanInput): Plan => {
         }
       }
     } else {
-      const book = BASIC_TABLE[w > BASIC.nativeWeeks ? (BASIC.repeatWeeks[(w - BASIC.nativeWeeks - 1) % BASIC.repeatWeeks.length] as number) : w];
-      if (!book) throw new RangeError(`No Basic week ${w}`);
-      if ('q1' in book) {
-        sessions.push(capLong(session(on(0), book.q1, paces)), session(on(FM_2Q.q2AfterQ1Days), book.q2, paces));
-      } else {
-        const days = w === 10 ? BASIC.daysWeek10 : BASIC.days;
-        for (const l of BASIC.letters[runs]) sessions.push(session(on(days[l]), book[l], paces));
-      }
+      // Book weeks lie on one line of dates: this calendar week holds days of book week `w` and, from its next long-run day on, of `w` − 1.
+      const placed = [w, w - 1].filter((b) => b > 1).flatMap((b): [IsoDate, BasicCell][] => {
+        const book = bookWeek(b);
+        const on = (days: number) => addDays(q1DateOf(b, input), days);
+        if ('q1' in book) return [[on(0), book.q1], [on(FM_2Q.q2AfterQ1Days), book.q2]];
+        const days = b === 10 ? BASIC.daysWeek10 : BASIC.days;
+        return BASIC.letters[runs].map((l) => [on(days[l]), book[l]]);
+      }).filter(([d]) => d >= winStart && d < addDays(winStart, 7));
+      for (const [date, cell] of placed) sessions.push(capLong(session(date, cell, paces), sessions.filter((s) => s.date >= cw.start)));
       const taken = new Set(sessions.map((s) => s.date));
       const free = Array.from({ length: 7 }, (_, i) => addDays(winStart, i)).filter((d) => !taken.has(d));
       // 6th run (weeks 18–10): a run/walk A is repeated (B when A holds T: wk 13–12's run/walk); else 30 min E (CHOSEN).
-      const sixth = 'A' in book && hasWalk(book.A) ? (hasTOrM(book.A) ? book.B : book.A) : undefined;
-      for (const d of easyDays(free, on(0), runs - sessions.length)) sessions.push(sixth ? session(d, sixth, paces) : easy(d, BASIC.sixthRunMin, paces));
+      for (const d of easyDays(free, q1DateOf(w, input), runs - sessions.length)) {
+        const b = daysBetween(q1DateOf(w, input), d) < 7 ? w : w - 1;
+        const book = b > 1 ? bookWeek(b) : undefined;
+        const sixth = book && 'A' in book && hasWalk(book.A) ? (hasTOrM(book.A) ? book.B : book.A) : undefined;
+        sessions.push(sixth ? session(d, sixth, paces) : easy(d, BASIC.sixthRunMin, paces));
+      }
     }
 
-    // A partial first week keeps only its own days (as generateFm).
-    const end = addDays(cw.start, cw.days - 1);
-    const kept = sessions.filter((s) => s.date >= cw.start && s.date <= end);
-    sessions.splice(0, sessions.length, ...kept);
+    // A partial first week keeps only its own days (as generateFm); the day the plan is made is never hard (owner 2026-12-21).
+    sessions.splice(0, sessions.length, ...sessions.filter((s) => s.date >= cw.start && s.date <= end)
+      .map((s) => (s.date === input.today && s.kind !== 'easy' ? easy(s.date, BASIC.sixthRunMin, paces) : s)));
     done.push(...sessions);
-    const km = Math.floor(sessions.reduce((a, s) => a + basicKm(s), 0));
+    const km = Math.floor(sessions.reduce((a, s) => a + sessionKm(s), 0));
     if (w === 1) sessions.push(fmRaceSession(input.raceDate));
     sessions.sort((a, b) => a.date.localeCompare(b.date));
     const phase = w > BASIC.nativeWeeks ? 'I' : 'II';

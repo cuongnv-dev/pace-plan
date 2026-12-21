@@ -14,7 +14,7 @@ const raw = { uuid: 'A1', startMs: new Date(2027, 0, 4, 23, 50).getTime(), durat
 
 it('rounds, and keeps the local day of the start for a run past midnight', () =>
   expect(toSyncedRuns([raw])).toEqual([
-    { uuid: 'a1', startedAt: new Date(raw.startMs).toISOString(), date: '2027-01-04', distanceM: 8012, durationS: 2701, avgHr: 148 },
+    { uuid: 'a1', startedAt: new Date(raw.startMs).toISOString(), date: '2027-01-04', distanceM: 8012, durationS: 2701, endedAt: null, avgHr: 148 },
   ]));
 
 it.each([[{ distanceM: null }], [{ distanceM: 0.2 }], [{ durationS: 0 }]])('drops a run without km or time: %j', (over) =>
@@ -70,7 +70,7 @@ describe('the E2E run', () => {
     const start = new Date();
     start.setHours(0, 5, 0, 0);
     expect(toSyncedRuns(first.runs)).toEqual([
-      { uuid: expect.stringMatching(/^[0-9a-f-]{36}$/), startedAt: start.toISOString(), date: toIsoDate(start), distanceM: 8000, durationS: 2700, avgHr: null },
+      { uuid: expect.stringMatching(/^[0-9a-f-]{36}$/), startedAt: start.toISOString(), date: toIsoDate(start), distanceM: 8000, durationS: 2700, endedAt: null, avgHr: null },
     ]);
     expect(native.requestAccess).not.toHaveBeenCalled();
     expect(native.readRuns).not.toHaveBeenCalled();

@@ -1,3 +1,4 @@
+import { recoveryCount } from './sessionMinutes';
 import type { IsoDate, Session, SessionKind, Step, StepZone, Weekday } from './types';
 
 const DAY_MS = 86_400_000;
@@ -18,13 +19,22 @@ export const daysBetween = (a: IsoDate, b: IsoDate): number => Math.round((toMs(
 export const SUNDAY: Weekday = 6;
 export const weekday = (d: IsoDate): Weekday => ((new Date(toMs(d)).getUTCDay() + 6) % 7) as Weekday;
 
+/** The last `day` of the week on or before `date`. */
+export const lastWeekday = (date: IsoDate, day: Weekday): IsoDate => addDays(date, -((weekday(date) - day + 7) % 7));
+
 /** Session kinds that count as hard days for spacing (spec 7.3). */
 export const HARD_KINDS: readonly SessionKind[] = ['quality', 'long', 'test', 'race'];
 
-/** Km of a step: reps plus the jogs between them. Duration steps (strides) count 0. */
-export const stepKm = ({ distanceM = 0, repeat = 1, recoveryM = 0 }: Step): number =>
-  (distanceM * repeat + recoveryM * (repeat - 1)) / 1000;
-export const sessionKm = (s: Session): number => s.steps.reduce((sum, step) => sum + stepKm(step), 0);
+/** Km of a step: reps plus `recoveries` jogs or walks (by default the ones between the reps). Duration steps (strides) count 0. */
+export const stepKm = ({ distanceM = 0, repeat = 1, recoveryM = 0 }: Step, recoveries = repeat - 1): number =>
+  (distanceM * repeat + recoveryM * recoveries) / 1000;
+/** Km a runner covers who follows the session, each recovery taken included. */
+export const sessionKm = ({ steps }: Session): number => steps.reduce((sum, step, i) => sum + stepKm(step, recoveryCount(steps, i)), 0);
+/**
+ * Km without timed recoveries and the recovery after the last rep, for the rules that must not move with them (owner 2026-12-21):
+ * the printed sessions of a week against its km (HM fit, `sessionsOverWeek`) and the longest recent run of the 110% rule.
+ */
+export const printedKm = ({ steps }: Session): number => steps.reduce((sum, step) => sum + stepKm(step.recoveryS ? { ...step, recoveryM: 0 } : step), 0);
 /** Km of `zone` reps in a session (jogs between reps are E). */
 export const zoneKm = (s: Session, zone: StepZone): number =>
   s.steps.filter((st) => st.zone === zone).reduce((sum, st) => sum + ((st.distanceM ?? 0) * (st.repeat ?? 1)) / 1000, 0);

@@ -20,6 +20,10 @@ describe('longRunKm', () => {
     expect(longRunKm({ goal: 'FM', weekKm: 50, eSlowSecPerKm: 360, longestRecentKm: 30 })).toBe(15);
   });
 
+  it('holds 150 min at the slow end of E in a week under 64 km too (owner 2026-12-21)', () => {
+    expect(longRunKm({ goal: 'FM', fmPlan: 'cycle5', weekKm: 63, eSlowSecPerKm: 494, longestRecentKm: 30 })).toBe(18); // VDOT 30: 18.2 km in 150 min, 30% is 18.9
+  });
+
   it('caps it at 25% of a week from 64 km, or 150 min at the slow end of E', () => {
     expect(longRunKm({ goal: 'FM', weekKm: 80, eSlowSecPerKm: 360, longestRecentKm: 30 })).toBe(20);
     expect(longRunKm({ goal: 'FM', weekKm: 100, eSlowSecPerKm: 420, longestRecentKm: 30 })).toBe(21); // 21.4 km in 150 min

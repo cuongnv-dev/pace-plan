@@ -63,10 +63,12 @@ export const completeLongestRun = (draft: PlanInputDraft): PlanInput => {
 
 /**
  * Bounds apply to the field the runner entered (km wins when both are given). A derived minutes value is not
- * checked; a derived km must be within the km bounds, and is then reported as 'longestRunMin'. Run before `completeLongestRun`.
+ * checked; a derived km must be within the km bounds, and has its own errors because the minutes typed are allowed. Run before `completeLongestRun`.
  */
-export const validateLongestRunDraft = (draft: PlanInputDraft): 'longestRunOutOfRange' | 'longestRunMin' | null => {
+export const validateLongestRunDraft = (draft: PlanInputDraft): 'longestRunOutOfRange' | 'longestRunMin' | 'longestRunMinTooShort' | 'longestRunMinTooLong' | null => {
   if (draft.longestRunKm !== undefined) return within(draft.longestRunKm, PLAN_INPUT_LIMITS.longestRunKm) ? null : 'longestRunOutOfRange';
   const { longestRunKm, longestRunMin } = completeLongestRun(draft); // throws when neither is given
-  return within(longestRunMin as number, PLAN_INPUT_LIMITS.longestRunMin) && within(longestRunKm, PLAN_INPUT_LIMITS.longestRunKm) ? null : 'longestRunMin';
+  if (!within(longestRunMin as number, PLAN_INPUT_LIMITS.longestRunMin)) return 'longestRunMin';
+  const { min, max } = PLAN_INPUT_LIMITS.longestRunKm;
+  return longestRunKm < min ? 'longestRunMinTooShort' : longestRunKm > max ? 'longestRunMinTooLong' : null;
 };

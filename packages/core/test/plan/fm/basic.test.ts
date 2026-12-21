@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, daysBetween, generatePlan, pacesForVdot, sessionKm, validatePlan, validatePlanInput, type PlanInput, type Session } from '../../../src/index';
+import { addDays, daysBetween, generatePlan, pacesForVdot, sessionKm, validatePlan, validatePlanInput, type PlanInput } from '../../../src/index';
 
 const base: PlanInput = {
   goal: 'FM', today: '2026-12-27', raceDate: '2027-05-02', goalTimeS: 4 * 3600 + 30 * 60, runsPerWeek: 6, longRunDay: 6,
   currentKmPerWeek: 80, longestRunKm: 26, vdot: 50,
 };
 const basic = { ...base, fmPlan: 'basic' as const, runsPerWeek: 4 as const, currentKmPerWeek: 20, longestRunKm: 8, vdot: 32 };
-/** The walks between reps at 6 km/h, plus the one after the last rep when the session ends there (else it is a W step). */
-const walkKm = (s: Session) =>
-  s.steps.reduce((a, st, i) => a + ((st.recoveryS ?? 0) * ((st.repeat ?? 1) - (i < s.steps.length - 1 ? 1 : 0))) / 600, 0);
 const offsets = (plan: ReturnType<typeof generatePlan>, i: number) =>
   (plan.weeks[i]?.sessions ?? []).map((s) => daysBetween(plan.weeks[i]?.start ?? '', s.date));
 
@@ -28,7 +25,7 @@ describe('generatePlan FM (Basic, Table 14.2)', () => {
   });
 
   it('stores run/walk as E and W steps by time', () => {
-    expect(generatePlan(basic).weeks[0]?.sessions[0]?.steps).toEqual([{ zone: 'E', durationS: 60, distanceM: expect.any(Number), repeat: 15, recoveryS: 60, recovery: 'walk' }]);
+    expect(generatePlan(basic).weeks[0]?.sessions[0]?.steps).toEqual([{ zone: 'E', durationS: 60, distanceM: expect.any(Number), repeat: 15, recoveryS: 60, recoveryM: 100, recovery: 'walk' }]);
     const wk14E = generatePlan(basic).weeks[4]?.sessions.at(-1)?.steps.at(-1); // "+ 6:00 W"
     expect(wk14E).toEqual({ zone: 'W', durationS: 360, distanceM: 600 });
   });
@@ -47,10 +44,10 @@ describe('generatePlan FM (Basic, Table 14.2)', () => {
     const a = plan.weeks[0]?.sessions[0]; // 15 × 1:00 E w/ 1:00 W
     expect(a?.steps[0]?.distanceM).toBe(Math.floor((60 / eSlow) * 1000));
     const runKm = (15 * Math.floor((60 / eSlow) * 1000)) / 1000;
-    expect(sessionKm(a ?? { date: '', kind: 'easy', steps: [] })).toBeCloseTo(runKm); // the walks after each rep are recoveryS, counted in the week km only
-    const weekKm = (plan.weeks[0]?.sessions ?? []).reduce((s, x) => s + sessionKm(x) + walkKm(x), 0);
+    expect(sessionKm(a ?? { date: '', kind: 'easy', steps: [] })).toBeCloseTo(runKm + 1.4); // 14 walks of 100 m between the reps
+    const weekKm = (plan.weeks[0]?.sessions ?? []).reduce((s, x) => s + sessionKm(x), 0);
     expect(plan.weeks[0]?.km).toBe(Math.floor(weekKm));
-    for (const w of plan.weeks.slice(0, -1)) expect(w.km, `week ${w.index}`).toBe(Math.floor(w.sessions.reduce((s, x) => s + sessionKm(x) + walkKm(x), 0)));
+    for (const w of plan.weeks.slice(0, -1)) expect(w.km, `week ${w.index}`).toBe(Math.floor(w.sessions.reduce((s, x) => s + sessionKm(x), 0)));
     expect(plan.peakKm).toBe(Math.max(...plan.weeks.map((w) => w.km)));
   });
 
@@ -82,7 +79,7 @@ describe('generatePlan FM (Basic, Table 14.2)', () => {
     expect(plan.weeks.flatMap((w) => w.sessions).filter((s) => s.date < i.today)).toEqual([]);
     const w1 = plan.weeks.find((w) => w.index === 1);
     expect(w1?.days).toBeLessThan(7);
-    expect(w1?.km).toBe(Math.floor((w1?.sessions ?? []).reduce((a, s) => a + sessionKm(s) + walkKm(s), 0)));
+    expect(w1?.km).toBe(Math.floor((w1?.sessions ?? []).reduce((a, s) => a + sessionKm(s), 0)));
   });
 
   it('puts every session inside its week and none before today, for any start weekday', () => {
@@ -133,7 +130,7 @@ describe('generatePlan FM (Basic, Table 14.2)', () => {
     const i = { ...basic, vdot: 30 };
     const plan = generatePlan(i);
     expect(validatePlan(plan, i)).toEqual([]);
-    expect(plan.weeks.at(-4)?.sessions.find((s) => s.kind === 'long')?.steps[0]).toEqual({ zone: 'E', distanceM: 16500 }); // book wk 4
+    expect(plan.weeks.at(-4)?.sessions.find((s) => s.kind === 'long')?.steps[0]).toEqual({ zone: 'E', distanceM: 16500 }); // book wk 4; the earlier run without the walks between its reps
     expect(plan.warnings).toEqual(['mOverCap']); // wk 3: 2 h 15 at M
   });
 
