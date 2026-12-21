@@ -113,6 +113,32 @@ describe('checkMinimums', () => {
     expect(checkMinimums({ ...input, goal: 'FM', currentKmPerWeek: 50 }, plan(60)).fmOverPredicts).toBe(false);
   });
 
+  describe('a full week of two runs (owner 2026-12-21, question 4)', () => {
+    const fm: PlanInput = { ...input, goal: 'FM', today: '2026-12-13', goalTimeS: 12600, currentKmPerWeek: 50, longestRunKm: 20, runsPerWeek: 6, vdot: 50, fmPlan: '2Q' };
+    const warns = (i: PlanInput, p = generatePlan(i)) => checkMinimums(i, p).warn.includes('twoRunWeek');
+
+    it('warns when the two hard sessions leave no room for an E run', () => {
+      expect(warns(fm)).toBe(true);
+      expect(warns({ ...fm, fmPlan: 'basic' })).toBe(false);
+      expect(warns({ ...fm, currentKmPerWeek: 60 })).toBe(false);
+    });
+
+    it('does not count a first week under 7 days or the race week', () => {
+      const p = generatePlan(fm);
+      const two = p.weeks.filter((w) => w.sessions.length === 2);
+      expect(two.length).toBeGreaterThan(0);
+      expect(warns(fm, { ...p, weeks: two.map((w) => ({ ...w, days: 6 })) })).toBe(false);
+      expect(warns(fm, { ...p, weeks: two.map((w) => ({ ...w, days: 8 })) })).toBe(false);
+    });
+
+    it('stays silent when the runs are few for another reason: E runs cut by a short longest run, not by the km', () => {
+      const short: PlanInput = { ...fm, today: '2026-12-27', raceDate: '2027-05-09', longRunDay: 3, vdot: 68.7, currentKmPerWeek: 48, longestRunKm: 6, fmPlan: 'cycle5' };
+      const p = generatePlan(short);
+      expect(p.weeks[0]).toMatchObject({ days: 7, km: 48, sessions: [{ kind: 'quality' }, { kind: 'long' }] }); // 16 of 48 km
+      expect(warns(short, p)).toBe(false);
+    });
+  });
+
   it('works on a generated plan', () => {
     const long = { ...input, raceDate: '2027-03-14' }; // 90 days: plans start at 12 weeks (84 days)
     expect(checkMinimums(long, generatePlan(long)).block).toEqual([]);

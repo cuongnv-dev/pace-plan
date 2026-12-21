@@ -16,10 +16,12 @@ export type PlanOptionProps = {
   reasons?: string[];
   /** Other plans: why this one is not the main choice. */
   notMain?: string | null;
+  /** What to know before choosing this plan, suggested or not. */
+  warning?: string | null;
 };
 
 /** One FM plan as a radio card (spec 7.3). */
-export function PlanOption({ name, description, size, checked, onPress, tag, reasons = [], notMain }: PlanOptionProps) {
+export function PlanOption({ name, description, size, checked, onPress, tag, reasons = [], notMain, warning }: PlanOptionProps) {
   return (
     <Pressable accessibilityRole="radio" accessibilityState={{ checked }} onPress={onPress} style={({ pressed }) => styles.card(checked, pressed)}>
       <View style={styles.top}>
@@ -45,6 +47,11 @@ export function PlanOption({ name, description, size, checked, onPress, tag, rea
       {notMain ? (
         <AppText variant="caption" tone="warning">
           {notMain}
+        </AppText>
+      ) : null}
+      {warning ? (
+        <AppText variant="caption" tone="warning">
+          {warning}
         </AppText>
       ) : null}
     </Pressable>

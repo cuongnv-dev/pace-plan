@@ -1,6 +1,6 @@
 import type { ZonePaces } from '../../paces';
-import { FM_2Q, LONG_RUN, QUALITY_LIMITS, SESSION_TEMPLATES } from '../../rules';
-import { floorTo, metresIn, timedRecovery } from '../limits';
+import { FM_2Q, LONG_RUN } from '../../rules';
+import { floorTo, metresIn, timedRecovery, tRestS } from '../limits';
 import type { Step } from '../types';
 import type { Cell, Piece, Rec, Rep } from './tables';
 
@@ -16,10 +16,6 @@ const miM = (mi: number) => Math.round(mi * FM_2Q.mileKm * 10) * 100;
 
 /** Book km to metres, rounded to 100 m. */
 const kmM = (km: number) => Math.round(km * 10) * 100;
-
-/** Rest after a T rep of `repKm`: 1 min per 5 min of rep, whole minutes, at least 1 (DANIELS p354). */
-const tRestS = (repKm: number, tPace: number) =>
-  Math.max(SESSION_TEMPLATES.T.restS, Math.floor((repKm * tPace) / 60 / QUALITY_LIMITS.T.repMinutesPerRestMinute) * 60);
 
 const recOf = (rec: Rec | undefined, paces: ZonePaces): Partial<Step> =>
   !rec ? {} : 'restMin' in rec ? { recoveryS: rec.restMin * 60, recovery: 'rest' } : 'jogMin' in rec ? timedRecovery('jog', rec.jogMin * 60, paces.E.slow) : { recoveryM: rec.jogM };
@@ -56,7 +52,7 @@ const toSteps = (pieces: Piece[], paces: ZonePaces): Step[] => {
         else steps.push({ ...timed('T', min, paces), recoveryS: p.restMin * 60, recovery: 'rest' });
       });
     }
-    // Printed minutes are maxima (D2): whole reps that fit, e.g. I 15 of 2-min reps -> 7.
+    // As many whole reps as the printed minutes hold.
     else if ('totalMin' in p) steps.push({ ...timed(p.z, p.repMin, paces), repeat: Math.floor(p.totalMin / p.repMin), ...timedRecovery('jog', p.jogMin * 60, paces.E.slow) });
     else if ('min' in p && p.z === 'M') steps.push(timed('M', p.min, paces));
     else if (p.z === 'L') continue; // a long cell never reaches here: fmSession makes it a long run

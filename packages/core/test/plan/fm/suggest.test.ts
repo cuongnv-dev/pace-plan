@@ -7,7 +7,7 @@ vi.mock('../../../src/plan/validate', async (importOriginal) => {
   return { ...m, validatePlan: (...a: Parameters<typeof m.validatePlan>) =>
     a[0].fmPlan === broken.id ? [{ week: 1, rule: 'longRunCap' as const }] : m.validatePlan(...a) };
 });
-import { addDays, completeLongestRun, generatePlan, planVolume, sessionKm, suggestFmPlan, TIME_PLANS, validatePlan, type PlanInput } from '../../../src/index';
+import { addDays, completeLongestRun, generatePlan, planVolume, sessionKm, suggestFmPlan, TIME_PLANS, validatePlan, type ConsistentWeeks, type PlanInput } from '../../../src/index';
 
 const base: PlanInput = {
   goal: 'FM', today: '2026-12-27', raceDate: '2027-05-02', goalTimeS: 3 * 3600 + 30 * 60, runsPerWeek: 6, longRunDay: 6,
@@ -24,7 +24,8 @@ describe('suggestFmPlan (spec 7.3)', () => {
     expect(suggestFmPlan({ ...fit, currentKmPerWeek: 130, longestRunKm: 32 }).pickedBy).toBe('final18');
     expect(suggestFmPlan({ ...fit, fastWorkouts6w: false, currentKmPerWeek: 35, longestRunKm: 15 }).pickedBy).toBe('noFast');
     expect(suggestFmPlan({ ...fit, currentKmPerWeek: 35, longestRunKm: 15 }).pickedBy).toBe('lowKm');
-    expect(suggestFmPlan({ ...fit, consistentWeeks: '4-5' }).pickedBy).toBe('fallback');
+    expect(suggestFmPlan({ ...fit, consistentWeeks: '4-5' }).pickedBy).toBe('steady');
+    expect(suggestFmPlan({ ...fit, consistentWeeks: '<4' }).pickedBy).toBe('fallback');
   });
 
   it('suggests 2Q for a consistent 6-run runner, 18 weeks, offering Basic, 2Q, 4-week, 5-week', () => {
@@ -66,7 +67,44 @@ describe('suggestFmPlan (spec 7.3)', () => {
     const s = suggestFmPlan({ ...fit, consistentWeeks: '4-5' });
     expect(ids(s.offered)).toEqual(['basic', 'cycle4', 'cycle5']);
     expect(s.hidden).toContainEqual({ id: '2Q', why: 'conditions' });
-    expect(s.default).toBe('basic'); // 18 weeks: neither the 4-week window nor 2Q's consistency
+    expect(s.default).toBe('cycle4'); // 18 weeks, 80 km: the steady runner's rule
+  });
+
+  // Owner 2026-12-21, question 3 (B35).
+  it.each([60, 80, 120])('at %i km a week suggests the 4-week cycle to a runner steady for 4-5 weeks, at any number of weeks', (currentKmPerWeek) => {
+    const pick = (weeks: number, consistentWeeks?: ConsistentWeeks) => {
+      const s = suggestFmPlan({ ...fit, currentKmPerWeek, longestRunKm: 20, today: addDays(fit.raceDate, -7 * weeks), consistentWeeks });
+      return [s.default, s.pickedBy];
+    };
+    expect([12, 18, 26].map((w) => pick(w, '4-5'))).toEqual([['cycle4', 'steady'], ['cycle4', 'steady'], ['cycle4', 'longWindow']]);
+    expect([12, 18, 26].map((w) => pick(w, '6+'))).toEqual([['2Q', 'shortWindow'], ['2Q', 'shortWindow'], ['cycle4', 'longWindow']]);
+    for (const answer of ['<4', undefined] as const) expect([12, 18, 26].map((w) => pick(w, answer)[0]), String(answer)).toEqual(['basic', 'basic', 'basic']);
+  });
+
+  // Owner 2026-12-21, question 4 (B34).
+  it('marks the offered plans that have a full week of two runs: at 40 and 50 km a week, none at 60', () => {
+    const marked = (currentKmPerWeek: number) =>
+      [12, 18, 26].map((weeks) => {
+        const i = { ...fit, currentKmPerWeek, longestRunKm: 20, longestRunMin: undefined, today: addDays(fit.raceDate, -7 * weeks) };
+        const { offered } = suggestFmPlan(i);
+        for (const { id, twoRunWeek } of offered) {
+          const runs = generatePlan({ ...completeLongestRun(i), fmPlan: id }).weeks.slice(0, -1).map((w) => w.sessions.length);
+          expect(twoRunWeek ?? false, `${currentKmPerWeek} km, ${weeks} weeks, ${id}: ${runs.join()}`).toBe(Math.min(...runs) < 3);
+        }
+        return offered.filter((o) => o.twoRunWeek).map((o) => o.id);
+      });
+    expect(marked(40)).toEqual([[], ['cycle5'], ['cycle4']]);
+    expect(marked(50)).toEqual([['2Q'], ['2Q', 'cycle4'], []]);
+    expect(marked(60)).toEqual([[], [], []]);
+  });
+
+  it('keeps the other rules before the steady one: no fast workouts, under 60 km, a 4-week cycle not on offer', () => {
+    const steady = { ...fit, consistentWeeks: '4-5' as const };
+    expect(suggestFmPlan(steady).offered.find((o) => o.id === 'cycle4')?.reasons).toEqual(['fiveRuns', 'steady']);
+    expect(suggestFmPlan({ ...steady, fastWorkouts6w: false }).pickedBy).toBe('noFast');
+    expect(suggestFmPlan({ ...steady, currentKmPerWeek: 59 }).pickedBy).toBe('fallback');
+    expect(suggestFmPlan({ ...steady, runsPerWeek: 4 }).pickedBy).toBe('fallback');
+    expect(suggestFmPlan({ ...steady, currentKmPerWeek: 130, longestRunKm: 32 }).pickedBy).toBe('final18');
   });
 
   it('hides 2Q, 4-week, 5-week and Final 12 below 5 runs (D9)', () => {

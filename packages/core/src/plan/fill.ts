@@ -64,3 +64,17 @@ export const easyDays = (free: IsoDate[], anchor: IsoDate, count: number): IsoDa
   const rank = (d: IsoDate) => prefer.indexOf((((daysBetween(anchor, d) % 7) + 7) % 7) as (typeof prefer)[number]);
   return [...free].sort((a, b) => rank(a) - rank(b)).slice(0, Math.max(0, count));
 };
+
+/**
+ * E days of a training week, besides its book sessions on `sessionDays`: up to the runs/week; in a first week of 4–6 days their
+ * share of them, never below its sessions. The day the plan is made is never hard: its session leaves an E run, or a rest day
+ * when the runs are used (spec 7.3, owner 2026-12-21).
+ */
+export const weekEasyDays = (cw: { start: IsoDate; days: number }, sessionDays: IsoDate[], anchor: IsoDate, { runsPerWeek, today }: PlanInput): IsoDate[] => {
+  const kept = sessionDays.filter((d) => d !== today).length;
+  const runs = cw.days < 7 ? Math.max(Math.round((runsPerWeek * cw.days) / 7), kept) : runsPerWeek;
+  const count = Math.max(0, runs - kept);
+  const first = kept < sessionDays.length ? [today] : [];
+  const free = Array.from({ length: cw.days }, (_, i) => addDays(cw.start, i)).filter((d) => !sessionDays.includes(d));
+  return [...first, ...easyDays(free, anchor, count - first.length)].slice(0, count);
+};
