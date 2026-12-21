@@ -305,7 +305,7 @@ Computed over the last 3 weeks (week 0 excluded). [CHOSEN unless noted] Completi
 
 - **App:** Expo (React Native, TypeScript, Expo Router). HealthKit through a config plugin (dev build).
 - **Backend:** Supabase (Postgres, Auth, RLS). Each user reads and writes only their own data. Edge Functions for the AI coach.
-- **Requests:** one request ends after 15 s without an answer, and so does a whole load; the screen then offers "Thử lại". A data request that the server refuses with 401 gets a fresh token and is sent once more. A failed reload keeps the data already on screen. The app reads the account again when it comes back to the front after 5 minutes or more; an open form keeps what was typed.
+- **Requests:** one request ends after 15 s without an answer, and so does a whole load; the screen then offers "Thử lại". A data request that the server refuses with 401 gets a fresh token and is sent once more. A failed reload keeps the data already on screen, except after a saved plan, result or profile: then the screen shows the load error with "Thử lại", since the old data is known to be wrong. The app reads the account again when it comes back to the front after 5 minutes or more; an open form keeps what was typed.
 - **Signing out** removes the session from the phone at once, also without a network. When a write is refused because its account no longer exists (deleted on another phone), the app signs out and says so.
 - **Core:** `packages/core`, pure TypeScript, no UI or Supabase. VDOT, paces, plan generation, evaluation, feasibility, proposal validation, `rules.ts`. Tests first.
 - **Tests:** core unit tests, component tests, Maestro E2E.

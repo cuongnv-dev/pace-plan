@@ -10,7 +10,8 @@ import { clearPlanDraft } from './planDraft';
 type PlanDataState = {
   status: 'loading' | 'ready' | 'error';
   data: PlanData | null;
-  reload: () => Promise<void>;
+  /** `saved`: after a write that the server confirmed. If it fails then, the old data is known to be wrong and gives way to the error. */
+  reload: (after?: { saved: boolean }) => Promise<void>;
 };
 
 type Loaded = Omit<PlanDataState, 'reload'>;
@@ -44,15 +45,23 @@ export function PlanDataProvider({ userId, children }: { userId: string | null; 
   // Loads can end out of order: only the newest one writes, and only for the account that is still signed in.
   const owner = useRef<string | null>(null);
   const newest = useRef(0);
+  // A confirmed write is not in the loaded data yet. Kept until a load works: a sync's reload may overtake the write's own.
+  const outdated = useRef(false);
 
   const show = (user: string, mine: number, res: Awaited<ReturnType<typeof load>>) => {
     if (owner.current !== user || mine !== newest.current) return;
-    if (res.ok) setLoaded({ userId: user, state: { status: 'ready', data: res.data } });
-    // Data of this account that is already on screen stays there: old data says more than an error.
-    else setLoaded((prev) => (prev.userId === user && prev.state.data ? prev : { userId: user, state: { status: 'error', data: null } }));
+    if (res.ok) {
+      outdated.current = false;
+      setLoaded({ userId: user, state: { status: 'ready', data: res.data } });
+      return;
+    }
+    // Data of this account that is already on screen stays there, unless a write made it wrong.
+    const keep = !outdated.current;
+    setLoaded((prev) => (keep && prev.userId === user && prev.state.data ? prev : { userId: user, state: { status: 'error', data: null } }));
   };
-  const reload = async () => {
+  const reload = async (after?: { saved: boolean }) => {
     if (userId === null || owner.current !== userId) return; // asked by a screen of the previous account
+    if (after?.saved) outdated.current = true;
     setLoaded((prev) => (prev.state.status === 'error' ? { ...prev, state: LOADING } : prev)); // a retry must be seen; ready data stays on screen
     const mine = ++newest.current;
     show(userId, mine, await load());
@@ -81,6 +90,7 @@ export function PlanDataProvider({ userId, children }: { userId: string | null; 
     void load().then((res) => showFirst(userId, mine, res));
     return () => {
       owner.current = null;
+      outdated.current = false;
       // The next account must not see this one's typed name and weight, nor its race result.
       setLoaded({ userId: null, state: LOADING });
       clearPlanDraft();

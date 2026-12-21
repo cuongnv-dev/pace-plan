@@ -113,6 +113,32 @@ describe('usePlanData', () => {
     expect(result.current).toMatchObject({ status: 'ready', data: { vdot: 52 } });
   });
 
+  it('after a confirmed write, data known to be old does not stay: a failed reload is the load error, and the retry loads', async () => {
+    load.mockResolvedValueOnce({ ok: true, data: EMPTY });
+    const { result } = await renderHook(() => usePlanData(), { wrapper: wrapper('u1') });
+    load.mockResolvedValueOnce({ ok: false, error: 'network' });
+    await act(() => result.current.reload({ saved: true }));
+    expect(result.current).toMatchObject({ status: 'error', data: null });
+    load.mockResolvedValueOnce({ ok: true, data: planData({ vdot: 52 }) });
+    await act(() => result.current.reload());
+    expect(result.current).toMatchObject({ status: 'ready', data: { vdot: 52 } });
+    // Loaded again: the write is on screen, so the next failure keeps it.
+    load.mockResolvedValueOnce({ ok: false, error: 'network' });
+    await act(() => result.current.reload());
+    expect(result.current).toMatchObject({ status: 'ready', data: { vdot: 52 } });
+  });
+
+  it('a sync that reloads during the reload after a write does not hide that the data is old', async () => {
+    load.mockResolvedValueOnce({ ok: true, data: EMPTY });
+    const { result } = await renderHook(() => usePlanData(), { wrapper: wrapper('u1') });
+    load.mockResolvedValue({ ok: false, error: 'network' });
+    await act(async () => {
+      void result.current.reload({ saved: true });
+      void result.current.reload();
+    });
+    expect(result.current.status).toBe('error');
+  });
+
   describe('back in front (A32)', () => {
     const MIN = 60_000;
     let now = 0;

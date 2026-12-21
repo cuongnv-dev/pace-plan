@@ -49,7 +49,7 @@ describe('PersonalInfoScreen', () => {
     await type(NAME, '');
     await fireEvent.press(saveButton());
     expect(save.mock.calls).toEqual([['u1', { ...minh, displayName: null }]]);
-    expect(mockPlanData.reload).toHaveBeenCalledTimes(1);
+    expect(mockPlanData.reload.mock.calls).toEqual([[{ saved: true }]]);
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
     expect(mockPlanData.reload.mock.invocationCallOrder[0]).toBeLessThan(mockRouter.back.mock.invocationCallOrder[0]);
   });
@@ -103,7 +103,7 @@ describe('PersonalInfoScreen', () => {
     await fireEvent.press(saveButton());
     expect(mockPlanData.reload).not.toHaveBeenCalled();
     await view.unmount(); // what the back gesture does
-    expect(mockPlanData.reload).toHaveBeenCalledTimes(1);
+    expect(mockPlanData.reload.mock.calls).toEqual([[]]); // perhaps written: the data on screen may stay
   });
 
   it('leaving after the retry worked, or without saving, does not reload again', async () => {

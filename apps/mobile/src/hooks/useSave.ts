@@ -45,7 +45,8 @@ export function useSave({ staysOpen = false } = {}) {
     // keep the runner waiting.
     const reloadNow = res.ok || (staysOpen && res.error === 'failed');
     reloadOnLeave.current = reloadNow ? null : reload;
-    if (reloadNow) await reload();
+    // A linked run is a detail: when its reload fails, the plan stays on screen.
+    if (reloadNow) await reload({ saved: res.ok && !staysOpen });
     if (res.ok && !staysOpen) return mounted.current;
     busy.current = false;
     setSaving(false);

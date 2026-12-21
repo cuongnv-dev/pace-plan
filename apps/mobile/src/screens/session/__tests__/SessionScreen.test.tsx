@@ -296,9 +296,10 @@ describe('SessionScreen: "Buổi đã chạy"', () => {
       stored = [{ ...a, sessionId: ID }, b];
       return { ok: false, error: 'network' };
     });
+    const { reload } = mockPlanData;
     await fireEvent.press(row(8));
     expect(screen.getByText('Không có kết nối mạng. Kiểm tra mạng rồi thử lại.')).toBeOnTheScreen();
-    expect(mockPlanData.reload).not.toHaveBeenCalled(); // without a network it would replace the screen by the load error
+    expect(reload).not.toHaveBeenCalled(); // without a network it would only keep the runner waiting
     link.mockResolvedValueOnce({ ok: false, error: 'failed' });
     await fireEvent.press(row(3));
     expect(screen.getByText(FAILED)).toBeOnTheScreen();
@@ -307,6 +308,8 @@ describe('SessionScreen: "Buổi đã chạy"', () => {
     expect(link).toHaveBeenLastCalledWith('u1', [{ ...a, sessionId: null, freeRun: false }, { ...b, sessionId: ID }]);
     expect(state(3)).toEqual([true, true]);
     expect(screen.queryByText(FAILED)).toBeNull();
+    // Neither the refused save nor the match lets a failed reload take the plan off the screen.
+    expect(reload.mock.calls).toEqual([[{ saved: false }], [{ saved: false }]]);
   });
 
   it('closed while it saves: the data is still loaded again', async () => {

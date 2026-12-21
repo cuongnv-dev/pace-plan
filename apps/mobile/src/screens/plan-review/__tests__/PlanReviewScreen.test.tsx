@@ -126,6 +126,7 @@ describe('PlanReviewScreen: saving', () => {
     await fireEvent.press(create());
     expect(saveP).toHaveBeenCalledWith('u1', personal);
     expect(save).toHaveBeenCalledWith({ userId: 'u1', input, plan: checked?.plan, firstResult: RESULT });
+    expect(mockPlanData.reload.mock.calls).toEqual([[{ saved: true }]]);
     const order = [saveP, save, mockPlanData.reload, mockRouter.dismissAll, mockRouter.replace].map((f) => (f as jest.Mock).mock.invocationCallOrder[0]);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(mockRouter.replace.mock.calls).toEqual([['/today']]);
@@ -188,7 +189,7 @@ describe('PlanReviewScreen: saving', () => {
     await tick();
     await fireEvent.press(create());
     expect(screen.getByText(NETWORK)).toBeOnTheScreen();
-    expect(mockPlanData.reload).toHaveBeenCalledTimes(1);
+    expect(mockPlanData.reload.mock.calls).toEqual([[]]);
     patchPlanDraft({ personal: EMPTY });
     await fireEvent.press(create());
     expect(saveP).toHaveBeenLastCalledWith('u1', EMPTY);
@@ -204,7 +205,7 @@ describe('PlanReviewScreen: saving', () => {
     await tick();
     await fireEvent.press(create());
     expect(screen.getByText(NETWORK)).toBeOnTheScreen();
-    expect(mockPlanData.reload).toHaveBeenCalledTimes(1);
+    expect(mockPlanData.reload.mock.calls).toEqual([[{ saved: true }]]);
     await fireEvent.press(create());
     expect(save).toHaveBeenCalledTimes(2);
     expect(save.mock.calls[1][0]).toMatchObject({ firstResult: null });
@@ -222,7 +223,7 @@ describe('PlanReviewScreen: saving', () => {
     await render(<PlanReviewScreen />);
     await tick();
     await fireEvent.press(create());
-    expect(mockPlanData.reload).toHaveBeenCalledTimes(1);
+    expect(mockPlanData.reload.mock.calls).toEqual([[{ saved: true }]]);
     expect(screen.getByText(NETWORK)).toBeOnTheScreen();
     expect(screen.getByRole('checkbox')).toBeChecked();
     expect(mockRouter.replace).not.toHaveBeenCalled();
