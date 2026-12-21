@@ -250,3 +250,72 @@ it('opened offline with an expired token, the first request after the network is
   expect((await done).data).toEqual([{ id: 1 }]);
   expect(paths('/auth/v1/token')).toHaveLength(1);
 });
+
+describe('signOut (A30)', () => {
+  it('offline with an expired token: the session is gone before the call returns, and the app is told', async () => {
+    await stop();
+    open(session('old', 'u1', -60));
+    await pass(2_000); // the client is in its start-up refresh
+    const told = jest.fn();
+    app.onSessionForgotten(told);
+    const done = app.signOut();
+    expect(localStorage.getItem(KEY)).toBeNull();
+    expect(told).toHaveBeenCalledTimes(1);
+    await pass(33_000);
+    await done;
+    expect(stored()).toBeNull();
+    await start().catch(() => {});
+  });
+
+  it('a refresh that is answered after it does not bring the session back', async () => {
+    let late: http.ServerResponse = never;
+    answer = (req, res) => (req.path.startsWith('/auth/v1/token') ? void (late = res) : json(res, 204, null));
+    open(session('old', 'u1', -60));
+    const events: string[] = [];
+    app.supabase.auth.onAuthStateChange((event, s) => void events.push(`${event} ${s ? 'session' : 'none'}`));
+    await pass(400);
+    const done = app.signOut();
+    json(late, 200, session('new'));
+    await pass(400);
+    await done;
+    expect(stored()).toBeNull();
+    expect(events.filter((e) => e.endsWith('session'))).toEqual([]);
+  });
+
+  it('does not end a new sign-in made while the client was still starting', async () => {
+    let late: http.ServerResponse = never;
+    answer = (req, res) => {
+      if (req.path.includes('grant_type=refresh_token')) late = res;
+      else if (req.path.includes('grant_type=id_token')) json(res, 200, session('b', 'u2'));
+      else json(res, 200, {});
+    };
+    open(session('old', 'u1', -60));
+    await pass(400);
+    const done = app.signOut();
+    const signIn = app.supabase.auth.signInWithIdToken({ provider: 'apple', token: 't' });
+    await pass(400);
+    expect((await signIn).error).toBeNull();
+    json(late, 200, session('new'));
+    await pass(400);
+    await done;
+    expect(stored()?.user.id).toBe('u2');
+  });
+
+  it('ends the session on the server too', async () => {
+    answer = (_, res) => void res.writeHead(204).end();
+    open(session('old'));
+    const done = app.signOut();
+    await pass(400);
+    await done;
+    expect(seen.map((r) => [r.path, r.token])).toEqual([['/auth/v1/logout?scope=local', 'access-old']]);
+  });
+});
+
+it.each(['{"access_token":', '"text"', '{}'])('a stored session that cannot be read (%s) counts as none and is removed (A75)', async (value) => {
+  answer = (_, res) => json(res, 200, []);
+  localStorage.setItem(KEY, value);
+  launch();
+  expect(app.storedSession()).toBeNull();
+  await pass(200);
+  expect(localStorage.getItem(KEY)).toBeNull();
+});

@@ -5,6 +5,7 @@ import { createClient, type Session } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
 
 import type { Database } from './database.types';
+import { readStored } from './readStored';
 
 // Read literally: Expo inlines EXPO_PUBLIC_* only when written out in full.
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -15,7 +16,25 @@ if (!url || !key) throw new Error('Missing EXPO_PUBLIC_SUPABASE_URL or EXPO_PUBL
 const storageKey = 'paceplan-session';
 
 /** The session on the phone, read without waiting for the client, which first refreshes an expired token over the network. */
-export const storedSession = (): Session | null => JSON.parse(localStorage.getItem(storageKey) ?? 'null');
+export const storedSession = (): Session | null => {
+  const session = readStored<Session>(storageKey);
+  return typeof session?.user?.id === 'string' ? session : null; // the client itself removes one of another shape
+};
+
+const forgotten = new Set<() => void>();
+/** Tells at once when the session is forgotten; the client's own SIGNED_OUT can come much later. Returns the unsubscribe. */
+export const onSessionForgotten = (listener: () => void) => {
+  forgotten.add(listener);
+  return () => void forgotten.delete(listener);
+};
+
+/** Removes the session from the phone, without waiting for the client. Returns the removed one. */
+export function forgetSession(): Session | null {
+  const session = storedSession();
+  localStorage.removeItem(storageKey);
+  forgotten.forEach((listener) => listener());
+  return session;
+}
 
 /** How long one request may take, its answer included; also a whole load. */
 export const REQUEST_TIMEOUT_MS = 15_000;

@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 
-import { storedSession, supabase } from './supabase';
+import { onSessionForgotten, storedSession, supabase } from './supabase';
 
 type SessionState = { session: Session | null };
 
@@ -16,7 +16,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // Offline with an expired token, INITIAL_SESSION brings null while the session is still stored: not a sign-out.
       setSession(next ?? (event === 'INITIAL_SESSION' ? storedSession() : null)),
     );
-    return () => data.subscription.unsubscribe();
+    const stop = onSessionForgotten(() => setSession(null));
+    return () => {
+      data.subscription.unsubscribe();
+      stop();
+    };
   }, []);
 
   return <SessionContext value={{ session }}>{children}</SessionContext>;

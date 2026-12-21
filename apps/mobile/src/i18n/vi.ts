@@ -343,6 +343,7 @@ const vi = {
   errors: {
     signInFailed: 'Không đăng nhập được. Thử lại nhé.',
     signInNetwork: 'Không có kết nối mạng. Kiểm tra mạng rồi thử lại.',
+    accountGone: 'Tài khoản này không còn tồn tại, nên bạn đã được đăng xuất.',
     saveFailed: 'Không lưu được. Thử lại nhé.',
     saveNetwork: 'Không có kết nối mạng. Kiểm tra mạng rồi thử lại.',
     distanceInvalid: 'Nhập số km, ví dụ 21,1',

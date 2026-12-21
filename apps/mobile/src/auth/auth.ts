@@ -2,12 +2,14 @@ import { FunctionsFetchError, FunctionsHttpError, isAuthApiError, isAuthRetryabl
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
+import { Alert } from 'react-native';
 
+import i18n from '@/i18n';
 import { forgetInstall } from '@/monitoring/analytics';
 import { reportFailure } from '@/monitoring/errors';
 
 import { e2eToken } from './e2eToken';
-import { supabase } from './supabase';
+import { forgetSession, storedSession, supabase } from './supabase';
 
 /** Where Supabase sends the browser back after Google; listed in supabase/config.jsonc additional_redirect_urls. */
 const REDIRECT = 'paceplan://auth/callback';
@@ -91,9 +93,28 @@ export async function signInWithApple(): Promise<SignInResult> {
   }
 }
 
-/** Signs out this phone only: the session is removed first, so it works offline. */
+/** Signs out this phone only, at once: the session is gone before anything is waited for, also if the app is closed now. */
 export async function signOut(): Promise<void> {
-  await supabase.auth.signOut({ scope: 'local' });
+  const session = forgetSession();
+  // The client finds no session any more, so the one on the server is ended here. Without a network it stays there, unused.
+  if (session) void supabase.auth.admin.signOut(session.access_token, 'local').catch(() => {});
+  // The client clears what it keeps itself. Its start can wait for the network; a sign-in made meanwhile must stay.
+  await supabase.auth.initialize();
+  if (!storedSession()) await supabase.auth.signOut({ scope: 'local' });
+}
+
+/** Auth answers that the user of the stored session does not exist. */
+async function accountGone(): Promise<boolean> {
+  const { error } = await supabase.auth.getUser();
+  return isAuthApiError(error) && error.code === 'user_not_found';
+}
+
+/** After a write refused for a missing row: the account may have been deleted on another phone, and then no retry can work. */
+export async function leaveIfAccountGone(): Promise<void> {
+  const userId = storedSession()?.user.id;
+  if (!(await accountGone()) || storedSession()?.user.id !== userId) return; // signed out meanwhile
+  void signOut();
+  Alert.alert(i18n.t('errors.accountGone'));
 }
 
 export type DeleteAccountResult = { ok: true } | { ok: false; error: 'network' | 'failed' };
@@ -103,16 +124,14 @@ export async function deleteAccount(): Promise<DeleteAccountResult> {
   const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
   if (error) {
     // The account may be gone all the same: only the answer was lost, now or on an earlier try.
-    const { error: noUser } = await supabase.auth.getUser();
-    const gone = isAuthApiError(noUser) && noUser.code === 'user_not_found';
-    if (!gone) {
+    if (!(await accountGone())) {
       if (error instanceof FunctionsFetchError) return { ok: false, error: 'network' };
       reportFailure('delete-account', error instanceof FunctionsHttpError ? { status: error.context.status } : {});
       return { ok: false, error: 'failed' };
     }
   }
   // Local only: the server already removed the user and their sessions, so this must not depend on the network.
-  await supabase.auth.signOut({ scope: 'local' });
+  await signOut();
   try {
     forgetInstall();
   } catch {
