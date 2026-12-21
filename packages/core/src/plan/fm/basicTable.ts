@@ -8,14 +8,14 @@ export type BasicPiece =
 export type BasicCell = { pieces: BasicPiece[]; long?: true; raceSlot?: true };
 export type BasicWeek = { A: BasicCell; B: BasicCell; C: BasicCell; D: BasicCell; E: BasicCell } | { q1: BasicCell; q2: BasicCell };
 
-// Table 14.2, p317-319. Ranges take the upper value; "repeat A" cells copy A.
+// Table 14.2, p317-319. Ranges take the upper value; A "repeat" cell copies the row it names; with no name, the row above: B copies A, D copies C (p317).
 const m = (z: 'E' | 'T' | 'M' | 'W', min: number): BasicPiece => ({ z, min });
 const E = (min: number) => m('E', min);
 const W = (min: number) => m('W', min);
 const rw = (x: number, min: number, walkMin: number, z: 'E' | 'T' = 'E'): BasicPiece => ({ x, run: { z, min }, walkMin });
 const c = (...pieces: BasicPiece[]): BasicCell => ({ pieces });
 const L = (min: number): BasicCell => ({ pieces: [E(min)], long: true });
-const abcde = (A: BasicCell, C: BasicCell, E_: BasicCell, B = A, D = A): BasicWeek => ({ A, B, C, D, E: E_ });
+const abcde = (A: BasicCell, C: BasicCell, E_: BasicCell, B = A, D = C): BasicWeek => ({ A, B, C, D, E: E_ });
 const w1816 = () => abcde(c(rw(15, 1, 1)), c(rw(9, 1, 1), rw(3, 2, 2)), c(rw(9, 1, 1), rw(2, 3, 3)));
 const a1312 = (): BasicCell => c(E(5), W(3), rw(5, 3, 2, 'T'), { st: 10 });
 const bd = c(rw(3, 10, 5));

@@ -30,8 +30,8 @@ export const FINAL12: TwoQProgram = { id: 'final12', nativeWeeks: FM_FINAL12.nat
  * R/I). `cell` is a book cell, or a builder sized from this week's limits (5-week cycle).
  */
 export type FmSlotCell = { cell: Cell | ((ctx: FmCtx) => FmSession); slot: 'long' | 'day4' | 'day5'; raceSlot?: true };
-/** A book week as the week builder reads it; `noQ` = E only (recovery); `noStrides` = none that week. */
-export type FmBookWeek = { p: number; sessions: readonly FmSlotCell[]; noQ?: true; noStrides?: true };
+/** A book week as the week builder reads it; `noQ` = E only (recovery); `noStrides` = none that week; `strides`: its printed counts on Q1 + 1 and Q1 + 6. */
+export type FmBookWeek = { p: number; sessions: readonly FmSlotCell[]; noQ?: true; noStrides?: true; strides?: readonly [number, number] };
 /** An FM program for `generateFm`: its book weeks by weeks to race and its race week, both for peak P. */
 export type FmSource = {
   id: FmPlanId;
@@ -134,7 +134,7 @@ export const generateFm = (input: PlanInput, program: FmSource): Plan => {
       easyDays(free, q1Date, runs - qs.length).forEach((d) => eRuns.push(eDay(d, false)));
       // Strides on the E days nearest Q1 + 1 and Q1 + 6 [DANIELS p320, p355].
       const offsets = strides ? FM_2Q.strides.q1Offsets.slice(0, isBase ? FM_2Q.baseWeekStridesDays : undefined) : [];
-      offsets.forEach((o) => addStridesNear(eRuns, addDays(q1Date, o), FM_2Q.strides.count));
+      offsets.forEach((o, i) => addStridesNear(eRuns, addDays(q1Date, o), cells?.strides?.[i] ?? FM_2Q.strides.count));
       const used = out.reduce((a, s) => a + sessionKm(s), 0);
       const longRef = out.find((s) => s.kind === 'long') ?? longs.at(-1);
       const built = [...out, ...easyFill(km - used, eRuns, minE, easyCapKm(longRef, input))];

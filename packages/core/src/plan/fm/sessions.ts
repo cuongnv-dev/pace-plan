@@ -1,5 +1,5 @@
 import type { ZonePaces } from '../../paces';
-import { FM_2Q, LONG_RUN, QUALITY_LIMITS } from '../../rules';
+import { FM_2Q, LONG_RUN, QUALITY_LIMITS, SESSION_TEMPLATES } from '../../rules';
 import { floorTo, metresIn, timedRecovery } from '../limits';
 import type { Step } from '../types';
 import type { Cell, Piece, Rec, Rep } from './tables';
@@ -17,8 +17,9 @@ const miM = (mi: number) => Math.round(mi * FM_2Q.mileKm * 10) * 100;
 /** Book km to metres, rounded to 100 m. */
 const kmM = (km: number) => Math.round(km * 10) * 100;
 
-/** Rest after a T rep of `repKm`: 1 min per 5 min of rep, whole minutes (DANIELS p354). */
-const tRestS = (repKm: number, tPace: number) => Math.floor((repKm * tPace) / 60 / QUALITY_LIMITS.T.repMinutesPerRestMinute) * 60;
+/** Rest after a T rep of `repKm`: 1 min per 5 min of rep, whole minutes, at least 1 (DANIELS p354). */
+const tRestS = (repKm: number, tPace: number) =>
+  Math.max(SESSION_TEMPLATES.T.restS, Math.floor((repKm * tPace) / 60 / QUALITY_LIMITS.T.repMinutesPerRestMinute) * 60);
 
 const recOf = (rec: Rec | undefined, paces: ZonePaces): Partial<Step> =>
   !rec ? {} : 'restMin' in rec ? { recoveryS: rec.restMin * 60, recovery: 'rest' } : 'jogMin' in rec ? timedRecovery('jog', rec.jogMin * 60, paces.E.slow) : { recoveryM: rec.jogM };

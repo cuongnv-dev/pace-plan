@@ -138,6 +138,13 @@ describe('fmSession: a standing rest after a rep group', () => {
   });
 });
 
+describe('fmSession: T reps with no printed rest', () => {
+  it('rest at least 1 min, also when a rep takes under 5 min (VDOT 80)', () => {
+    const s = fmSession({ pieces: [{ x: 3, rep: { z: 'T', mi: 1 } }] }, { paces: pacesForVdot(80), longCapKm: 0 });
+    expect(s.kind === 'quality' && s.steps).toEqual([{ zone: 'T', distanceM: 1600, repeat: 3, recoveryS: 60, recovery: 'rest' }]);
+  });
+});
+
 describe('fmSession: time cells (Table 14.8)', () => {
   const p = pacesForVdot(50);
   const at = (z: 'M' | 'T' | 'I' | 'R', min: number) => Math.floor(((min * 60) / p[z]) * 1000);

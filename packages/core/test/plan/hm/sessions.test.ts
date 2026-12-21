@@ -148,6 +148,21 @@ describe('hmSession', () => {
       expect(steps[0]).toEqual({ zone: 'E', distanceM: Math.floor(((60 * 60) / pacesForVdot(52).E.slow) * 2) * 500 });
     });
 
+    it('week 22: T reps of exactly 5 min with 1 min rest, as many as fit the T cap, else E below the floor (Table 13.3)', () => {
+      for (let vdot = 30; vdot <= 85; vdot++) for (const weekKm of [20, 32, 48, 65, 80, 129]) {
+        const label = `VDOT ${vdot}, ${weekKm} km`;
+        const capKm = zoneLimitKm('T', weekKm, pacesForVdot(vdot).T);
+        const s = hmSession('T5', ctx(vdot, weekKm, 15));
+        expect(s.kind, label).toBe(capKm < QUALITY_LIMITS.floorKm.T ? 'easy' : 'quality');
+        if (s.kind === 'easy') continue;
+        const [t, ...more] = s.steps.slice(1, -1);
+        expect(more, label).toEqual([]);
+        expect(t, label).toMatchObject({ zone: 'T', durationS: 300, recoveryS: 60, recovery: 'rest' });
+        const repKm = (t?.distanceM ?? 0) / 1000;
+        expect(repKm * (t?.repeat ?? 0), label).toBeLessThanOrEqual(capKm + EPS);
+        expect(repKm * ((t?.repeat ?? 0) + 1), label).toBeGreaterThan(capKm);
+      }
+    });
     it('week 23: 2 × 10 min T (2 min) + 2 × 5 min T (1 min); 5-min reps dropped first to fit the T cap', () => {
       expect(main('T10')).toEqual([tTime(600, { repeat: 2, recoveryS: 120, recovery: 'rest' }), tTime(300, { repeat: 2, recoveryS: 60, recovery: 'rest' })]);
       expect(main('T10', ctx(52, 60, 15))).toEqual([tTime(600, { repeat: 2, recoveryS: 120, recovery: 'rest' })]);

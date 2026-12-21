@@ -120,7 +120,7 @@ export const QUALITY_LIMITS = {
   floorKm: { T: 3, I: 2.4, R: 1.6 },
 } as const;
 
-/** HM Q per week, the long-run-day code counting when it holds M or T. [DANIELS Ch.13 Tables 13.1–13.3] spec 7.3 */
+/** HM Q per week, the long-run-day code counting when it holds M or T; over it, or when the hard sessions of a full week are longer than its km, the earliest Q besides the long-run day's becomes an E day (CHOSEN, owner 2026-12-21). [DANIELS Ch.13 Tables 13.1–13.3] spec 7.3 */
 export const HM_Q_PER_WEEK = { max: 3, threeRuns: 2 } as const;
 
 /**
@@ -160,7 +160,7 @@ export const SESSION_TEMPLATES = {
  * leaves open fill the zone cap; "repeated 3200 / 1600 T + 4 × 200 R" runs ≥ 6 km of T within the cap (p303; p308's half
  * amounts are for Phase IV). M day ≤ 10% and ≥ 6 km (p303); last long run ≤ 20% and 110 min (wk 22); H: I-effort reps by time, total ≤
  * the time of min(10 km, 8%) at 5K race pace (p306), rep / jog by cell. TIR, ET, T10: printed reps, the last dropped to
- * fit the T cap. Strides 15 s (p300 10–15 s), in Phase I with 45 s rest (p300). A part of a combo needs T ≥ 1.6 km, I ≥ 1 km, R ≥ 0.8 km (owner
+ * fit the T cap; T5 (wk 22): as many 5-min reps as fit it. Strides 15 s (p300 10–15 s), in Phase I with 45 s rest (p300). A part of a combo needs T ≥ 1.6 km, I ≥ 1 km, R ≥ 0.8 km (owner
  * 2026-12-14). EMT keeps ≥ 10 min E before its M as a warm-up.
  * [DANIELS Ch.13 p300–311; EMT 10-min E, combo floors, caps cutting printed amounts CHOSEN] spec 7.3
  */
@@ -182,7 +182,7 @@ export const HM_SESSIONS = {
   tet: { eMinutes: 60, reps: 2, repMaxS: 600 },
   et: { eMinutes: 60, tMinutes: [20, 10, 5], eBetweenMinutes: 5 },
   emt: { eMinutes: 45, mMinutes: 30, tMinutes: 20 },
-  t5: { repMaxS: 300 },
+  t5: { repS: 300 },
   t10: { reps: [[600, 2, 120], [300, 2, 60]] },
   m60: { minutes: 60 },
   e90: { minutes: 90 },
@@ -283,7 +283,8 @@ export const HM_FIT = { phaseWeeks: 6 } as const;
  * HM plan by runs/week (owner 3–4 runs rule): 3 runs keep the long-run-day code and the week's T-type code; 4 runs
  * move Phase III's +4 code to +5; race week with fewer than 6 runs keeps T and the race, then E days in
  * `raceWeekEasyOrder` (days before the race). Week 23 = 85% of the peak. The last long run (week 22) is on the long-run
- * day ≥ 20 days before the race (Table 13.3); weeks 1–21 count back from it. [CHOSEN; DANIELS Ch.13 table order] spec 7.3
+ * day ≥ 20 days before the race (Table 13.3); weeks 1–21 count back from it. No strides from week 22 on, also not on an E
+ * run that stands for a Q (p310). [CHOSEN; DANIELS Ch.13 table order] spec 7.3
  */
 export const HM_RUNS = {
   tTypeCodes: ['TR1', 'T3200R', 'T56R', 'RTR', 'T1600', 'T3200', 'T1600R', 'T20R6', 'T20R4', 'TET', 'ET', 'TIR', 'T5', 'T10', 'T1600x3'],
@@ -292,6 +293,7 @@ export const HM_RUNS = {
   phaseIIIFourRunsShift: { from: 4, to: 5 },
   raceWeekEasyOrder: [6, 5, 3, 1, 2],
   week23Share: 0.85,
+  noStridesFromWeek: 22,
   lastLongMinDaysBeforeRace: 20,
 } as const;
 
@@ -347,13 +349,14 @@ export const FM_FINAL18 = {
 
 /**
  * FM 5-week cycle (Daniels Table 14.5): by cycle week 1–5 the long-run day holds L or M, long-run day + 3 a T session
- * (FM_2Q.q2AfterQ1Days), + 4 R, I or I + R; strides on + 1 and + 6 (FM_2Q.strides). Sizes come from the zone limits (the table prints none); the last 3 weeks
+ * (FM_2Q.q2AfterQ1Days), + 4 R, I or I + R; strides on + 1 and + 6, `strides` = the printed counts of each cycle week. Sizes come from the zone limits (the table prints none); the last 3 weeks
  * are 2Q's weeks 3–1, no strides. Repeatable, no base weeks, VDOT now (CHOSEN). [DANIELS p355–356]
  */
 export const FM_CYCLE5 = {
   longDay: ['L', 'M', 'L', 'M', 'L'],
   fast: ['R', 'R', 'I', 'R', 'IR'],
   fastOffset: 4,
+  strides: [[8, 6], [6, 8], [8, 6], [6, 8], [8, 8]],
   tailWeeks: 3,
   /** L/M day + T + R/I: the M weeks hold 3 Q (owner 2026-12-14: book over the FM 2-Q rule). */
   maxQPerWeek: 3,

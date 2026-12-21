@@ -91,6 +91,25 @@ describe('book order and weekdays', () => {
     expect(at(7)).toEqual([{ zone: 'E', distanceM: kmForMinutes(45, pacesForVdot(50).E.slow) * 1000 }]);
   });
 
+  it('a week whose hard sessions are longer than its km gives up its earliest Q besides the long-run day (owner 2026-12-21)', () => {
+    const input: PlanInput = { ...base, today: '2027-05-06', raceDate: '2027-09-05', goalTimeS: 3990, runsPerWeek: 6, longRunDay: 4, currentKmPerWeek: 40.9, longestRunKm: 35.9, vdot: 77.4 };
+    const p = generatePlan(input);
+    expect(validatePlan(p, input)).toEqual([]);
+    const week = p.weeks.find((w) => w.index === 3);
+    const hard = week?.sessions.filter(isHard) ?? [];
+    expect(hard).toHaveLength(3); // four before
+    expect(hard.reduce((a, s) => a + sessionKm(s), 0)).toBeLessThanOrEqual(week?.km ?? 0);
+    expect(week?.sessions.length).toBeGreaterThan(3); // the freed km are E runs
+  });
+
+  it('no strides in the last 21 days, also when a Q becomes an E run (24, 28, 40 and 70 km)', () => {
+    for (const raceDate of ['2027-05-29', '2027-05-30', '2027-06-02']) for (const currentKmPerWeek of [12, 24, 28, 40, 70]) for (const runsPerWeek of [3, 5, 7] as const) for (const longRunDay of [2, 6] as const) {
+      const p = generatePlan({ ...base, raceDate, currentKmPerWeek, runsPerWeek, longRunDay, longestRunKm: 8 });
+      const late = sessions(p).filter((s) => daysBetween(s.date, raceDate) < 21 && s.steps.some((st) => st.zone === 'R' && st.durationS));
+      expect(late.map((s) => s.date), `${raceDate}, ${currentKmPerWeek} km, ${runsPerWeek} runs, day ${longRunDay}`).toEqual([]);
+    }
+  });
+
   it('the first long run is 25% of the week, whatever the longest recent run (owner 2026-12-21)', () => {
     const p = generatePlan({ ...base, currentKmPerWeek: 40, longestRunKm: 6 });
     const first = sessions(p).find((s) => s.kind === 'long');

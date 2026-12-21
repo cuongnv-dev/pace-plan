@@ -3,7 +3,7 @@ import { pacesForVdot } from '../../paces';
 import { HM_Q_PER_WEEK, HM_RUNS, HM_SESSIONS, HM_WEEKS, type HmDayCode, type HmWeekSpec } from '../../rules';
 import { addDays, printedKm, sessionKm, weekday } from '../dates';
 import { addStridesNear, buildWeek0, easyCapKm, easyDays, easyFill, type EDay } from '../fill';
-import { kmForMinutes, longRunKm, minEasyRunKm } from '../limits';
+import { KM_EPS, kmForMinutes, longRunKm, minEasyRunKm } from '../limits';
 import { easyRun } from '../templates';
 import type { IsoDate, Plan, PlanInput, Session, Week } from '../types';
 import { hmLevelAt } from '../volume';
@@ -56,11 +56,14 @@ const placeCodes = (n: number, input: PlanInput): Placed[] => {
   }).sort((a, b) => a.date.localeCompare(b.date));
 };
 
+/** A Q that goes first when a week holds too much: not the long-run day's. */
+const isSpareQ = (p: Placed) => isQCode(p.code) && !p.long;
+
 /** The codes of one calendar week; where two phases meet it can hold too many Q: the earliest besides the long-run day's go. */
 const weekCodes = (timeline: Placed[], start: IsoDate, end: IsoDate, runs: number): Placed[] => {
   const codes = timeline.filter((p) => p.date >= start && p.date <= end);
   const over = codes.filter((p) => isQCode(p.code)).length - (runs === 3 ? HM_Q_PER_WEEK.threeRuns : HM_Q_PER_WEEK.max);
-  const drop = over > 0 ? codes.filter((p) => isQCode(p.code) && !p.long).slice(0, over) : [];
+  const drop = over > 0 ? codes.filter(isSpareQ).slice(0, over) : [];
   return codes.filter((p) => !drop.includes(p));
 };
 
@@ -85,7 +88,7 @@ export const generateHmPlan = (input: PlanInput): Plan => {
     const native = hmNativeWeek(n, cw.index);
     const spec = weekSpec(native);
     const end = addDays(cw.start, cw.days - 1);
-    const placed = weekCodes(timeline, cw.start, end, input.runsPerWeek);
+    let placed = weekCodes(timeline, cw.start, end, input.runsPerWeek);
 
     let km = cw.index <= lastII ? hmLevelAt(input.currentKmPerWeek, input.runsPerWeek, cw.index) : peak;
     if (native === 23) km = Math.floor(HM_RUNS.week23Share * peak);
@@ -104,22 +107,30 @@ export const generateHmPlan = (input: PlanInput): Plan => {
 
     // The printed amounts run uncut from a 48 km peak, when they and one 30-min E run fit in the week's km.
     const ctx = { weekKm: native === 24 ? peak : km, paces, vdot: input.vdot, longCapKm };
-    const codeKm = ({ code, date }: Placed): number => {
-      if (code === 'race') return 0;
-      if (typeof code === 'number') return kmForMinutes(code, eSlow);
-      const s = hmSession(code, { ...ctx, printed: true });
+    const hardKm = ({ code, date }: Placed, asPrinted: boolean): number => {
+      if (code === 'race' || typeof code === 'number') return 0;
+      const s = hmSession(code, { ...ctx, printed: asPrinted });
       return s.kind === 'easy' ? 0 : printedKm({ date, ...s });
     };
     // Before a Sunday race, week 23 holds race week's first 45-min run: that is its E run.
-    const eRunKm = placed.some((p) => typeof p.code === 'number') ? 0 : minE;
-    const printed = peak >= HM_SESSIONS.printedFromPeakKm && (native === 24 || placed.reduce((sum, p) => sum + codeKm(p), 0) + eRunKm <= km);
+    const eRunKm = raceE.length ? raceE.reduce((a, b) => a + b, 0) : minE;
+    const hardSum = (asPrinted: boolean) => placed.reduce((sum, p) => sum + hardKm(p, asPrinted), 0);
+    const fitsPrinted = () => peak >= HM_SESSIONS.printedFromPeakKm && (native === 24 || hardSum(true) + eRunKm <= km);
+    let printed = fitsPrinted();
+    // Hard sessions longer than a full week's km: the earliest Q besides the long-run day's becomes an E day (owner 2026-12-21).
+    while (cw.days === 7 && native !== 24 && hardSum(printed) > km + KM_EPS) {
+      const spare = placed.find((p) => isSpareQ(p) && hardKm(p, printed) > 0);
+      if (!spare) break;
+      placed = placed.filter((p) => p !== spare);
+      printed = fitsPrinted();
+    }
 
     for (const { date, code } of placed) {
       if (code === 'race') sessions.push({ date, kind: 'race', steps: [{ zone: 'race', distanceM: RACE_DISTANCE_M.HM }] });
       else if (typeof code === 'number') sessions.push({ date, kind: 'easy', steps: easyRun(kmForMinutes(code, eSlow), false) });
       else {
         const s = hmSession(code, { ...ctx, printed });
-        if (s.kind === 'easy') eRuns.push({ date, strides: true, ...stride });
+        if (s.kind === 'easy') eRuns.push({ date, strides: native < HM_RUNS.noStridesFromWeek, ...stride });
         else sessions.push({ date, ...s });
       }
     }

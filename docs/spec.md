@@ -137,7 +137,7 @@ Status (Plan 2d, 2026-12-14): shared book rules are in code (12–26 weeks, step
 | Zone | Limit | Reps | Recovery |
 | --- | --- | --- | --- |
 | M | week ≥ 64 km: < min(20%, 29 km); else < 30%; always ≤ 110 min. HM M days ≤ 10% and ≥ 6 km | continuous or segments | — |
-| T | ≤ 10% and ≤ 24 km; continuous ≤ 20 min | cruise reps 5–20 min | 1 min per 5–6 min |
+| T | ≤ 10% and ≤ 24 km; continuous ≤ 20 min | cruise reps 5–20 min; HM week 22: exactly 5 min, as many as fit | 1 min per 5–6 min, at least 1 min |
 | I | ≤ min(8%, 10 km); H by time ≤ time of min(10 km, 8%) at 5K pace | ≤ 5 min (1000 m, or 400 m when 1000 m > 5 min) | jog ≤ rep time |
 | R | ≤ min(5%, 8 km) | ≤ 2 min (400 m, or 200 m when 400 m > 2 min) | 2–3 × rep time |
 
@@ -147,10 +147,10 @@ Status (Plan 2d, 2026-12-14): shared book rules are in code (12–26 weeks, step
 
 **Week structure.**
 
-- Q days: FM 2Q: Q1 on the long-run day, Q2 three days later (2 E days before Q2, 3 after) [DANIELS p319–320; owner 2026-12-14, D5]. HM follows Ch.13's day pattern on one line of dates: the last long run is on the runner's long-run day, the last one ≥ 20 days before the race; weeks 1–21 count back from it and weeks 22–24 from the race, a day earlier for a Sunday race so every session keeps its weekday in Table 13.3 [DANIELS p311; owner 2026-12-21]. A calendar week holds at most 3 Q (2 with 3 runs); where two phases meet, the earliest Q besides the long-run day's becomes an E day [CHOSEN]. HM with 3–4 runs [CHOSEN, owner 2026-12-14]: allowed with a warning "sách khuyên từ 5 buổi"; 3 runs → long run + 1 Q, 4 runs → long run + 2 Q with ≥ 1 E day between.
+- Q days: FM 2Q: Q1 on the long-run day, Q2 three days later (2 E days before Q2, 3 after) [DANIELS p319–320; owner 2026-12-14, D5]. HM follows Ch.13's day pattern on one line of dates: the last long run is on the runner's long-run day, the last one ≥ 20 days before the race; weeks 1–21 count back from it and weeks 22–24 from the race, a day earlier for a Sunday race so every session keeps its weekday in Table 13.3 [DANIELS p311; owner 2026-12-21]. A calendar week holds at most 3 Q (2 with 3 runs); where two phases meet, the earliest Q besides the long-run day's becomes an E day [CHOSEN]. The same happens while the hard sessions of a full week are longer than its km, counted as in "Printed sessions stand" (owner 2026-12-21). HM with 3–4 runs [CHOSEN, owner 2026-12-14]: allowed with a warning "sách khuyên từ 5 buổi"; 3 runs → long run + 1 Q, 4 runs → long run + 2 Q with ≥ 1 E day between.
 - Minimum E run [DANIELS p83]: 30 min at the slow E pace, rounded up to 0.5 km; fewer runs when the week cannot fill them, race week included.
 - An E run is never longer than that week's long run [CHOSEN, owner 2026-12-11]; in an HM week without a long run, than the long run that week would allow, at least the 30-min minimum (owner 2026-12-19, 2026-12-21). Race-week E runs keep the book's minutes and are exempt (owner 2026-12-14).
-- Strides [DANIELS p300–302, p320, p355]: 6–8 × 10–20 s on two E days a week (10 on three days in HM Phase I); none in the last 2–3 weeks.
+- Strides [DANIELS p300–302, p320, p355]: 6–8 × 10–20 s on two E days a week (10 on three days in HM Phase I); the HM tables and the 5-week cycle keep the printed 6 or 8 of each day [DANIELS p303–310, p355]. None in the last 2 weeks of FM (3 in the 5-week cycle) and the last 3 of HM, also not on an E run that stands for a Q.
 - Warm-up and cool-down: 10 min E each in HM sessions and in `qualitySession`; FM book cells carry their own printed E pieces and get none added [CHOSEN within the book's sessions].
 - Max 1 session per day.
 - FM 5-week cycle [DANIELS p355–356; owner 2026-12-14]: T on long-run day + 3 and R / I the next day, and M weeks hold 3 Q (M run, T, R); this plan alone is exempt from the FM "no hard days in a row" and "2 Q a week" rules. FM Basic allows 3 Q a week too (weeks 13–12 of Table 14.2 hold 3 T runs) (owner 2026-12-14).

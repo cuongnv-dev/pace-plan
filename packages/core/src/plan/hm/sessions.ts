@@ -23,9 +23,8 @@ const floor = QUALITY_LIMITS.floorKm;
 const cf = HM.combo.floorKm;
 const repKm = (st: Step) => ((st.distanceM ?? 0) * (st.repeat ?? 1)) / 1000;
 
-/** T in reps of at most `repMaxS`, 1 min rest; `null` below `minKm`. Rep distance rounds down so caps hold. */
-const tByTime = (km: number, tPace: number, repMaxS: number, minKm: number = floor.T): Step | null => {
-  if (km < minKm) return null;
+/** T in reps of at most `repMaxS`, 1 min rest. Rep distance rounds down so caps hold. */
+const tByTime = (km: number, tPace: number, repMaxS: number): Step => {
   const count = Math.ceil((km * tPace) / repMaxS - 1e-9);
   const repS = Math.floor((km * tPace) / count);
   return { zone: 'T', durationS: repS, distanceM: Math.floor((repS / tPace) * 1000), repeat: count, recoveryS: TPL.T.restS, recovery: 'rest' };
@@ -147,7 +146,7 @@ export const hmSession = (code: HmCode, { weekKm, paces, vdot, longCapKm, printe
     }
     case 'TET': {
       // Two blocks, as printed or of half the T cap each; the floor applies to the session's whole T.
-      const half = asPrinted ? timeReps('T', HM.tet.repMaxS, HM.tet.reps, paces, Infinity, 0, TPL.T.restS) : cap('T') < floor.T ? null : tByTime(cap('T') / 2, paces.T, HM.tet.repMaxS, 0);
+      const half = asPrinted ? timeReps('T', HM.tet.repMaxS, HM.tet.reps, paces, Infinity, 0, TPL.T.restS) : cap('T') < floor.T ? null : tByTime(cap('T') / 2, paces.T, HM.tet.repMaxS);
       return half ? q([half, E(floorTo(kmIn(HM.tet.eMinutes, eSlow), 0.5)), half], paces) : EASY;
     }
     case 'ET': {
@@ -158,7 +157,8 @@ export const hmSession = (code: HmCode, { weekKm, paces, vdot, longCapKm, printe
       return { kind: 'quality', steps: [E(floorTo(kmIn(HM.et.eMinutes, eSlow), 0.5)), ...t, E(kmForMinutes(WARMUP_MINUTES, eSlow))] };
     }
     case 'T5':
-      return q([tByTime(cap('T'), paces.T, HM.t5.repMaxS)], paces);
+      // The floor is on the cap, as for every size cut by it (spec 7.3): whole reps may hold a little less.
+      return cap('T') < floor.T ? EASY : q([timeReps('T', HM.t5.repS, Infinity, paces, cap('T'), 0, TPL.T.restS)], paces);
     case 'T10': {
       const parts = printedT(HM.t10.reps, paces.T, cap('T'));
       return parts.reduce((a, st) => a + repKm(st), 0) < floor.T ? EASY : q(parts, paces);
