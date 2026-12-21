@@ -10,7 +10,7 @@ import { reportFailure } from '@/monitoring/errors';
 
 import { deviceId, type HealthRun } from '../../../modules/health-runs';
 import { HealthSyncProvider, useHealthSync } from '../HealthSyncProvider';
-import { isAvailable, readRuns, requestAccess } from '../health';
+import { isAvailable, readRuns, requestAccess, toSyncedRuns } from '../health';
 import { getConnection, setConnection } from '../healthConnection';
 import { loadPlanData, type PlanData } from '../planApi';
 import { PlanDataProvider, usePlanData } from '../PlanDataProvider';
@@ -386,6 +386,33 @@ describe('connected, with a plan', () => {
     await returnToFront();
     expect(health.error).toBeNull();
     expect(loadPlan).toHaveBeenCalledTimes(3);
+  });
+
+  it('a sync stores a run and the reload fails: "sync now" shows it, and then nothing reloads any more', async () => {
+    read.mockResolvedValueOnce({ ...NOTHING, runs: [RUN] });
+    loadPlan.mockResolvedValueOnce(withPlan()).mockResolvedValueOnce({ ok: false, error: 'network' });
+    await open('a');
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(planState.data?.runs).toEqual([]);
+    const shown = withPlan();
+    shown.data.runs = toSyncedRuns([RUN]).map((r) => ({ ...r, sessionId: null, freeRun: false }));
+    loadPlan.mockResolvedValue(shown);
+    await act(() => health.syncNow());
+    expect(planState.data?.runs).toEqual(shown.data.runs);
+    await returnToFront();
+    expect(loadPlan).toHaveBeenCalledTimes(3);
+  });
+
+  it('a reload that fails after the account changed does not reload the next account', async () => {
+    setConnection('b', ON);
+    read.mockResolvedValueOnce({ ...NOTHING, runs: [RUN] });
+    loadPlan.mockResolvedValueOnce(withPlan());
+    const reloaded = hold(loadPlan);
+    const view = await open('a');
+    await switchTo(view, 'b');
+    await reloaded({ ok: false, error: 'network' });
+    await returnToFront();
+    expect(loadPlan).toHaveBeenCalledTimes(3); // the first load and the reload of a, the first load of b
   });
 
   it('a sync that throws is a failure reported by code only, and the next trigger syncs again', async () => {

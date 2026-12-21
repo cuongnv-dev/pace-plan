@@ -49,7 +49,7 @@ public class HealthRunsModule: Module {
         endMs: workout.endDate.timeIntervalSince1970 * 1000,
         durationS: workout.duration,
         distanceM: distance?.doubleValue(for: .meter()),
-        avgHr: await averageHeartRate(of: workout)
+        avgHr: try await averageHeartRate(of: workout)
       ))
     }
     return RunChanges(
@@ -60,14 +60,21 @@ public class HealthRunsModule: Module {
   }
 
   /// Other apps often save heart rate beside the workout, not in it: then average what was recorded during it.
-  private func averageHeartRate(of workout: HKWorkout) async -> Double? {
+  /// Throws only when the phone locks: the run would be stored without its heart rate and not be read again.
+  private func averageHeartRate(of workout: HKWorkout) async throws -> Double? {
     let perMinute = HKUnit.count().unitDivided(by: .minute())
     if let average = workout.statistics(for: heartRateType)?.averageQuantity() {
       return average.doubleValue(for: perMinute)
     }
     let during = HKQuery.predicateForSamples(withStart: workout.startDate, end: workout.endDate)
     let query = HKStatisticsQueryDescriptor(predicate: .quantitySample(type: heartRateType, predicate: during), options: .discreteAverage)
-    return (try? await query.result(for: store))?.averageQuantity()?.doubleValue(for: perMinute)
+    do {
+      return try await query.result(for: store)?.averageQuantity()?.doubleValue(for: perMinute)
+    } catch let error as HKError where error.code == .errorDatabaseInaccessible {
+      throw error
+    } catch {
+      return nil
+    }
   }
 
   /// An anchor that cannot be read counts as none: everything is read again.

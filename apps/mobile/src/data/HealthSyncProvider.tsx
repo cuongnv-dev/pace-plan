@@ -55,7 +55,8 @@ export function HealthSyncProvider({ userId, children }: { userId: string | null
   const connected = on !== null;
 
   const running = useRef<Promise<SyncResult> | null>(null);
-  // A sync that failed may have stored runs without hearing back; the next good one finds nothing new.
+  // Stored runs may not be on screen: a sync failed without hearing back, or its reload failed. The next good sync finds
+  // nothing new.
   const needsReload = useRef(false);
   // Asked for while a sync ran, by the runner or by a return to the front: it follows when that one ends.
   const again = useRef(false);
@@ -96,7 +97,7 @@ export function HealthSyncProvider({ userId, children }: { userId: string | null
     if (res.ok && res.changed) track('health_synced');
     if (res.ok && (res.changed || needsReload.current)) {
       needsReload.current = false; // before the wait: a newer sync may fail during it
-      await reload();
+      if (!(await reload())) needsReload.current = true;
     }
     if (again.current && !running.current) {
       again.current = false;

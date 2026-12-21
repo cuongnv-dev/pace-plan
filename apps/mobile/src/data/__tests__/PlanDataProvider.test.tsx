@@ -183,6 +183,22 @@ describe('usePlanData', () => {
       expect(now()).toEqual(['ready', 52]);
     });
 
+    it('tells its caller whether what it asked for is on screen, by itself or by a newer one', async () => {
+      load.mockResolvedValueOnce(ready(45));
+      const { result } = await renderHook(() => usePlanData(), { wrapper: wrapper('u1') });
+      load.mockResolvedValueOnce(ready(46)).mockResolvedValueOnce(FAILED);
+      await act(async () => expect(await result.current.reload()).toBe(true));
+      await act(async () => expect(await result.current.reload()).toBe(false));
+      let fail: (v: Loaded) => void = () => {};
+      load.mockReturnValueOnce(new Promise((r) => (fail = r))).mockResolvedValueOnce(ready(52));
+      await act(async () => {
+        const older = result.current.reload();
+        expect(await result.current.reload()).toBe(true);
+        fail(FAILED);
+        expect(await older).toBe(true);
+      });
+    });
+
     it.each([['before', [0, 1]], ['after', [1, 0]]] as const)('a load from before the write, answered %s the failed one after it, does not pass for new', async (_name, order) => {
       const { now, end } = await twoReloads(false, true);
       for (const i of order) await end(i, i === 0 ? ready(46) : FAILED);
@@ -255,7 +271,7 @@ describe('usePlanData', () => {
   describe('when the account changes', () => {
     type Loaded = Awaited<ReturnType<typeof loadPlanData>>;
     const ready = (vdot: number): Loaded => ({ ok: true, data: { ...EMPTY, vdot } });
-    let reload: () => Promise<void> = async () => {};
+    let reload: () => Promise<boolean> = async () => false;
     function Probe() {
       const plan = usePlanData();
       reload = plan.reload;
