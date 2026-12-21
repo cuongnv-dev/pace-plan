@@ -52,18 +52,25 @@ export async function correctVdot(entry: VdotEntry, next: { result: RaceResult; 
   if (vdot.error || vdot.data.length === 0) return failure(vdot);
   if (!entry.result) return { ok: true };
   const values = toValues(next.result, next.badConditions);
+  const partly = (res: Parameters<typeof failure>[0]) => ({ ...failure(res), partSaved: true as const });
   const result = await supabase.from('results').update(values).eq('id', entry.result.id).select('id');
-  if (result.error && result.error.code !== REPEATED) return failure(result);
+  if (result.error && result.error.code !== REPEATED) return partly(result);
   if (result.data?.length) return { ok: true };
 
   // These values are stored in another row, or another phone has moved the entry and its old result is gone.
   const stored = await findResult(values);
-  if (!stored.data) return failure(stored);
+  if (!stored.data) return partly(stored);
   const holder = stored.data.vdot_history[0]?.id;
-  if (holder !== undefined && holder !== entry.id) return removeVdot(entry); // the result counts already, in the other entry
+  if (holder !== undefined && holder !== entry.id) {
+    // The result counts already, in the other entry: that one stays, with the VDOT the runner just confirmed.
+    const kept = await supabase.from('vdot_history').update({ vdot: next.vdot }).eq('id', holder);
+    if (kept.error) return partly(kept);
+    const removed = await removeVdot(entry);
+    return removed.ok ? removed : { ...removed, partSaved: true };
+  }
   if (holder === undefined) {
     const moved = await supabase.from('vdot_history').update({ result_id: stored.data.id }).eq('id', entry.id);
-    if (moved.error) return failure(moved);
+    if (moved.error) return partly(moved);
   }
   await dropResult(entry.result.id);
   return { ok: true };

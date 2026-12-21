@@ -273,6 +273,27 @@ describe('NewResultScreen: saving', () => {
     expect(button(UPDATE)).toBeEnabled();
   });
 
+  it.each([
+    ['nothing is known to be stored', {}, []],
+    ['a part of it is stored', { partSaved: true as const }, [{ saved: true }]],
+  ])('leaving after a failed save when %s: the reload knows it', async (_name, part, args) => {
+    save.mockResolvedValueOnce({ ok: false, error: 'network', ...part });
+    await calculate(T51_3);
+    await fireEvent.press(button(UPDATE));
+    expect(mockPlanData.reload).not.toHaveBeenCalled();
+    await screen.unmount();
+    expect(mockPlanData.reload.mock.calls).toEqual([args]);
+  });
+
+  it('a part stored by the first try still counts when the retry fails with nothing stored', async () => {
+    save.mockResolvedValueOnce({ ok: false, error: 'network', partSaved: true }).mockResolvedValueOnce({ ok: false, error: 'network' });
+    await calculate(T51_3);
+    await fireEvent.press(button(UPDATE));
+    await fireEvent.press(button(UPDATE));
+    await screen.unmount();
+    expect(mockPlanData.reload.mock.calls).toEqual([[{ saved: true }]]);
+  });
+
   it('signed out while saving: the next screen is left alone', async () => {
     const finish = pending();
     await calculate(T51_3);
