@@ -24,15 +24,17 @@ function outcomeNote(update: VdotUpdate, correcting: boolean, t: TFunction): str
 
 /**
  * The texts of what a result does to the VDOT. `shown`: the VDOT in force (in a correction the wrong one), the result's own,
- * and, in a correction, the VDOT that comes back when the corrected result changes nothing.
+ * and, in a correction, the VDOT that comes back when the corrected result changes nothing (`back`) and the one that the
+ * plan still being run was made with (`plan`): its distances do not follow a new VDOT.
  */
 export function proposalView(
   update: VdotUpdate,
-  shown: { from: number; result: number; back?: number },
+  shown: { from: number; result: number; back?: number; plan?: number },
   t: TFunction,
 ): { title: string; notes: string[]; canApply: boolean } {
   const from = formatOneDecimal(shown.from);
   const to = update.kind === 'keep' ? shown.back : update.vdot;
+  const planOutdated = shown.plan !== undefined && to !== undefined && to !== shown.from && to !== shown.plan;
   const note = outcomeNote(update, shown.back !== undefined, t);
   return {
     title: to === undefined ? t('newResult.keep', { vdot: from }) : t('newResult.change', { from, to: formatOneDecimal(to) }),
@@ -40,6 +42,7 @@ export function proposalView(
       t('newResult.ownVdot', { vdot: formatOneDecimal(shown.result) }),
       ...(update.kind === 'keep' && to !== undefined ? [t('newResult.comesBack')] : []),
       ...(note ? [note] : []),
+      ...(planOutdated ? [t('newResult.planOutdated')] : []),
     ],
     canApply: to !== undefined,
   };

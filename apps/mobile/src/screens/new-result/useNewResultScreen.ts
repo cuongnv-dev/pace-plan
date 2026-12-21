@@ -77,7 +77,9 @@ export function useNewResultScreen() {
       before: before ? { vdot: before.vdot, appliedOn: before.appliedOn, resultDate: before.result?.date ?? null } : null,
       on: wrong?.appliedOn ?? toIsoDate(new Date()),
     });
-    const shown = { from: replaced.vdot, result: own, back: wrong ? before?.vdot : undefined };
+    const active = data?.active;
+    const plan = wrong && active && active.plan.raceDate > toIsoDate(new Date()) ? active.input.vdot : undefined;
+    const shown = { from: replaced.vdot, result: own, back: wrong ? before?.vdot : undefined, plan };
     const old = update.kind === 'keep' && update.reason === 'old';
     const warning = read.warnings.find((w) => !(old && w === 'resultStale'));
     setProposal({ result, badConditions, shown, update, warning });

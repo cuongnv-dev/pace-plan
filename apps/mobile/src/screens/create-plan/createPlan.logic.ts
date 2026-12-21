@@ -1,4 +1,4 @@
-import { parseDuration, validateGoal, type RaceResult } from '@paceplan/core';
+import { parseDuration, validateGoal, validateResult, type RaceResult, type ResultWarning } from '@paceplan/core';
 
 import type { VdotEntry } from '@/data/planApi';
 import type { GoalValues } from '@/data/planDraft';
@@ -18,6 +18,12 @@ export function readGoal(v: GoalValues, today: string): GoalRead {
   }
   if (goalTimeS === null) errors.goalTime = 'durationInvalid';
   return goalTimeS !== null && !Object.keys(errors).length ? { ok: true, goalTimeS } : { ok: false, errors };
+}
+
+/** The age warning (spec 7.2) of the result behind the VDOT in force. */
+export function savedResultWarning(newest: VdotEntry | undefined, today: string): ResultWarning | undefined {
+  const check = newest?.result && validateResult(newest.result, today);
+  return check?.ok ? check.warnings[0] : undefined;
 }
 
 /** Whether the VDOT in force comes from this result. */

@@ -11,7 +11,7 @@ import { getPlanDraft, patchPlanDraft, resolveStart, type GoalValues } from '@/d
 import { useFormState } from '@/hooks/useFormState';
 import { toIsoDate } from '@/i18n/isoDate';
 
-import { isSavedResult, readGoal, type GoalErrors } from './createPlan.logic';
+import { isSavedResult, readGoal, savedResultWarning, type GoalErrors } from './createPlan.logic';
 
 const DAYS_OUT = 126; // 18 weeks: the native length of the Basic, 2Q and Final 18 plans (D5c)
 const WEEKS = { raceTooSoon: PLAN_WEEKS.minDaysOut / 7, raceTooFar: PLAN_WEEKS.maxDaysOut / 7 } as const;
@@ -56,6 +56,7 @@ export function useCreatePlanScreen() {
   const { data } = planData;
   const pending = getPendingResult();
   const hasVdot = ready && resolveStart(data?.vdot ?? null, pending) !== null;
+  const warning = savedResultWarning(data?.vdotHistory[0], today);
   // What the runner may not expect of the plan they are about to make.
   const notes = [
     ...(data?.active ? [t('profileTab.newPlanNote')] : []),
@@ -66,6 +67,7 @@ export function useCreatePlanScreen() {
     status: planData.status === 'ready' ? null : planData.status,
     onRetry: planData.reload,
     hasVdot,
+    warning: warning && t(`warnings.${warning}`),
     notes,
     onClose: alone ? () => router.replace('/today') : null,
     onToPace: () => router.dismissTo('/pace'), // navigate would stack a second set of tabs

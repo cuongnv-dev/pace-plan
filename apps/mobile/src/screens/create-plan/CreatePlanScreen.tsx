@@ -8,7 +8,7 @@ import { useCreatePlanScreen } from './useCreatePlanScreen';
 
 export default function CreatePlanScreen() {
   const { t } = useTranslation();
-  const { status, onRetry, hasVdot, notes, onClose, onToPace, form, canContinue, onContinue } = useCreatePlanScreen();
+  const { status, onRetry, hasVdot, warning, notes, onClose, onToPace, form, canContinue, onContinue } = useCreatePlanScreen();
   const close = onClose ? <Button label={t('page.close')} onPress={onClose} variant="secondary" /> : null;
   if (status) {
     return (
@@ -24,6 +24,8 @@ export default function CreatePlanScreen() {
         <ScreenHeader title={t('createPlan.title')} />
         {hasVdot ? (
           <>
+            {/* First: a note below it may say where to enter a newer result. */}
+            {warning ? <AppText tone="warning">{warning}</AppText> : null}
             {notes.map((note) => (
               <AppText key={note} tone="muted">
                 {note}

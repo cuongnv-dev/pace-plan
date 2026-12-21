@@ -499,7 +499,7 @@ describe('create-plan: the runner profile', () => {
     patchPlanDraft({ goal: goalOf(goal, days) });
     const view = await render(<RunnerProfileScreen />);
     await choose('Bạn đã chạy đều được bao lâu?', '4–5 tuần');
-    if (goal === 'FM') await choose('6 tuần qua có tập bài tốc độ không?', 'Có');
+    if (goal === 'FM') await choose('6 tuần qua bạn có tập chạy nhanh không (tempo, interval, biến tốc)?', 'Có');
     return view;
   };
   const number = (example: number) => `Nhập một số, ví dụ ${example}`;

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { clearPlanDraft, getPlanDraft } from '@/data/planDraft';
 import { setPendingResult } from '@/data/pendingResult';
+import { toIsoDate } from '@/i18n/isoDate';
 
 import CreatePlanScreen from '../CreatePlanScreen';
 
@@ -124,7 +125,7 @@ describe('CreatePlanScreen', () => {
   });
 
   it('a pending result stands in for the VDOT: the form shows, no notice', async () => {
-    mockPlanData = { status: 'ready', data: { vdot: null, active: null, profile: null }, reload: jest.fn() };
+    mockPlanData = { status: 'ready', data: { ...READY.data, vdot: null }, reload: jest.fn() };
     setPendingResult(PENDING);
     await render(<CreatePlanScreen />);
     expect(screen.getByLabelText('Thời gian mục tiêu')).toBeOnTheScreen();
@@ -135,7 +136,7 @@ describe('CreatePlanScreen', () => {
     const view = await render(<CreatePlanScreen />);
     expect(screen.queryByText(REPLACES)).toBeNull();
     await view.unmount();
-    mockPlanData = { ...READY, data: { vdot: 50, active: { id: 5 }, profile: null } };
+    mockPlanData = { ...READY, data: { ...READY.data, active: { id: 5 } } };
     await render(<CreatePlanScreen />);
     expect(screen.getByText(REPLACES)).toBeOnTheScreen();
   });
@@ -159,8 +160,24 @@ describe('CreatePlanScreen', () => {
     expect(await shows()).toBe(false);
   });
 
+  const AGING = 'Kết quả đã hơn 6 tuần nên pace có thể không còn đúng.';
+  const STALE = 'Kết quả đã hơn 12 tuần. Nên nhập một kết quả mới hơn.';
+  it.each([
+    [42, null],
+    [43, AGING],
+    [84, AGING],
+    [85, STALE],
+  ])('a saved result from %i days ago: %s (A110)', async (days, warning) => {
+    const result = { ...PENDING, date: toIsoDate(daysFromNow(-days)), id: 1, badConditions: false };
+    mockPlanData = { ...READY, data: { ...READY.data, vdotHistory: [{ id: 1, vdot: 50, appliedOn: result.date, result }] } };
+    await render(<CreatePlanScreen />);
+    expect([AGING, STALE].filter((text) => screen.queryByText(text))).toEqual(warning ? [warning] : []);
+    await typeTime('14500');
+    expect(nextButton()).toBeEnabled(); // it only warns
+  });
+
   it('no VDOT and no pending result: a notice with "Về Pace" in place of the form', async () => {
-    mockPlanData = { status: 'ready', data: { vdot: null, active: null, profile: null }, reload: jest.fn() };
+    mockPlanData = { status: 'ready', data: { ...READY.data, vdot: null }, reload: jest.fn() };
     await render(<CreatePlanScreen />);
     expect(screen.getByText(/Cần một kết quả chạy/)).toBeOnTheScreen();
     expect(screen.queryByLabelText('Thời gian mục tiêu')).toBeNull();

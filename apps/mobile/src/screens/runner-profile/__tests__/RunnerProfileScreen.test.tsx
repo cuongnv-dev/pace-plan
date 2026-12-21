@@ -20,7 +20,7 @@ const LONGEST = 'Lần chạy dài nhất trong 6 tuần qua'; // the Km / Phút
 const LONGEST_KM = 'Số km';
 const LONGEST_MIN = 'Số phút';
 const RUNS = 'Số buổi mỗi tuần';
-const FAST = '6 tuần qua có tập bài tốc độ không?';
+const FAST = '6 tuần qua bạn có tập chạy nhanh không (tempo, interval, biến tốc)?';
 const CONSISTENT = 'Bạn đã chạy đều được bao lâu?';
 const choose = (group: string, option: string) => fireEvent.press(within(screen.getByLabelText(group)).getByRole('radio', { name: option }));
 const nextButton = () => screen.getByRole('button', { name: 'Tiếp tục' });

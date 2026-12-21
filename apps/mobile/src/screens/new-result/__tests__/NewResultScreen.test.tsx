@@ -4,7 +4,7 @@ import { AccessibilityInfo, ScrollView } from 'react-native';
 
 import { getPendingResult, setPendingResult } from '@/data/pendingResult';
 import { planData } from '@/data/testData';
-import type { VdotEntry } from '@/data/planApi';
+import type { PlanData, VdotEntry } from '@/data/planApi';
 import { correctVdot, removeVdot, saveVdot } from '@/data/vdotApi';
 import { toIsoDate } from '@/i18n/isoDate';
 import { track } from '@/monitoring/analytics';
@@ -469,6 +469,32 @@ describe('NewResultScreen: correcting the newest result', () => {
     await edit(entry(1, 50, 0, { date: day(offset) }));
     await fireEvent.press(button('Tính'));
     expect(screen.getByText(warning)).toBeOnTheScreen();
+  });
+
+  const PLAN = 'Giáo án hiện tại được tính theo VDOT cũ. Nên tạo lại giáo án để cự ly khớp với VDOT mới.';
+  const plan = (vdot: number, raceIn = 90) => ({ id: 5, input: { vdot }, plan: { raceDate: day(raceIn) }, sessionIds: {} }) as unknown as PlanData['active'];
+  it.each<[string, PlanData['active'], string, boolean]>([
+    ['a plan made at the wrong VDOT', plan(38), '19:47', true],
+    ['the VDOT before the wrong one comes back', plan(38), '20:06', true],
+    ['no plan', null, '19:47', false],
+    ['a plan made at the VDOT that comes back', plan(50), '20:06', false],
+    ['the VDOT stays the same', plan(50), '25:09', false],
+    ['a plan whose race is over', plan(38, -1), '19:47', false],
+  ])('says that the plan has the distances of the old VDOT: %s (B43)', async (_name, active, time, says) => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    mockParams = { edit: '1' };
+    mockPlanData.data = planData({ vdot: 38, vdotHistory: [wrong, good], active });
+    await render(<NewResultScreen />);
+    await recalculate(time);
+    expect(screen.queryByText(PLAN) !== null).toBe(says);
+    expect(String(announce.mock.lastCall).includes(PLAN)).toBe(says);
+  });
+
+  it('a new result says nothing about the plan (B43)', async () => {
+    mockPlanData.data = { ...(mockPlanData.data as PlanData), active: plan(50) };
+    await calculate(T51_3);
+    expect(screen.getByRole('header', { name: 'VDOT 50,0 → 51,3' })).toBeOnTheScreen();
+    expect(screen.queryByText(PLAN)).toBeNull();
   });
 
   it('"Hủy" goes back and writes nothing, before and after "Tính"', async () => {
