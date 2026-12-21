@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addDays, easyRun, generatePlan, minEasyRunKm, pacesForVdot, qualitySession, sessionKm, validatePlan,
-  type Plan, type PlanInput, type Session, type SessionKind, type Step, type Week, type Weekday,
+  addDays, easyRun, generatePlan, minEasyRunKm, pacesForVdot, printedKm, qualitySession, sessionKm, validatePlan,
+  type FmPlanId, type Plan, type PlanInput, type Session, type SessionKind, type Step, type Week, type Weekday,
 } from '../../src/index';
 
 const START = '2027-01-04'; // Monday
@@ -218,6 +218,8 @@ describe('validatePlan', () => {
     const days: Day[] = [[2, 'quality', jogs], [4, 'easy', easyRun(8, false)], [6, 'long', easyRun(12, false)]];
     const p = plan([week(0, 25, days)], 'FM'); // 25 km, and 2 km of jogs
     expect(rules({ ...p, fmPlan: '2Q' })).toEqual([]);
+    const hm = (peakKm: number) => rules({ ...plan([week(0, 25, days)]), peakKm }).filter((r) => r === 'weekOverKm');
+    expect([hm(48), hm(47)]).toEqual([[], ['weekOverKm']]); // HM: printed from a 48 km peak
     expect(rules({ ...p, fmPlan: 'cycle5', weeks: [...p.weeks, week(1, 44), week(2, 44), week(3, 44)] })).toContain('weekOverKm');
   });
 
@@ -226,6 +228,52 @@ describe('validatePlan', () => {
     const p = generatePlan(i);
     expect(p.weeks.some((w) => w.days === 7 && w.sessions.reduce((a, s) => a + sessionKm(s), 0) > w.km + 1)).toBe(true);
     expect(validatePlan(p, i)).toEqual([]);
+  });
+
+  it('finds such a week more than 1.5 km over: VDOT 45, 60 km, its E runs gone and 60 km of E in one Q', () => {
+    const i: PlanInput = { ...input, goal: 'FM', fmPlan: 'cycle5', today: '2026-12-21', raceDate: '2027-06-20', goalTimeS: 14000, currentKmPerWeek: 60, longestRunKm: 25 };
+    const p = generatePlan(i);
+    const w = p.weeks.find((x) => x.days === 7 && x.sessions.some((s) => s.kind === 'quality')) as Week;
+    w.sessions = w.sessions.filter((s) => s.kind !== 'easy');
+    w.sessions.find((s) => s.kind === 'quality')?.steps.push({ zone: 'E', distanceM: 60_000 });
+    expect(validatePlan(p, i)).toEqual([{ week: w.index, rule: 'weekOverKm' }]);
+  });
+
+  it.each([['2Q', 80], ['cycle4', 80], ['cycle5', 80], ['final12', 100], ['final18', 130]] as const)('%s: finds 30 km of E added to any hard session of a full week, with the E runs of that week or without', (fmPlan, km) => {
+    let weeks = 0;
+    for (const longRunDay of [6, 5, 3, 0] as const) {
+      const i: PlanInput = { ...input, goal: 'FM', fmPlan, today: '2026-12-26', raceDate: '2027-05-02', goalTimeS: 14000, runsPerWeek: 5, currentKmPerWeek: km, longestRunKm: 30, longRunDay };
+      const made = generatePlan(i);
+      expect(validatePlan(made, i)).toEqual([]);
+      for (const [k, w] of made.weeks.entries()) {
+        if (w.days < 7 || w.index === 0 || k === made.weeks.length - 1) continue;
+        for (const [n, s] of w.sessions.entries()) for (const keepE of [true, false]) {
+          if (s.kind === 'easy') continue;
+          const p = structuredClone(made);
+          const broken = p.weeks[k] as Week;
+          broken.sessions[n]?.steps.push({ zone: 'E', distanceM: 30_000 });
+          if (!keepE) broken.sessions = broken.sessions.filter((x) => x.kind !== 'easy');
+          const added = broken.sessions.reduce((a, x) => a + printedKm(x), 0);
+          if (added <= w.km + 7) continue; // without its E runs the week may have room for them
+          weeks++;
+          const found = validatePlan(p, i).filter((v) => v.rule === 'sessionsOverWeek' || v.rule === 'weekOverKm');
+          expect(found.length, `long run ${longRunDay}, week ${w.index}, ${s.date}, ${keepE ? 'with' : 'without'} E runs`).toBeGreaterThan(0);
+        }
+      }
+    }
+    expect(weeks).toBeGreaterThan(50);
+  });
+
+  it('FM: the hard sessions of a calendar week that holds one of the next book week may pass its km by 4 km, 7 in the 5-week cycle; those of one book week not at all (CHOSEN)', () => {
+    const steps = (km: number): Step[] => [{ zone: 'E', distanceM: km * 1000 }];
+    // One 60 km week of two hard sessions, 3 weeks before the race; the book weeks start on the long-run day.
+    const over = (fmPlan: FmPlanId, km: number, longRunDay: Weekday) =>
+      validatePlan({ ...plan([week(0, 60, [[1, 'quality', steps(30)], [5, 'quality', steps(30 + km)]]), week(1, 90, []), week(2, 60, [])], 'FM'), raceDate: addDays(START, 21), fmPlan }, { ...input, longRunDay })
+        .filter((v) => v.week === 1 && (v.rule === 'weekOverKm' || v.rule === 'sessionsOverWeek')).map((v) => v.rule);
+    expect([over('2Q', 4, 5), over('2Q', 4.1, 5)]).toEqual([[], ['weekOverKm']]);
+    expect([over('cycle5', 7, 5), over('cycle5', 7.1, 5)]).toEqual([[], ['weekOverKm']]);
+    expect([over('2Q', 4, 1), over('2Q', 4.1, 1)]).toEqual([[], ['weekOverKm']]); // both of the next book week
+    expect([over('2Q', 0, 6), over('2Q', 0.1, 6)]).toEqual([[], ['sessionsOverWeek']]); // the long-run day after both: one book week
   });
 
   it('finds an E run under 30 min at the slow E pace; a run with walks is the book\'s (B17)', () => {
@@ -242,6 +290,10 @@ describe('validatePlan', () => {
     expect(at(10.5)).toEqual(['easyLongerThanLong']);
     expect(at(12, 'FM')).toEqual([]); // FM: the last long run, before the first one the runner's longest run
     expect(at(12.5, 'FM')).toEqual(['easyLongerThanLong']);
+    // HM Phase I allows a long run of 150 min, later 120 (about 19 km at VDOT 45): 21 km in a 100 km week.
+    const big = week(0, 100, [[2, 'easy', easyRun(21, false)]]);
+    expect(rules(plan([{ ...big, phase: 'I' }]))).toEqual([]);
+    expect(rules(plan([big]))).toEqual(['easyLongerThanLong']);
     const after = plan([week(0, 40), week(1, 40, [[2, 'easy', easyRun(9.5, false)]])], 'FM'); // the week before holds a 9 km long run
     expect(rules(after)).toEqual(['easyLongerThanLong']);
   });

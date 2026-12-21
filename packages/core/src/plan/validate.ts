@@ -1,4 +1,4 @@
-import { BASIC, EASY, FM_2Q, FM_CYCLE5, HM_Q_PER_WEEK, HM_SESSIONS, QUALITY_LIMITS, REP_CAPS, WEEK_KM_TOLERANCE } from '../rules';
+import { BASIC, CYCLE5_HARD_WEEK_KM_TOLERANCE, EASY, FM_2Q, FM_CYCLE5, FM_NEXT_BOOK_WEEK_KM_TOLERANCE, HM_Q_PER_WEEK, HM_SESSIONS, QUALITY_LIMITS, REP_CAPS, WEEK_KM_TOLERANCE } from '../rules';
 import { pacesForVdot } from '../paces';
 import { addDays, daysBetween, HARD_KINDS, printedKm, sessionKm, weekday, zoneKm } from './dates';
 import { easyCapKm } from './fill';
@@ -59,6 +59,21 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
   const tailStart = q1DateOf(FM_CYCLE5.tailWeeks, line);
   const isPrinted = (s: Session) => allPrinted || (plan.fmPlan === 'cycle5' && s.date >= tailStart);
 
+  // HM from a 48 km peak: up to the most the tables print in one session stands over the limits (owner 2026-12-21).
+  const hmPrinted = plan.goal === 'HM' && plan.peakKm >= HM_SESSIONS.printedFromPeakKm;
+  const isHard = (s: Session) => s.kind === 'quality' || s.kind === 'long';
+  const sum = (list: Session[], kmOf: (s: Session) => number) => list.reduce((a, s) => a + kmOf(s), 0);
+  const isFullWeek = (w: Week) => w.days === 7 && !w.sessions.some((s) => s.kind === 'race');
+  // The printed Q and long sessions of a full week fit in its km; else the plan is too big for the runner (owner 2026-12-20).
+  // FM: a printed share of P belongs to the printed week, so the sessions of its book week count, wherever the calendar cuts it.
+  const tooBig = plan.weeks.map((w, i) => {
+    if (!isFullWeek(w)) return false;
+    const from = q1DateOf(plan.weeks.length - i, line);
+    const to = addDays(from, 7);
+    const bookWeek = plan.goal === 'FM' ? all.map(({ s }) => s).filter((s) => s.date >= from && s.date < to) : w.sessions;
+    return (hmPrinted || bookWeek.some(isPrinted)) && sum(bookWeek.filter(isHard), printedKm) > w.km + KM_EPS;
+  });
+
   // One session per day.
   for (const { s, week } of all) {
     if ((byDate.get(s.date) ?? 0) > 1 && !out.some((v) => v.rule === 'oneSessionPerDay' && v.date === s.date)) {
@@ -70,7 +85,6 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
     // Paces of the week's training VDOT (FM book blocks), else the input's.
     const paces = pacesForVdot(w.vdot ?? input.vdot);
     const byTime = TIME_PLANS.includes(plan.fmPlan as FmPlanId);
-    const fullWeek = w.days === 7 && !w.sessions.some((s) => s.kind === 'race');
 
     // Every session lies on the days of its week.
     for (const s of w.sessions) {
@@ -79,8 +93,6 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
 
     const printed = w.sessions.some(isPrinted);
 
-    // HM from a 48 km peak: up to the most the tables print in one session stands over the limits (owner 2026-12-21).
-    const hmPrinted = plan.goal === 'HM' && plan.peakKm >= HM_SESSIONS.printedFromPeakKm;
     const { tS, mS, iS, rKm } = HM_SESSIONS.printedMax;
     const printedMaxKm = hmPrinted ? { T: tS / paces.T, M: mS / paces.M, I: iS / paces.I, R: rKm } : { T: 0, M: 0, I: 0, R: 0 };
     // The HM race week's T is sized by the peak week.
@@ -99,22 +111,21 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
       if (tooLongI) out.push({ week: w.index, date: s.date, rule: 'repTooLong' });
     }
 
-    // The printed Q and long sessions of a full week fit in its km; else the plan is too big for the runner (owner 2026-12-20).
-    // FM: a printed share of P belongs to the printed week, so the sessions of book week `w` count, wherever the calendar cuts it.
-    const isHard = (s: Session) => s.kind === 'quality' || s.kind === 'long';
-    const sum = (list: Session[], kmOf: (s: Session) => number) => list.reduce((a, s) => a + kmOf(s), 0);
-    const bookStart = q1DateOf(plan.weeks.length - i, line);
-    const bookEnd = addDays(bookStart, 7);
-    const bookWeek = plan.goal === 'FM' ? all.map(({ s }) => s).filter((s) => s.date >= bookStart && s.date < bookEnd) : w.sessions;
-    const tooBig = (hmPrinted || bookWeek.some(isPrinted)) && fullWeek && sum(bookWeek.filter(isHard), printedKm) > w.km + KM_EPS;
     // All sessions of a full week fit in its km, counted the same way where printed sessions decide. Time plans: the week's km is their sum.
-    // Left out: race week's first run when it stands in this week. FM hard sessions alone may pass the km (two book weeks meet here, or a
-    // 5-week cycle week has only its own limits), but then no E run is added.
+    // Left out: race week's first run when it stands in this week.
     const raceWeekRun = (s: Session) => s.kind === 'easy' && daysBetween(s.date, plan.raceDate) <= 7;
-    const kmOf = printed || hmPrinted ? printedKm : sessionKm;
-    const roomKm = plan.goal === 'FM' ? Math.max(w.km, sum(w.sessions.filter(isHard), kmOf)) : w.km;
-    if (tooBig) out.push({ week: w.index, rule: 'sessionsOverWeek' });
-    else if (!byTime && fullWeek && sum(w.sessions.filter((s) => !raceWeekRun(s)), kmOf) > roomKm + WEEK_KM_TOLERANCE + KM_EPS) out.push({ week: w.index, rule: 'weekOverKm' });
+    const own = w.sessions.filter((s) => !raceWeekRun(s));
+    // FM hard sessions alone may pass the km a little, then the plan adds no E run: in a 5-week cycle week the app sizes, and where
+    // this calendar week holds sessions of the next book week, whose km the table gives to the week after.
+    const hardOnly = plan.goal === 'FM' && own.every(isHard);
+    const nextBook = addDays(q1DateOf(plan.weeks.length - i, line), 7);
+    const holdsNextBook = plan.goal === 'FM' && own.some((s) => isHard(s) && s.date >= nextBook);
+    const tolerance = !hardOnly ? WEEK_KM_TOLERANCE
+      : plan.fmPlan === 'cycle5' && !printed ? CYCLE5_HARD_WEEK_KM_TOLERANCE
+      : holdsNextBook ? FM_NEXT_BOOK_WEEK_KM_TOLERANCE[plan.fmPlan === 'cycle5' ? 'cycle5' : 'other'] : WEEK_KM_TOLERANCE;
+    if (tooBig[i]) out.push({ week: w.index, rule: 'sessionsOverWeek' });
+    // A plan too big for the runner is found as such; where the calendar cuts its book weeks is not a second finding.
+    else if (!byTime && isFullWeek(w) && !(holdsNextBook && hardOnly && tooBig.includes(true)) && sum(own, printed || hmPrinted ? printedKm : sessionKm) > w.km + tolerance + KM_EPS) out.push({ week: w.index, rule: 'weekOverKm' });
 
     // Q per week by runs/week and phase.
     // A recovery week may end with the next book week's Q1: the calendar weeks count from the race, the book weeks from the long-run day.
