@@ -39,6 +39,7 @@ export function useNewResultScreen() {
   const { status, data, reload } = usePlanData();
   // Kept from the start: the reload after a save changes the newest entry while this screen is still open.
   // A link opened before the data is there has nothing to fill in, and goes to the Pace tab.
+  const [alone] = useState(() => !router.canGoBack());
   const [wrong] = useState(() => (editing && data?.vdotHistory[0]?.result ? data.vdotHistory[0] : null));
   const [badConditions, setBadConditions] = useState(wrong?.result?.badConditions ?? false);
   const [proposal, setProposal] = useState<Proposal | null>(null);
@@ -128,6 +129,7 @@ export function useNewResultScreen() {
     saving,
     error,
     onUpdate,
+    alone,
     // Opened from a link there is nothing to go back to.
     onClose: () => (router.canGoBack() ? router.back() : router.replace('/pace')),
   };

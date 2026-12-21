@@ -28,6 +28,7 @@ export function useCreatePlanScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const planData = usePlanData();
+  const [alone] = useState(() => !router.canGoBack()); // opened from a link: no screen below, so no way back
   const { values, getValues, edit, showsError } = useFormState<GoalValues>(
     () => getPlanDraft().goal ?? defaultGoal(),
     (goal) => patchPlanDraft({ goal }),
@@ -66,6 +67,7 @@ export function useCreatePlanScreen() {
     onRetry: planData.reload,
     hasVdot,
     notes,
+    onClose: alone ? () => router.replace('/today') : null,
     onToPace: () => router.dismissTo('/pace'), // navigate would stack a second set of tabs
     form: {
       goalOptions,

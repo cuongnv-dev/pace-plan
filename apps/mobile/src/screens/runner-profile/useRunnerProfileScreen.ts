@@ -120,6 +120,7 @@ export function useRunnerProfileScreen() {
     { value: 'no', label: t('profile.no') },
   ];
   const minutes = unit === 'min' ? parseNumber(values.longest) : null;
+  const showsHours = minutes !== null && minutes >= 60 && minutes <= PLAN_INPUT_LIMITS.longestRunMin.max;
   const isFm = goal?.goal === 'FM';
   const form = {
     km: values.km,
@@ -133,7 +134,7 @@ export function useRunnerProfileScreen() {
     onUnitChange: (longestUnit: 'km' | 'min') => edit({ longestUnit }), // keeps the typed text, only its meaning changes
     longestLabel: unit === 'km' ? t('profile.longestKm') : t('profile.longestMin'),
     longest: values.longest,
-    longestHint: minutes !== null && minutes >= 60 ? formatMinutes(minutes) : undefined,
+    longestHint: showsHours ? formatMinutes(minutes) : undefined,
     longestError: fieldError('longest', 'km'),
     onLongestChange: (longest: string) => edit({ longest }, 'longest'),
     runsOptions: RUNS.filter((n) => n <= maxRuns).map((n) => ({ value: String(n), label: String(n) })),

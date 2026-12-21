@@ -54,6 +54,17 @@ describe('readProfile', () => {
     expect(read({ km: '15', longest: '10', fastWorkouts: false }, fm)).toMatchObject({ ok: false, errors: {}, blocks: ['fmKmTooLow'] });
   });
 
+  it.each([['', 'notNumber'], ['12', undefined], ['400', 'longestRunOutOfRange']])('too few km say so as soon as the km are typed, with %j as the longest run (A5)', (longest, error) => {
+    const r = read({ km: '4', longest });
+    expect(r).toMatchObject({ ok: false, blocks: ['hmKmTooLow'] });
+    if (error) expect(r).toMatchObject({ errors: { longest: error } });
+  });
+
+  it('no km, no minimum to check', () => {
+    expect(read({ km: '', longest: '5' })).toMatchObject({ blocks: [] });
+    expect(read({ km: '201', longest: '5' })).toMatchObject({ errors: { km: 'kmOutOfRange' }, blocks: [] });
+  });
+
   it('a date that rolled past the window goes to blocks', () => {
     const r = readProfile(base, { ...hm, raceDate: new Date(2027, 0, 1, 12) }, 50, TODAY);
     expect(r).toMatchObject({ ok: false, blocks: ['raceTooSoon'] });

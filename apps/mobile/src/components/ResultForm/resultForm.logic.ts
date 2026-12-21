@@ -69,8 +69,12 @@ export function resultValues({ distanceM, durationS, date }: RaceResult): FormVa
  * so "14500" shows "1:45:00". When backspace removes a colon, the digit before it goes too.
  */
 export function formatDurationInput(next: string, prev: string): string {
-  let digits = next.replace(/\D/g, '');
-  if (next.length < prev.length && digits === prev.replace(/\D/g, '')) digits = digits.slice(0, -1);
+  const onlyDigits = (text: string) => text.replace(/\D/g, '');
+  let digits = onlyDigits(next);
+  if (next.length === prev.length - 1 && digits === onlyDigits(prev)) {
+    const colon = [...prev].findIndex((char, i) => char !== next[i]);
+    digits = onlyDigits(prev.slice(0, colon)).slice(0, -1) + onlyDigits(prev.slice(colon));
+  }
   digits = digits.slice(0, 6);
   if (digits.length <= 2) return digits;
   const ss = digits.slice(-2);

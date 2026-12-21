@@ -207,6 +207,10 @@ describe('RunnerProfileScreen', () => {
     await choose(LONGEST, 'Phút');
     await fireEvent.changeText(screen.getByLabelText(LONGEST_MIN), '150');
     expect(screen.getByText('2 giờ 30 phút')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText(LONGEST_MIN), '300');
+    expect(screen.getByText('5 giờ')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText(LONGEST_MIN), '301'); // refused, so no estimate of it (A53)
+    expect(screen.queryByText(/giờ/)).toBeNull();
   });
 
   it('a form-level block (too few km for an HM) shows its text', async () => {

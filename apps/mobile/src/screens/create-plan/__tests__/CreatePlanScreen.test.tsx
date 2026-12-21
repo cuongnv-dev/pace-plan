@@ -5,7 +5,7 @@ import { setPendingResult } from '@/data/pendingResult';
 
 import CreatePlanScreen from '../CreatePlanScreen';
 
-const mockRouter = { replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn() };
+const mockRouter = { replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn(), canGoBack: jest.fn(() => true) };
 let mockFocus: () => void = () => {};
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
@@ -166,6 +166,17 @@ describe('CreatePlanScreen', () => {
     expect(screen.queryByLabelText('Thời gian mục tiêu')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Về Pace' }));
     expect(mockRouter.dismissTo).toHaveBeenCalledWith('/pace');
+  });
+
+  it.each(['ready', 'error'])('opened from a link (%s), with no screen below, "Đóng" goes to Today (A82)', async (status) => {
+    mockPlanData = { ...READY, status };
+    const view = await render(<CreatePlanScreen />);
+    expect(screen.queryByRole('button', { name: 'Đóng' })).toBeNull();
+    await view.unmount();
+    mockRouter.canGoBack.mockReturnValueOnce(false);
+    await render(<CreatePlanScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Đóng' }));
+    expect(mockRouter.replace).toHaveBeenCalledWith('/today');
   });
 
   it('loading shows "Đang tải…", an error offers "Thử lại"', async () => {

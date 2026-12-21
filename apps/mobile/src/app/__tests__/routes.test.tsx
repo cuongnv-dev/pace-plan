@@ -42,6 +42,17 @@ describe('routes', () => {
     expect(screen.queryByText('Hôm nay')).toBeNull();
   });
 
+  it.each([
+    ['signed out', null, 'Pace'],
+    ['signed in', { access_token: 't', user: { id: 'u1' } } as Session, 'Hôm nay'],
+  ])('%s, an unknown link says so, and "Đóng" opens the app (A83)', async (_name, session, home) => {
+    signedIn(session);
+    await renderRouter(APP_DIR, { initialUrl: '/nothing/here' });
+    expect(await screen.findByRole('header', { name: 'Không tìm thấy trang' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Đóng' }));
+    expect(await screen.findByRole('header', { name: home })).toBeOnTheScreen();
+  });
+
   it('signed in, / shows the four tabs', async () => {
     signedIn({ access_token: 't', user: { id: 'u1' } } as Session);
     await renderRouter(APP_DIR, { initialUrl: '/' });

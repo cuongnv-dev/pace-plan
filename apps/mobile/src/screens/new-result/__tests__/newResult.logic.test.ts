@@ -51,6 +51,10 @@ describe('initialValues', () => {
     expect(initialValues({ distance: 'HM', date: '2026-12-13' })).toEqual({ distance: 'HM', date: new Date(2026, 11, 13) });
   });
 
+  it.each<[string | string[]]>([['NaN-NaN-NaN'], [['2026-12-01', '2026-12-02']], [['2026-12-01']], ['+002026-12-01'], ['2026-12-01T00:00']])('takes no date from %j (A52)', (date) => {
+    expect(initialValues({ date })).toEqual({});
+  });
+
   it('leaves out what is missing or not valid, so the form keeps its defaults', () => {
     expect(initialValues({})).toEqual({});
     for (const date of ['hôm qua', '2026-02-30', '2026-13-01', '2026-2-3']) expect(initialValues({ distance: '7K', date })).toEqual({});

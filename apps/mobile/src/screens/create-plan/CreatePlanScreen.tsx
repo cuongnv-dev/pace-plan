@@ -8,11 +8,13 @@ import { useCreatePlanScreen } from './useCreatePlanScreen';
 
 export default function CreatePlanScreen() {
   const { t } = useTranslation();
-  const { status, onRetry, hasVdot, notes, onToPace, form, canContinue, onContinue } = useCreatePlanScreen();
+  const { status, onRetry, hasVdot, notes, onClose, onToPace, form, canContinue, onContinue } = useCreatePlanScreen();
+  const close = onClose ? <Button label={t('page.close')} onPress={onClose} variant="secondary" /> : null;
   if (status) {
     return (
       <View style={styles.screen}>
         <StatusView status={status} onRetry={onRetry} />
+        {close ? <ActionBar>{close}</ActionBar> : null}
       </View>
     );
   }
@@ -52,6 +54,7 @@ export default function CreatePlanScreen() {
       </ScrollView>
       <ActionBar>
         <Button label={hasVdot ? t('createPlan.next') : t('createPlan.toPace')} onPress={hasVdot ? onContinue : onToPace} disabled={hasVdot && !canContinue} />
+        {close}
       </ActionBar>
     </KeyboardAvoidingView>
   );

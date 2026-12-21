@@ -70,6 +70,7 @@ const pending = () => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockRouter.canGoBack.mockReturnValue(true);
   mockParams = {};
   current(30);
   save.mockResolvedValue({ ok: true });
@@ -169,6 +170,24 @@ describe('NewResultScreen: the form', () => {
     await render(<NewResultScreen />);
     expect(screen.getByRole('radio', { name: '5K' })).toBeChecked();
     expect(button('Tính')).toBeDisabled();
+  });
+
+  it.each(['ready', 'error'])('opened from a link (%s), with no screen below, "Đóng" goes to Pace (A82)', async (status) => {
+    mockPlanData.status = status;
+    const view = await render(<NewResultScreen />);
+    expect(screen.queryByRole('button', { name: 'Đóng' })).toBeNull();
+    await view.unmount();
+    mockRouter.canGoBack.mockReturnValue(false);
+    await render(<NewResultScreen />);
+    await fireEvent.press(button('Đóng'));
+    expect(mockRouter.replace).toHaveBeenCalledWith('/pace');
+  });
+
+  it('a proposal has its own way out, so it brings no second "Đóng"', async () => {
+    mockRouter.canGoBack.mockReturnValue(false);
+    current(5);
+    await calculate(T54);
+    expect(screen.getAllByRole('button', { name: 'Đóng' })).toHaveLength(1);
   });
 
   it('a link with a distance and a date fills them in', async () => {

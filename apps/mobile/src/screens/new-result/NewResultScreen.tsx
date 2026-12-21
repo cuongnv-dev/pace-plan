@@ -11,12 +11,14 @@ export default function NewResultScreen() {
   const { t } = useTranslation();
   const {
     status, onRetry, nothingToUpdate, editing, form, badConditions, onToggleBadConditions, canCalculate, onCalculate,
-    proposal, scrollRef, onProposalLayout, saving, error, onUpdate, onClose,
+    proposal, scrollRef, onProposalLayout, saving, error, onUpdate, alone, onClose,
   } = useNewResultScreen();
+  const close = alone ? <Button key="close" label={t('newResult.close')} onPress={onClose} variant="secondary" /> : null;
   if (status) {
     return (
       <View style={styles.screen}>
         <StatusView status={status} onRetry={onRetry} />
+        {close ? <ActionBar>{close}</ActionBar> : null}
       </View>
     );
   }
@@ -57,6 +59,7 @@ export default function NewResultScreen() {
           <FieldError text={form.resultError} />
         ) : null}
         {editing ? <Button key="cancel" label={t('newResult.cancel')} onPress={onClose} variant="secondary" disabled={saving} /> : null}
+        {editing || proposal ? null : close}
         {/* Always here and last: the button under the finger must not turn into another one between two taps. */}
         <Button key="calculate" label={t('newResult.calculate')} onPress={onCalculate} disabled={!canCalculate} />
       </ActionBar>

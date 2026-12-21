@@ -52,6 +52,7 @@ export function readPersonal(v: PersonalValues, today: IsoDate): { personal: Pro
     return n !== null && inRange(n, PERSONAL_LIMITS.weightKg) ? Math.round(n * 10) / 10 : null;
   });
   const heightCm = optional('heightCm', 'height', (t) => (/^\d+$/.test(t) && inRange(Number(t), PERSONAL_LIMITS.heightCm) ? Number(t) : null));
-  const displayName = v.name.trim().slice(0, PERSONAL_LIMITS.nameMaxLength) || null;
+  // By code points, as the database counts them: a cut by `slice` can leave half an emoji, which it refuses.
+  const displayName = Array.from(v.name.trim()).slice(0, PERSONAL_LIMITS.nameMaxLength).join('') || null;
   return { personal: { displayName, birthYear, sex: v.sex, weightKg, heightCm }, errors };
 }

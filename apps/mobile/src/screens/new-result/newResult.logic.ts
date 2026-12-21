@@ -46,11 +46,12 @@ export function proposalView(
 }
 
 /** The form values a link gives; anything that is not a distance choice or a real ISO day is left out. */
-export function initialValues({ distance = '', date = '' }: { distance?: string; date?: string }): Partial<FormValues> {
+export function initialValues({ distance, date }: { distance?: string | string[]; date?: string | string[] }): Partial<FormValues> {
   const choice = [...RACES, 'custom' as const].find((d) => d === distance);
-  const day = fromIsoDate(date);
+  // A parameter given twice comes as a list.
+  const day = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? fromIsoDate(date) : null;
   return {
     ...(choice && { distance: choice }),
-    ...(toIsoDate(day) === date && { date: day }), // "2026-02-30" reads back as another day
+    ...(day && toIsoDate(day) === date && { date: day }), // "2026-02-30" reads back as another day
   };
 }
