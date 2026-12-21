@@ -27,8 +27,8 @@ export function planOptions(s: FmSuggestion, input: PlanInput, t: TFunction): Pl
     const p = { km, weeks, plan: suggestedName };
     if (s.pickedBy === 'noFast') return t('planChoice.notMain.noFast');
     if (s.pickedBy === 'lowKm') return t('planChoice.notMain.lowKm', p);
-    // fallback: Basic, as no other plan both suits the runner's base and fits their weeks
-    if (s.pickedBy === 'fallback' || id === 'basic') return t('planChoice.notMain.basic', p);
+    // fallback: Basic, as no other plan both suits the runner's base and fits their weeks; steady: the 4-week cycle, for that base
+    if (s.pickedBy === 'fallback' || s.pickedBy === 'steady' || id === 'basic') return t('planChoice.notMain.basic', p);
     if (id === 'final18Time' && s.default === 'final18') return t('planChoice.notMain.final18Time');
     if (s.pickedBy === 'final18') return t('planChoice.notMain.final18', p);
     return t('planChoice.notMain.window', p); // longWindow, shortWindow

@@ -66,6 +66,14 @@ describe('PlanChoiceScreen', () => {
     expect(within(card('Cơ bản')).getByText('6 tuần qua chưa tập bài tốc độ')).toBeOnTheScreen();
   });
 
+  it('suggests Chu kỳ 4 tuần to a runner steady for 4-5 weeks, 18 weeks to race', async () => {
+    patchPlanDraft({ input: fm({ consistentWeeks: '4-5' }) });
+    await render(<PlanChoiceScreen />);
+    expect(checked()).toEqual(['Chu kỳ 4 tuần']);
+    expect(within(card('Chu kỳ 4 tuần')).getByText('Bạn đã chạy đều từ 4 tuần')).toBeOnTheScreen();
+    expect(within(card('Chu kỳ 5 tuần')).getByText('Với nền tập hiện tại, "Chu kỳ 4 tuần" hợp hơn.')).toBeOnTheScreen();
+  });
+
   it('writes the weekly km with a decimal comma in the reasons', async () => {
     patchPlanDraft({ input: fm({ currentKmPerWeek: 32.5, longestRunKm: 20, longestRunMin: undefined }) });
     await render(<PlanChoiceScreen />);

@@ -79,6 +79,7 @@ const vi = {
       shortWindow: 'Còn {{weeks}} tuần đến ngày đua',
       consistent: 'Đã chạy đều từ 4 tuần trở lên',
       fiveRuns: 'Chạy {{runs}} buổi mỗi tuần',
+      steady: 'Bạn đã chạy đều từ 4 tuần',
       fallback: 'Hợp với nhiều trình độ',
     },
     notMain: {
