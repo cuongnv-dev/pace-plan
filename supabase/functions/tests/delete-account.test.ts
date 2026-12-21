@@ -1,41 +1,14 @@
 // Integration test against the local stack (`npx supabase start`): run with `npm run test:functions`.
-import { execSync } from 'node:child_process';
-import { createHmac } from 'node:crypto';
-
-import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-const env: Record<string, string> = Object.fromEntries(
-  execSync('npx supabase status -o env', { stdio: ['ignore', 'pipe', 'ignore'] })
-    .toString()
-    .split('\n')
-    .filter((line) => line.includes('='))
-    .map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1).replace(/^"|"$/g, '')]),
-);
+import { admin, env, qaUser } from './local';
+
 const FUNCTION_URL = `${env.API_URL}/functions/v1/delete-account`;
 const TABLES = ['results', 'vdot_history', 'plans', 'planned_sessions', 'run_logs'] as const;
-const admin = createClient(env.API_URL, env.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
-
-const b64url = (value: string | Buffer) => Buffer.from(value).toString('base64url');
-// Email login is off (spec 5), so the test signs the user's access token with the local JWT secret.
-function accessToken(userId: string) {
-  const now = Math.floor(Date.now() / 1000);
-  const head = `${b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))}.${b64url(
-    JSON.stringify({ sub: userId, role: 'authenticated', aud: 'authenticated', iat: now, exp: now + 600 }),
-  )}`;
-  return `${head}.${b64url(createHmac('sha256', env.JWT_SECRET).update(head).digest())}`;
-}
 
 /** A user with one row in every table, written as that user (RLS on). */
-async function userWithData(email: string) {
-  const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true });
-  if (error) throw error;
-  const id = data.user.id;
-  const token = accessToken(id);
-  const db = createClient(env.API_URL, env.ANON_KEY, {
-    auth: { persistSession: false },
-    global: { headers: { Authorization: `Bearer ${token}` } },
-  });
+async function userWithData() {
+  const { id, db, token } = await qaUser();
   const result = await db.from('results').insert({ user_id: id, distance_m: 5000, duration_s: 1157, result_date: '2026-12-01', source: 'pace' }).select('id').single();
   if (result.error) throw result.error;
   const vdot = await db.from('vdot_history').insert({ user_id: id, vdot: 52, result_id: result.data.id });
@@ -68,13 +41,12 @@ async function rowCounts(userId: string) {
 
 const none = Object.fromEntries(TABLES.map((t) => [t, 0]));
 const one = Object.fromEntries(TABLES.map((t) => [t, 1]));
-const stamp = Date.now();
 let a: { id: string; token: string };
 let b: { id: string; token: string };
 
 beforeAll(async () => {
-  a = await userWithData(`delete-a-${stamp}@test.local`);
-  b = await userWithData(`delete-b-${stamp}@test.local`);
+  a = await userWithData();
+  b = await userWithData();
 });
 // a is gone when the delete test passes; deleting again only matters after a failure.
 afterAll(async () => {
