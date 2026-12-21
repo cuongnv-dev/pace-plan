@@ -163,8 +163,10 @@ export const generateFm = (input: PlanInput, program: FmSource): Plan => {
         });
       }
       const used = out.reduce((a, s) => a + sessionKm(s), 0);
-      const longRef = out.find((s) => s.kind === 'long') ?? longs.at(-1);
-      const built = [...out, ...easyFill(km - used, eRuns, minE, easyCapKm(longRef, input))];
+      const long = out.find((s) => s.kind === 'long');
+      // Without a long run: the one this week would allow, at least the 30-min minimum, as HM (owner 2026-12-21).
+      const maxE = long ? easyCapKm(long, input) : Math.max(minE, longCap(cw.start, km));
+      const built = [...out, ...easyFill(km - used, eRuns, minE, maxE)];
       // Time plans: the staircase only budgets the E runs; the week's km is what its sessions hold (owner 2026-12-15).
       if (program.byTime) km = Math.floor(built.reduce((a, x) => a + sessionKm(x), 0));
       sessions.push(...built);

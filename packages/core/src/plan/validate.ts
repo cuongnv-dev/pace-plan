@@ -140,13 +140,12 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
       all.some(({ s: o }) => o.kind === 'long' && [2, 3].includes(Math.abs(daysBetween(s.date, o.date))));
     if (plan.goal === 'FM' && long && qs.length === 2 && !qs.some(nearLong)) out.push({ week: w.index, rule: 'q2Spacing' });
 
-    // No E run longer than this week's long run (owner 2026-12-11). Without one: HM the long run its km allow, at least the
-    // 30-min minimum (owner 2026-12-19); FM and week 0 the last long run, else the input's longest run.
+    // No E run longer than this week's long run (owner 2026-12-11). Without one: the long run the week would allow, at least the
+    // 30-min minimum (HM owner 2026-12-19, FM 2026-12-21); week 0 the input's longest run.
     // Race-week E runs are the book's minutes, and so are Basic's before its first long run and a run with walks.
-    const lastLong = longRuns.filter((s) => s.date < w.start).at(-1);
     const maxEasyKm = !long && plan.fmPlan === 'basic' ? Infinity
-      : long || plan.goal === 'FM' || w.phase === 'pre' ? easyCapKm(long ?? lastLong, input)
-      : Math.max(minEasyRunKm(paces.E.slow), longRunKm({ goal: 'HM', weekKm: w.km, eSlowSecPerKm: paces.E.slow, longestRecentKm: input.longestRunKm, hmPhaseI: w.phase === 'I' }));
+      : long || w.phase === 'pre' ? easyCapKm(long, input)
+      : Math.max(minEasyRunKm(paces.E.slow), longRunKm({ goal: plan.goal, fmPlan: plan.fmPlan, weekKm: w.km, eSlowSecPerKm: paces.E.slow, longestRecentKm: longestRecentKm(longRuns, w.start, input), hmPhaseI: w.phase === 'I' }));
     const minEasyKm = metresIn(EASY.minMinutes * 60, paces.E.slow) / 1000;
     for (const s of w.sessions.filter((x) => x.kind === 'easy')) {
       const walks = s.steps.some((st) => st.zone === 'W' || st.recovery === 'walk');

@@ -298,14 +298,20 @@ describe('validatePlan', () => {
     const at = (km: number, goal: Plan['goal'] = 'HM') => rules(plan([week(0, 40, [[2, 'easy', easyRun(km, false)]])], goal));
     expect(at(10)).toEqual([]); // HM: 25% of 40 km
     expect(at(10.5)).toEqual(['easyLongerThanLong']);
-    expect(at(12, 'FM')).toEqual([]); // FM: the last long run, before the first one the runner's longest run
+    expect(at(12, 'FM')).toEqual([]); // FM: 30% of 40 km
     expect(at(12.5, 'FM')).toEqual(['easyLongerThanLong']);
     // HM Phase I allows a long run of 150 min, later 120 (about 19 km at VDOT 45): 21 km in a 100 km week.
     const big = week(0, 100, [[2, 'easy', easyRun(21, false)]]);
     expect(rules(plan([{ ...big, phase: 'I' }]))).toEqual([]);
     expect(rules(plan([big]))).toEqual(['easyLongerThanLong']);
-    const after = plan([week(0, 40), week(1, 40, [[2, 'easy', easyRun(9.5, false)]])], 'FM'); // the week before holds a 9 km long run
-    expect(rules(after)).toEqual(['easyLongerThanLong']);
+    // FM: the long run this week would allow, not the 9 km of the week before (owner 2026-12-21).
+    const after = (km: number, fmPlan?: FmPlanId) => rules({ ...plan([week(0, 40), week(1, 80, [[2, 'easy', easyRun(km, false)]]), week(2, 40), week(3, 40)], 'FM'), fmPlan }).filter((r) => r === 'easyLongerThanLong');
+    expect([after(13, 'cycle5'), after(13.5, 'cycle5')]).toEqual([[], ['easyLongerThanLong']]); // 110% of the runner's 12 km
+    const printed = Math.floor((2 * 150 * 60) / P.E.slow) / 2; // a plan that prints its long runs has the 150 min only
+    expect([after(printed, '2Q'), after(printed + 0.5, '2Q')]).toEqual([[], ['easyLongerThanLong']]);
+    const at30 = (km: number) => rules(plan([week(0, 10, [[2, 'easy', easyRun(km, false)]])], 'FM')).filter((r) => r === 'easyLongerThanLong');
+    const min = minEasyRunKm(P.E.slow);
+    expect([at30(min), at30(min + 0.5)]).toEqual([[], ['easyLongerThanLong']]); // 30% of 10 km is under the 30-min minimum
   });
 
   it('finds an I rep over 5 min where the app sizes the session; the 1000 m HM cells print stand (B17)', () => {
