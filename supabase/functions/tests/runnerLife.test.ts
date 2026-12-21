@@ -26,6 +26,8 @@ vi.mock('@/auth/supabase', () => ({
   get supabase() { return phone.db; },
   storedSession: () => ({ user: { id: phone.userId } }),
 }));
+vi.mock('@/auth/auth', () => ({ leaveIfAccountGone: async () => {} }));
+vi.mock('@/auth/readStored', () => import('../../../apps/mobile/src/auth/readStored'));
 vi.mock('@/monitoring/errors', () => ({ reportFailure: (...a: unknown[]) => console.error('reportFailure', ...a) }));
 vi.mock('@/i18n/isoDate', () => import('../../../apps/mobile/src/i18n/isoDate'));
 vi.mock('expo-sqlite/localStorage/install', () => ({}));

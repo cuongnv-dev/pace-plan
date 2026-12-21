@@ -13,6 +13,7 @@ const phone = vi.hoisted(() => ({ db: null as unknown, codes: [] as unknown[] })
 vi.mock('@/auth/supabase', () => ({
   get supabase() { return phone.db; },
 }));
+vi.mock('@/auth/auth', () => ({ leaveIfAccountGone: async () => {} }));
 vi.mock('@/monitoring/errors', () => ({ reportFailure: (_kind: string, { code }: { code?: string }) => phone.codes.push(code) }));
 
 import { addRuns, deleteRuns, fillRuns, linkRuns, loadRuns, moveAnswers } from '../../../apps/mobile/src/data/runsApi';
