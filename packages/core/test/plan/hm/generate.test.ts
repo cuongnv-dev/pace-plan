@@ -70,6 +70,15 @@ describe('book order and weekdays', () => {
     }
   });
 
+  it('timed jogs do not make a week too small for its printed amounts (owner 2026-12-21)', () => {
+    const input: PlanInput = { ...base, today: '2026-12-21', raceDate: '2027-03-15', vdot: 58, currentKmPerWeek: 48, longestRunKm: 16 }; // 12 weeks, Monday race
+    const p = generatePlan(input);
+    expect(validatePlan(p, input)).toEqual([]);
+    const t20 = Math.floor((1200 / pacesForVdot(58).T) * 1000) / 1000; // 5.3 km
+    expect(zoneKm(on(p, '2027-02-11') as Session, 'T')).toBeCloseTo(t20);
+    expect(zoneKm(on(p, '2027-02-14') as Session, 'T')).toBeCloseTo(t20); // the long run with M and T
+  });
+
   it('the first long run is 25% of the week, whatever the longest recent run (owner 2026-12-21)', () => {
     const p = generatePlan({ ...base, currentKmPerWeek: 40, longestRunKm: 6 });
     const first = sessions(p).find((s) => s.kind === 'long');

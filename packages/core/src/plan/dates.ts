@@ -27,7 +27,10 @@ export const stepKm = ({ distanceM = 0, repeat = 1, recoveryM = 0 }: Step, recov
   (distanceM * repeat + recoveryM * recoveries) / 1000;
 /** Km a runner covers who follows the session, each recovery taken included. */
 export const sessionKm = ({ steps }: Session): number => steps.reduce((sum, step, i) => sum + stepKm(step, recoveryCount(steps, i)), 0);
-/** Km without timed recoveries and the recovery after the last rep: only for the check that a plan is too big (owner 2026-12-21). */
+/**
+ * Km without timed recoveries and the recovery after the last rep, for the rules that must not move with them (owner 2026-12-21):
+ * the printed sessions of a week against its km (HM fit, `sessionsOverWeek`) and the longest recent run of the 110% rule.
+ */
 export const printedKm = ({ steps }: Session): number => steps.reduce((sum, step) => sum + stepKm(step.recoveryS ? { ...step, recoveryM: 0 } : step), 0);
 /** Km of `zone` reps in a session (jogs between reps are E). */
 export const zoneKm = (s: Session, zone: StepZone): number =>

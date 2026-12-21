@@ -1,5 +1,5 @@
 import { BASIC, EASY, LONG_RUN, QUALITY_LIMITS, REP_CAPS } from '../rules';
-import { daysBetween, sessionKm } from './dates';
+import { daysBetween, printedKm, sessionKm } from './dates';
 import type { FmPlanId, Goal, IsoDate, Plan, PlanInput, Recovery, Session, Step, Week } from './types';
 
 /** Float tolerance for km and seconds sums: a value equal to a limit stays within it. */
@@ -63,12 +63,12 @@ export const longRunKm = ({ goal, fmPlan, weekKm, eSlowSecPerKm, longestRecentKm
 
 /**
  * Longest run of the 6 weeks before `date` (spec 7.3): earlier long runs, plus the input's longest run while
- * `date` is within 6 weeks of today; the input's run alone when there is none.
+ * `date` is within 6 weeks of today; the input's run alone when there is none. Runs count by `printedKm`.
  */
 export const longestRecentKm = (longRuns: Session[], date: IsoDate, input: Pick<PlanInput, 'today' | 'longestRunKm'>): number => {
   const recent = longRuns
     .filter((s) => daysBetween(s.date, date) > 0 && daysBetween(s.date, date) <= LONG_RUN.recentDays)
-    .map(sessionKm);
+    .map(printedKm);
   if (daysBetween(input.today, date) <= LONG_RUN.recentDays) recent.push(input.longestRunKm);
   return recent.length ? Math.max(...recent) : input.longestRunKm;
 };

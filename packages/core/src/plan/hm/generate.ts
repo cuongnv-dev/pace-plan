@@ -1,7 +1,7 @@
 import { RACE_DISTANCE_M } from '../../distances';
 import { pacesForVdot } from '../../paces';
 import { HM_Q_PER_WEEK, HM_RUNS, HM_SESSIONS, HM_WEEKS, type HmDayCode, type HmWeekSpec } from '../../rules';
-import { addDays, sessionKm, weekday } from '../dates';
+import { addDays, printedKm, sessionKm, weekday } from '../dates';
 import { addStridesNear, buildWeek0, easyCapKm, easyDays, easyFill, type EDay } from '../fill';
 import { kmForMinutes, longRunKm, minEasyRunKm } from '../limits';
 import { easyRun } from '../templates';
@@ -108,7 +108,7 @@ export const generateHmPlan = (input: PlanInput): Plan => {
       if (code === 'race') return 0;
       if (typeof code === 'number') return kmForMinutes(code, eSlow);
       const s = hmSession(code, { ...ctx, printed: true });
-      return s.kind === 'easy' ? 0 : sessionKm({ date, ...s });
+      return s.kind === 'easy' ? 0 : printedKm({ date, ...s });
     };
     const printed = peak >= HM_SESSIONS.printedFromPeakKm && (native === 24 || placed.reduce((sum, p) => sum + codeKm(p), 0) + minE <= km);
 

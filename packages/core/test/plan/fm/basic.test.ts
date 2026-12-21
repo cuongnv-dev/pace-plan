@@ -130,7 +130,7 @@ describe('generatePlan FM (Basic, Table 14.2)', () => {
     const i = { ...basic, vdot: 30 };
     const plan = generatePlan(i);
     expect(validatePlan(plan, i)).toEqual([]);
-    expect(plan.weeks.at(-4)?.sessions.find((s) => s.kind === 'long')?.steps[0]).toEqual({ zone: 'E', distanceM: 17000 }); // book wk 4
+    expect(plan.weeks.at(-4)?.sessions.find((s) => s.kind === 'long')?.steps[0]).toEqual({ zone: 'E', distanceM: 16500 }); // book wk 4; the earlier run without the walks between its reps
     expect(plan.warnings).toEqual(['mOverCap']); // wk 3: 2 h 15 at M
   });
 

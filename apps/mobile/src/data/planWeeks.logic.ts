@@ -51,8 +51,9 @@ const weekDone = (start: IsoDate, sessions: Session[], plan: Plan, today: IsoDat
   const raceTied = raceId !== null && runs.some((r) => r.sessionId === raceId);
   const counted = raceTied ? runs : runs.filter((r) => r.date !== plan.raceDate || r.sessionId !== null || r.freeRun);
   const runKm = start <= today ? weekRunKm(start, counted, raceId) : 0;
-  const km = formatKm(Math.round(runKm * 10) * 100);
-  if (km === '0') return null;
+  const shownM = Math.round(runKm * 10) * 100;
+  if (!shownM) return null;
+  const km = formatKm(shownM);
   const planned = sessionsKm({ sessions });
   return planned ? t('plan.done', { km, planned: weekSessionsKm({ sessions }), percent: Math.round((runKm / planned) * 100) }) : t('plan.doneUnplanned', { km });
 };

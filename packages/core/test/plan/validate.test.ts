@@ -141,6 +141,16 @@ describe('validatePlan', () => {
     expect(check(week(0, 40, big), 'basic')).toEqual([]);
   });
 
+  it('that check leaves out the timed jogs and the jog after the last rep, so no runner loses a plan by them (owner 2026-12-21)', () => {
+    const jogs: Step = { zone: 'I', distanceM: 1000, repeat: 5, recoveryS: 180, recoveryM: 500, recovery: 'jog' };
+    const reps: Step = { zone: 'R', distanceM: 200, repeat: 4, recoveryM: 200 };
+    const over = (km: number, steps: Step[]) =>
+      rules({ ...plan([week(0, km, [[2, 'quality', steps], [6, 'long', easyRun(26, false)]])], 'FM'), fmPlan: '2Q' }).filter((r) => r === 'sessionsOverWeek');
+    expect(over(33, [...easyRun(2, false), jogs])).toEqual([]); // 33 km, and 2 km of jogs
+    expect(over(32, [...easyRun(2, false), jogs])).toEqual(['sessionsOverWeek']);
+    expect(over(31, [reps, { zone: 'T', distanceM: 3600 }])).toEqual([]); // 26 + 1.4 + 3.6 km, and 0.2 km after the last rep
+  });
+
   it('allows M up to 30% of a week under 64 km, and 20% from 64 km (DANIELS p354)', () => {
     const m = (km: number): Day => [3, 'quality', [{ zone: 'M', distanceM: km * 1000 }]];
     const days = (km: number): Day[] => [CLEAN[1] as Day, m(km), CLEAN[3] as Day, CLEAN[4] as Day];
