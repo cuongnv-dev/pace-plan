@@ -135,6 +135,8 @@ export const REP_CAPS = {
 
 /** `validatePlan`: the sessions of a full week may pass its km by this much, the rounding of a week and of the jogs in it. [CHOSEN; owner 2026-12-21] */
 export const WEEK_KM_TOLERANCE = 1;
+/** The same for a 5-week cycle week the app sizes that has no E run: its hard sessions alone pass the km by at most 1.3 km (measured, only above VDOT 75), and no rule says which one gives way. [CHOSEN] */
+export const CYCLE5_HARD_WEEK_KM_TOLERANCE = 1.5;
 
 /** Shortest E run: 30 min at the slow E pace, rounded up to 0.5 km. [DANIELS p83 Fig 4.1] spec 7.3 */
 export const EASY = { minMinutes: 30, roundKm: 0.5 } as const;

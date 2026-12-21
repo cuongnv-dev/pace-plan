@@ -1,4 +1,4 @@
-import { BASIC, EASY, FM_2Q, FM_CYCLE5, HM_Q_PER_WEEK, HM_SESSIONS, QUALITY_LIMITS, REP_CAPS, WEEK_KM_TOLERANCE } from '../rules';
+import { BASIC, CYCLE5_HARD_WEEK_KM_TOLERANCE, EASY, FM_2Q, FM_CYCLE5, HM_Q_PER_WEEK, HM_SESSIONS, QUALITY_LIMITS, REP_CAPS, WEEK_KM_TOLERANCE } from '../rules';
 import { pacesForVdot } from '../paces';
 import { addDays, daysBetween, HARD_KINDS, printedKm, sessionKm, zoneKm } from './dates';
 import { easyCapKm } from './fill';
@@ -95,12 +95,12 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
     // The printed Q and long sessions of a full week fit in its km; else the plan is too big for the runner (owner 2026-12-20).
     const hardKm = w.sessions.filter((s) => s.kind === 'quality' || s.kind === 'long').reduce((a, s) => a + printedKm(s), 0);
     // All sessions of a full week fit in its km, counted the same way where printed sessions decide. Time plans: the week's km is their sum.
-    // Left out: race week's first run when it stands in this week, and a 5-week cycle week without an E run, whose sessions have their own limits only.
+    // Left out: race week's first run when it stands in this week.
     const raceWeekRun = (s: Session) => s.kind === 'easy' && daysBetween(s.date, plan.raceDate) <= 7;
     const allKm = w.sessions.filter((s) => !raceWeekRun(s)).reduce((a, s) => a + (printed || hmPrinted ? printedKm(s) : sessionKm(s)), 0);
-    const ownLimitsOnly = plan.fmPlan === 'cycle5' && !printed && !w.sessions.some((s) => s.kind === 'easy');
+    const tolerance = plan.fmPlan === 'cycle5' && !printed && !w.sessions.some((s) => s.kind === 'easy') ? CYCLE5_HARD_WEEK_KM_TOLERANCE : WEEK_KM_TOLERANCE;
     if ((printed || hmPrinted) && fullWeek && hardKm > w.km + KM_EPS) out.push({ week: w.index, rule: 'sessionsOverWeek' });
-    else if (!byTime && !ownLimitsOnly && fullWeek && allKm > w.km + WEEK_KM_TOLERANCE + KM_EPS) out.push({ week: w.index, rule: 'weekOverKm' });
+    else if (!byTime && fullWeek && allKm > w.km + tolerance + KM_EPS) out.push({ week: w.index, rule: 'weekOverKm' });
 
     // Q per week by runs/week and phase.
     const q = w.sessions.filter((s) => isQ(s, plan.goal)).length;

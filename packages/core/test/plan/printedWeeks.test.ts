@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addDays, daysBetween, generatePlan, pacesForVdot, sessionKm, validatePlan, weekday,
+  addDays, daysBetween, generatePlan, pacesForVdot, printedKm, sessionKm, validatePlan, weekday,
   type FmPlanId, type Plan, type PlanInput, type RunsPerWeek, type Session, type Step, type Violation, type ViolationRule, type Week, type Weekday, type ZonePaces,
 } from '../../src/index';
 import { FINAL18_KM, FINAL18_RACE_KM, FINAL18_RACE_TIME, FINAL18_TIME } from '../../src/plan/fm/final18Tables';
@@ -220,7 +220,7 @@ const hmPrinted = (input: PlanInput, n: number): HmPrinted[] => {
     [23, 7, 'long', [e(halfKmDown(90, E.slow))], true],
     [24, 4, 'quality', [ten, ...Array.from({ length: 3 }, () => ({ z: 'T', m: 1600, rest: 'rest 120s' })), ten], true],
   ];
-  const jogs = (steps: Rep1[]) => steps.reduce((a, s, i) => a + s.m + (s.z === 'R' && steps[i + 1]?.z === 'R' ? s.m : s.z === 'I' ? metresIn(2, E.slow) : 0), 0); // R jogs its own distance, I jogs 2 min, also before the R
+  const jogs = (steps: Rep1[]) => steps.reduce((a, s, i) => a + s.m + (s.z === 'R' && steps[i + 1]?.z === 'R' ? s.m : 0), 0); // R jogs its own distance; the timed I jogs do not count for the fit (spec 7.3)
   const make = (date: string) => ([week, , kind, steps]: [number, number, string, Rep1[], boolean]) => ({ week, date, line: `${kind}: ${steps.map(text).join(' + ')}`, m: jogs(steps) });
   return [
     ...fromLong.map((x) => make(addDays(l22, -7 * (22 - x[0]) + x[1]))(x)),
@@ -247,7 +247,7 @@ const hmCheck = (input: PlanInput, plan: Plan): { problems: string[]; count: HmC
     const others = hard.filter((s) => !mine.some((b) => b.date === s.date));
     // Before a Sunday race, race week's first 45-min run stands in this week: it is the one E run.
     const oneE = weekday(input.raceDate) === 6 && end === addDays(input.raceDate, -7) ? halfKmUp(45, pacesForVdot(input.vdot).E.slow) : minE;
-    const need = [...others.map((s) => sessionKm(s) * 1000), ...mine.map((b) => b.m)].reduce((a, b) => a + b, 0) + oneE;
+    const need = [...others.map((s) => printedKm(s) * 1000), ...mine.map((b) => b.m)].reduce((a, b) => a + b, 0) + oneE;
     if (plan.peakKm < 48 || (need > w.km * 1000 && w.index < plan.weeks.length)) { count.fallback += cut.length; fallbackWeeks.push(...new Set(cut.map((b) => b.week))); }
     else if (hard.length >= (input.runsPerWeek === 3 ? 2 : 3)) count.dropped += cut.length;
     else problems.push(...cut.map((b) => { const s = at(b.date); return `book week ${b.week} ${b.date}, ${w.km} km\n  book ${b.line}\n  plan ${s ? planLine(s) : 'nothing'}`; }));

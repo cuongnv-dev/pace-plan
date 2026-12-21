@@ -32,7 +32,8 @@ export function newRuns(stored: SyncedRun[], incoming: SyncedRun[]): SyncedRun[]
  * `sessionId` and `freeRun`. Each answer goes to one run, because a session holds one run.
  */
 export function keepAnswers(deleted: RunLog[], added: SyncedRun[]): RunLog[] {
-  const answered = deleted.filter((r) => r.sessionId !== null || r.freeRun);
+  // A pick wins over a release, whatever the order.
+  const answered = [...deleted.filter((r) => r.sessionId !== null), ...deleted.filter((r) => r.sessionId === null && r.freeRun)];
   return added.map((r) => {
     const i = answered.findIndex((d) => sameRun(d, r));
     const [from] = i === -1 ? [] : answered.splice(i, 1);
