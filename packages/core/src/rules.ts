@@ -414,7 +414,7 @@ export const WARM_UP_BELOW_KM = 4;
 export const RUN_SYNC = {
   /** Two workouts are one run when they overlap by more than this share of the shorter one. [CHOSEN; owner 2026-12-19] */
   sameRunOverlap: 0.5,
-  /** Of two copies of one run, one more than this many times as long as the other always stays. [CHOSEN; owner 2026-12-21] */
+  /** Of two copies of one run, one with more than this many times the km of the other always stays. [CHOSEN 2026-12-21; "twice as long" is the owner's, the measure in km is not] */
   longerCopy: 2,
   /** A shorter run is never tied to a session by itself. [CHOSEN; owner 2026-12-21] */
   minTiedM: 500,

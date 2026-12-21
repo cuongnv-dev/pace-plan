@@ -19,8 +19,8 @@ const sameRun = (a: Span, b: Span): boolean => {
   const overlapMs = Math.min(a.endMs, b.endMs) - Math.max(a.startMs, b.startMs);
   return overlapMs > Math.min(lengthMs(a), lengthMs(b)) * RUN_SYNC.sameRunOverlap;
 };
-/** Of two copies of one run, this one always stays. */
-const muchLonger = (a: Span, b: Span): boolean => lengthMs(a) > lengthMs(b) * RUN_SYNC.longerCopy;
+/** Of two copies of one run, this one always stays. By km: a watch stopped late has a longer time, not a more complete run. */
+const muchLonger = (a: SyncedRun, b: SyncedRun): boolean => a.distanceM > b.distanceM * RUN_SYNC.longerCopy;
 
 /**
  * One run per copy (spec 7.6): `added` are the incoming runs to store, `replaced` the stored ones that a much longer copy
@@ -36,14 +36,14 @@ export function newRuns<S extends SyncedRun>(stored: S[], incoming: SyncedRun[])
   const kept = new Set<SyncedRun>();
   const added: SyncedRun[] = [];
   while (left.length) {
-    // The first run without a much longer copy; the longest run never has one, so there always is a first.
-    const best = left.find((r) => !left.some((l) => sameRun(l, r) && muchLonger(l, r))) as (typeof left)[number];
+    // The first run without a much longer copy; the run with the most km never has one, so there always is a first.
+    const best = left.find((r) => !left.some((l) => sameRun(l, r) && muchLonger(l.run, r.run))) as (typeof left)[number];
     kept.add(best.run);
     if (!best.isStored) added.push(best.run);
     left = left.filter((r) => {
       if (r.run.uuid === best.run.uuid) return false;
       if (!sameRun(best, r)) return true;
-      return best.isStored && r.isStored && !muchLonger(best, r); // two stored ones of about the same length both stay
+      return best.isStored && r.isStored && !muchLonger(best.run, r.run); // two stored ones of about the same length both stay
     });
   }
   return { added, replaced: stored.filter((r) => !kept.has(r)) };

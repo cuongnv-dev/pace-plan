@@ -458,8 +458,8 @@ function memoryFake() {
 }
 
 describe('a much longer copy of a stored run (A107)', () => {
-  // 1 minute of a run that another app has from start to end.
-  const stub = run('STUB', 5, { endMs: new Date(2027, 0, 5, 6, 1).getTime(), durationS: 60, distanceM: 200 });
+  // The first 3 km of a run that another app has from start to end.
+  const stub = run('STUB', 5, { endMs: new Date(2027, 0, 5, 6, 18).getTime(), durationS: 1080, distanceM: 3000 });
   const long = stored('long', 5);
   const answers = [{ sessionId: 7, freeRun: false }, { sessionId: null, freeRun: true }];
   const withStub = async (answer: Partial<RunLog>) => {
@@ -509,12 +509,28 @@ describe('a much longer copy of a stored run (A107)', () => {
   });
 
   it('stored by an older app without its end: the end read now counts', async () => {
-    load.mockResolvedValue({ ok: true, runs: [{ ...stored('part', 5), endedAt: null, durationS: 600, sessionId: 7 }] });
-    // The part ran 10 minutes within 40; the other copy lasts 50 minutes, not twice as long.
-    reads([run('PART', 5, { durationS: 600, endMs: new Date(2027, 0, 5, 6, 40).getTime() }), run('LONG', 5)]);
+    const part = run('PART', 5, { durationS: 600, distanceM: 2000, endMs: new Date(2027, 0, 5, 6, 40).getTime() });
+    const fake = memoryFake();
+    fake.rows.set('part', { ...stored('part', 5), endedAt: null, durationS: 600, distanceM: 2000, sessionId: 7 });
+    fake.save(part);
+    fake.save(run('LONG', 5, { startMs: new Date(2027, 0, 5, 6, 15).getTime(), endMs: new Date(2027, 0, 5, 7, 5).getTime() })); // without that end: two runs
     await syncHealth('u1', PLAN, true);
-    for (const call of [add, move, remove]) expect(call).not.toHaveBeenCalled();
-    expect(fill).toHaveBeenCalledTimes(1);
+    expect([...fake.rows.values()]).toMatchObject([{ uuid: 'long', sessionId: 7 }]);
+  });
+
+  it.each([
+    ['3 km, paused after 18 minutes', { durationS: 1080, distanceM: 3000 }],
+    ['10.1 km without a heart rate, from a watch stopped late', { durationS: 7200, distanceM: 10100, avgHr: null }],
+  ])('a copy that ended after 120 minutes with %s: the stored 10 km stay, with their pick', async (_n, over) => {
+    const fake = memoryFake();
+    fake.save(run('WHOLE', 5));
+    await syncHealth('u1', PLAN);
+    fake.rows.set('whole', { ...(fake.rows.get('whole') as RunLog), sessionId: 7 });
+    fake.save(run('OTHER', 5, { ...over, endMs: new Date(2027, 0, 5, 8).getTime() }));
+    for (const full of [false, true]) {
+      await syncHealth('u1', PLAN, full);
+      expect([...fake.rows.values()]).toEqual([{ ...stored('whole', 5), sessionId: 7 }]);
+    }
   });
 });
 

@@ -39,7 +39,7 @@ describe('newRuns', () => {
   it('without an end, as in runs stored before, the run lasts its duration', () =>
     expect(added([run({ ...paused, endedAt: null })], [second])).toHaveLength(1));
 
-  describe('one copy more than twice as long as the other: the longer one stays (owner 2026-12-21, A107)', () => {
+  describe('one copy with more than twice the km of the other: the longer one stays (owner 2026-12-21, A107)', () => {
     const long = run({ uuid: 'long', durationS: 3600, avgHr: null, distanceM: 10000 });
     const stub = run({ uuid: 'stub', durationS: 1080, distanceM: 3000 });
     const half = run({ uuid: 'half', durationS: 1800, distanceM: 5000 });
@@ -53,13 +53,20 @@ describe('newRuns', () => {
       expect(ids(newRuns([stub], [long]))).toEqual({ added: ['long'], replaced: ['stub'] });
       expect(ids(newRuns([long], [stub]))).toEqual({ added: [], replaced: [] });
     });
-    it('exactly twice as long: as before, the stored one, then the one with a heart rate', () => {
+    it('exactly twice the km: as before, the stored one, then the one with a heart rate', () => {
       expect(ids(newRuns([half], [long]))).toEqual({ added: [], replaced: [] });
       expect(ids(newRuns([], [long, half]))).toEqual({ added: ['half'], replaced: [] });
     });
-    it('the length counts the pauses, not the km or the time run', () => {
-      const paused = { ...long, durationS: 1100, distanceM: 3000, endedAt: '2027-01-05T00:00:00.000Z' };
-      expect(ids(newRuns([stub], [paused]))).toEqual({ added: ['long'], replaced: ['stub'] });
+    it('the km count, not the time: a copy that lasted longer never takes the place of a whole run', () => {
+      const whole = run({ uuid: 'whole', durationS: 3000, distanceM: 10000, sessionId: 7 });
+      const end = '2027-01-05T01:00:00.000Z'; // 120 minutes after the start
+      const paused = run({ uuid: 'other', durationS: 1080, distanceM: 3000, endedAt: end });
+      const forgotten = run({ uuid: 'other', durationS: 7200, distanceM: 10100, endedAt: end, avgHr: null });
+      for (const other of [paused, forgotten]) {
+        expect(ids(newRuns([whole], [other]))).toEqual({ added: [], replaced: [] });
+        expect(ids(newRuns([], [other, whole]))).toEqual({ added: ['whole'], replaced: [] });
+      }
+      expect(ids(newRuns([paused], [whole]))).toEqual({ added: ['whole'], replaced: ['other'] });
     });
     it('both stored, as a cut sync or two phones leave them: the short one goes; two of about the same length stay', () => {
       expect(ids(newRuns([stub, long], [long, stub]))).toEqual({ added: [], replaced: ['stub'] });
@@ -70,16 +77,29 @@ describe('newRuns', () => {
       expect(ids(newRuns([stub, main], [long]))).toEqual({ added: [], replaced: [] });
     });
 
+    const sync = (stored: SyncedRun[], read: SyncedRun[]) => {
+      const { added: more, replaced } = newRuns(stored, read);
+      return [...stored.filter((r) => !replaced.includes(r)), ...more];
+    };
+    it.each([
+      ['a chain of three', [stub, run({ uuid: 'middle', durationS: 2400, distanceM: 7000 }), run({ uuid: 'top', durationS: 5400, distanceM: 15000 })], 'top'],
+      ['a whole run and two parts of it', [stub, run({ uuid: 'end', startedAt: at('23:25'), durationS: 1500, distanceM: 4000 }), long], 'long'],
+      ['3 km that lasted longer, and 10 km', [run({ uuid: 'slow', durationS: 7200, distanceM: 3000 }), long], 'long'],
+    ])('%s: the same one stays, in whatever order they come', (_n, runs, stays) => {
+      const orders = (xs: RunLog[]): RunLog[][] => (xs.length < 2 ? [xs] : xs.flatMap((x) => orders(xs.filter((y) => y !== x)).map((rest) => [x, ...rest])));
+      for (const order of orders(runs)) {
+        expect(sync([], order).map((r) => r.uuid)).toEqual([stays]);
+        expect(order.reduce<SyncedRun[]>((stored, r) => sync(stored, [r]), []).map((r) => r.uuid)).toEqual([stays]);
+        expect(order.reduce<SyncedRun[]>((stored, _r, i) => sync(stored, order.slice(0, i + 1)), []).map((r) => r.uuid)).toEqual([stays]);
+      }
+    });
+
     it('the same runs read again change nothing, whatever was stored and in whatever order they came', () => {
       let seed = 7;
       const int = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
       for (let round = 0; round < 3000; round++) {
         const all = Array.from({ length: 2 + int(5) }, (_, i) =>
-          run({ uuid: `r${i}`, startedAt: new Date(Date.parse(at('22:00')) + int(90) * 60_000).toISOString(), durationS: 60 * (1 + int(90)), distanceM: 1000 + int(9000), avgHr: int(2) ? 150 : null }));
-        const sync = (stored: SyncedRun[], read: SyncedRun[]) => {
-          const { added: more, replaced } = newRuns(stored, read);
-          return [...stored.filter((r) => !replaced.includes(r)), ...more];
-        };
+          run({ uuid: `r${i}`, startedAt: new Date(Date.parse(at('22:00')) + int(90) * 60_000).toISOString(), durationS: 60 * (1 + int(90)), distanceM: 1000 * int(8), avgHr: int(2) ? 150 : null }));
         const once = sync(newRuns([], all.slice(0, int(3))).added, all);
         expect(newRuns(once, [...all].reverse())).toEqual({ added: [], replaced: [] });
         expect(newRuns(once, all.slice(0, 2))).toEqual({ added: [], replaced: [] }); // the other phone has only some of them
