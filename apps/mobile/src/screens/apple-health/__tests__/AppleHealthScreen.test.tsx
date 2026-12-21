@@ -16,7 +16,7 @@ jest.mock('@/data/HealthSyncProvider', () => ({ useHealthSync: () => mockHealth 
 const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
 const CONSENT =
-  'PacePlan đọc các buổi chạy từ ngày đầu giáo án: quãng đường, thời gian, giờ bắt đầu và nhịp tim trung bình. Dữ liệu được lưu trên máy chủ của PacePlan tại Sydney, Úc, chỉ để đối chiếu với giáo án. PacePlan không ghi gì vào Apple Health.';
+  'PacePlan đọc các buổi chạy từ ngày đầu giáo án: quãng đường, thời gian, giờ bắt đầu, giờ kết thúc và nhịp tim trung bình. Dữ liệu được lưu trên máy chủ của PacePlan tại Sydney, Úc, chỉ để đối chiếu với giáo án. PacePlan không ghi gì vào Apple Health.';
 const NO_RUNS =
   'Chưa thấy buổi chạy nào từ Thứ Hai 4 tháng 1, ngày đầu giáo án. Nếu bạn đã chạy từ ngày đó, hãy kiểm tra Cài đặt > Quyền riêng tư & Bảo mật > Sức khỏe > PacePlan và bật tất cả các mục.';
 const EMPTY =

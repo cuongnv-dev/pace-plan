@@ -42,6 +42,7 @@ export const PAGES: Record<PageName, Page> = {
         body: email,
       },
     ],
+    links: ['health'],
   },
   privacy: {
     title: 'Chính sách quyền riêng tư',
@@ -49,7 +50,7 @@ export const PAGES: Record<PageName, Page> = {
     sections: [
       {
         heading: 'Dữ liệu chúng tôi lưu',
-        body: 'Email từ tài khoản Google hoặc Apple bạn dùng để đăng nhập; với Google, cả tên và ảnh đại diện. Với Apple, bạn có thể ẩn email thật. Kết quả chạy bạn nhập, kể cả dấu "Điều kiện xấu (nóng, dốc, gió, ốm)"; VDOT; mục tiêu, thông tin tập luyện và giáo án; thời điểm bạn đồng ý với lưu ý khi tạo giáo án. Tên trong hồ sơ, năm sinh, giới tính, cân nặng và chiều cao chỉ được lưu khi bạn nhập. Khi bạn kết nối Apple Health: quãng đường, thời gian, giờ bắt đầu và nhịp tim trung bình của các buổi chạy trong thời gian của giáo án. Mỗi buổi chạy còn có mã riêng của Apple Health và bài tập bạn đã chọn để ghép, hoặc ghi nhận là bạn đã bỏ ghép. Khi bạn đăng nhập, máy chủ cũng lưu địa chỉ IP và thông tin thiết bị của phiên đăng nhập.',
+        body: 'Email từ tài khoản Google hoặc Apple bạn dùng để đăng nhập; với Google, cả tên và địa chỉ ảnh đại diện. Với Apple, bạn có thể ẩn email thật. Kết quả chạy bạn nhập, kể cả dấu "Điều kiện xấu (nóng, dốc, gió, ốm)"; VDOT; mục tiêu, thông tin tập luyện và giáo án; thời điểm bạn đồng ý với lưu ý khi tạo giáo án. Tên trong hồ sơ, năm sinh, giới tính, cân nặng và chiều cao chỉ được lưu khi bạn nhập. Khi bạn kết nối Apple Health: quãng đường, thời gian, giờ bắt đầu, giờ kết thúc và nhịp tim trung bình của các buổi chạy trong thời gian của giáo án. Mỗi buổi chạy còn có mã riêng của Apple Health. Nếu bạn tự ghép hoặc bỏ ghép một buổi chạy, lựa chọn đó cũng được lưu. Khi bạn đăng nhập, máy chủ cũng lưu địa chỉ IP và thông tin thiết bị của phiên đăng nhập.',
       },
       {
         heading: 'Dùng để làm gì',
@@ -61,15 +62,26 @@ export const PAGES: Record<PageName, Page> = {
       },
       {
         heading: 'Báo lỗi và thống kê',
-        body: 'Khi ứng dụng gặp lỗi, Sentry nhận báo cáo gồm loại máy, phiên bản iOS, ngôn ngữ, múi giờ, vị trí lỗi trong ứng dụng và các yêu cầu mạng ngay trước đó, không kèm nội dung. PostHog đếm số lần mở ứng dụng, lưu giáo án, cập nhật VDOT, đồng bộ và ghép buổi chạy, kèm loại máy, phiên bản iOS và kích thước màn hình. Hai dịch vụ này phân biệt các máy bằng mã riêng của máy hoặc của lần cài đặt, không gắn với tài khoản của bạn; vì vậy dữ liệu này không bị xóa khi bạn xóa tài khoản. Chúng không nhận tên, email, kết quả chạy, chỉ số VDOT, dữ liệu từ Apple Health hay thông tin cá nhân trong hồ sơ của bạn, và được cài đặt để không lưu địa chỉ IP. Dữ liệu báo lỗi và thống kê được lưu tại Liên minh châu Âu.',
+        body: 'Khi ứng dụng gặp lỗi, Sentry nhận báo cáo gồm nội dung lỗi, vị trí lỗi trong ứng dụng, phiên bản ứng dụng, loại máy, phiên bản iOS, ngôn ngữ, múi giờ, tình trạng máy (bộ nhớ trống, pin, hướng màn hình, nhiệt độ) và địa chỉ các yêu cầu mạng ngay trước đó, không kèm dữ liệu được gửi hay nhận. PostHog đếm số lần mở ứng dụng, lưu giáo án, cập nhật VDOT, đồng bộ và ghép buổi chạy, kèm loại máy, phiên bản iOS và kích thước màn hình. Hai dịch vụ này phân biệt các máy bằng mã riêng của máy hoặc của lần cài đặt, không gắn với tài khoản của bạn; vì vậy dữ liệu này không bị xóa khi bạn xóa tài khoản. Chúng không nhận tên, email, kết quả chạy, chỉ số VDOT, dữ liệu từ Apple Health hay thông tin cá nhân trong hồ sơ của bạn, và được cài đặt để không lưu địa chỉ IP. Dữ liệu báo lỗi và thống kê được lưu tại Liên minh châu Âu.',
       },
       {
         heading: 'Cập nhật ứng dụng',
-        body: 'Mỗi lần mở, ứng dụng hỏi Expo xem có bản cập nhật không. Expo nhận và lưu địa chỉ IP, thông tin về phiên bản ứng dụng và bản cập nhật, cùng một mã ngẫu nhiên của lần cài đặt, không gắn với tài khoản của bạn. Nếu ứng dụng bị dừng vì lỗi khi khởi động, Expo cũng nhận nội dung lỗi đó và xóa sau ba ngày. Dữ liệu này có thể được lưu ngoài Liên minh châu Âu.',
+        body: 'Khi mở và khi quay lại sau ít nhất một giờ, ứng dụng hỏi Expo xem có bản cập nhật không. Expo nhận và lưu địa chỉ IP, thông tin về phiên bản ứng dụng và bản cập nhật, cùng một mã ngẫu nhiên của lần cài đặt, không gắn với tài khoản của bạn. Nếu ứng dụng bị dừng vì lỗi khi khởi động, Expo cũng nhận nội dung lỗi đó và xóa sau ba ngày. Dữ liệu này có thể được lưu ngoài Liên minh châu Âu.',
       },
       {
         heading: 'Lưu ở đâu',
-        body: `Trên máy chủ của Supabase tại ${serverRegion}. Mỗi tài khoản chỉ đọc được dữ liệu của chính mình. Khi bạn đang tạo giáo án, mục tiêu, thông tin tập luyện, VDOT và kết quả chạy vừa nhập còn được giữ trên điện thoại đến khi bạn lưu giáo án hoặc đăng xuất.`,
+        body: `Trên máy chủ của Supabase tại ${serverRegion}. Mỗi tài khoản chỉ đọc được dữ liệu của chính mình. Khi bạn đang tạo giáo án, mục tiêu, thông tin tập luyện, VDOT và kết quả chạy vừa nhập còn được giữ trên điện thoại đến khi bạn lưu giáo án hoặc đăng xuất. Phiên đăng nhập được giữ trên điện thoại đến khi bạn đăng xuất. Thông tin về lần đồng bộ Apple Health gần nhất được giữ trên điện thoại cả sau khi đăng xuất, đến khi bạn xóa tài khoản trên điện thoại đó.`,
+      },
+      // Sources: the providers' own documents, read on 2026-12-21; the longest time of their standard plans.
+      {
+        heading: 'Lưu trong bao lâu',
+        body: [
+          'Dữ liệu trong tài khoản được lưu đến khi bạn xóa tài khoản, kể cả các giáo án cũ đã được thay. Khi bạn xóa tài khoản, dữ liệu bị xóa khỏi cơ sở dữ liệu ngay. Nếu có bản sao lưu, dữ liệu còn trong đó tối đa 30 ngày. Nhật ký máy chủ được giữ tối đa 90 ngày.',
+          'Sentry giữ báo cáo lỗi tối đa 90 ngày, rồi xóa bản sao lưu trong 14 ngày tiếp theo.',
+          'PostHog giữ số liệu thống kê tối đa 7 năm, rồi cần thêm tối đa khoảng ba tháng để xóa hết.',
+          'Expo xóa nội dung lỗi khi khởi động sau ba ngày. Expo không công bố số ngày giữ địa chỉ IP và mã của lần cài đặt, chỉ cho biết không giữ lâu hơn mức cần thiết.',
+          'Supabase, Sentry, PostHog và Expo xử lý dữ liệu theo điều khoản và chính sách riêng mà họ công bố.',
+        ].join('\n'),
       },
       {
         heading: 'Quyền của bạn',

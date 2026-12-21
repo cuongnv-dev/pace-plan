@@ -92,6 +92,12 @@ describe('PageScreen', () => {
     }
   });
 
+  it('the terms link to the health note they ask to read (A65)', async () => {
+    await show('terms');
+    await fireEvent.press(screen.getByRole('button', { name: PAGES.health.title }));
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/page/health');
+  });
+
   it('without an email there is no email button', async () => {
     CONTACT.email = null;
     await show('about');
