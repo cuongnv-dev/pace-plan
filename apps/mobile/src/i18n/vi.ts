@@ -373,7 +373,8 @@ const vi = {
     saveNetwork: 'Không có kết nối mạng. Kiểm tra mạng rồi thử lại.',
     distanceInvalid: 'Nhập số km, ví dụ 21,1',
     distanceOutOfRange: 'Quãng đường phải từ {{minKm}} km đến {{maxKm}} km',
-    durationInvalid: 'Nhập đủ phút và giây, ví dụ 2530 thành 25:30',
+    durationInvalid: 'Nhập đủ phút và giây (giây dưới 60), ví dụ 2530 thành 25:30', // 75:30 is a time too
+    durationInvalidHours: 'Nhập đủ giờ, phút và giây (phút và giây dưới 60), ví dụ 14500 thành 1:45:00',
     durationOutOfRange: 'Thời gian phải từ {{min}} đến {{max}}. Từ 1 giờ trở lên, gõ cả giờ, ví dụ 14500 thành 1:45:00',
     vdotOutOfRange: 'PacePlan chưa hỗ trợ thành tích này. Nếu cự ly và thời gian đã đúng, hãy thử lại khi có kết quả nhanh hơn.',
     vdotTooHigh: 'PacePlan chưa hỗ trợ thành tích này. Hãy kiểm tra lại cự ly và thời gian.',

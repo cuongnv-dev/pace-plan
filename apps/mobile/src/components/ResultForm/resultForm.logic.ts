@@ -9,7 +9,7 @@ export type FormValues = { distance: DistanceChoice; customKm: string; duration:
 
 export type FormErrors = {
   distance?: 'distanceInvalid' | 'distanceOutOfRange';
-  duration?: 'durationInvalid' | 'durationOutOfRange';
+  duration?: 'durationInvalid' | 'durationInvalidHours' | 'durationOutOfRange';
   result?: 'vdotOutOfRange' | 'vdotTooHigh' | 'dateInFuture';
 };
 
@@ -36,7 +36,7 @@ export function readForm(values: FormValues, today: Date): FormRead {
   if (distanceM === null || durationS === null) {
     const errors: FormErrors = {};
     if (distanceM === null) errors.distance = 'distanceInvalid';
-    if (durationS === null) errors.duration = 'durationInvalid';
+    if (durationS === null) errors.duration = /:.*:/.test(values.duration) ? 'durationInvalidHours' : 'durationInvalid';
     return { ok: false, errors };
   }
   const result = { distanceM, durationS, date: toIsoDate(values.date) };

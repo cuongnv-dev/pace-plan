@@ -252,7 +252,7 @@ describe('facts in the texts', () => {
 
   it('typing the digits of an example gives the time it promises', () => {
     const examples = ALL.flatMap(([key, text]) => [...text.matchAll(/(\d{3,6}) thành ([\d:]+)/g)].map(([, typed, shown]) => ({ key, typed, shown })));
-    expect(examples).toHaveLength(5);
+    expect(examples).toHaveLength(6);
     for (const { key, typed, shown } of examples)
       expect([key, [...typed].reduce((text, digit) => formatDurationInput(text + digit, text), '')]).toEqual([key, shown]);
     for (const text of [vi.form.customKmHint, vi.errors.distanceInvalid]) expect(parseKm(/[\d,]+$/.exec(text)?.[0] ?? '')).toBe(21_100);

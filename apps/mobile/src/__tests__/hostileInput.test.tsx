@@ -157,12 +157,13 @@ type Expected = Record<Value, string | null>;
 const title = (v: string) => (v.length > 20 ? `${v.slice(0, 3)}… (${v.length})` : JSON.stringify(v));
 
 const TIME = 'Thời gian';
-const TIME_SYNTAX = 'Nhập đủ phút và giây, ví dụ 2530 thành 25:30';
+const TIME_SYNTAX = 'Nhập đủ phút và giây (giây dưới 60), ví dụ 2530 thành 25:30'; // 62:55 is a time: only the seconds have a limit
+const LONG_TIME_SYNTAX = 'Nhập đủ giờ, phút và giây (phút và giây dưới 60), ví dụ 14500 thành 1:45:00';
 const TIME_RANGE = 'Thời gian phải từ 3:30 đến 6:00:00. Từ 1 giờ trở lên, gõ cả giờ, ví dụ 14500 thành 1:45:00';
 const TOO_SLOW = 'PacePlan chưa hỗ trợ thành tích này. Nếu cự ly và thời gian đã đúng, hãy thử lại khi có kết quả nhanh hơn.';
 const TOO_FAST = 'PacePlan chưa hỗ trợ thành tích này. Hãy kiểm tra lại cự ly và thời gian.';
-/** Typed into a time field: the text it keeps and the error. `range` is the text for a time out of bounds, `syntax` for missing digits. */
-const timeCases = (range: string, syntax: string): [Value, string, string | null][] => [
+/** Typed into a time field: the text it keeps and the error. `range` is the text for a time out of bounds, `syntax` for missing digits, `longSyntax` with hours. */
+const timeCases = (range: string, syntax: string, longSyntax = syntax): [Value, string, string | null][] => [
   ['', '', null],
   ['   ', '', null],
   ['0', '0', syntax],
@@ -170,8 +171,8 @@ const timeCases = (range: string, syntax: string): [Value, string, string | null
   ['1e9', '19', syntax],
   ['1000000000', '10:00:00', range],
   ['٣٠', '', null],
-  ['21,0975', '21:09:75', syntax],
-  ['21.0975', '21:09:75', syntax],
+  ['21,0975', '21:09:75', longSyntax],
+  ['21.0975', '21:09:75', longSyntax],
   ['21,,5', '2:15', range],
   ['1 giờ 45', '1:45', range],
   [LONG_TEXT, '', null],
@@ -198,7 +199,17 @@ describe.each([
     mockPlanData.data = planData({ vdot: 50, vdotHistory: [{ id: 1, vdot: 50, appliedOn: toIsoDate(day(-100)), result }] });
   });
 
-  it.each(timeCases(TIME_RANGE, TIME_SYNTAX).map((c) => [title(c[0]), ...c] as const))('time %s', async (_, value, kept, error) => {
+  it.each([
+    ['2575', '25:75', TIME_SYNTAX],
+    ['17500', '1:75:00', LONG_TIME_SYNTAX],
+  ])('time %s has all its digits, but is no time', async (value, kept, error) => {
+    await render(<Screen />);
+    await type(TIME, value);
+    expect(field(TIME).props.value).toBe(kept);
+    expect(errorOf(TIME)).toBe(error);
+  });
+
+  it.each(timeCases(TIME_RANGE, TIME_SYNTAX, LONG_TIME_SYNTAX).map((c) => [title(c[0]), ...c] as const))('time %s', async (_, value, kept, error) => {
     await render(<Screen />);
     await choose('Cự ly', '10K');
     await type(TIME, value);
