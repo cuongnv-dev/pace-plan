@@ -126,6 +126,17 @@ describe('connected', () => {
     expect(announce.mock.calls).toEqual([[said]]);
   });
 
+  it('stopping after a sync announces nothing more, also when the plan has ended', async () => {
+    jest.setSystemTime(new Date(2027, 4, 10));
+    mockHealth = { ...ON, syncing: true };
+    const view = await render(<AppleHealthScreen />);
+    mockHealth = ON;
+    await view.rerender(<AppleHealthScreen />);
+    mockHealth = OFF;
+    await view.rerender(<AppleHealthScreen />);
+    expect(announce.mock.calls).toEqual([[`${LAST_SYNC}. ${FINISHED}`]]);
+  });
+
   it('a sync that fails announces only its error', async () => {
     mockHealth = { ...ON, syncing: true };
     const view = await render(<AppleHealthScreen />);

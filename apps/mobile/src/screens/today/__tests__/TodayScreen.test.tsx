@@ -143,6 +143,20 @@ describe('TodayScreen', () => {
     expect(screen.getByRole('header', { name: 'Hôm nay' })).toBeOnTheScreen();
   });
 
+  it('a new version that is pending while the plan loads is announced only once its banner shows', async () => {
+    load(hm);
+    const ready = mockPlanData;
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    announce.mockClear();
+    jest.mocked(useUpdates).mockReturnValue({ isUpdatePending: true } as never);
+    mockPlanData = { ...ready, status: 'loading', data: null };
+    const view = await render(<TodayScreen />);
+    expect(announce).not.toHaveBeenCalled();
+    mockPlanData = ready;
+    await view.rerender(<TodayScreen />);
+    expect(announce.mock.calls).toEqual([['Có bản mới']]);
+  });
+
   it('a downloaded new version shows a banner, and its button restarts the app into it (owner 2026-12-20)', async () => {
     const plan = load(hm);
     goTo(plan.weeks[0].sessions[0].date);

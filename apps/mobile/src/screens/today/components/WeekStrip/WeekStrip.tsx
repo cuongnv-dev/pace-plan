@@ -1,11 +1,9 @@
 import { SymbolView } from 'expo-symbols';
-import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
 
 import { AppText, Section, ZoneBadge } from '@/components';
 import type { PlanDayView, PlanWeekView } from '@/data/planWeeks.logic';
-import { spokenText } from '@/i18n/spoken.logic';
 
 import { CHECK, styles } from './WeekStrip.styles';
 
@@ -13,7 +11,6 @@ export type WeekStripProps = { week: PlanWeekView; onOpenDay: (date: string) => 
 
 /** The current week, Monday to Sunday: a zone badge on each day with a session, a flag on the race; below it, the km run that day and a check mark when the session has its run. A day with either opens. */
 export function WeekStrip({ week, onOpenDay }: WeekStripProps) {
-  const { t } = useTranslation();
   const { theme } = useUnistyles(); // the symbol takes a color prop, not a style
   const cell = ({ weekday, day, isToday, outside, session, runKm, tied }: PlanDayView) => (
     <>
@@ -60,7 +57,7 @@ export function WeekStrip({ week, onOpenDay }: WeekStripProps) {
       </View>
       {week.done ? (
         <View style={styles.done}>
-          <AppText accessibilityLabel={spokenText(week.done, t)}>{week.done}</AppText>
+          <AppText accessibilityLabel={week.spokenDone ?? undefined}>{week.done}</AppText>
         </View>
       ) : null}
     </Section>

@@ -20,13 +20,14 @@ export type PlanDayView = {
   opens: boolean;
   label: string;
 };
-/** `total` says so when the week has no session (D5d). `done`: what was run so far. The `label`s are what VoiceOver reads. */
+/** `total` says so when the week has no session (D5d). `done`: what was run so far. `spokenDone` and the `label`s are what VoiceOver reads. */
 export type PlanWeekView = {
   index: number;
   title: string;
   range: string;
   total: string;
   done: string | null;
+  spokenDone: string | null;
   tags: string[];
   isCurrent: boolean;
   days: PlanDayView[];
@@ -93,12 +94,14 @@ export const planWeeks = (plan: Plan, today: IsoDate, t: TFunction, done?: DoneR
       };
       return { ...day, label: spokenDay(day, t) };
     });
+    const doneText = done ? weekDone(start, sessions, plan, today, done, t) : null;
     const view = {
       index,
       title: t('plan.week', { week: index }),
       range: `${formatDayMonth(start)} – ${formatDayMonth(addDays(start, 6))}`,
       total: weekTotal(sessions, t),
-      done: done ? weekDone(start, sessions, plan, today, done, t) : null,
+      done: doneText,
+      spokenDone: doneText && spokenText(doneText, t),
       tags: tag ? [t(`plan.${tag}`)] : [],
       isCurrent: days.some((d) => d.isToday),
       days,
@@ -107,7 +110,7 @@ export const planWeeks = (plan: Plan, today: IsoDate, t: TFunction, done?: DoneR
   });
 };
 
-type SpokenWeek = Pick<PlanWeekView, 'title' | 'total' | 'tags' | 'isCurrent'> & { done?: string | null; days: Pick<PlanDayView, 'date'>[] };
+type SpokenWeek = Pick<PlanWeekView, 'title' | 'total' | 'tags' | 'isCurrent'> & { spokenDone?: string | null; days: Pick<PlanDayView, 'date'>[] };
 /** A week's header as VoiceOver reads it: the range in words, and "this week", which is only an outline on screen. */
 export const spokenWeek = (week: SpokenWeek, t: TFunction): string =>
   [
@@ -115,7 +118,7 @@ export const spokenWeek = (week: SpokenWeek, t: TFunction): string =>
     ...(week.isCurrent ? [t('plan.thisWeek')] : []),
     t('zones.spokenRange', { from: formatDate(week.days[0].date), to: formatDate(week.days[week.days.length - 1].date) }),
     week.total,
-    ...(week.done ? [spokenText(week.done, t)] : []),
+    ...(week.spokenDone ? [week.spokenDone] : []),
     ...week.tags,
   ].join(', ');
 

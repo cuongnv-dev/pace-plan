@@ -8,6 +8,7 @@ import { useSession } from '@/auth/SessionProvider';
 import { CONTACT } from '@/content/contact';
 import { PAGES, type PageName } from '@/content/pages';
 import { formatFullDate } from '@/i18n/formatDate';
+import { spokenText } from '@/i18n/spoken.logic';
 
 /** Reading screen: the page named in the route, or none when the name is unknown. */
 export function usePageScreen() {
@@ -27,7 +28,7 @@ export function usePageScreen() {
   return {
     title: page?.title ?? t('page.notFound'),
     description: description(),
-    sections: page?.sections ?? [],
+    sections: (page?.sections ?? []).map((section) => ({ ...section, spokenBody: spokenText(section.body, t) })),
     links: (page?.links ?? []).map((link) => ({
       label: PAGES[link].title,
       onPress: () => router.navigate(`/page/${link}`), // not push: a double tap must not open it twice
