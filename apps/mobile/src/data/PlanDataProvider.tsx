@@ -10,8 +10,11 @@ import { clearPlanDraft } from './planDraft';
 type PlanDataState = {
   status: 'loading' | 'ready' | 'error';
   data: PlanData | null;
-  /** `saved`: after a write that the server confirmed. If it fails then, the old data is known to be wrong and gives way to the error. */
-  reload: (after?: { saved: boolean }) => Promise<void>;
+  /**
+   * `saved`: after a write that the server confirmed. If it fails then, the old data is known to be wrong and gives way to the error.
+   * True: this load, or a newer one, worked and is shown.
+   */
+  reload: (after?: { saved: boolean }) => Promise<boolean>;
 };
 
 type Loaded = Omit<PlanDataState, 'reload'>;
@@ -34,7 +37,7 @@ async function load(): ReturnType<typeof loadPlanData> {
 
 const PlanDataContext = createContext<PlanDataState>({
   ...LOADING,
-  reload: async () => {},
+  reload: async () => false,
 });
 
 /** The current VDOT and active plan, loaded once per signed-in user and after 5 minutes away; screens call `reload` after a write. */
@@ -63,11 +66,12 @@ export function PlanDataProvider({ userId, children }: { userId: string | null; 
     setLoaded((prev) => (keep && prev.userId === user && prev.state.data ? prev : { userId: user, state: { status: 'error', data: null } }));
   };
   const reload = async (after?: { saved: boolean }) => {
-    if (userId === null || owner.current !== userId) return; // asked by a screen of the previous account
+    if (userId === null || owner.current !== userId) return false; // asked by a screen of the previous account
     setLoaded((prev) => (prev.state.status === 'error' ? { ...prev, state: LOADING } : prev)); // a retry must be seen; ready data stays on screen
     const mine = ++newest.current;
     if (after?.saved) firstValid.current = mine;
     show(userId, mine, await load());
+    return shown.current >= mine;
   };
   const showFirst = useEffectEvent(show);
   const reloadInFront = useEffectEvent(reload);
