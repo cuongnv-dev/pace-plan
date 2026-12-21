@@ -19,6 +19,7 @@ export type Profile = {
 export type VdotEntry = {
   id: number;
   vdot: number;
+  /** The runner's calendar day when they confirmed it, wherever the phone is now. */
   appliedOn: IsoDate;
   result: (RaceResult & { id: number; badConditions: boolean }) | null;
 };
@@ -39,8 +40,9 @@ export async function loadPlanData(): Promise<{ ok: true; data: PlanData } | { o
   const [history, plan, profileRow] = await Promise.all([
     supabase
       .from('vdot_history')
-      .select('id, vdot, applied_at, results(id, distance_m, duration_s, result_date, bad_conditions)')
-      .order('applied_at', { ascending: false }),
+      .select('id, vdot, applied_at, applied_on, results(id, distance_m, duration_s, result_date, bad_conditions)')
+      .order('applied_at', { ascending: false })
+      .order('id', { ascending: false }),
     supabase.from('plans').select('id, input, weeks, peak_km, max_long_run_km').eq('status', 'active').maybeSingle(),
     supabase.from('profiles').select('display_name, birth_year, sex, weight_kg, height_cm').maybeSingle(),
   ]);
@@ -50,7 +52,7 @@ export async function loadPlanData(): Promise<{ ok: true; data: PlanData } | { o
   const vdotHistory: VdotEntry[] = (history.data ?? []).map((h) => ({
     id: h.id,
     vdot: h.vdot,
-    appliedOn: toIsoDate(new Date(h.applied_at)),
+    appliedOn: h.applied_on ?? toIsoDate(new Date(h.applied_at)), // no day: stored by an older app
     result: h.results && {
       id: h.results.id,
       distanceM: h.results.distance_m,

@@ -15,8 +15,8 @@ async function userWithData() {
   if (vdot.error) throw vdot.error;
   const plan = await db.rpc('create_plan', {
     p_input: {},
-    p_weeks: [],
-    p_sessions: [{ week_index: 0, session_date: '2027-01-04', kind: 'easy', steps: [] }],
+    p_weeks: [{}],
+    p_sessions: [{ week_index: 0, session_date: '2027-01-04', kind: 'easy', steps: [{}] }],
     p_peak_km: 40,
     p_max_long_run_km: 20,
     p_disclaimer_accepted: true,

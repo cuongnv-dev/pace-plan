@@ -18,8 +18,8 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 
 create temp table ids (plan_id bigint, s1 bigint) on commit drop;
 grant all on ids to authenticated;
-insert into ids (plan_id) select public.create_plan('{}', '[]',
-  '[{"week_index":1,"session_date":"2027-01-04","kind":"easy","steps":[]}]', 40, 16, true);
+insert into ids (plan_id) select public.create_plan('{}', '[{}]',
+  '[{"week_index":1,"session_date":"2027-01-04","kind":"easy","steps":[{}]}]', 40, 16, true);
 update ids set s1 = (select id from public.planned_sessions where plan_id = ids.plan_id);
 
 insert into public.run_logs (user_id, run_date, distance_m, duration_s, health_uuid, started_at) values

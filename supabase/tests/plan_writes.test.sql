@@ -12,8 +12,8 @@ create temp table ids (plan_id bigint) on commit drop;
 grant all on ids to authenticated;
 
 select lives_ok(
-  $$insert into ids select public.create_plan('{}', '[]',
-    '[{"week_index":1,"session_date":"2027-01-04","kind":"easy","steps":[]}]', 40, 16, true)$$,
+  $$insert into ids select public.create_plan('{}', '[{}]',
+    '[{"week_index":1,"session_date":"2027-01-04","kind":"easy","steps":[{}]}]', 40, 16, true)$$,
   'create_plan still writes a plan');
 
 select throws_ok(
@@ -33,7 +33,7 @@ select is((select count(*) from public.planned_sessions where plan_id = (select 
   'the user still reads their sessions');
 
 select lives_ok(
-  $$select public.create_plan('{}', '[]', '[{"week_index":1,"session_date":"2027-02-01","kind":"easy","steps":[]}]', 40, 16, true)$$,
+  $$select public.create_plan('{}', '[{}]', '[{"week_index":1,"session_date":"2027-02-01","kind":"easy","steps":[{}]}]', 40, 16, true)$$,
   'a second create_plan still archives and replaces');
 select is((select status from public.plans where id = (select plan_id from ids)), 'archived', 'the old plan is archived');
 

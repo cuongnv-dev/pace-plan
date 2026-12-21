@@ -113,7 +113,7 @@ class Life {
   private async stamp() {
     const at = new Date(fromIsoDate(this.today).getTime() + 60_000 * ++this.writes); // just past local midnight: the day before in UTC
     const last = await admin.from('vdot_history').select('id').eq('user_id', this.id).order('id', { ascending: false }).limit(1).single();
-    const res = await admin.from('vdot_history').update({ applied_at: at.toISOString() }).eq('id', last.data?.id);
+    const res = await admin.from('vdot_history').update({ applied_at: at.toISOString(), applied_on: this.today }).eq('id', last.data?.id);
     if (res.error) throw res.error;
   }
 
@@ -508,6 +508,82 @@ describe('stories', () => {
     expect(answers(life)).toEqual({ [b]: null, [copy]: null });
     await life.tap(copy);
     expect(answers(life)).toEqual({ [b]: null, [copy]: session });
+  });
+});
+
+// Two phones of one runner: requests that cross, and what one phone does with a list the other has changed.
+describe('two phones', () => {
+  const RESULT = resultOf(50, at(-3));
+  const OTHER = resultOf(52, at(-2));
+  const save = (life: Life, result: RaceResult, vdot: number) => saveVdot({ userId: life.id, result, badConditions: false, vdot });
+  const reload = async () => {
+    const loaded = await loadPlanData();
+    if (!loaded.ok) throw new Error(loaded.error);
+    return loaded.data;
+  };
+  /** Every stored result and entry, in the words of the runner. */
+  const stored = async (life: Life) => {
+    const res = await admin.from('results').select('distance_m, duration_s, vdot_history(vdot)').eq('user_id', life.id).order('id');
+    const entries = await admin.from('vdot_history').select('id', { count: 'exact', head: true }).eq('user_id', life.id);
+    return { results: res.data?.map((x) => [x.duration_s, x.vdot_history.map((h) => h.vdot)]), entries: entries.count };
+  };
+  const orphan = (life: Life, result: RaceResult) =>
+    admin.from('results').insert({ user_id: life.id, distance_m: result.distanceM, duration_s: result.durationS, result_date: result.date, source: 'pace' });
+
+  it('the same result saved by five requests at once, and again later, counts once', async () => {
+    const life = await Life.start(START);
+    const saved = await Promise.all(Array.from({ length: 5 }, () => save(life, RESULT, 50)));
+    expect(saved).toEqual(saved.map(() => ({ ok: true })));
+    expect(await save(life, RESULT, 50)).toEqual({ ok: true });
+    expect(await stored(life)).toEqual({ results: [[RESULT.durationS, [50]]], entries: 1 });
+  });
+
+  it('an entry corrected on both phones at once to a result that is stored but unused takes it over', async () => {
+    const life = await Life.start(START);
+    await save(life, RESULT, 50);
+    const [entry] = (await reload()).vdotHistory;
+    expect((await orphan(life, OTHER)).error).toBeNull(); // left by a removal that lost its second request
+    const fix = () => correctVdot(entry, { result: OTHER, badConditions: false, vdot: 52 });
+    expect(await Promise.all([fix(), fix()])).toEqual([{ ok: true }, { ok: true }]);
+    expect(await fix()).toEqual({ ok: true }); // and a retry with the old list
+    expect(await stored(life)).toEqual({ results: [[OTHER.durationS, [52]]], entries: 1 });
+    expect((await reload()).vdotHistory).toMatchObject([{ id: entry.id, vdot: 52, appliedOn: entry.appliedOn, result: OTHER }]);
+  });
+
+  it('an entry corrected to the result the other phone has just saved leaves that result once', async () => {
+    const life = await Life.start(START);
+    await save(life, RESULT, 50);
+    const [entry] = (await reload()).vdotHistory;
+    await save(life, OTHER, 52);
+    expect(await correctVdot(entry, { result: OTHER, badConditions: false, vdot: 52 })).toEqual({ ok: true });
+    expect(await stored(life)).toEqual({ results: [[OTHER.durationS, [52]]], entries: 1 });
+  });
+
+  it('a removal sent again does not take the result from the entry saved since', async () => {
+    const life = await Life.start(START);
+    await save(life, RESULT, 50);
+    const [entry] = (await reload()).vdotHistory;
+    await admin.from('vdot_history').delete().eq('id', entry.id); // the first try, cut off after its first request
+    await save(life, RESULT, 50);
+    expect(await removeVdot(entry)).toEqual({ ok: true });
+    expect(await stored(life)).toEqual({ results: [[RESULT.durationS, [50]]], entries: 1 });
+  });
+
+  it('a VDOT keeps its day after a flight: written in one time zone, read in another', async () => {
+    const life = await Life.start(START);
+    const home = process.env.TZ;
+    try {
+      process.env.TZ = 'Pacific/Kiritimati'; // 26 hours ahead of the other zone, so never the same day there
+      const day = toIsoDate(new Date());
+      await save(life, RESULT, 50);
+      expect(toIsoDate(new Date())).toBe(day); // not run across midnight
+      process.env.TZ = 'Etc/GMT+12';
+      expect(toIsoDate(new Date())).not.toBe(day);
+      expect((await reload()).vdotHistory[0].appliedOn).toBe(day);
+    } finally {
+      if (home === undefined) delete process.env.TZ;
+      else process.env.TZ = home;
+    }
   });
 });
 
