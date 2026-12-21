@@ -18,6 +18,7 @@ export function fakeQuery(result: { data?: unknown; error?: unknown; status?: nu
   } & PromiseLike<unknown>;
 }
 
+export const REQUEST_TIMEOUT_MS = 15_000;
 export const storedSession = jest.fn(() => null);
 
 export const supabase = {

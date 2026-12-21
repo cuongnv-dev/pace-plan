@@ -176,6 +176,13 @@ describe('error reports', () => {
     expect(reportFailure).toHaveBeenCalledWith('delete-account', { status: 500 });
   });
 
+  it.each([500, 503, 522])('a server error (%s) is not a missing network: it is failed, and reported (A22)', async (status) => {
+    auth.signInWithIdToken.mockResolvedValue({ data: {}, error: new AuthRetryableFetchError('down', status) } as never);
+    await expect(signInWithApple()).resolves.toEqual({ ok: false, error: 'failed' });
+    expect(reportFailure).toHaveBeenCalledTimes(1);
+    expect(reportFailure).toHaveBeenCalledWith('auth', { status });
+  });
+
   it('does not report no network or a closed browser', async () => {
     auth.signInWithOAuth.mockResolvedValue({ data: {}, error: new AuthRetryableFetchError('offline', 0) } as never);
     await signInWithGoogle();

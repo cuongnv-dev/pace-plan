@@ -22,8 +22,10 @@ const fixedCode = (error: unknown): string | undefined => {
 };
 
 const failure = (error: unknown): SignInResult => {
-  if (isAuthRetryableFetchError(error)) return { ok: false, error: 'network' };
-  reportFailure('auth', isAuthApiError(error) ? { status: error.status, code: error.code } : { code: fixedCode(error) });
+  // supabase-js counts a 5xx as a fetch error too, but then the network works: only a missing answer has no status.
+  if (isAuthRetryableFetchError(error) && !error.status) return { ok: false, error: 'network' };
+  const answered = isAuthApiError(error) || isAuthRetryableFetchError(error);
+  reportFailure('auth', answered ? { status: error.status, code: error.code } : { code: fixedCode(error) });
   return { ok: false, error: 'failed' };
 };
 
