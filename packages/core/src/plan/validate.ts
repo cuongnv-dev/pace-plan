@@ -54,6 +54,10 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
 
   /** Where the FM book weeks lie. */
   const line = { longRunDay: input.longRunDay, raceDate: plan.raceDate };
+  // The 5-week cycle ends with 2Q's printed book weeks.
+  const allPrinted = PRINTED_PLANS.includes(plan.fmPlan as FmPlanId);
+  const tailStart = q1DateOf(FM_CYCLE5.tailWeeks, line);
+  const isPrinted = (s: Session) => allPrinted || (plan.fmPlan === 'cycle5' && s.date >= tailStart);
 
   // One session per day.
   for (const { s, week } of all) {
@@ -73,8 +77,6 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
       if (s.date < w.start || s.date >= addDays(w.start, w.days)) out.push({ week: w.index, date: s.date, rule: 'outsideWeek' });
     }
 
-    // The 5-week cycle ends with 2Q's printed book weeks.
-    const isPrinted = (s: Session) => PRINTED_PLANS.includes(plan.fmPlan as FmPlanId) || (plan.fmPlan === 'cycle5' && s.date >= q1DateOf(FM_CYCLE5.tailWeeks, line));
     const printed = w.sessions.some(isPrinted);
 
     // HM from a 48 km peak: up to the most the tables print in one session stands over the limits (owner 2026-12-21).
@@ -102,7 +104,8 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
     const isHard = (s: Session) => s.kind === 'quality' || s.kind === 'long';
     const sum = (list: Session[], kmOf: (s: Session) => number) => list.reduce((a, s) => a + kmOf(s), 0);
     const bookStart = q1DateOf(plan.weeks.length - i, line);
-    const bookWeek = plan.goal === 'FM' ? all.map(({ s }) => s).filter((s) => s.date >= bookStart && s.date < addDays(bookStart, 7)) : w.sessions;
+    const bookEnd = addDays(bookStart, 7);
+    const bookWeek = plan.goal === 'FM' ? all.map(({ s }) => s).filter((s) => s.date >= bookStart && s.date < bookEnd) : w.sessions;
     const tooBig = (hmPrinted || bookWeek.some(isPrinted)) && fullWeek && sum(bookWeek.filter(isHard), printedKm) > w.km + KM_EPS;
     // All sessions of a full week fit in its km, counted the same way where printed sessions decide. Time plans: the week's km is their sum.
     // Left out: race week's first run when it stands in this week. FM hard sessions alone may pass the km (two book weeks meet here, or a
