@@ -15,6 +15,10 @@
       "config": {
         "usesNonExemptEncryption": false
       },
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "vi",
+        "CFBundleLocalizations": ["vi"]
+      },
       "privacyManifests": {
         "NSPrivacyTracking": false,
         "NSPrivacyCollectedDataTypes": [

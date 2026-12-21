@@ -6,7 +6,7 @@
   "auth": {
     "site_url": "paceplan://",
     "additional_redirect_urls": ["paceplan://auth/callback"],
-    "email": { "enable_signup": false },
+    "email": { "enabled": false },
     "external": {
       "google": {
         "enabled": true,
