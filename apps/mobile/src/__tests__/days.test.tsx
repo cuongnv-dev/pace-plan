@@ -144,7 +144,7 @@ describe.each(PLANS)('%s, 26 weeks across New Year', (_goal, input) => {
       await openToday(date);
 
       expect(screen.getByRole('header', { name: isRest ? 'Hôm nay nghỉ' : 'Hôm nay' })).toBeOnTheScreen();
-      expect(screen.getByRole('header', { name: isRest ? 'Buổi tiếp theo' : 'Bài hôm nay' })).toBeOnTheScreen();
+      expect(screen.getByRole('header', { name: isRest ? 'Bài tiếp theo' : 'Bài hôm nay' })).toBeOnTheScreen();
       expect(screen.getByRole('header', { name: new RegExp(`^Tuần ${week} · `) })).toBeOnTheScreen();
       expect(labels().filter((x) => x.startsWith('Hôm nay, '))).toEqual([expect.stringMatching(new RegExp(`^Hôm nay, ${text}, `))]);
       expect(screen.getByText(isRest ? formatDate(next.session.date) : text)).toBeOnTheScreen();
@@ -178,7 +178,7 @@ describe.each(PLANS)('%s, 26 weeks across New Year', (_goal, input) => {
         expect(screen.getByText(text)).toBeOnTheScreen();
         expect(screen.getAllByText(sessionTitle(found.session, i18n.t)).length).toBeGreaterThan(0);
         expect(shownPaces()).toEqual(found.session.kind === 'race' ? [] : expectedPaces(found));
-      } else expect(screen.getByText('Không có buổi tập trong ngày này')).toBeOnTheScreen();
+      } else expect(screen.getByText('Không có bài tập trong ngày này')).toBeOnTheScreen();
       expect(screen.queryAllByRole('button', { name: 'Nhập kết quả giải' })).toHaveLength(date === RACE || found?.session.raceSlot ? 1 : 0);
       expectCleanText();
     });

@@ -51,7 +51,7 @@ describe('PlanScreen', () => {
     expect(screen.getByText('Marathon · Hai buổi chính mỗi tuần')).toBeOnTheScreen();
     expect(screen.getByText('Ngày đua 21/04/2027 · Mục tiêu 4:00:00')).toBeOnTheScreen();
     for (const { index } of mondayWeeks(plan)) expect(screen.getByText(`Tuần ${index}`)).toBeOnTheScreen();
-    expect(screen.queryByText('Không có buổi chạy')).toBeNull();
+    expect(screen.queryByText('Không có bài tập')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Tạo giáo án' })).toBeNull();
   });
 
@@ -71,7 +71,7 @@ describe('PlanScreen', () => {
   it('a week with no session says so (D5d)', async () => {
     const plan = load({ ...fm, raceDate: addDays(fm.today, 154), currentKmPerWeek: 5, longestRunKm: 5, vdot: 70 });
     await render(<PlanScreen />);
-    expect(screen.getAllByText('Không có buổi chạy')).toHaveLength(mondayWeeks(plan).filter((w) => !w.sessions.length).length);
+    expect(screen.getAllByText('Không có bài tập')).toHaveLength(mondayWeeks(plan).filter((w) => !w.sessions.length).length);
   });
 
   it('a day and its week show what was run, with a checkmark on the day', async () => {

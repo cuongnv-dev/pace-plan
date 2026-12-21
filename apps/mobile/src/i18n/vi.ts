@@ -5,8 +5,8 @@ const vi = {
     title: 'Hôm nay',
     rest: 'Hôm nay nghỉ',
     session: 'Bài hôm nay',
-    next: 'Buổi tiếp theo',
-    runs: 'Bài đã chạy hôm nay',
+    next: 'Bài tiếp theo',
+    runs: 'Buổi chạy hôm nay',
     noPlan: 'Chưa có giáo án',
     finished: 'Giáo án đã kết thúc.',
     createPlan: 'Tạo giáo án',
@@ -15,9 +15,9 @@ const vi = {
     syncFailed: 'Chưa đồng bộ được với Apple Health.',
   },
   runs: {
-    ofDay: 'Buổi đã chạy',
+    ofDay: 'Buổi chạy trong ngày',
     pick: 'Chạm vào buổi chạy bạn muốn tính cho bài tập này.',
-    matched: 'Đã ghép với buổi này',
+    matched: 'Đã ghép với bài này',
     details: 'Xem chi tiết',
     spokenDetails: 'Xem chi tiết buổi chạy lúc {{time}}',
     heartRate: 'nhịp tim {{bpm}}',
@@ -47,7 +47,7 @@ const vi = {
     doneUnplanned: 'Đã chạy {{km}} km',
     dayTied: 'đã ghép với một buổi chạy',
     dayDone: 'đã chạy {{km}}',
-    noRuns: 'Không có buổi chạy',
+    noRuns: 'Không có bài tập',
     recovery: 'Tuần hồi phục',
     taper: 'Giảm tải',
     rest: 'Nghỉ',
@@ -71,18 +71,18 @@ const vi = {
     title: 'Chọn giáo án',
     tag: 'Gợi ý cho bạn',
     volume: 'Tổng {{totalKm}} km · tuần cao nhất {{peakKm}} km',
-    longest: 'Buổi dài nhất {{longKm}} km',
+    longest: 'Bài dài nhất {{longKm}} km',
     plans: {
       basic: { name: 'Cơ bản', description: 'Tập theo phút, giai đoạn đầu xen kẽ chạy và đi bộ. Hợp với người mới hoặc vừa quay lại tập.' },
       '2Q': { name: 'Hai buổi chính mỗi tuần', description: 'Ngoài hai buổi chính, các ngày còn lại đều chạy nhẹ.' },
       cycle4: { name: 'Chu kỳ 4 tuần', description: 'Ba tuần có buổi chính, rồi một tuần chỉ chạy nhẹ.' },
-      cycle5: { name: 'Chu kỳ 5 tuần', description: 'Xen kẽ chạy dài, pace marathon, Threshold và bài tốc độ. Có hai ngày nặng liền nhau.' },
-      final18: { name: '18 tuần cuối, theo km', description: 'Cho người chạy từ {{final18Km}} km mỗi tuần. Các buổi tính theo km. Các tuần trước đó chỉ chạy nhẹ.' },
-      final18Time: { name: '18 tuần cuối, theo thời gian', description: 'Cho người chạy từ {{final18Km}} km mỗi tuần. Các buổi tính theo phút. Các tuần trước đó chỉ chạy nhẹ.' },
+      cycle5: { name: 'Chu kỳ 5 tuần', description: 'Xen kẽ chạy dài, pace marathon, Threshold, Interval và Repetition. Có hai ngày nặng liền nhau.' },
+      final18: { name: '18 tuần cuối, theo km', description: 'Cho người chạy từ {{final18Km}} km mỗi tuần. Các bài tính theo km. Các tuần trước đó chỉ chạy nhẹ.' },
+      final18Time: { name: '18 tuần cuối, theo thời gian', description: 'Cho người chạy từ {{final18Km}} km mỗi tuần. Các bài tính theo phút. Các tuần trước đó chỉ chạy nhẹ.' },
       final12: { name: '12 tuần cuối', description: 'Hai buổi chính dài mỗi tuần. Cho người đã có nền tốt. Các tuần trước đó chỉ chạy nhẹ.' },
     },
     reason: {
-      newRunner: '6 tuần qua chưa tập bài tốc độ',
+      newRunner: '6 tuần qua chưa tập chạy nhanh',
       lowVolume: 'Đang chạy {{km}} km mỗi tuần',
       highVolume: 'Đang chạy {{km}} km mỗi tuần',
       longRunTwoHours: 'Đã có buổi chạy dài {{duration}}',
@@ -94,7 +94,7 @@ const vi = {
       fallbackKm: 'Hợp với số km hiện tại của bạn', // the others are too big for the week's km
     },
     notMain: {
-      noFast: '6 tuần qua bạn chưa tập bài tốc độ nên giáo án này có thể nặng.',
+      noFast: '6 tuần qua bạn chưa tập chạy nhanh nên giáo án này có thể nặng.',
       lowKm: 'Bạn đang chạy {{km}} km mỗi tuần nên giáo án này có thể nặng.',
       basic: 'Với nền tập hiện tại, "{{plan}}" hợp hơn.',
       final18Time: 'Giống giáo án được gợi ý, nhưng tính theo phút.',
@@ -107,7 +107,7 @@ const vi = {
     vdot: 'Tính pace 5 vùng từ VDOT {{vdot}}',
     phases: 'Chia {{weeks}} tuần lịch theo khung giáo án',
     volume: 'Tính số km từng tuần',
-    sessions: 'Sắp các buổi tập',
+    sessions: 'Sắp các bài tập',
     safety: 'Kiểm tra mục tiêu và mức an toàn',
     stepCurrent: 'Đang làm',
     stepDone: 'Xong',
@@ -152,8 +152,8 @@ const vi = {
     weekday6: 'Chủ Nhật',
   },
   session: {
-    screenTitle: 'Buổi tập',
-    none: 'Không có buổi tập trong ngày này',
+    screenTitle: 'Bài tập',
+    none: 'Không có bài tập trong ngày này',
     heatNote: 'Trên 28°C, chạy theo cảm giác, không theo pace.',
     enterResult: 'Nhập kết quả giải',
     close: 'Đóng',
@@ -192,7 +192,7 @@ const vi = {
     spokenPace: '{{pace}} mỗi km',
     // Daniels' Running Formula in our own words; the page of each text is beside it.
     advice: {
-      title: 'Lời khuyên cho buổi này',
+      title: 'Lời khuyên cho bài này',
       easy: { name: 'Easy', text: 'Chạy ở mức vẫn nói chuyện được. Giữ dáng chạy tốt, nhất là khi chạy rất chậm. Quá mệt hoặc thấy sải chân không ổn thì thà nghỉ còn hơn cố.' }, // p. 84–85
       long: { name: 'Chạy dài', text: 'Giữ tốc độ Easy. Hôm nào không khỏe hoặc điều kiện xấu, cứ chạy ngắn lại.' }, // p. 85
       M: { name: 'Marathon', text: 'Làm quen với tốc độ marathon và tập uống nước khi đang chạy.' }, // p. 88

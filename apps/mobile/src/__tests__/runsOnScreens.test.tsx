@@ -145,7 +145,7 @@ const sync = async () => {
 const on = (id: string) => within(screen.getByTestId(id));
 const spoken = (id: string, label: RegExp): string[] => on(id).queryAllByLabelText(label).map((n) => n.props.accessibilityLabel);
 const runRow = (hour: number) => on('session').queryByRole('button', { name: new RegExp(`, 0?${hour}:00, `) });
-const MATCHED = 'Đã ghép với buổi này';
+const MATCHED = 'Đã ghép với bài này';
 const EARLIER = 'Đã ghép với một bài tập của giáo án trước';
 /** The run was picked for a session of a plan that is archived now. */
 const ofEarlierPlan = (uuid: string) => {

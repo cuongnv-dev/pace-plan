@@ -54,7 +54,7 @@ describe('PlanChoiceScreen', () => {
     await render(<PlanChoiceScreen />);
     for (const name of [TWO_Q, 'Cơ bản', 'Chu kỳ 4 tuần', 'Chu kỳ 5 tuần']) {
       expect(within(card(name)).getByText(/^Tổng [\d.]+ km · tuần cao nhất \d+ km$/)).toBeOnTheScreen();
-      expect(within(card(name)).getByText(/^Buổi dài nhất [\d,]+ km$/)).toBeOnTheScreen();
+      expect(within(card(name)).getByText(/^Bài dài nhất [\d,]+ km$/)).toBeOnTheScreen();
     }
   });
 
@@ -62,8 +62,8 @@ describe('PlanChoiceScreen', () => {
     patchPlanDraft({ input: fm({ fastWorkouts6w: false }) });
     await render(<PlanChoiceScreen />);
     expect(checked()).toEqual(['Cơ bản']);
-    expect(within(card(TWO_Q)).getByText('6 tuần qua bạn chưa tập bài tốc độ nên giáo án này có thể nặng.')).toBeOnTheScreen();
-    expect(within(card('Cơ bản')).getByText('6 tuần qua chưa tập bài tốc độ')).toBeOnTheScreen();
+    expect(within(card(TWO_Q)).getByText('6 tuần qua bạn chưa tập chạy nhanh nên giáo án này có thể nặng.')).toBeOnTheScreen();
+    expect(within(card('Cơ bản')).getByText('6 tuần qua chưa tập chạy nhanh')).toBeOnTheScreen();
   });
 
   it('writes the weekly km with a decimal comma in the reasons', async () => {

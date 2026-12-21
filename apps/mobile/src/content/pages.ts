@@ -126,8 +126,8 @@ export const PAGES: Record<PageName, Page> = {
         body: 'Một số giáo án marathon bắt đầu ở mức thấp hơn rồi tăng dần.',
       },
       {
-        heading: 'Tôi bỏ lỡ một buổi thì sao?',
-        body: 'Cứ tiếp tục với buổi kế tiếp. Ứng dụng chưa tự điều chỉnh giáo án.',
+        heading: 'Tôi bỏ lỡ một bài tập thì sao?',
+        body: 'Cứ tiếp tục với bài tiếp theo. Ứng dụng chưa tự điều chỉnh giáo án.',
       },
       {
         heading: 'Tôi đổi mục tiêu hoặc ngày đua được không?',
@@ -149,7 +149,7 @@ export const PAGES: Record<PageName, Page> = {
       },
       {
         heading: 'Tập đúng sức, đúng mục đích',
-        body: 'Trước khi chạy, hãy biết buổi đó để làm gì. Với bài T và I, chạy nhanh hơn pace được giao không giúp bài tập hiệu quả hơn. Pace tính từ kết quả chạy gần đây, không phải từ mục tiêu. Giáo án "Hai buổi chính mỗi tuần" và "Chu kỳ 4 tuần" bắt đầu với pace chậm hơn một chút rồi tăng dần. Khi có kết quả tốt hơn, nhập vào ứng dụng để cập nhật pace.',
+        body: 'Trước khi chạy, hãy biết bài đó để làm gì. Với bài T và I, chạy nhanh hơn pace được giao không giúp bài tập hiệu quả hơn. Pace tính từ kết quả chạy gần đây, không phải từ mục tiêu. Giáo án "Hai buổi chính mỗi tuần" và "Chu kỳ 4 tuần" bắt đầu với pace chậm hơn một chút rồi tăng dần. Khi có kết quả tốt hơn, nhập vào ứng dụng để cập nhật pace.',
       },
       {
         heading: 'Năm loại pace',
@@ -166,8 +166,8 @@ export const PAGES: Record<PageName, Page> = {
         body: 'Giáo án half marathon đủ dài bắt đầu bằng chạy nhẹ. Sau đó là bài R và T, rồi bài I thay cho R. Những tuần cuối chủ yếu là T và M. Giáo án marathon có sáu kiểu, tùy số km và kinh nghiệm của bạn. Gần ngày đua, khối lượng giảm dần.',
       },
       {
-        heading: 'Những buổi rất dài',
-        body: 'Phần lớn giáo án marathon giữ nguyên độ dài các bài chính trong sách, nên có tuần bài giữa tuần dài hơn cả buổi chạy dài. Buổi chạy dài chỉ có E không quá 2 giờ 30 phút. Với half marathon là 2 giờ, kể từ khi hết giai đoạn chạy nhẹ.',
+        heading: 'Những bài rất dài',
+        body: 'Phần lớn giáo án marathon giữ nguyên độ dài các bài chính trong sách, nên có tuần bài giữa tuần dài hơn cả bài chạy dài. Bài chạy dài chỉ có E không quá 2 giờ 30 phút. Với half marathon là 2 giờ, kể từ khi hết giai đoạn chạy nhẹ.',
       },
       {
         heading: 'Phần PacePlan tự chọn',

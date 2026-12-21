@@ -31,14 +31,14 @@ appId: com.cuongnv.paceplan
     timeout: 20000
 - tapOn:
     text: ".* tháng .*"
-    below: "Bài hôm nay|Buổi tiếp theo"
-- assertVisible: "Buổi tập"
+    below: "Bài hôm nay|Bài tiếp theo"
+- assertVisible: "Bài tập"
 - waitForAnimationToEnd
 - takeScreenshot: 30-session
 - scrollUntilVisible:
-    element: "Lời khuyên cho buổi này.*"
+    element: "Lời khuyên cho bài này.*"
     centerElement: true
-- tapOn: "Lời khuyên cho buổi này.*"
+- tapOn: "Lời khuyên cho bài này.*"
 - waitForAnimationToEnd
 - takeScreenshot: 31-session-advice
 - tapOn: "Đóng"

@@ -25,7 +25,7 @@ const fm: PlanInput = {
   goal: 'FM', today: '2026-12-16', raceDate: '2027-04-21', goalTimeS: 14400, runsPerWeek: 5, longRunDay: 6, currentKmPerWeek: 60, longestRunKm: 22,
   vdot: 50, consistentWeeks: '6+', fastWorkouts6w: true, fmPlan: '2Q',
 };
-const EMPTY = 'Không có buổi tập trong ngày này';
+const EMPTY = 'Không có bài tập trong ngày này';
 const HEAT = 'Trên 28°C, chạy theo cảm giác, không theo pace.';
 const load = (input: PlanInput = fm): Plan => {
   const plan = generatePlan(input);
@@ -47,7 +47,7 @@ describe('SessionScreen', () => {
     expect(week.vdot).toBe(48);
     mockDate = session.date;
     await render(<SessionScreen />);
-    expect(screen.getByRole('header', { name: 'Buổi tập' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Bài tập' })).toBeOnTheScreen();
     expect(screen.getByText(formatDate(session.date))).toBeOnTheScreen();
     expect(screen.getAllByText(formatPace(pacesForVdot(48).T)).length).toBeGreaterThan(0);
     expect(screen.queryByText(formatPace(pacesForVdot(50).T))).toBeNull();
@@ -83,7 +83,7 @@ describe('SessionScreen', () => {
     if (!session) throw new Error('no T session');
     mockDate = session.date;
     await render(<SessionScreen />);
-    const toggle = () => screen.getByRole('button', { name: 'Lời khuyên cho buổi này' });
+    const toggle = () => screen.getByRole('button', { name: 'Lời khuyên cho bài này' });
     expect(toggle()).toBeCollapsed();
     expect(screen.queryByText(/Nặng nhưng vẫn kiểm soát được/)).toBeNull();
     await fireEvent.press(toggle());
@@ -101,7 +101,7 @@ describe('SessionScreen', () => {
     const grow = () => fireEvent(screen.getByTestId('session-scroll'), 'contentSizeChange', 400, 1500);
     await grow();
     expect(scrollToEnd).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByRole('button', { name: 'Lời khuyên cho buổi này' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Lời khuyên cho bài này' }));
     await grow();
     expect(scrollToEnd).toHaveBeenCalledTimes(1);
     await grow(); // the list of runs above it changed: the runner stays where they are
@@ -114,7 +114,7 @@ describe('SessionScreen', () => {
     await render(<SessionScreen />);
     expect(screen.getByRole('header', { name: /Ngày đua/ })).toBeOnTheScreen();
     expect(screen.getAllByText(/km$/)).toHaveLength(1); // not again as a line
-    expect(screen.queryByRole('button', { name: 'Lời khuyên cho buổi này' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Lời khuyên cho bài này' })).toBeNull();
   });
 
   it.each([
@@ -206,12 +206,12 @@ describe('SessionScreen: "Nhập kết quả giải"', () => {
   });
 });
 
-describe('SessionScreen: "Buổi đã chạy"', () => {
+describe('SessionScreen: "Buổi chạy trong ngày"', () => {
   const ID = 7;
-  const MATCHED = 'Đã ghép với buổi này';
+  const MATCHED = 'Đã ghép với bài này';
   const PICK = 'Chạm vào buổi chạy bạn muốn tính cho bài tập này.';
   const FAILED = 'Không lưu được. Thử lại nhé.';
-  const title = () => screen.queryByRole('header', { name: 'Buổi đã chạy' });
+  const title = () => screen.queryByRole('header', { name: 'Buổi chạy trong ngày' });
   const row = (km: number) => screen.getByRole('button', { name: new RegExp(`^${km} km, `) });
   const state = (km: number) => [row(km).props.accessibilityState.selected, within(row(km)).queryByText(new RegExp(MATCHED)) !== null];
   let stored: RunLog[];
@@ -236,7 +236,7 @@ describe('SessionScreen: "Buổi đã chạy"', () => {
     expect(title()).toBeOnTheScreen();
     expect(state(8)).toEqual([true, true]);
     expect(state(3)).toEqual([false, false]);
-    expect(row(8)).toHaveAccessibleName(/Đã ghép với buổi này$/);
+    expect(row(8)).toHaveAccessibleName(/Đã ghép với bài này$/);
     expect(screen.queryByText(/^5 km/)).toBeNull();
   });
 
@@ -331,12 +331,12 @@ describe('SessionScreen: "Buổi đã chạy"', () => {
     expect(screen.getByText('Xem chi tiết')).toBeOnTheScreen();
     await fireEvent.press(race);
     expect(link).toHaveBeenCalledWith('u1', [{ ...runLog({ uuid: 'race', distanceM: 21100, date: mockDate }), sessionId: ID, freeRun: false }]);
-    expect(screen.getByRole('button', { name: /^21,1 km, .*, Đã ghép với buổi này$/ }).props.accessibilityState.selected).toBe(true);
+    expect(screen.getByRole('button', { name: /^21,1 km, .*, Đã ghép với bài này$/ }).props.accessibilityState.selected).toBe(true);
   });
 
   it('no runs that day: no section', async () => {
     await open([]);
-    expect(screen.getByRole('header', { name: 'Buổi tập' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Bài tập' })).toBeOnTheScreen();
     expect(title()).toBeNull();
   });
 

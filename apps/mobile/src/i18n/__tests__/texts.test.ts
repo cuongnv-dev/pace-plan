@@ -161,7 +161,7 @@ describe('facts in the texts', () => {
   });
 
   it('the long runs of the method page have the limits of core', () => {
-    const text = section('method', 'Những buổi rất dài');
+    const text = section('method', 'Những bài rất dài');
     expect(text).toContain(`không quá ${formatMinutes(LONG_RUN.maxMinutes)}`);
     expect(text).toContain(`Với half marathon là ${formatMinutes(LONG_RUN.hm.maxMinutes)}, kể từ khi hết giai đoạn chạy nhẹ`);
   });

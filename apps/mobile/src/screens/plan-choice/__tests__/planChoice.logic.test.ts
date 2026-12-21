@@ -46,7 +46,7 @@ describe('planOptions', () => {
       hidden: [],
     };
     expect(planOptions(s, input, t)[1].notMain).toBe('Giống giáo án được gợi ý, nhưng tính theo phút.');
-    expect(planOptions(s, input, t)[0].description).toBe('Cho người chạy từ 125 km mỗi tuần. Các buổi tính theo km. Các tuần trước đó chỉ chạy nhẹ.');
+    expect(planOptions(s, input, t)[0].description).toBe('Cho người chạy từ 125 km mỗi tuần. Các bài tính theo km. Các tuần trước đó chỉ chạy nhẹ.');
   });
 
   it.each([
@@ -76,8 +76,8 @@ describe('planOptions', () => {
   it('says the size of every plan: total km with a thousands dot, highest week, longest run with one decimal', () => {
     const s: FmSuggestion = { default: 'basic', pickedBy: 'lowKm', offered: [{ id: 'basic', reasons: [], volume: { ...volume, totalKm: 700 } }, { id: 'cycle5', reasons: [], volume }], hidden: [] };
     expect(planOptions(s, input, t).map((o) => o.size)).toEqual([
-      ['Tổng 700 km · tuần cao nhất 108 km', 'Buổi dài nhất 27,5 km'],
-      ['Tổng 1.239 km · tuần cao nhất 108 km', 'Buổi dài nhất 27,5 km'],
+      ['Tổng 700 km · tuần cao nhất 108 km', 'Bài dài nhất 27,5 km'],
+      ['Tổng 1.239 km · tuần cao nhất 108 km', 'Bài dài nhất 27,5 km'],
     ]);
   });
 });
