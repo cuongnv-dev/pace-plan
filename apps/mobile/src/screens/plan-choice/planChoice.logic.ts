@@ -23,10 +23,15 @@ export function planOptions(s: FmSuggestion, input: PlanInput, t: TFunction): Pl
   const km = formatKm(input.currentKmPerWeek * 1000);
   const name = (id: FmPlanId) => t(`planChoice.plans.${id}.name`);
   const suggestedName = name(s.default);
-  // The fallback text names the conditions of 2Q. A runner who meets them got Basic because the others do not fit their km.
-  const byConditions = s.hidden.some(({ id, why }) => id === '2Q' && why === 'conditions');
+  const fallback = () => {
+    if (input.runsPerWeek < FM_SUGGEST.minRuns) return t('planChoice.reason.fallbackRuns', { minRuns: FM_SUGGEST.minRuns });
+    // Basic is the fallback only when the plan for this many weeks (spec 7.3) is hidden; core says why.
+    const wanted = weeks >= FM_SUGGEST.cycle4Weeks[0] ? 'cycle4' : '2Q';
+    const tooBig = s.hidden.some(({ id, why }) => id === wanted && why === 'cannotFit');
+    return t(`planChoice.reason.${tooBig ? 'fallbackKm' : 'fallbackSteady'}`, { plan: name(wanted) });
+  };
   const reason = (r: SuggestReason) =>
-    t(`planChoice.reason.${r === 'fallback' && !byConditions ? 'fallbackKm' : r}`, { km, weeks, runs: input.runsPerWeek, duration: formatMinutes(input.longestRunMin ?? 0) });
+    r === 'fallback' ? fallback() : t(`planChoice.reason.${r}`, { km, weeks, runs: input.runsPerWeek, duration: formatMinutes(input.longestRunMin ?? 0) });
   const notMain = (id: FmPlanId): string => {
     const p = { km, weeks, plan: suggestedName };
     if (s.pickedBy === 'noFast') return t('planChoice.notMain.noFast');

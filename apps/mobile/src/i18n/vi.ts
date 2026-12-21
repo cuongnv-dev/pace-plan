@@ -91,8 +91,10 @@ const vi = {
       consistent: 'Đã chạy đều từ 4 tuần trở lên',
       fiveRuns: 'Chạy {{runs}} buổi mỗi tuần',
       steady: 'Đã chạy đều từ 4 tuần trở lên',
-      fallback: 'Các giáo án khác cần chạy từ 5 buổi mỗi tuần hoặc chạy đều lâu hơn',
-      fallbackKm: 'Hợp với số km hiện tại của bạn', // the others are too big for the week's km
+      // Why Basic: what the runner lacks for the plan they would get otherwise.
+      fallbackRuns: 'Hầu hết giáo án khác cần chạy từ {{minRuns}} buổi mỗi tuần',
+      fallbackSteady: 'Chưa chạy đều đủ lâu cho giáo án "{{plan}}"',
+      fallbackKm: 'Số km hiện tại chưa đủ cho giáo án "{{plan}}"',
     },
     notMain: {
       noFast: '6 tuần qua bạn chưa tập chạy nhanh nên giáo án này có thể nặng.',
