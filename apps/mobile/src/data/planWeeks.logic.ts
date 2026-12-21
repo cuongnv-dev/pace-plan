@@ -1,4 +1,4 @@
-import { addDays, formatKm, mondayWeeks, planDays, weekday, weekRunKm, weekSessionsKm, type IsoDate, type Plan, type RunLog, type Session } from '@paceplan/core';
+import { addDays, formatKm, mondayWeeks, planDays, sessionsKm, weekday, weekRunKm, weekSessionsKm, type IsoDate, type Plan, type RunLog, type Session } from '@paceplan/core';
 import type { TFunction } from 'i18next';
 
 import { barZone, sessionKmText, sessionTitle, type Zone } from '@/components';
@@ -51,10 +51,10 @@ const weekDone = (start: IsoDate, sessions: Session[], plan: Plan, today: IsoDat
   const raceTied = raceId !== null && runs.some((r) => r.sessionId === raceId);
   const counted = raceTied ? runs : runs.filter((r) => r.date !== plan.raceDate || r.sessionId !== null || r.freeRun);
   const runKm = start <= today ? weekRunKm(start, counted, raceId) : 0;
-  if (!runKm) return null;
-  const km = formatKm(runKm * 1000);
-  const planned = weekSessionsKm({ sessions });
-  return planned ? t('plan.done', { km, planned, percent: Math.round((runKm / planned) * 100) }) : t('plan.doneUnplanned', { km });
+  const km = formatKm(Math.round(runKm * 10) * 100);
+  if (km === '0') return null;
+  const planned = sessionsKm({ sessions });
+  return planned ? t('plan.done', { km, planned: weekSessionsKm({ sessions }), percent: Math.round((runKm / planned) * 100) }) : t('plan.doneUnplanned', { km });
 };
 
 const dayRun = (date: IsoDate, session: Session | undefined, { runs, sessionIds }: DoneRuns) => {

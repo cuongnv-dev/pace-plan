@@ -1,6 +1,6 @@
 import { BASIC, FM_2Q, FM_CYCLE5, HM_Q_PER_WEEK, HM_SESSIONS, QUALITY_LIMITS } from '../rules';
 import { pacesForVdot } from '../paces';
-import { daysBetween, HARD_KINDS, sessionKm, zoneKm } from './dates';
+import { daysBetween, HARD_KINDS, printedKm as printedSessionKm, sessionKm, zoneKm } from './dates';
 import { KM_EPS, longestRecentKm, longRunKm, recentLongCapKm, zoneLimitKm } from './limits';
 import type { FmPlanId, Goal, IsoDate, Plan, PlanInput, Session, Week } from './types';
 
@@ -77,7 +77,7 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
     }
 
     // The printed Q and long sessions of a full week fit in its km; else the plan is too big for the runner (owner 2026-12-20).
-    const hardKm = w.sessions.filter((s) => s.kind === 'quality' || s.kind === 'long').reduce((a, s) => a + sessionKm(s), 0);
+    const hardKm = w.sessions.filter((s) => s.kind === 'quality' || s.kind === 'long').reduce((a, s) => a + printedSessionKm(s), 0);
     if ((printed || hmPrinted) && w.days === 7 && !w.sessions.some((s) => s.kind === 'race') && hardKm > w.km + KM_EPS) out.push({ week: w.index, rule: 'sessionsOverWeek' });
 
     // Q per week by runs/week and phase.

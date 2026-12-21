@@ -34,6 +34,12 @@ describe('sessionMinutes', () => {
     expect(max).toBeCloseTo((2 * p.R + 1.6 * p.E.slow) / 60);
   });
 
+  it('a timed jog or walk takes its time, not that of its estimated distance', () => {
+    const rep: Step = { zone: 'T', durationS: 300, repeat: 3, recoveryS: 120 };
+    expect(of([{ ...rep, recoveryM: 999, recovery: 'jog' }])).toEqual({ min: 19, max: 19 });
+    expect(of([{ ...rep, recoveryM: 200, recovery: 'walk' }])).toEqual({ min: 19, max: 19 });
+  });
+
   it('a walk by time counts its time; the race has no estimate', () => {
     expect(of([{ zone: 'W', durationS: 300, distanceM: 500 }]).min).toBe(5);
     expect(of([{ zone: 'race', distanceM: 42_195 }], 'race')).toEqual({ min: 0, max: 0 });

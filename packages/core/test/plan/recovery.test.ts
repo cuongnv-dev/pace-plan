@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generatePlan, type FmPlanId, type PlanInput, type Step } from '../../src/index';
+import { generatePlan, pacesForVdot, type FmPlanId, type PlanInput, type Step } from '../../src/index';
 
 const base: PlanInput = {
   goal: 'FM', today: '2026-12-14', raceDate: '2027-04-18', goalTimeS: 12600, runsPerWeek: 6, longRunDay: 6,
@@ -18,6 +18,17 @@ describe('recovery between reps says what the runner does', () => {
   ];
   it.each(plans)('%s: every timed recovery has its kind, and only those', (_, input) => {
     for (const s of steps(input)) expect(s.recovery !== undefined, JSON.stringify(s)).toBe(s.recoveryS !== undefined);
+  });
+
+  it.each(plans)('%s: a timed jog holds its metres at the slow E pace of the week, a walk at 6 km/h, a rest none', (_, input) => {
+    for (const w of generatePlan(input).weeks) {
+      const slow = pacesForVdot(w.vdot ?? input.vdot).E.slow;
+      for (const s of w.sessions.flatMap((x) => x.steps)) {
+        if (!s.recoveryS) continue;
+        const m = s.recovery === 'jog' ? Math.floor((s.recoveryS / slow) * 1000) : s.recovery === 'walk' ? s.recoveryS / 0.6 : undefined;
+        expect(s.recoveryM, JSON.stringify(s)).toBe(m === undefined ? undefined : Math.round(m));
+      }
+    }
   });
 
   it('Basic walks between reps and rests between strides (Table 14.2, p316)', () => {

@@ -42,6 +42,7 @@ describe('sessionLines', () => {
     ['a T rep with a jog', { zone: 'T', distanceM: 800, repeat: 5, recoveryS: 120, recovery: 'jog' }, '5 × 800 m', 'Chạy nhẹ 2 phút giữa các lần'],
     ['a plan saved before the kind of recovery', { zone: 'T', distanceM: 800, repeat: 5, recoveryS: 120 }, '5 × 800 m', 'Nghỉ 2 phút giữa các lần'],
     ['a short distance', { zone: 'E', distanceM: 200 }, '200 m', null],
+    ['a timed jog with the estimate of its distance', { zone: 'I', distanceM: 1000, repeat: 5, recoveryS: 180, recoveryM: 545, recovery: 'jog' }, '5 × 1 km', 'Chạy nhẹ 3 phút giữa các lần'],
     ['run and walk', { zone: 'E', durationS: 60, distanceM: 179, repeat: 15, recoveryS: 60, recovery: 'walk' }, '15 × 1 phút', 'Đi bộ 1 phút giữa các lần'],
     ['a rest of 0 s is not shown', { zone: 'T', distanceM: 1000, repeat: 3, recoveryS: 0 }, '3 × 1 km', null],
     ['999 m stays in metres, 1200 m and 1600 m reps are km', { zone: 'I', distanceM: 1200, repeat: 3, recoveryM: 1600 }, '3 × 1,2 km', 'Chạy nhẹ 1,6 km giữa các lần'],

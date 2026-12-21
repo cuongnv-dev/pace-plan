@@ -38,11 +38,11 @@ export function chooseRun(runs: RunLog[], run: RunLog, sessionId: number): RunLo
   return held?.uuid === run.uuid ? released : [...released, { ...run, sessionId, freeRun: false }];
 }
 
-/** Km of every run from Monday to Sunday, matched or free, without the race; one decimal. */
+/** Km of every run from Monday to Sunday, matched or free, without the race, not rounded. */
 export function weekRunKm(weekStart: IsoDate, runs: RunLog[], raceSessionId: number | null): number {
   const end = addDays(weekStart, 6);
   const m = runs
     .filter((r) => r.date >= weekStart && r.date <= end && (raceSessionId === null || r.sessionId !== raceSessionId))
     .reduce((sum, r) => sum + r.distanceM, 0);
-  return Math.round(m / 100) / 10;
+  return m / 1000;
 }

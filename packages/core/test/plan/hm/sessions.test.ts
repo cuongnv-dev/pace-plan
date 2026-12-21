@@ -16,6 +16,8 @@ const LONG_CODES: HmCode[] = ['L', 'L90', 'L22', 'MTM', 'EMT', 'E90'];
 const C52 = ctx(52, 80, 20);
 const T52 = pacesForVdot(52).T;
 const I52 = pacesForVdot(52).I;
+/** Metres jogged in `s` seconds at the slow E pace. */
+const jogM = (s: number) => Math.floor((s / pacesForVdot(52).E.slow) * 1000);
 const main = (code: HmCode, c: HmCtx = C52) => {
   const s = hmSession(code, c);
   return s.kind === 'quality' ? s.steps.slice(1, -1) : [];
@@ -112,7 +114,7 @@ describe('hmSession', () => {
     });
 
     it('1000 m I with 3 min jog, the I cap', () => {
-      expect(main('I1000')).toEqual([{ zone: 'I', distanceM: 1000, repeat: 6, recoveryS: 180, recovery: 'jog' }]);
+      expect(main('I1000')).toEqual([{ zone: 'I', distanceM: 1000, repeat: 6, recoveryS: 180, recoveryM: jogM(180), recovery: 'jog' }]);
     });
 
     it('T reps: 1600 m with 1 min, 3200 m with 2 min, the T cap', () => {
@@ -133,7 +135,7 @@ describe('hmSession', () => {
     it('week 21: 3 × 5 min T (1 min), 3 × 3 min I (2 min jog), 3 × 400 R (400 jog)', () => {
       expect(main('TIR')).toEqual([
         tTime(300, { repeat: 3, recoveryS: 60, recovery: 'rest' }),
-        { zone: 'I', durationS: 180, distanceM: Math.floor((180 / I52) * 1000), repeat: 3, recoveryS: 120, recovery: 'jog' },
+        { zone: 'I', durationS: 180, distanceM: Math.floor((180 / I52) * 1000), repeat: 3, recoveryS: 120, recoveryM: jogM(120), recovery: 'jog' },
         { zone: 'R', distanceM: 400, repeat: 3, recoveryM: 400 },
       ]);
     });
@@ -187,7 +189,7 @@ describe('hmSession', () => {
       ['T20R4', [tTime(1200), r200(4)]],
       ['TIR', [
         tTime(300, rest(3, 60)),
-        { zone: 'I', durationS: 180, distanceM: Math.floor((180 / I52) * 1000), repeat: 3, recoveryS: 120, recovery: 'jog' },
+        { zone: 'I', durationS: 180, distanceM: Math.floor((180 / I52) * 1000), repeat: 3, recoveryS: 120, recoveryM: jogM(120), recovery: 'jog' },
         { zone: 'R', distanceM: 400, repeat: 3, recoveryM: 400 },
       ]],
       ['TET', [t10, e(11), t10]],

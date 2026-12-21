@@ -1,6 +1,6 @@
 import type { ZonePaces } from '../../paces';
 import { FM_2Q, LONG_RUN, QUALITY_LIMITS } from '../../rules';
-import { floorTo, kmForMinutes } from '../limits';
+import { floorTo, metresIn, timedRecovery } from '../limits';
 import type { Step } from '../types';
 import type { Cell, Piece, Rec, Rep } from './tables';
 
@@ -20,10 +20,10 @@ const kmM = (km: number) => Math.round(km * 10) * 100;
 /** Rest after a T rep of `repKm`: 1 min per 5 min of rep, whole minutes (DANIELS p354). */
 const tRestS = (repKm: number, tPace: number) => Math.floor((repKm * tPace) / 60 / QUALITY_LIMITS.T.repMinutesPerRestMinute) * 60;
 
-const recOf = (rec?: Rec): Partial<Step> =>
-  !rec ? {} : 'restMin' in rec ? { recoveryS: rec.restMin * 60, recovery: 'rest' } : 'jogMin' in rec ? { recoveryS: rec.jogMin * 60, recovery: 'jog' } : { recoveryM: rec.jogM };
+const recOf = (rec: Rec | undefined, paces: ZonePaces): Partial<Step> =>
+  !rec ? {} : 'restMin' in rec ? { recoveryS: rec.restMin * 60, recovery: 'rest' } : 'jogMin' in rec ? timedRecovery('jog', rec.jogMin * 60, paces.E.slow) : { recoveryM: rec.jogM };
 /** `min` minutes at the zone's pace, distance rounded down to the metre. */
-const timed = (z: Fast, min: number, paces: ZonePaces): Step => ({ zone: z, durationS: min * 60, distanceM: Math.floor(((min * 60) / paces[z]) * 1000) });
+const timed = (z: Fast, min: number, paces: ZonePaces): Step => ({ zone: z, durationS: min * 60, distanceM: metresIn(min * 60, paces[z]) });
 const repStep = (rep: Rep, x: number, paces: ZonePaces): Step =>
   'min' in rep
     ? { ...timed(rep.z, rep.min, paces), repeat: x }
@@ -42,7 +42,7 @@ const toSteps = (pieces: Piece[], paces: ZonePaces): Step[] => {
         steps.splice(steps.length - 1, 1, { ...prev, repeat: (repeat ?? 1) - 1 }, { ...last, recoveryS: p.rest * 60, recovery: 'rest' });
       } else Object.assign(prev, { recoveryS: p.rest * 60, recovery: 'rest' });
     } else if ('x' in p) {
-      const step = { ...repStep(p.rep, p.x, paces), ...recOf(p.rec) };
+      const step = { ...repStep(p.rep, p.x, paces), ...recOf(p.rec, paces) };
       // T reps with no printed rest: 1 min per 5 min of rep (DANIELS p354).
       if (!p.rec && step.zone === 'T') Object.assign(step, { recoveryS: tRestS(mToKm(step.distanceM ?? 0), paces.T), recovery: 'rest' });
       steps.push(step);
@@ -56,10 +56,10 @@ const toSteps = (pieces: Piece[], paces: ZonePaces): Step[] => {
       });
     }
     // Printed minutes are maxima (D2): whole reps that fit, e.g. I 15 of 2-min reps -> 7.
-    else if ('totalMin' in p) steps.push({ ...timed(p.z, p.repMin, paces), repeat: Math.floor(p.totalMin / p.repMin), recoveryS: p.jogMin * 60, recovery: 'jog' });
+    else if ('totalMin' in p) steps.push({ ...timed(p.z, p.repMin, paces), repeat: Math.floor(p.totalMin / p.repMin), ...timedRecovery('jog', p.jogMin * 60, paces.E.slow) });
     else if ('min' in p && p.z === 'M') steps.push(timed('M', p.min, paces));
     else if (p.z === 'L') continue; // a long cell never reaches here: fmSession makes it a long run
-    else if ('min' in p) steps.push({ zone: p.z, durationS: p.min * 60, distanceM: kmForMinutes(p.min, paces.E.slow) * 1000 });
+    else if ('min' in p) steps.push({ zone: p.z, durationS: p.min * 60, distanceM: metresIn(p.min * 60, paces.E.slow) });
     else steps.push({ zone: p.z, distanceM: 'km' in p ? kmM(p.km) : miM(p.mi) });
   }
   return steps;

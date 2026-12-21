@@ -56,6 +56,6 @@ describe('weekRunKm', () => {
       run({ uuid: '3', date: '2027-01-06', freeRun: true, distanceM: 5240 }),
       run({ uuid: '4', date: '2027-01-10', sessionId: 99, distanceM: 21100 }),
     ];
-    expect(weekRunKm('2027-01-04', runs, 99)).toBe(13.2); // one decimal
+    expect(weekRunKm('2027-01-04', runs, 99)).toBeCloseTo(13.24);
   });
 });

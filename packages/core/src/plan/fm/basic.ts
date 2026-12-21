@@ -2,7 +2,7 @@ import { pacesForVdot, type ZonePaces } from '../../paces';
 import { BASIC, FM_2Q } from '../../rules';
 import { addDays, sessionKm, weekday } from '../dates';
 import { bookEasyRun, easyDays } from '../fill';
-import { kmForMinutes, longestRecentKm, minEasyRunKm, recentLongCapKm } from '../limits';
+import { kmForMinutes, longestRecentKm, metresIn, minEasyRunKm, recentLongCapKm, timedRecovery, walkMetres } from '../limits';
 import { fmRuns } from '../volume';
 import type { IsoDate, Plan, PlanInput, Session, Step, Week } from '../types';
 import { BASIC_RACE, BASIC_TABLE, type BasicCell, type BasicPiece } from './basicTable';
@@ -11,16 +11,12 @@ import { fmPlanOf, fmRaceSession } from './plan';
 import { mOverCap } from './warnings';
 import { fmSession } from './sessions';
 
-/** Metres in `s` seconds at `secPerKm`, rounded down. */
-const metres = (s: number, secPerKm: number) => Math.floor((s / secPerKm) * 1000);
-const walkM = (s: number) => Math.round((s * BASIC.walkKmh * 1000) / 3600);
-
 const step = (z: 'E' | 'T' | 'M' | 'W', min: number, paces: ZonePaces): Step => ({
-  zone: z, durationS: min * 60, distanceM: z === 'W' ? walkM(min * 60) : metres(min * 60, z === 'E' ? paces.E.slow : paces[z]),
+  zone: z, durationS: min * 60, distanceM: z === 'W' ? walkMetres(min * 60) : metresIn(min * 60, z === 'E' ? paces.E.slow : paces[z]),
 });
 const toStep = (p: BasicPiece, paces: ZonePaces): Step =>
   'st' in p ? { zone: 'R', durationS: BASIC.strideS, repeat: p.st, recoveryS: BASIC.strideWalkS, recovery: 'rest' }
-    : 'x' in p ? { ...step(p.run.z, p.run.min, paces), repeat: p.x, recoveryS: p.walkMin * 60, recovery: 'walk' }
+    : 'x' in p ? { ...step(p.run.z, p.run.min, paces), repeat: p.x, ...timedRecovery('walk', p.walkMin * 60, paces.E.slow) }
       : step(p.z, p.min, paces);
 
 const session = (date: IsoDate, cell: BasicCell, paces: ZonePaces): Session => {
@@ -38,10 +34,6 @@ const easy = (date: IsoDate, min: number, paces: ZonePaces): Session => ({ date,
 const hasWalk = (cell: BasicCell) => cell.pieces.some((p) => 'x' in p || ('z' in p && p.z === 'W'));
 /** A cell with T or M is a Q session (as `session` sets its kind). */
 const hasTOrM = (cell: BasicCell) => cell.pieces.some((p) => { const z = 'x' in p ? p.run.z : 'z' in p ? p.z : undefined; return z === 'T' || z === 'M'; });
-
-/** Session km plus the walks of the reps (every `recoveryS` in Basic is a walk); the one after the last rep is the next step, if there is one. */
-const basicKm = (s: Session) =>
-  sessionKm(s) + s.steps.reduce((a, st, i) => a + walkM((st.recoveryS ?? 0) * ((st.repeat ?? 1) - (i < s.steps.length - 1 ? 1 : 0))), 0) / 1000;
 
 /**
  * Daniels' Basic plan (Table 14.2; Plan 2e-d): sessions A–E by minutes with run/walk in weeks 18–10, two Q (long-run
@@ -79,7 +71,7 @@ export const generateBasic = (input: PlanInput): Plan => {
         if (d === FM_2Q.raceWeekQ2Day) {
           const q = fmSession(BASIC_RACE.q2, { paces, longCapKm: Infinity });
           // The shared cell builder calls it a rest; Table 14.2 prints 2:00 W, the one before the last E too.
-          const steps = q.kind === 'easy' ? [] : q.steps.flatMap((s): Step[] => (s.recoveryS ? [{ ...s, recovery: 'walk' }, step('W', s.recoveryS / 60, paces)] : [s]));
+          const steps = q.kind === 'easy' ? [] : q.steps.flatMap((s): Step[] => (s.recoveryS ? [{ ...s, ...timedRecovery('walk', s.recoveryS, paces.E.slow) }, step('W', s.recoveryS / 60, paces)] : [s]));
           if (q.kind !== 'easy') sessions.push({ date, kind: q.kind, steps });
         } else {
           const min = BASIC_RACE.minutes[d as keyof typeof BASIC_RACE.minutes] ?? BASIC.sixthRunMin;
@@ -107,7 +99,7 @@ export const generateBasic = (input: PlanInput): Plan => {
     const kept = sessions.filter((s) => s.date >= cw.start && s.date <= end);
     sessions.splice(0, sessions.length, ...kept);
     done.push(...sessions);
-    const km = Math.floor(sessions.reduce((a, s) => a + basicKm(s), 0));
+    const km = Math.floor(sessions.reduce((a, s) => a + sessionKm(s), 0));
     if (w === 1) sessions.push(fmRaceSession(input.raceDate));
     sessions.sort((a, b) => a.date.localeCompare(b.date));
     const phase = w > BASIC.nativeWeeks ? 'I' : 'II';

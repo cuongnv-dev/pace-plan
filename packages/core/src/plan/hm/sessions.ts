@@ -1,7 +1,7 @@
 import type { ZonePaces } from '../../paces';
 import { HM_SESSIONS as HM, QUALITY_LIMITS, SESSION_TEMPLATES as TPL, WARMUP_MINUTES } from '../../rules';
 import { raceTimeForVdot } from '../../vdot';
-import { floorTo, kmForMinutes, minEasyRunKm, zoneLimitKm } from '../limits';
+import { floorTo, kmForMinutes, minEasyRunKm, timedRecovery, zoneLimitKm } from '../limits';
 import { wrapQ } from '../templates';
 import type { Step } from '../types';
 
@@ -35,10 +35,10 @@ const reps = (zone: 'T' | 'I' | 'R', repM: number, n: number, capKm: number, min
   const k = Math.min(n, Math.floor((capKm * 1000) / repM + 1e-9));
   return k < 1 || (k * repM) / 1000 < minKm - 1e-9 ? null : { zone, distanceM: repM, repeat: k, ...rec };
 };
-/** Reps by time: `n` reps of `repS` at `pace`, at most `capKm`; ch.13 jogs between I reps and rests between T reps. */
-const timeReps = (zone: 'T' | 'I', repS: number, n: number, pace: number, capKm: number, minKm: number, recoveryS: number): Step | null => {
-  const distanceM = Math.floor((repS / pace) * 1000);
-  const s = reps(zone, distanceM, n, capKm, minKm, { recoveryS, recovery: zone === 'I' ? 'jog' : 'rest' });
+/** Reps by time: `n` reps of `repS` at the zone's pace, at most `capKm`; ch.13 jogs between I reps and rests between T reps. */
+const timeReps = (zone: 'T' | 'I', repS: number, n: number, paces: ZonePaces, capKm: number, minKm: number, recoveryS: number): Step | null => {
+  const distanceM = Math.floor((repS / paces[zone]) * 1000);
+  const s = reps(zone, distanceM, n, capKm, minKm, timedRecovery(zone === 'I' ? 'jog' : 'rest', recoveryS, paces.E.slow));
   return s && { ...s, durationS: repS };
 };
 const r200 = (n: number, capKm: number) => reps('R', HM.combo.rRepM, n, capKm, cf.R, { recoveryM: HM.combo.rRepM });
@@ -127,10 +127,10 @@ export const hmSession = (code: HmCode, { weekKm, paces, vdot, longCapKm, printe
       const totalS = fiveKPace * Math.min(HM.h.maxKm, HM.h.share * weekKm);
       // Also within the I cap by distance: I pace is faster than 5K pace, so the time rule alone can pass it.
       const n = Math.min(Math.floor(totalS / repS), Math.floor((cap('I') * paces.I) / repS));
-      return q([timeReps('I', repS, n, paces.I, Infinity, floor.I, jogS)], paces);
+      return q([timeReps('I', repS, n, paces, Infinity, floor.I, jogS)], paces);
     }
     case 'I1000':
-      return q([reps('I', HM.i1000.repM, Infinity, cap('I'), floor.I, { recoveryS: HM.i1000.jogS, recovery: 'jog' })], paces);
+      return q([reps('I', HM.i1000.repM, Infinity, cap('I'), floor.I, timedRecovery('jog', HM.i1000.jogS, eSlow))], paces);
     case 'T1600':
       return q([reps('T', 1600, Infinity, cap('T'), floor.T, { recoveryS: HM.t.rep1600RestS, recovery: 'rest' })], paces);
     case 'T3200':
@@ -140,14 +140,14 @@ export const hmSession = (code: HmCode, { weekKm, paces, vdot, longCapKm, printe
       return tq(tFor(HM.t.cruiseMinutes, paces.T, cap('T'), cf.T), [], [r200(code === 'T20R6' ? HM.combo.rReps.long : HM.combo.rReps.short, cap('R'))], paces);
     case 'TIR': {
       const t = HM.tir;
-      return tq(timeReps('T', t.tRepS, t.reps, paces.T, cap('T'), cf.T, t.tRestS), [], [
-        timeReps('I', t.iRepS, t.reps, paces.I, cap('I'), cf.I, t.iJogS),
+      return tq(timeReps('T', t.tRepS, t.reps, paces, cap('T'), cf.T, t.tRestS), [], [
+        timeReps('I', t.iRepS, t.reps, paces, cap('I'), cf.I, t.iJogS),
         reps('R', t.rRepM, t.reps, cap('R'), cf.R, { recoveryM: t.rRepM }),
       ], paces);
     }
     case 'TET': {
       // Two blocks, as printed or of half the T cap each; the floor applies to the session's whole T.
-      const half = asPrinted ? timeReps('T', HM.tet.repMaxS, HM.tet.reps, paces.T, Infinity, 0, TPL.T.restS) : cap('T') < floor.T ? null : tByTime(cap('T') / 2, paces.T, HM.tet.repMaxS, 0);
+      const half = asPrinted ? timeReps('T', HM.tet.repMaxS, HM.tet.reps, paces, Infinity, 0, TPL.T.restS) : cap('T') < floor.T ? null : tByTime(cap('T') / 2, paces.T, HM.tet.repMaxS, 0);
       return half ? q([half, E(floorTo(kmIn(HM.tet.eMinutes, eSlow), 0.5)), half], paces) : EASY;
     }
     case 'ET': {

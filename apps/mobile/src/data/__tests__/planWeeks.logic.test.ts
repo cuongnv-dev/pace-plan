@@ -1,4 +1,4 @@
-import { addDays, daysBetween, generatePlan, mondayWeeks, sessionKm, weekSessionsKm, type FmPlanId, type Plan, type PlanInput, type RunLog } from '@paceplan/core';
+import { addDays, daysBetween, generatePlan, mondayWeeks, sessionKm, sessionsKm, weekSessionsKm, type FmPlanId, type Plan, type PlanInput, type RunLog } from '@paceplan/core';
 
 import { sessionTitle } from '@/components';
 import i18n from '@/i18n';
@@ -53,12 +53,12 @@ describe('planWeeks', () => {
     for (const d of shown) expect(d.session?.km).toMatch(/^\d+(,\d)? km$/);
   });
 
-  it('the total is the km of the sessions without the race, floored', () => {
+  it('the total is the km of the sessions without the race, to the nearest km', () => {
     const plan = generatePlan(hm);
     const sessions = plan.weeks.flatMap((w) => w.sessions).filter((s) => s.kind !== 'race');
     const weeks = views(plan);
     const totals = weeks.map(({ days }) =>
-      Math.floor(sessions.filter((s) => days.some((d) => d.date === s.date)).reduce((sum, s) => sum + sessionKm(s), 0) + 1e-9));
+      Math.round(sessions.filter((s) => days.some((d) => d.date === s.date)).reduce((sum, s) => sum + sessionKm(s), 0) + 1e-6));
     expect(weeks.map((w) => kmNumber(w.total))).toEqual(totals);
   });
 
@@ -105,13 +105,20 @@ describe('what was run', () => {
 
   it('a week says the km of every run, the planned km beside its total, and the percentage', () => {
     const view = shown([matched(first.date, 8200), run(second.date, 10060), run(restDay, 6000, { freeRun: true }), run(addDays(week.start, -1), 5000)]);
-    const done = `Đã chạy 24,3/${planned} km (${Math.round((24.3 / planned) * 100)}%)`;
+    const done = `Đã chạy 24,3/${planned} km (${Math.round((24.26 / sessionsKm(week)) * 100)}%)`;
     expect(view).toMatchObject({ total: `Tổng: ${planned} km`, done });
     expect(view.label).toContain(`Tổng: ${planned} km, ${done}`);
   });
 
   it('more than planned is shown as it is', () => {
-    expect(shown([matched(first.date, planned * 1500)]).done).toContain('(150%)');
+    expect(shown([matched(first.date, sessionsKm(week) * 1500)]).done).toContain('(150%)');
+  });
+
+  it('running exactly what is planned reads 100%, also in a week of a few km', () => {
+    const only = { date: first.date, kind: 'easy' as const, steps: [{ zone: 'E' as const, distanceM: 2580 }] };
+    const small = { ...plan, weeks: plan.weeks.map((w) => ({ ...w, sessions: w.sessions.some((s) => s.date === first.date) ? [only] : [] })) };
+    const view = withRuns([matched(first.date, 2580)], small)[2];
+    expect(view).toMatchObject({ total: 'Tổng: 3 km', done: 'Đã chạy 2,6/3 km (100%)' });
   });
 
   it('a week without runs, without `done` or still to come says nothing', () => {

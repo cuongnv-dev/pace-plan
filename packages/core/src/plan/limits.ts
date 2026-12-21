@@ -1,17 +1,19 @@
-import { EASY, LONG_RUN, QUALITY_LIMITS, REP_CAPS } from '../rules';
+import { BASIC, EASY, LONG_RUN, QUALITY_LIMITS, REP_CAPS } from '../rules';
 import { daysBetween, sessionKm } from './dates';
-import type { FmPlanId, Goal, IsoDate, Plan, PlanInput, Session, Week } from './types';
+import type { FmPlanId, Goal, IsoDate, Plan, PlanInput, Recovery, Session, Step, Week } from './types';
 
 /** Float tolerance for km and seconds sums: a value equal to a limit stays within it. */
 export const KM_EPS = 1e-6;
 
-
 /** Round `km` down to a multiple of `step`; 1e-9 keeps 2.9999999 (float error) from dropping a whole step. */
 export const floorTo = (km: number, step: number) => Math.floor(km / step + 1e-9) * step;
 
-/** Whole km of a week's sessions without the race: the week km shown on screen (spec 6, D5k). `week.km` is the planned budget. */
-export const weekSessionsKm = (week: Pick<Week, 'sessions'>): number =>
-  floorTo(week.sessions.filter((s) => s.kind !== 'race').reduce((sum, s) => sum + sessionKm(s), 0), 1);
+/** Km of a week's sessions without the race, not rounded: what the percent done is taken from. */
+export const sessionsKm = (week: Pick<Week, 'sessions'>): number =>
+  week.sessions.filter((s) => s.kind !== 'race').reduce((sum, s) => sum + sessionKm(s), 0);
+
+/** The same to the nearest whole km: the week km shown on screen (spec 6, D5k). `week.km` is the planned budget. */
+export const weekSessionsKm = (week: Pick<Week, 'sessions'>): number => Math.round(sessionsKm(week) + KM_EPS);
 
 /** Training weeks of a plan: week 0 (the leftover days before week 1) is not counted. */
 export const trainingWeekCount = ({ weeks }: Pick<Plan, 'weeks'>): number => weeks.filter((w) => w.index > 0).length;
@@ -19,6 +21,18 @@ export const trainingWeekCount = ({ weeks }: Pick<Plan, 'weeks'>): number => wee
 /** Km covered in `minutes` at `paceSecPerKm`, rounded up to 0.5 km. */
 export const kmForMinutes = (minutes: number, paceSecPerKm: number): number =>
   Math.ceil((minutes * 60) / paceSecPerKm / EASY.roundKm - 1e-9) * EASY.roundKm;
+
+/** Whole metres covered in `seconds` at `paceSecPerKm`, rounded down. */
+export const metresIn = (seconds: number, paceSecPerKm: number): number => Math.floor((seconds / paceSecPerKm) * 1000);
+
+/** Metres walked in `seconds` (spec 7.3: 6 km/h). */
+export const walkMetres = (seconds: number): number => Math.round((seconds * BASIC.walkKmh * 1000) / 3600);
+
+/** A recovery by time: a jog (slow E pace) or a walk also holds the metres it covers, so the session's km count it; a standing rest covers none. */
+export const timedRecovery = (recovery: Recovery, recoveryS: number, eSlowSecPerKm: number): Pick<Step, 'recoveryS' | 'recoveryM' | 'recovery'> => ({
+  recoveryS, recovery,
+  ...(recovery === 'rest' ? {} : { recoveryM: recovery === 'walk' ? walkMetres(recoveryS) : metresIn(recoveryS, eSlowSecPerKm) }),
+});
 
 /** Minutes to cover `km` at `paceSecPerKm`, rounded to the minute (inverse of `kmForMinutes`). */
 export const minutesForKm = (km: number, paceSecPerKm: number): number => Math.round((km * paceSecPerKm) / 60);
