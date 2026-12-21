@@ -128,7 +128,7 @@ describe('loadPlanData', () => {
     db.from.mockImplementation((() => fakeQuery({ data: null })) as never);
     expect(await loadPlanData()).toEqual({
       ok: true,
-      data: { vdot: null, vdotHistory: [], runs: [], pastRaces: {}, active: null, profile: null },
+      data: { vdot: null, vdotHistory: [], runs: [], tiedByApp: [], pastRaces: {}, active: null, profile: null },
     });
   });
 
@@ -153,6 +153,7 @@ describe('loadPlanData', () => {
           { id: 1, vdot: 50, appliedOn: '2026-11-01', result: null },
         ],
         runs: [],
+        tiedByApp: [],
         pastRaces: {},
         active: null,
         profile: null,
@@ -189,6 +190,7 @@ describe('loadPlanData', () => {
         vdot: 52,
         vdotHistory: [{ id: 1, vdot: 52, appliedOn: '2026-12-10', result: null }],
         runs: [{ uuid: 'a', startedAt: '2026-12-15T07:00:00.000Z', date: rows.p_sessions[0].session_date, distanceM: 8000, durationS: 2700, endedAt: null, avgHr: 150, sessionId: 100, freeRun: false }],
+        tiedByApp: ['a'],
         pastRaces: {},
         active: { id: 5, input, plan, sessionIds },
         profile,
@@ -226,7 +228,7 @@ describe('loadPlanData', () => {
     const runRows = fakeQuery({ data: [{ health_uuid: 'a', started_at: `${day}T07:00:00+00:00`, run_date: day, distance_m: 21100, duration_s: 6300, ended_at: null, avg_hr: 150, session_id: null, free_run: false }] });
     const plans = fakeQuery({ data: { id: 5, input, weeks: rows.p_weeks, peak_km: 1, max_long_run_km: 1 } });
     db.from.mockImplementation(((t: string) => (t === 'planned_sessions' ? sessions.shift() : ({ plans, run_logs: runRows }[t] ?? fakeQuery({ data: null })))) as never);
-    expect(await loadPlanData()).toMatchObject({ ok: true, data: { pastRaces: { [day]: 9 }, runs: [{ uuid: 'a', sessionId: 9 }] } });
+    expect(await loadPlanData()).toMatchObject({ ok: true, data: { pastRaces: { [day]: 9 }, runs: [{ uuid: 'a', sessionId: 9 }], tiedByApp: ['a'] } });
   });
 
   it('asks for the VDOT, the plan and the profile at once, not one after another', async () => {
@@ -257,7 +259,7 @@ describe('loadPlanData', () => {
 
   it('reads the profile without an active plan, and no runs', async () => {
     db.from.mockImplementation(((t: string) => fakeQuery({ data: t === 'profiles' ? profileRow : null })) as never);
-    expect(await loadPlanData()).toEqual({ ok: true, data: { vdot: null, vdotHistory: [], runs: [], pastRaces: {}, active: null, profile } });
+    expect(await loadPlanData()).toEqual({ ok: true, data: { vdot: null, vdotHistory: [], runs: [], tiedByApp: [], pastRaces: {}, active: null, profile } });
     expect(db.from).not.toHaveBeenCalledWith('run_logs');
   });
 

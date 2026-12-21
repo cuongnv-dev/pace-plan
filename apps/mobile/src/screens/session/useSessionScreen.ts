@@ -6,7 +6,7 @@ import type { ScrollViewInstance } from 'react-native';
 
 import { sessionCard } from '@/components';
 import { usePlanData } from '@/data/PlanDataProvider';
-import { sessionOn } from '@/data/planWeeks.logic';
+import { ofEarlierPlan, sessionOn } from '@/data/planWeeks.logic';
 import { runText } from '@/data/runText.logic';
 import { sessionPaces } from '@/data/sessionPaces.logic';
 import { useLinkRuns } from '@/hooks/useLinkRuns';
@@ -14,7 +14,7 @@ import { useToday } from '@/hooks/useToday';
 import { formatDate } from '@/i18n/formatDate';
 import { toTime } from '@/i18n/isoDate';
 
-import { adviceKeys, resultLink, runsOn } from './session.logic';
+import { adviceKeys, resultLink } from './session.logic';
 
 /** Session detail: the plan's session on the day in the route, and the runs of that day; without a session, the runs alone. */
 export function useSessionScreen() {
@@ -35,18 +35,22 @@ export function useSessionScreen() {
   const runList = () => {
     if (!data || !active) return null;
     const sessionId = active.sessionIds[date];
-    const runs = runsOn(date, data.runs, active.sessionIds).map((run) => {
+    const runs = data.runs.filter((r) => r.date === date).map((run) => {
       const { title, detail, label } = runText(run, t);
       const openRun = () => router.navigate(`/run/${run.uuid}`); // not push: a double tap must not open it twice
       if (sessionId === undefined) return { id: run.uuid, title, detail, label, onPress: openRun };
       const matched = run.sessionId === sessionId;
+      const earlier = ofEarlierPlan(run, active.sessionIds);
+      const note = matched ? t('runs.matched') : earlier ? t('runs.sessionEarlier') : null;
+      // The runner's own pick for an earlier plan stays there (spec 7.2); a tie the app made is theirs to change.
+      const canPick = !earlier || data.tiedByApp.includes(run.uuid);
       return {
         id: run.uuid,
         title,
-        detail: matched ? `${detail}\n${t('runs.matched')}` : detail,
-        label: matched ? `${label}, ${t('runs.matched')}` : label,
-        onPress: () => linkRuns(chooseRun(data.runs, run, sessionId)),
-        choice: { matched, detailsLabel: t('runs.spokenDetails', { time: toTime(new Date(run.startedAt)) }), onDetails: openRun },
+        detail: note ? `${detail}\n${note}` : detail,
+        label: note ? `${label}, ${note}` : label,
+        ...(canPick ? { selected: matched, onPress: () => linkRuns(chooseRun(data.runs, run, sessionId)) } : {}),
+        details: { label: t('runs.spokenDetails', { time: toTime(new Date(run.startedAt)) }), onPress: openRun },
       };
     });
     return runs.length ? { runs, busy, error } : null;

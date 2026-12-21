@@ -30,6 +30,8 @@ export type PlanData = {
   vdotHistory: VdotEntry[];
   /** Synced runs from the Monday of the active plan's first week, oldest first; empty without a plan. The only run of a session's day is tied to it here, not in the database. */
   runs: RunLog[];
+  /** The ids of the runs tied here: the runner has not answered for them. */
+  tiedByApp: string[];
   /** The race sessions run under earlier plans, by day: their runs are not in the week km. */
   pastRaces: Record<IsoDate, number>;
   /** The id of each planned session by its day. */
@@ -72,7 +74,7 @@ export async function loadPlanData(): Promise<{ ok: true; data: PlanData } | { o
     weightKg: p.weight_kg,
     heightCm: p.height_cm,
   };
-  if (!plan.data) return { ok: true, data: { vdot: current, vdotHistory, runs: [], pastRaces: {}, active: null, profile } };
+  if (!plan.data) return { ok: true, data: { vdot: current, vdotHistory, runs: [], tiedByApp: [], pastRaces: {}, active: null, profile } };
 
   const row = plan.data as unknown as Parameters<typeof fromPlanRows>[0] & {
     id: number;
@@ -89,12 +91,14 @@ export async function loadPlanData(): Promise<{ ok: true; data: PlanData } | { o
   const built = fromPlanRows(row, rows);
   const sessionIds: Record<IsoDate, number> = Object.fromEntries(sessions.data.map((x) => [x.session_date, x.id]));
   const past = pastRaces(races.data);
+  const tied = matchSingleRuns({ ...sessionIds, ...past }, runs.runs); // the race of the plan before may be on this one's first day
   return {
     ok: true,
     data: {
       vdot: current,
       vdotHistory,
-      runs: matchSingleRuns({ ...sessionIds, ...past }, runs.runs), // the race of the plan before may be on this one's first day
+      runs: tied,
+      tiedByApp: tied.filter((r, i) => r.sessionId !== runs.runs[i].sessionId).map((r) => r.uuid),
       pastRaces: past,
       active: { id: row.id, input: row.input, plan: built, sessionIds },
       profile,

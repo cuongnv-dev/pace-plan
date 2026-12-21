@@ -182,10 +182,12 @@ const told = (): Told => {
     const earlier = ofEarlierPlan(uuid);
     expect(on(`run-${uuid}`).queryByText(EARLIER) !== null).toBe(earlier);
     const details = on('session').queryByRole('link', { name: `Xem chi tiết buổi chạy lúc ${String(hour).padStart(2, '0')}:00` });
-    expect(details !== null).toBe(sessionId(day) !== null && !earlier);
+    expect(details !== null).toBe(sessionId(day) !== null);
     if (earlier) {
       expect([says, on(`run-${uuid}`).queryByText('Chưa ghép với buổi chạy này')]).toEqual([false, null]);
-      expect(row === null).toBe(sessionId(day) !== null); // a day without a session lists all its runs
+      // The session of the new plan lists it, but there is nothing to pick; on a day without a session a tap opens the run.
+      expect(row === null).toBe(sessionId(day) !== null);
+      if (!row) expect(on('session').getByLabelText(new RegExp(`, 0?${hour}:00, .*, ${EARLIER}$`))).toBeOnTheScreen();
       expect(on(`run-${uuid}`).getAllByRole('button')).toHaveLength(1); // "Đóng": there is no session to open
     } else if (sessionId(day) === null) {
       expect(says).toBe(false);
@@ -315,7 +317,7 @@ describe('when something changes', () => {
   });
 
   // The run stays with the archived plan (spec 7.2).
-  it('a run picked before a new plan is made: no screen sends the runner to a session where it is missing', async () => {
+  it('a run picked before a new plan is made: the new session lists it, but does not offer it', async () => {
     const day0 = '2026-12-20';
     savePlan(input);
     health = [run('a', day0, 6, 15)];
@@ -326,7 +328,7 @@ describe('when something changes', () => {
     savePlan({ ...input, today: day0 });
     await screen.unmount();
     await open(day0);
-    // Today lists it and the week counts it, but no session of the new plan has it.
+    // The week counts it, but no session of the new plan has it.
     expect(told()).toMatchObject({ tied: null, day: '15 km', week: expect.stringMatching(/^Đã chạy 15\//) });
   });
 
@@ -378,5 +380,22 @@ describe('when something changes', () => {
     savePlan({ ...input, today: RACE, raceDate: addDays(RACE, 140) });
     await open(RACE);
     expect(told()).toMatchObject({ day: '23,3 km', week: expect.stringMatching(/^Đã chạy 2(\/| km)/) });
+  });
+
+  it('a new plan made on the day of the race, before the runner picked: its only run can be picked for the new session', async () => {
+    savePlan(input);
+    health = [run('a', RACE, 6, 21.3)];
+    await open(RACE);
+    await screen.unmount();
+    savePlan({ ...input, today: RACE, raceDate: addDays(RACE, 140), runsPerWeek: 7 });
+    await open(RACE);
+    expect(sessionId(RACE)).not.toBeNull();
+    expect(on('run-a').getByText(EARLIER)).toBeOnTheScreen();
+    const row = runRow(6);
+    expect(row).toHaveAccessibleName(new RegExp(`, ${EARLIER}$`));
+    expect(row?.props.accessibilityState).toEqual({ selected: false, disabled: false });
+    expect(on('session').getByRole('link', { name: 'Xem chi tiết buổi chạy lúc 06:00' })).toBeOnTheScreen();
+    await tap(6);
+    expect(told()).toMatchObject({ tied: 'a', day: '21,3 km', week: expect.stringMatching(/^Đã chạy 21,3(\/| km)/) });
   });
 });

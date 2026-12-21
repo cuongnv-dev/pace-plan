@@ -233,10 +233,10 @@ class Life {
     await this.check();
   }
 
-  /** The runs the session screen of `date` lists (session.logic `runsOn`). */
+  /** The runs the session screen of `date` lets the runner pick (useSessionScreen `canPick`). */
   offered(date: IsoDate) {
     const mine = Object.values(this.data.active?.sessionIds ?? {});
-    return this.data.runs.filter((r) => r.date === date && (r.sessionId === null || mine.includes(r.sessionId)));
+    return this.data.runs.filter((r) => r.date === date && (r.sessionId === null || mine.includes(r.sessionId) || this.data.tiedByApp.includes(r.uuid)));
   }
   /** A tap on a run in the session screen of its day. */
   async tap(uuid: string) {
@@ -334,6 +334,7 @@ class Life {
     expect(data.runs, why).toEqual(this.seen().map((r) => ({
       uuid: r.uuid, startedAt: new Date(r.startMs).toISOString(), date: r.date, distanceM: r.distanceM, durationS: r.durationS, endedAt: new Date(r.endMs).toISOString(), avgHr: r.avgHr, sessionId: this.tie(r), freeRun: r.free,
     })));
+    expect(data.tiedByApp, why).toEqual(this.seen().filter((r) => this.tie(r) !== r.tied).map((r) => r.uuid));
     const ties = data.runs.flatMap((r) => r.sessionId ?? []);
     expect(new Set(ties).size, why).toBe(ties.length);
     if (this.active) {
@@ -532,6 +533,10 @@ describe('stories', () => {
     expect(answers(life)).toEqual({ [a]: race });
     const monday = addDays(at(90), -weekday(at(90)));
     expect(weekRunKm(monday, life.data.runs, life.data.pastRaces)).toBe(0);
+    // The app tied it, not the runner: it can still be picked for the session of today.
+    await life.tap(a);
+    expect(answers(life)).toEqual({ [a]: life.data.active?.sessionIds[at(90)] });
+    expect(weekRunKm(monday, life.data.runs, life.data.pastRaces)).toBeCloseTo(21.1);
   });
 
   it('the tied run deleted in Apple Health leaves the session, and its copy ties again', async () => {
