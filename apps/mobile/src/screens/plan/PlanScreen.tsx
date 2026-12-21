@@ -30,7 +30,8 @@ export default function PlanScreen() {
           </View>
         ) : null}
         {weeks.map((week) => (
-          <WeekCard key={week.index} week={week} onLayout={week.isCurrent ? onCurrentWeekLayout : undefined} onOpenDay={onOpenDay} />
+          // A new card when it becomes the current week: only a new one reports its place.
+          <WeekCard key={`${week.index}-${week.isCurrent}`} week={week} onLayout={week.isCurrent ? onCurrentWeekLayout : undefined} onOpenDay={onOpenDay} />
         ))}
       </ScrollView>
       {summary ? null : (

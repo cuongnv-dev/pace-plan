@@ -1,6 +1,6 @@
 import { addDays, daysBetween, generatePlan, mondayWeeks, type Plan, type PlanInput } from '@paceplan/core';
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { ScrollView } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AppState, ScrollView } from 'react-native';
 
 import { planData, runLog } from '@/data/testData';
 import { formatDate } from '@/i18n/formatDate';
@@ -125,6 +125,25 @@ describe('PlanScreen', () => {
     mockPlanData = ready;
     await view.rerender(<PlanScreen />);
     await layout(weekOf(addDays(week.start, 2)), 2400);
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+  });
+
+  it('in front again in the next week, it scrolls to that week (B26)', async () => {
+    const day = addDays(load(hm).weeks[5].start, 2);
+    goTo(day);
+    const appState = jest.spyOn(AppState, 'addEventListener');
+    await render(<PlanScreen />);
+    await layout(weekOf(day), 2400);
+    const next = weekOf(day) + 1;
+    const card = screen.getByText(`Tuần ${next}`);
+    goTo(addDays(day, 7));
+    await act(async () => appState.mock.calls.forEach(([event, listener]) => event === 'change' && listener('active')));
+    // iOS says where a card is when it appears, not when somebody starts to ask: the card has to be a new one.
+    expect(card).not.toBeOnTheScreen();
+    await layout(next, 2900);
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 2884, animated: false });
+    await layout(next, 3000);
     expect(scrollTo).toHaveBeenCalledTimes(2);
   });
 
