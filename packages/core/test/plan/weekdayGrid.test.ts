@@ -129,7 +129,8 @@ describe('FM: every race weekday × long-run day', () => {
         const first = daysBetween(week1.start, input.raceDate); // week 0 before it is E only
         const partial = (before: number) => week1.days < 7 && before > daysBetween(addDays(week1.start, week1.days), input.raceDate);
         const book = hard(sameDay).map((s) => ({ ...s, before: s.before > 7 ? s.before + earlier : s.before })).filter((s) => s.before <= first && s.before < days);
-        const seen = (s: Session) => (fmPlan === 'cycle5' || fmPlan === 'basic' ? `${s.kind} ${zonesOf(s)}` : shape(s));
+        // The 5-week cycle sizes its sessions by the week's km, and the 110% rule may cut a Basic long run.
+        const seen = (s: Session) => (fmPlan === 'cycle5' || (fmPlan === 'basic' && s.kind === 'long') ? `${s.kind} ${zonesOf(s)}` : shape(s));
         for (const b of book) {
           const s = all.find((x) => x.before === b.before);
           // The 5-week cycle sizes its sessions by the week's km: under its floor in a short first week, an E run with strides.
@@ -155,6 +156,43 @@ describe('FM: every race weekday × long-run day', () => {
       .filter(({ s, paces }) => s.kind !== 'race' && daysBetween(s.date, input.raceDate) <= 15 && sessionMinutes(s, paces).max >= 90).map(({ s }) => s.date);
     // Final 18 by time fills 130 km with six runs a week, every one near 90 min.
     if (fmPlan !== 'final18Time') expect(long.filter((d) => long.includes(addDays(d, 1)))).toEqual([]);
+  });
+
+  it('2Q: two E days with strides in every week of six runs up to 4 weeks before the race, also where two book weeks meet', () => {
+    const problems: string[] = [];
+    let seen = 0;
+    for (const r of DAYS) for (const longRunDay of DAYS) {
+      const input = profile({ goal: 'FM', fmPlan: '2Q', raceDate: addDays(MONDAY, r), longRunDay }, 7 * 18 + 1);
+      const weeks = trainingWeeks(generatePlan(input));
+      for (const w of weeks.slice(0, -3)) {
+        if (w.sessions.length < 6) continue; // too few km: the last E run is dropped, with its strides
+        seen++;
+        const strided = w.sessions.filter((s) => s.kind === 'easy' && s.steps.some((x) => x.zone === 'R' && x.durationS === 20)).length;
+        if (strided !== 2) problems.push(`week ${w.index}: ${strided} ${label(input)}`);
+      }
+    }
+    none(problems);
+    expect(seen).toBeGreaterThan(49 * 10);
+  });
+
+  it('Basic: the 6th run repeats the run/walk of its own book week, also where two book weeks meet', () => {
+    const problems: string[] = [];
+    let seen = 0;
+    for (const r of DAYS) for (const longRunDay of DAYS) {
+      const earlier = (r - longRunDay + 7) % 7;
+      const input = profile({ goal: 'FM', fmPlan: 'basic', raceDate: addDays(MONDAY, r), longRunDay, currentKmPerWeek: 30, longestRunKm: 10 }, 7 * 18 + 1);
+      const all = daysOf(generatePlan(input));
+      for (let b = 17; b >= 11; b--) {
+        const q1 = 14 + earlier + 7 * (b - 2); // first day of book week b; A is on the day after, B two days after, days 0 and 4 are free
+        const copied = shape(all.find((s) => s.before === q1 - (b === 12 || b === 13 ? 2 : 1)) as Session); // weeks 13–12: A holds T, so B
+        for (const s of all.filter((x) => x.before === q1 || x.before === q1 - 4)) {
+          seen++;
+          if (shape(s) !== copied) problems.push(`book week ${b}, day -${s.before}: ${shape(s)} instead of ${copied} ${label(input)}`);
+        }
+      }
+    }
+    none(problems);
+    expect(seen).toBeGreaterThan(49 * 6);
   });
 
   it('Basic runs A to E in the printed order for every race weekday and long-run day (Table 14.2)', () => {

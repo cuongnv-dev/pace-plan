@@ -79,6 +79,15 @@ describe('HM race week with 3–4 runs (question 19)', () => {
     }
   });
 
+  it('4 runs: the E days of the week before keep clear of the last run of the week before that', () => {
+    for (const r of DAYS.slice(0, 6)) for (const longRunDay of DAYS) {
+      const { plan } = make({ goal: 'HM', goalTimeS: 6000, raceDate: addDays('2027-05-24', r), longRunDay, runsPerWeek: 4, longestRunKm: 10 }, 126);
+      const all = plan.weeks.flatMap((w) => w.sessions).map((s) => daysBetween(s.date, plan.raceDate));
+      expect(all, `race ${r}, long run ${longRunDay}`).toContain(14);
+      expect(all.filter((d) => d < 14), `race ${r}, long run ${longRunDay}`).toEqual([12, 10, 9, 7, 4, 2, 0]);
+    }
+  });
+
   it('5 runs and more keep every day in the book\'s order', () => {
     const { plan } = make({ goal: 'HM', goalTimeS: 6000, runsPerWeek: 5 }, 126);
     expect(lastDays(plan).filter((d) => d < 9)).toEqual([8, 7, 6, 5, 4, 2, 0]);
