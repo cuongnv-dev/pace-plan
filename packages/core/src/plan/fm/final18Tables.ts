@@ -55,12 +55,13 @@ const Lm = (min: number): Piece => ({ z: 'L', min });
 const Tb = (...tMin: number[]): Piece => ({ tMin, restMin: 2 });
 const blocks = (total: number, size: number) => Array.from({ length: total / size }, () => size);
 const T40 = q(Em(10), Tb(...blocks(40, 10)));
-/** TIR a-b-c: T as 5-min reps (1 min rest), 1 min rest, I as 2-min reps (2 jog), R as 1-min reps (2 jog). */
+/** TIR a-b-c: T as 5-min reps (1 min rest), 1 min rest, I as 2-min reps, 15 min as 5 × 3 (2 jog) (owner 2026-12-21), R as 1-min reps (2 jog). */
 const TIR = (a: number, b: number, c: number) =>
   q(Em(10), { tMin: blocks(a, 5), restMin: 1 }, { rest: 1 },
-    { z: 'I', totalMin: b, repMin: 2, jogMin: 2 }, { z: 'R', totalMin: c, repMin: 1, jogMin: 2 }, Em(10));
+    { z: 'I', totalMin: b, repMin: b === 15 ? 3 : 2, jogMin: 2 }, { z: 'R', totalMin: c, repMin: 1, jogMin: 2 }, Em(10));
 const TL = (b: number) => q(Em(10), Tb(...blocks(40, 10)), Em(b));
-const MT = (a: number, b: number) => q(Em(10), Mm(a), { tMin: blocks(b, 5), restMin: 1 });
+/** Starts at M, as printed: only a session that starts with T warms up (p369). */
+const MT = (a: number, b: number) => q(Mm(a), { tMin: blocks(b, 5), restMin: 1 });
 
 export const FINAL18_TIME: Readonly<Record<number, F18Week>> = {
   1: wk(1, s(q(Lm(150)), 'long'), s(TIR(15, 10, 5), 'day4')),
