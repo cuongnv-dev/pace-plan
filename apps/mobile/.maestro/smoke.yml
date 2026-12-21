@@ -19,7 +19,7 @@ appId: com.cuongnv.paceplan
     element: "Giới thiệu"
 - tapOn: "Giới thiệu"
 - tapOn: "Chính sách quyền riêng tư"
-- assertVisible: "Chính sách quyền riêng tư"
+- assertVisible: "Dữ liệu chúng tôi lưu" # only on the page: the row before it has the title too
 - tapOn: "Đóng" # the page closes to the About list
 - tapOn: "Đóng" # the About list closes to the calculator
 - assertVisible: "VDOT ước tính: 49,8" # back on the calculator, result still shown

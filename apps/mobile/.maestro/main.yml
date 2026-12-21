@@ -26,7 +26,6 @@ appId: com.cuongnv.paceplan
 - tapOn:
     text: "Thời gian mục tiêu.*"
     index: 1
-- eraseText # the field starts with a suggested time
 - inputText: "14500"
 - tapOn: # the label, see above
     text: "Thời gian mục tiêu.*"
@@ -52,7 +51,6 @@ appId: com.cuongnv.paceplan
 - tapOn:
     text: "Số km.*"
     index: 1
-- eraseText # the field starts with a suggested value
 - inputText: "15"
 - tapOn: # the label, see above
     text: "Số km.*"
