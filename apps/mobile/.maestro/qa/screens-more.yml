@@ -114,6 +114,7 @@ appId: com.cuongnv.paceplan
 - tapOn: "6"
 - scrollUntilVisible:
     element: "Từ 6 tuần"
+    centerElement: true # with the marathon question it can sit under the button bar
 - tapOn: "Từ 6 tuần"
 - takeScreenshot: 42-runner-profile-middle
 - scrollUntilVisible:
@@ -145,8 +146,9 @@ appId: com.cuongnv.paceplan
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: 43-plan-choice
-- swipe:
-    direction: UP
+- swipe: # not "direction: UP": on a small screen that starts on the tab bar and changes the tab
+    start: "50%,70%"
+    end: "50%,20%"
 - takeScreenshot: 44-plan-choice-end
 - tapOn: "Tiếp tục"
 - extendedWaitUntil:

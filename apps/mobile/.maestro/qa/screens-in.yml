@@ -33,14 +33,16 @@ appId: com.cuongnv.paceplan
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: 11-today
-- swipe:
-    direction: UP
+- swipe: # not "direction: UP": on a small screen that starts on the tab bar and changes the tab
+    start: "50%,70%"
+    end: "50%,20%"
 - takeScreenshot: 12-today-end
 - tapOn: "Giáo án"
 - waitForAnimationToEnd
 - takeScreenshot: 13-plan-current-week
 - swipe:
-    direction: UP
+    start: "50%,70%"
+    end: "50%,20%"
 - takeScreenshot: 14-plan-next
 - tapOn: "Pace"
 - waitForAnimationToEnd
@@ -77,7 +79,8 @@ appId: com.cuongnv.paceplan
 - waitForAnimationToEnd
 - takeScreenshot: 20-profile
 - swipe:
-    direction: UP
+    start: "50%,70%"
+    end: "50%,20%"
 - takeScreenshot: 21-profile-end
 - scrollUntilVisible:
     element: "Xóa tài khoản"
