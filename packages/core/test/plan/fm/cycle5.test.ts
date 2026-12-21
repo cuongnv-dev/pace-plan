@@ -21,14 +21,15 @@ describe('generatePlan FM (5-week cycle, Table 14.5)', () => {
   });
 
   it('runs L/M on the long-run day, T at +3, R/I at +4 by cycle week, valid', () => {
-    const plan = generatePlan(c5); // 18 weeks: book weeks 18…4 = 3 cycles
+    const input = { ...c5, today: '2026-12-26' }; // 18 weeks: book weeks 18…4 = 3 cycles; the day before them, as a plan's first day is never hard
+    const plan = generatePlan(input);
     expect(plan.fmPlan).toBe('cycle5');
-    expect(validatePlan(plan, c5)).toEqual([]);
-    const kinds = plan.weeks.slice(0, 15).map((w) => w.sessions.filter((s) => s.kind !== 'easy').map(zonesOf).join('|'));
+    expect(validatePlan(plan, input)).toEqual([]);
+    const kinds = plan.weeks.slice(1, 16).map((w) => w.sessions.filter((s) => s.kind !== 'easy').map(zonesOf).join('|'));
     expect(kinds.slice(0, 5)).toEqual(['E|T|R', 'M|T|R', 'E|T|I', 'M|T|R', 'E|T|I+R']);
     expect(kinds.slice(5, 10)).toEqual(kinds.slice(0, 5));
     expect(kinds.slice(10, 15)).toEqual(kinds.slice(0, 5));
-    const wk1 = plan.weeks[0];
+    const wk1 = plan.weeks[1];
     expect(wk1?.sessions.filter((s) => s.kind !== 'easy').map((s) => s.date)).toEqual(['2026-12-27', '2026-12-30', '2026-12-31']);
   });
 
