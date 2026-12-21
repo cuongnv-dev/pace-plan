@@ -819,7 +819,8 @@ export const TABLE_F12: readonly [Band2Q] = [
     page: "p372-374",
     weeks: {
       12: Fw(0.9, c(22, ...TBM), c(15, E(2), T(4), Em(4), T(3), Em(3), T(2), Em(2), T(1), E(2))),
-      11: Fw(0.9, TLT2, c(13, E(2), I1k(6), E(2))),
+      // "6 × 1 km I or 4 × 1 mile I": the first; the R block follows both choices (owner 2026-12-21)
+      11: Fw(0.9, TLT2, c(13, E(2), I1k(6), X(4, R(400), jg(3)), E(2))),
       10: Fw(0.8, q(Lk(32)), q(Ek(14), Tk(5), E(2))),
       9: Fw(1, MT6, q(E(2), T(5), Em(5), T(4), Em(4), T(3), Em(3), T(1), E(2))), // printed 23 ≠ pieces (D16)
       8: Fw(0.9, TLT(22), c(10, E(2), X(3, I(MILE_M), jg(4)), I1k(3), E(2))),

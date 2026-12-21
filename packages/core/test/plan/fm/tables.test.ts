@@ -137,4 +137,9 @@ describe('FM_FINAL12 and TABLE_F12 (Table 14.9)', () => {
     });
     for (const n of [11, 5]) expect(w[n], `week ${n}`).toMatchObject({ q1: { pieces: expect.arrayContaining([t(2, 2, { restMin: 2 })]) } });
   });
+  it('week 11 Q2 keeps its 4 × 400 m R after the I part, 13 miles printed (photo 73, p373; owner 2026-12-21)', () => {
+    expect(TABLE_F12[0].weeks[11]).toMatchObject({ q2: { mi: 13, pieces: [
+      { z: 'E', mi: 2 }, { x: 6, rep: { z: 'I', m: 1000 }, rec: { jogMin: 2 } }, { x: 4, rep: { z: 'R', m: 400 }, rec: { jogMin: 3 } }, { z: 'E', mi: 2 },
+    ] } });
+  });
 });
