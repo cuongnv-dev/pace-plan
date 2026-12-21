@@ -64,6 +64,8 @@ A call without a token must answer 401:
 curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<project ref>.supabase.co/functions/v1/delete-account
 ```
 
+It answers 401 only when Supabase Auth refuses the token, and 503 when Auth itself fails: then the runner stays signed in and can try again.
+
 ### Sign-in settings
 
 Push only `supabase/cloud/supabase/config.jsonc`, never `supabase/config.jsonc`: the second one describes the local stack and would change settings that have nothing to do with sign-in. The Google client id and secret come from `supabase/.env` (gitignored).

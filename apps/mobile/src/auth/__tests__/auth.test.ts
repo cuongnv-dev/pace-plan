@@ -237,8 +237,9 @@ describe('deleteAccount', () => {
     expect(forgetInstall).toHaveBeenCalledTimes(1);
   });
 
-  it('returns failed and stays signed in when the server refuses or errors', async () => {
-    invoke.mockResolvedValue({ data: null, error: new FunctionsHttpError(new Response(null, { status: 500 })) } as never);
+  it.each([500, 503])('returns failed and stays signed in when the server answers %i', async (status) => {
+    invoke.mockResolvedValue({ data: null, error: new FunctionsHttpError(new Response(null, { status })) } as never);
+    if (status === 503) auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: new AuthRetryableFetchError('sign-in is down', 503) } as never);
     await expect(deleteAccount()).resolves.toEqual({ ok: false, error: 'failed' });
     expect(auth.signOut).not.toHaveBeenCalled();
     expect(forgetInstall).not.toHaveBeenCalled();

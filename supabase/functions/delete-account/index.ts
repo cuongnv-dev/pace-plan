@@ -23,7 +23,12 @@ Deno.serve(async (req) => {
     global: { headers: { Authorization: authorization } },
   });
   const { data, error } = await caller.auth.getUser();
-  if (error || !data.user) return new Response(null, { status: 401 });
+  if (error) {
+    // Only Auth's own "no" is about the token (400: no session). Anything else is Auth failing, and the token may be good.
+    if ([400, 401, 403].includes(error.status ?? 0)) return new Response(null, { status: 401 });
+    console.error('delete-account: sign-in check failed', error.status);
+    return new Response(null, { status: 503 });
+  }
 
   const admin = createClient(url, serviceRoleKey, { auth: { persistSession: false } });
   const deleted = await admin.auth.admin.deleteUser(data.user.id);
