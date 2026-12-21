@@ -385,7 +385,8 @@ export const FM_CYCLE5 = {
 
 /**
  * FM Basic plan for new runners (Daniels Table 14.2): 18 native weeks, sessions A–E by minutes with run/walk, two Q from week 9.
- * Walk pace 6 km/h and the 6th run (30 min E) are CHOSEN; the book gives neither. Strides 20 s with 1 min walk. [DANIELS p316–319]
+ * Walk pace 6 km/h and the 6th run are CHOSEN; the book gives neither. The 6th run repeats A or B in weeks 18–10 while they have walks,
+ * and is 30 min E elsewhere. Strides 20 s with 1 min walk. [DANIELS p316–319]
  */
 export const BASIC = {
   nativeWeeks: 18, walkKmh: 6, strideS: 20, strideWalkS: 60, sixthRunMin: 30, qFromWeek: 9,

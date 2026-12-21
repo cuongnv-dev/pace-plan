@@ -367,7 +367,7 @@ App and function side:
 
 ## Built differently
 
-- **D2, "too big" check:** the half marathon's fit check keeps the old way of counting km too, not only the marathon's.
+- **D2, "too big" check:** the half marathon's fit check and the 110% limit of Basic's long runs keep the old way of counting km too, not only the marathon's check.
 - **Week km:** a 5-week cycle week that the app sizes may pass its km by 1.5 km, and a marathon calendar week that holds sessions of the next book week by 4 km (5-week cycle: 7 km). The plan check allows these [CHOSEN, not confirmed by the owner].
 - **D8:** the phone also keeps a calculator result that is not saved yet, so that it survives when iOS closes the app.
 - **A3:** the floor of T applies to the 10% limit, not to the whole reps that fit in it.

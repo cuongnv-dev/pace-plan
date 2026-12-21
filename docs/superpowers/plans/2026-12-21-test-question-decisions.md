@@ -120,8 +120,8 @@ Any change for runners' stored plans, coach rules (M2), and the App Store label.
 
 ## Built differently
 
-- **Question 2:** in Final 18 the first printed session of a week is on the long-run day, also for a Sunday race with a Sunday long run, so the L of weeks 3 and 8 (by km) and 10 and 12 (by time) falls 3 days after it. The check that hides a plan as too big counts the sessions of a book week, not of a calendar week; the plan check has more room where the calendar cuts two book weeks together (4 km, 5-week cycle 7 km). Not confirmed by the owner.
-- **Question 4:** the sentence becomes "Có đợt 7 ngày chỉ có 2 buổi, vì hai bài chính đã chiếm gần hết số km của 7 ngày đó.", because training weeks are not the Monday–Sunday weeks on screen.
+- **Question 2:** in Final 18 the first printed session of a week is on the long-run day, also for a Sunday race with a Sunday long run, so the L of weeks 3 and 8 (by km) and 4, 10 and 12 (by time) falls 3 days after it. The check that hides a plan as too big counts the sessions of a book week, not of a calendar week; the plan check has more room where the calendar cuts two book weeks together (4 km, 5-week cycle 7 km). Not confirmed by the owner.
+- **Question 4:** the sentence becomes "Có lúc 7 ngày liền chỉ có 2 buổi, vì hai bài chính đã chiếm gần hết số km.", because training weeks are not the Monday–Sunday weeks on screen.
 - **Question 7:** P, the longest week really run, picks the band, but the fractions still multiply the staircase peak. Multiplying P took plans away from runners at 40–60 km a week. So the taper of these runners is as small as before: open for the owner (spec 7.3).
 - **Question 13:** the 3-minute I reps of Final 18 by time get a 3-minute jog, not 2 (book p369).
 - **Question 21:** with a race less than 12 weeks away only the first sentence shows, as a new plan is not possible any more.
