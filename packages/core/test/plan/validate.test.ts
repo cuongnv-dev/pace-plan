@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addDays, easyRun, pacesForVdot, qualitySession, validatePlan,
+  addDays, easyRun, generatePlan, minEasyRunKm, pacesForVdot, qualitySession, sessionKm, validatePlan,
   type Plan, type PlanInput, type Session, type SessionKind, type Step, type Week,
 } from '../../src/index';
 
@@ -31,11 +31,11 @@ const rules = (p: Plan) => validatePlan(p, input).map((v) => v.rule);
 
 describe('validatePlan', () => {
   it('accepts a clean hand-made plan', () => {
-    expect(validatePlan(plan([week(0, 40), week(1, 40), week(2, 36), week(3, 44)]), input)).toEqual([]); // HM long run ≤ 25%
+    expect(validatePlan(plan([week(0, 40), week(1, 40), week(2, 38), week(3, 44)]), input)).toEqual([]); // HM long run ≤ 25%
   });
 
   it('allows one session per day', () => {
-    expect(rules(plan([week(0, 40, [...CLEAN, [2, 'easy', easyRun(4, false)]])]))).toEqual(['oneSessionPerDay']);
+    expect(rules(plan([week(0, 44, [...CLEAN, [2, 'easy', easyRun(5, false)]])]))).toEqual(['oneSessionPerDay']);
   });
 
   it('has no 10% rule (owner 2026-12-14: Daniels does not use it)', () => {
@@ -49,7 +49,7 @@ describe('validatePlan', () => {
 
   it('allows at most 2 Q a week for FM', () => {
     const days: Day[] = [[0, 'quality', I2], [1, 'easy', easyRun(8, false)], [2, 'quality', I2], [3, 'easy', easyRun(8, false)], [4, 'quality', I2], [5, 'easy', easyRun(6, false)], [6, 'long', easyRun(9, false)]];
-    expect(rules(plan([week(0, 40, days)], 'FM'))).toEqual(['qualityPerWeek']);
+    expect(rules(plan([week(0, 50, days)], 'FM'))).toEqual(['qualityPerWeek']);
   });
 
   it('allows 3 Q a week for HM (2 with 3 runs), the M long-run day counting (DANIELS Ch.13)', () => {
@@ -182,6 +182,63 @@ describe('validatePlan', () => {
   it('puts one of two Qs 2–3 days from a long run (FM)', () => {
     const far: Day[] = [[0, 'quality', I2], [2, 'quality', qualitySession('T', 4, P)], [4, 'easy', easyRun(8, false)], [5, 'easy', easyRun(6, false)], [6, 'long', easyRun(9, false)]];
     expect(validatePlan(plan([week(0, 40, far)], 'FM'), input)).toEqual([{ week: 1, rule: 'q2Spacing' }]);
+  });
+
+  it('finds a full week whose sessions are longer than its km by more than 1 km (B17)', () => {
+    const sum = CLEAN.reduce((a, [, kind, steps]) => a + sessionKm({ date: START, kind, steps }), 0);
+    expect(rules(plan([week(0, sum - 0.9)]))).toEqual([]);
+    expect(rules(plan([week(0, sum - 1.1)]))).toEqual(['weekOverKm']);
+    expect(rules(plan([{ ...week(0, sum - 5), days: 6 }]))).not.toContain('weekOverKm'); // a partial week
+    for (const id of ['basic', 'final18Time'] as const) expect(rules({ ...plan([week(0, sum - 5)], 'FM'), fmPlan: id })).not.toContain('weekOverKm');
+  });
+
+  it('leaves the timed jogs out of that sum where printed sessions decide the week', () => {
+    const jogs: Step[] = [{ zone: 'I', distanceM: 1000, repeat: 5, recoveryS: 180, recoveryM: 500, recovery: 'jog' }];
+    const days: Day[] = [[2, 'quality', jogs], [4, 'easy', easyRun(8, false)], [6, 'long', easyRun(12, false)]];
+    const p = plan([week(0, 25, days)], 'FM'); // 25 km, and 2 km of jogs
+    expect(rules({ ...p, fmPlan: '2Q' })).toEqual([]);
+    expect(rules({ ...p, fmPlan: 'cycle5', weeks: [...p.weeks, week(1, 44), week(2, 44), week(3, 44)] })).toContain('weekOverKm');
+  });
+
+  it('accepts the 5-week cycle weeks whose hard sessions alone pass the km: no rule says what gives way (VDOT 80, 32 km)', () => {
+    const i: PlanInput = { ...input, goal: 'FM', fmPlan: 'cycle5', today: '2026-12-21', raceDate: '2027-06-20', goalTimeS: 14000, runsPerWeek: 4, currentKmPerWeek: 32, longestRunKm: 19, vdot: 80 };
+    const p = generatePlan(i);
+    expect(p.weeks.some((w) => w.days === 7 && w.sessions.reduce((a, s) => a + sessionKm(s), 0) > w.km + 1)).toBe(true);
+    expect(validatePlan(p, i)).toEqual([]);
+  });
+
+  it('finds an E run under 30 min at the slow E pace; a run with walks is the book\'s (B17)', () => {
+    const min = minEasyRunKm(P.E.slow);
+    const at = (steps: Step[]) => rules(plan([week(0, 40, [[2, 'easy', steps], ...CLEAN.slice(2)])]));
+    expect(at(easyRun(min, true))).toEqual([]);
+    expect(at(easyRun(min - 0.5, true))).toEqual(['easyTooShort']);
+    expect(at([{ zone: 'E', durationS: 60, distanceM: 150, repeat: 15, recoveryS: 60, recoveryM: 100, recovery: 'walk' }])).toEqual([]);
+  });
+
+  it('holds E runs to the long run allowed in a week without one (B17)', () => {
+    const at = (km: number, goal: Plan['goal'] = 'HM') => rules(plan([week(0, 40, [[2, 'easy', easyRun(km, false)]])], goal));
+    expect(at(10)).toEqual([]); // HM: 25% of 40 km
+    expect(at(10.5)).toEqual(['easyLongerThanLong']);
+    expect(at(12, 'FM')).toEqual([]); // FM: the last long run, before the first one the runner's longest run
+    expect(at(12.5, 'FM')).toEqual(['easyLongerThanLong']);
+    const after = plan([week(0, 40), week(1, 40, [[2, 'easy', easyRun(9.5, false)]])], 'FM'); // the week before holds a 9 km long run
+    expect(rules(after)).toEqual(['easyLongerThanLong']);
+  });
+
+  it('finds an I rep over 5 min where the app sizes the session; the 1000 m HM cells print stand (B17)', () => {
+    const at = (rep: Step, vdot = 45, fmPlan?: Plan['fmPlan']) =>
+      rules({ ...plan([{ ...week(0, 100, [[1, 'quality', [{ ...rep, repeat: 2 }]], ...CLEAN.slice(1)]), vdot }], fmPlan ? 'FM' : 'HM'), fmPlan }).filter((r) => r === 'repTooLong');
+    expect(at({ zone: 'I', distanceM: 1200 })).toEqual(['repTooLong']); // 5:0x at VDOT 45
+    expect(at({ zone: 'I', distanceM: 1000 }, 30)).toEqual([]);
+    expect(at({ zone: 'I', distanceM: 900, durationS: 330 }, 30)).toEqual(['repTooLong']);
+    expect(at({ zone: 'I', distanceM: 1200 }, 45, '2Q')).toEqual([]);
+  });
+
+  it('finds a session outside the days of its week (B17)', () => {
+    const w = week(0, 40);
+    const moved = (date: string): Week => ({ ...w, sessions: [...w.sessions.slice(0, -1), { ...(w.sessions.at(-1) as Session), date }] });
+    expect(validatePlan(plan([moved('2027-01-11')]), input)).toEqual([{ week: 1, date: '2027-01-11', rule: 'outsideWeek' }]);
+    expect(rules(plan([moved('2027-01-03')]))).toEqual(['outsideWeek']);
   });
 
   it('keeps every E run at most as long as the week\'s long run (owner 2026-12-11)', () => {

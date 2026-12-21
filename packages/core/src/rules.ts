@@ -133,6 +133,9 @@ export const REP_CAPS = {
   R: { maxS: 120, longM: 400, shortM: 200 },
 } as const;
 
+/** `validatePlan`: the sessions of a full week may pass its km by this much, the rounding of a week and of the jogs in it. [CHOSEN; owner 2026-12-21] */
+export const WEEK_KM_TOLERANCE = 1;
+
 /** Shortest E run: 30 min at the slow E pace, rounded up to 0.5 km. [DANIELS p83 Fig 4.1] spec 7.3 */
 export const EASY = { minMinutes: 30, roundKm: 0.5 } as const;
 

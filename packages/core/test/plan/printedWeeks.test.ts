@@ -307,6 +307,7 @@ const fixture = (kind: PlanKind): PlanInput =>
 
 const isLong = (s: Session) => s.kind === 'long';
 const isQuality = (s: Session) => s.kind === 'quality';
+const isEasy = (s: Session) => s.kind === 'easy';
 /** Full weeks before race week, first to last. */
 const fullWeeks = (p: Plan) => p.weeks.filter((w) => w.days === 7 && w.index > 0 && w.index < p.weeks.length);
 const must = <T>(x: T | undefined): T => { if (x === undefined) throw new Error('nothing to break'); return x; };
@@ -330,16 +331,20 @@ const BREAK: Record<ViolationRule, (p: Plan) => void> = {
     p.weeks.forEach((x) => { x.sessions = x.sessions.filter((s) => !isLong(s) || s.date === day); });
   },
   easyLongerThanLong: (p) => { const w = longWeek(p, (x) => x.sessions.some((s) => s.kind === 'easy')); must(w.sessions.find((s) => s.kind === 'easy')).steps = [{ zone: 'E', distanceM: sessionKm(must(w.sessions.find(isLong))) * 1000 + 500 }]; },
+  weekOverKm: (p) => { const w = must(fullWeeks(p).find((x) => x.sessions.some(isEasy))); must(w.sessions.find(isEasy)).steps = [{ zone: 'E', distanceM: w.km * 1000 }]; },
+  easyTooShort: (p) => { must(fullWeeks(p).flatMap((w) => w.sessions).find(isEasy)).steps = [{ zone: 'E', distanceM: 2000 }]; },
+  repTooLong: (p) => { must(fullWeeks(p).find((w) => w.phase !== 'I' && w.sessions.some(isQuality))?.sessions.find(isQuality)).steps = [{ zone: 'I', distanceM: 1200, repeat: 2, recoveryM: 400 }]; },
+  outsideWeek: (p) => { const w = must(fullWeeks(p)[1]); must(w.sessions[0]).date = addDays(w.start, -1); },
   sessionsOverWeek: (p) => { const w = must(fullWeeks(p).filter((x) => x.sessions.some(isQuality)).at(-1)); must(w.sessions.find(isQuality)).steps.push({ zone: 'E', distanceM: w.km * 1000 }); },
 };
 /** Rules a kind does not have on purpose (spec 7.3 and the comments of validate.ts). */
 const NOT_FOR: Record<PlanKind, ViolationRule[]> = {
   HM: ['qSpacing', 'noRIBeforeLong', 'q2Spacing'],
   'HM under 48 km': ['qSpacing', 'noRIBeforeLong', 'q2Spacing', 'sessionsOverWeek'],
-  '2Q': ['qualityLimit'], cycle4: ['qualityLimit'], final12: ['qualityLimit'], final18: ['qualityLimit'],
+  '2Q': ['qualityLimit', 'repTooLong'], cycle4: ['qualityLimit', 'repTooLong'], final12: ['qualityLimit', 'repTooLong'], final18: ['qualityLimit', 'repTooLong'],
   cycle5: ['qSpacing'],
-  final18Time: ['sessionsOverWeek'],
-  basic: ['sessionsOverWeek'],
+  final18Time: ['sessionsOverWeek', 'weekOverKm', 'repTooLong'],
+  basic: ['sessionsOverWeek', 'weekOverKm', 'repTooLong'],
 };
 const rulesOf = (kind: PlanKind, change: (p: Plan) => void): string[] => {
   const input = fixture(kind);
