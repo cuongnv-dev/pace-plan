@@ -85,8 +85,9 @@ describe('CreatePlanScreen', () => {
   });
 
   it.each([
-    ['HM', '75', '75, Nhập đủ giờ, phút và giây, ví dụ 14500 thành 1:45:00'],
-    ['FM', '4', '4, Nhập đủ giờ, phút và giây, ví dụ 43000 thành 4:30:00'],
+    ['HM', '75', '75, Nhập đủ giờ, phút và giây (phút và giây dưới 60), ví dụ 14500 thành 1:45:00'],
+    ['HM', '17500', '1:75:00, Nhập đủ giờ, phút và giây (phút và giây dưới 60), ví dụ 14500 thành 1:45:00'], // all digits, no such time
+    ['FM', '4', '4, Nhập đủ giờ, phút và giây (phút và giây dưới 60), ví dụ 43000 thành 4:30:00'],
     ['HM', '4500', 'Thời gian mục tiêu phải từ 57:52 đến 6:00:00, ví dụ 14500 thành 1:45:00'],
     ['HM', '61500', 'Thời gian mục tiêu phải từ 57:52 đến 6:00:00, ví dụ 14500 thành 1:45:00'],
   ])('%s, %s typed: the error names the mistake, with an example of that race (A18)', async (goal, digits, error) => {
@@ -94,7 +95,7 @@ describe('CreatePlanScreen', () => {
     await fireEvent.press(screen.getByRole('radio', { name: goal }));
     await typeTime(digits);
     await pause();
-    expect(screen.getByText(error.replace(/^\d+, /, ''))).toBeOnTheScreen();
+    expect(screen.getByText(error.replace(/^[\d:]+, /, ''))).toBeOnTheScreen();
   });
 
   it('a valid goal is kept in the draft and goes to the profile step', async () => {
@@ -175,8 +176,8 @@ describe('CreatePlanScreen', () => {
     expect(await shows()).toBe(false);
   });
 
-  const AGING = 'Kết quả đã lưu đã hơn 6 tuần nên pace có thể không còn đúng.';
-  const STALE = 'Kết quả đã lưu đã hơn 12 tuần. Nên nhập một kết quả mới hơn.';
+  const AGING = 'Kết quả đang dùng đã hơn 6 tuần nên pace có thể không còn đúng.';
+  const STALE = 'Kết quả đang dùng đã hơn 12 tuần. Nên nhập một kết quả mới hơn.';
   it.each([
     [42, null],
     [43, AGING],

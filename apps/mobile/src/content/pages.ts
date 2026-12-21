@@ -161,7 +161,7 @@ export const PAGES: Record<PageName, Page> = {
       },
       {
         heading: 'Tập đúng sức, đúng mục đích',
-        body: 'Trước khi chạy, hãy biết bài đó để làm gì. Với bài T và I, chạy nhanh hơn pace được giao không giúp bài tập hiệu quả hơn. Pace tính từ kết quả chạy gần đây, không phải từ mục tiêu. Giáo án "Hai buổi chính mỗi tuần" và "Chu kỳ 4 tuần" bắt đầu với pace chậm hơn một chút rồi tăng dần. Khi có kết quả tốt hơn, nhập vào ứng dụng để cập nhật pace.',
+        body: 'Trước khi chạy, hãy biết bài tập để làm gì. Với bài T và I, chạy nhanh hơn pace được giao không giúp bài tập hiệu quả hơn. Pace tính từ kết quả chạy gần đây, không phải từ mục tiêu. Giáo án "Hai buổi chính mỗi tuần" và "Chu kỳ 4 tuần" bắt đầu với pace chậm hơn một chút rồi tăng dần. Khi có kết quả tốt hơn, nhập vào ứng dụng để cập nhật pace.',
       },
       {
         heading: 'Năm loại pace',

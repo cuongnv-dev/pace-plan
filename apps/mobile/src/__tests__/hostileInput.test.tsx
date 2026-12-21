@@ -346,7 +346,7 @@ describe('create-plan: the goal', () => {
     HM: `Thời gian mục tiêu phải từ 57:52 đến 6:00:00, ví dụ ${EXAMPLE.HM}`,
     FM: `Thời gian mục tiêu phải từ 2:01:16 đến 6:00:00, ví dụ ${EXAMPLE.FM}`,
   };
-  const SYNTAX = `Nhập đủ giờ, phút và giây, ví dụ ${EXAMPLE.HM}`;
+  const SYNTAX = `Nhập đủ giờ, phút và giây (phút và giây dưới 60), ví dụ ${EXAMPLE.HM}`;
   const NEXT = 'Tiếp tục';
 
   it.each(timeCases(RANGE.HM, SYNTAX).map((c) => [title(c[0]), ...c] as const))('goal time %s', async (_, value, kept, error) => {
@@ -482,7 +482,7 @@ describe('personal info', () => {
 });
 
 const KM = 'Km mỗi tuần, trung bình 6 tuần qua';
-const LONGEST = 'Lần chạy dài nhất trong 6 tuần qua';
+const LONGEST = 'Buổi chạy dài nhất trong 6 tuần qua';
 const [LONGEST_KM, LONGEST_MIN] = ['Số km', 'Số phút'];
 const NEXT = 'Tiếp tục';
 const goalOf = (goal: 'HM' | 'FM', days = 126) => ({ goal, raceDate: day(days), goalTime: goal === 'HM' ? '1:45:00' : '3:45:00' });
