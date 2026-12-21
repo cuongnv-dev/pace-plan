@@ -126,9 +126,9 @@ appId: com.cuongnv.paceplan
 # Delete the account; the app returns to the signed-out calculator.
 - tapOn: "Hồ sơ"
 - scrollUntilVisible:
-    element: "Xóa tài khoản, Forward"
+    element: "Xóa tài khoản"
     centerElement: true
-- tapOn: "Xóa tài khoản, Forward"
+- tapOn: "Xóa tài khoản"
 - tapOn: "Xóa vĩnh viễn"
 - extendedWaitUntil:
     visible: "Nhập kết quả một giải.*"

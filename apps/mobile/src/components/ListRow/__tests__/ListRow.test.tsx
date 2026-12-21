@@ -36,6 +36,16 @@ describe('ListRow', () => {
     expect(mockSymbol).not.toHaveBeenCalled();
   });
 
+  // iOS names the symbol ("Forward") in the phone's language, and React Native adds it to the label of the row.
+  it.each([
+    ['chevron.right', {}],
+    ['checkmark.circle.fill', { selected: true }],
+    ['circle', { selected: false }],
+  ])('hides the symbol %s from VoiceOver', async (name, props) => {
+    await render(<ListRow label="Trợ giúp" onPress={jest.fn()} {...props} />);
+    expect(mockSymbol).toHaveBeenLastCalledWith(expect.objectContaining({ name, accessibilityElementsHidden: true }));
+  });
+
   it('a row to pick shows and says whether it is picked, instead of a chevron', async () => {
     const onPress = jest.fn();
     const { rerender } = await render(<ListRow label="8 km" onPress={onPress} selected />);

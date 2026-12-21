@@ -80,9 +80,9 @@ appId: com.cuongnv.paceplan
     direction: UP
 - takeScreenshot: 21-profile-end
 - scrollUntilVisible:
-    element: "Xóa tài khoản, Forward"
+    element: "Xóa tài khoản"
     centerElement: true
-- tapOn: "Xóa tài khoản, Forward"
+- tapOn: "Xóa tài khoản"
 - waitForAnimationToEnd
 - takeScreenshot: 22-delete-account
 - tapOn: "Giữ tài khoản"

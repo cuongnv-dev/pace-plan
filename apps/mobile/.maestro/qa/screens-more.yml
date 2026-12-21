@@ -76,20 +76,20 @@ appId: com.cuongnv.paceplan
       e2eRunKm: "8"
 - tapOn: "Hồ sơ"
 - scrollUntilVisible:
-    element: "Phương pháp tập, Forward"
+    element: "Phương pháp tập"
     centerElement: true
-- tapOn: "Phương pháp tập, Forward"
+- tapOn: "Phương pháp tập"
 - waitForAnimationToEnd
 - takeScreenshot: 37-page-method
 - tapOn: "Đóng"
-- tapOn: "Hướng dẫn và câu hỏi thường gặp, Forward"
+- tapOn: "Hướng dẫn và câu hỏi thường gặp"
 - waitForAnimationToEnd
 - takeScreenshot: 38-page-help
 - tapOn: "Đóng"
 - scrollUntilVisible:
-    element: "Chính sách quyền riêng tư, Forward"
+    element: "Chính sách quyền riêng tư"
     centerElement: true
-- tapOn: "Chính sách quyền riêng tư, Forward"
+- tapOn: "Chính sách quyền riêng tư"
 - waitForAnimationToEnd
 - takeScreenshot: 39-page-privacy
 - tapOn: "Đóng"

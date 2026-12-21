@@ -31,10 +31,10 @@ appId: com.cuongnv.paceplan
 - waitForAnimationToEnd
 - takeScreenshot: 05-pace-result
 - scrollUntilVisible:
-    element: "Giới thiệu, Forward"
+    element: "Giới thiệu"
     centerElement: true
 - takeScreenshot: 06-pace-result-end
-- tapOn: "Giới thiệu, Forward"
+- tapOn: "Giới thiệu"
 - waitForAnimationToEnd
 - takeScreenshot: 07-about
 - tapOn: "Đóng"
