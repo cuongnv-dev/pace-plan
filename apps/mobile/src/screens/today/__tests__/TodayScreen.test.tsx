@@ -14,7 +14,7 @@ const mockRouter = { navigate: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
-let mockHealth: { available: boolean; connection: string };
+let mockHealth: { available: boolean; connection: string; error?: string | null };
 jest.mock('@/data/HealthSyncProvider', () => ({ useHealthSync: () => mockHealth }));
 
 const hm: PlanInput = {
@@ -211,6 +211,28 @@ describe('TodayScreen', () => {
       await render(<TodayScreen />);
       expect(screen.getByText('Chưa có giáo án')).toBeOnTheScreen();
       expect(offer()).toBeNull();
+    });
+  });
+
+  describe('a sync that failed (A106)', () => {
+    const FAILED = 'Chưa đồng bộ được với Apple Health.';
+
+    it.each(['failed', 'network'])('is told, and a tap opens Apple Health: %s', async (error) => {
+      mockHealth = { available: true, connection: 'on', error };
+      goTo(load(hm).weeks[0].sessions[0].date);
+      await render(<TodayScreen />);
+      await fireEvent.press(screen.getByRole('button', { name: FAILED }));
+      expect(mockRouter.navigate).toHaveBeenCalledWith('/apple-health');
+    });
+
+    it.each([
+      ['a sync that worked', { available: true, connection: 'on', error: null }],
+      ['a connection that failed: that is told where the runner asked for it', { available: true, connection: 'none', error: 'failed' }],
+    ])('is not there after %s', async (_n, health) => {
+      mockHealth = health;
+      goTo(load(hm).weeks[0].sessions[0].date);
+      await render(<TodayScreen />);
+      expect(screen.queryByText(FAILED)).toBeNull();
     });
   });
 

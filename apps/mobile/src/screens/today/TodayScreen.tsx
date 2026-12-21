@@ -10,7 +10,7 @@ import { useTodayScreen } from './useTodayScreen';
 
 export default function TodayScreen() {
   const { t } = useTranslation();
-  const { listKey, status, onRetry, onUpdate, kind, note, card, week, runs, onOpenDay, onConnectHealth, onCreatePlan } = useTodayScreen();
+  const { listKey, status, onRetry, onUpdate, kind, note, card, week, runs, onOpenDay, onConnectHealth, onSyncFailed, onCreatePlan } = useTodayScreen();
   if (status) {
     return (
       <View style={styles.screen}>
@@ -47,6 +47,11 @@ export default function TodayScreen() {
         {onConnectHealth ? (
           <Section>
             <ListRow label={t('appleHealth.offer')} detail={t('appleHealth.offerNote')} onPress={onConnectHealth} />
+          </Section>
+        ) : null}
+        {onSyncFailed ? (
+          <Section>
+            <ListRow label={t('today.syncFailed')} onPress={onSyncFailed} />
           </Section>
         ) : null}
       </ScrollView>

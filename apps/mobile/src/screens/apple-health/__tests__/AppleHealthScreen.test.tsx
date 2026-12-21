@@ -30,6 +30,7 @@ const input: PlanInput = {
 };
 const active = { id: 1, input, plan: generatePlan(input), sessionIds: {} };
 const run = runLog({ date: '2027-01-04' });
+const NO_DISTANCE = 'Buổi chạy không có quãng đường, ví dụ trên máy chạy bộ, sẽ không được đồng bộ.';
 
 const OFF = { available: true, connection: 'none', syncing: false, error: null, syncedAt: null, empty: false, ...actions };
 const ON = { ...OFF, connection: 'on', syncedAt: new Date(2027, 0, 4, 6, 52).toISOString() };
@@ -57,6 +58,7 @@ describe('not connected', () => {
     expect(screen.getByText(CONSENT)).toBeOnTheScreen();
     expect(screen.getByText('Dùng Garmin hoặc COROS? Hãy bật ghi vào Apple Health trong ứng dụng của đồng hồ.')).toBeOnTheScreen();
     expect(screen.getByText('Nếu iOS hỏi khoảng thời gian, hãy chọn toàn bộ dữ liệu để không thiếu buổi chạy cũ.')).toBeOnTheScreen();
+    expect(screen.getByText(NO_DISTANCE)).toBeOnTheScreen();
     expect(actions.connect).not.toHaveBeenCalled();
     await fireEvent.press(button('Kết nối'));
     expect(actions.connect).toHaveBeenCalledTimes(1);
@@ -98,6 +100,7 @@ describe('connected', () => {
     await render(<AppleHealthScreen />);
     expect(screen.getByText('Đã kết nối')).toBeOnTheScreen();
     expect(screen.getByText(LAST_SYNC)).toBeOnTheScreen();
+    expect(screen.getByText(NO_DISTANCE)).toBeOnTheScreen();
     for (const text of [CONSENT, NO_RUNS, EMPTY, FINISHED, NO_PLAN]) expect(screen.queryByText(text)).toBeNull();
     expect(queryButton('Kết nối')).toBeNull();
     await fireEvent.press(button('Đồng bộ ngay'));

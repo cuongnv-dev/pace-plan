@@ -16,6 +16,7 @@ export default function AppleHealthScreen() {
           <ScreenHeader title={t('appleHealth.title')} description={t('appleHealth.consent')} />
           <AppText tone="muted">{t('appleHealth.watches')}</AppText>
           <AppText tone="muted">{t('appleHealth.range')}</AppText>
+          <AppText tone="muted">{t('appleHealth.noDistance')}</AppText>
         </ScrollView>
         <ActionBar>
           {error ? <FieldError text={error} /> : null}
@@ -41,6 +42,7 @@ export default function AppleHealthScreen() {
           <ListRow label={t('appleHealth.on')} detail={lastSync} />
           <ListRow label={t('appleHealth.stop')} onPress={onStop} chevron={false} tone="danger" />
         </Section>
+        <AppText tone="muted">{t('appleHealth.noDistance')}</AppText>
       </ScrollView>
       <ActionBar>
         {error ? <FieldError text={error} /> : null}

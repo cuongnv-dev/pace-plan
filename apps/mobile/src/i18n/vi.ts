@@ -12,6 +12,7 @@ const vi = {
     createPlan: 'Tạo giáo án',
     update: 'Có bản mới',
     updateNow: 'Cập nhật',
+    syncFailed: 'Chưa đồng bộ được với Apple Health.',
   },
   runs: {
     ofDay: 'Buổi đã chạy',
@@ -258,6 +259,7 @@ const vi = {
       'PacePlan đọc các buổi chạy từ ngày đầu giáo án: quãng đường, thời gian, giờ bắt đầu và nhịp tim trung bình. Dữ liệu được lưu trên máy chủ của PacePlan tại Sydney, Úc, chỉ để đối chiếu với giáo án. PacePlan không ghi gì vào Apple Health.',
     watches: 'Dùng Garmin hoặc COROS? Hãy bật ghi vào Apple Health trong ứng dụng của đồng hồ.',
     range: 'Nếu iOS hỏi khoảng thời gian, hãy chọn toàn bộ dữ liệu để không thiếu buổi chạy cũ.',
+    noDistance: 'Buổi chạy không có quãng đường, ví dụ trên máy chạy bộ, sẽ không được đồng bộ.',
     connect: 'Kết nối',
     later: 'Để sau',
     off: 'Chưa kết nối',
