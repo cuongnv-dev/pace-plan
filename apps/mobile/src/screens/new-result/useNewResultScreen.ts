@@ -1,4 +1,4 @@
-import { pacesForVdot, shownVdot, vdotUpdate, type RaceResult, type ResultWarning, type VdotUpdate } from '@paceplan/core';
+import { daysBetween, pacesForVdot, PLAN_WEEKS, shownVdot, vdotUpdate, type RaceResult, type ResultWarning, type VdotUpdate } from '@paceplan/core';
 import { useCanGoBack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -80,7 +80,11 @@ export function useNewResultScreen() {
       on: wrong?.appliedOn ?? toIsoDate(new Date()),
     });
     const active = data?.active;
-    const plan = wrong && active && active.plan.raceDate > toIsoDate(new Date()) ? active.input.vdot : undefined;
+    const today = toIsoDate(new Date());
+    const plan =
+      wrong && active && active.plan.raceDate > today
+        ? { vdot: active.input.vdot, canRemake: daysBetween(today, active.plan.raceDate) >= PLAN_WEEKS.minDaysOut }
+        : undefined;
     const shown = { from: replaced.vdot, result: own, back: wrong ? before?.vdot : undefined, plan };
     const old = update.kind === 'keep' && update.reason === 'old';
     const warning = read.warnings.find((w) => !(old && w === 'resultStale'));

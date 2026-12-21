@@ -487,30 +487,33 @@ describe('NewResultScreen: correcting the newest result', () => {
     expect(screen.getByText(warning)).toBeOnTheScreen();
   });
 
-  const PLAN = 'Giáo án hiện tại được tính theo VDOT cũ. Nên tạo lại giáo án để cự ly khớp với VDOT mới.';
+  const PLAN = 'Giáo án hiện tại được tính theo VDOT cũ.';
+  const REMAKE = `${PLAN} Nên tạo lại giáo án để cự ly khớp với VDOT mới.`;
   const plan = (vdot: number, raceIn = 90) => ({ id: 5, input: { vdot }, plan: { raceDate: day(raceIn) }, sessionIds: {} }) as unknown as PlanData['active'];
-  it.each<[string, PlanData['active'], string, boolean]>([
-    ['a plan made at the wrong VDOT', plan(38), '19:47', true],
-    ['the VDOT before the wrong one comes back', plan(38), '20:06', true],
-    ['no plan', null, '19:47', false],
-    ['a plan made at the VDOT that comes back', plan(50), '20:06', false],
-    ['the VDOT stays the same', plan(50), '25:09', false],
-    ['a plan whose race is over', plan(38, -1), '19:47', false],
+  it.each<[string, PlanData['active'], string, string | null]>([
+    ['a plan made at the wrong VDOT', plan(38), '19:47', REMAKE],
+    ['the VDOT before the wrong one comes back', plan(38), '20:06', REMAKE],
+    ['the race is as close as a new plan may be', plan(38, 84), '19:47', REMAKE],
+    ['the race is too close for a new plan', plan(38, 83), '19:47', PLAN],
+    ['no plan', null, '19:47', null],
+    ['a plan made at the VDOT that comes back', plan(50), '20:06', null],
+    ['the VDOT stays the same', plan(50), '25:09', null],
+    ['a plan whose race is over', plan(38, -1), '19:47', null],
   ])('says that the plan has the distances of the old VDOT: %s (B43)', async (_name, active, time, says) => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     mockParams = { edit: '1' };
     mockPlanData.data = planData({ vdot: 38, vdotHistory: [wrong, good], active });
     await render(<NewResultScreen />);
     await recalculate(time);
-    expect(screen.queryByText(PLAN) !== null).toBe(says);
-    expect(String(announce.mock.lastCall).includes(PLAN)).toBe(says);
+    expect(screen.queryByText(/Giáo án hiện tại/)?.props.children ?? null).toBe(says);
+    expect(/Giáo án hiện tại.*?VDOT cũ\.( Nên tạo lại.*?VDOT mới\.)?/.exec(String(announce.mock.lastCall))?.[0] ?? null).toBe(says);
   });
 
   it('a new result says nothing about the plan (B43)', async () => {
     mockPlanData.data = { ...(mockPlanData.data as PlanData), active: plan(50) };
     await calculate(T51_3);
     expect(screen.getByRole('header', { name: 'VDOT 50,0 → 51,3' })).toBeOnTheScreen();
-    expect(screen.queryByText(PLAN)).toBeNull();
+    expect(screen.queryByText(/Giáo án hiện tại/)).toBeNull();
   });
 
   it('"Hủy" goes back and writes nothing, before and after "Tính"', async () => {
