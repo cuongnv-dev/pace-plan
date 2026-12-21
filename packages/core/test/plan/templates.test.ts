@@ -33,7 +33,9 @@ describe('qualitySession', () => {
     expect(qualitySession('T', 4.5, P50)[1]).toEqual({ zone: 'T', distanceM: 4500 }); // 19.1 min
   });
 
-  it('splits longer T into 1600 m cruise reps with 1 min rest', () => {
+  it('splits longer T into 1600 m cruise reps with 1 min rest per 5 min of the rep, in whole minutes (DANIELS p354, owner 2026-12-21)', () => {
+    expect(qualitySession('T', 6, P30)[1]).toEqual({ zone: 'T', distanceM: 1600, repeat: 3, recoveryS: 120, recovery: 'rest' }); // 10:15 a rep
+    expect(qualitySession('T', 8, pacesForVdot(32))[1]).toMatchObject({ recoveryS: 60 }); // 9:4x a rep
     expect(qualitySession('T', 8, P50)[1]).toEqual({ zone: 'T', distanceM: 1600, repeat: 5, recoveryS: 60, recovery: 'rest' });
   });
 });

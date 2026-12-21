@@ -1,9 +1,18 @@
+import 'expo-sqlite/localStorage/install';
+
 import { shownVdot, type ConsistentWeeks, type Goal, type goalCheck, type MinimumCheck, type Plan, type PlanInput, type RaceResult, type RunsPerWeek, type Weekday } from '@paceplan/core';
 
+import { readStored } from '@/auth/readStored';
+import { storedSession } from '@/auth/supabase';
+import { toIsoDate } from '@/i18n/isoDate';
+
+import { answersOf, readStoredDraft, storedDraft } from './planDraft.logic';
 import type { Profile } from './planApi';
+import type { KnownProfile } from './profile.logic';
 
 export type GoalValues = { goal: Goal; raceDate: Date; goalTime: string };
-export type ProfileValues = {
+/** What the profile step asks about training. */
+export type AnswerValues = {
   km: string;
   longestUnit: 'km' | 'min';
   longest: string;
@@ -11,6 +20,8 @@ export type ProfileValues = {
   longRunDay: Weekday;
   fastWorkouts: boolean | null;
   consistentWeeks: ConsistentWeeks | null;
+};
+export type ProfileValues = AnswerValues & {
   name: string;
   birthYear: string;
   sex: 'male' | 'female' | null;
@@ -18,28 +29,66 @@ export type ProfileValues = {
   heightCm: string;
 };
 export type PlanDraft = {
+  /** The last result of the Pace calculator (D4c). */
+  pending?: RaceResult;
   /** Typed values, kept across steps so going back loses nothing. */
   goal?: GoalValues;
-  profile?: ProfileValues;
+  /** Without the personal fields once "Thông tin cá nhân" tried to save its own: the step then reads them from the saved data. */
+  profile?: AnswerValues & Partial<ProfileValues>;
+  /** What is stored of the personal fields, as far as known: from when the step was opened, then after each try to save them. */
+  profileKnown?: KnownProfile;
   /** Set when the profile step is valid. */
   input?: PlanInput;
+  /** `input` as it was before the app was closed: the same answers get the FM plan chosen then. */
+  lastInput?: PlanInput;
   personal?: Profile;
   firstResult?: RaceResult | null;
   /** Set by the generating step: the plan of `input` and what the review says about it. */
   checked?: { plan: Plan; goal: ReturnType<typeof goalCheck>; minimums: MinimumCheck };
-  /** A failed save may have stored the profile: the retry writes it again, emptied fields too. */
-  profileTried?: boolean;
+  /** The first results of failed saves: they may be stored. */
+  tried?: RaceResult[];
+  /** The plan of such a save may be stored too. An error is no proof that it is not: a gateway gives a 504 of its own. */
+  planTried?: boolean;
 };
 
-// Create-plan state across the steps. Memory only: it holds a name and a weight, so PlanDataProvider clears it on sign-out.
+// Create-plan state across the steps, until the plan is saved or the runner signs out (PlanDataProvider). The goal and the
+// training answers are also kept on the phone, for when iOS closes the app meanwhile (D8).
+const KEY = 'planDraft';
 let draft: PlanDraft = {};
+let readFor: string | null = null; // the account whose kept draft was read
 
-export const getPlanDraft = (): PlanDraft => draft;
+const account = () => storedSession()?.user.id ?? null;
+
+export const getPlanDraft = (): PlanDraft => {
+  const userId = account();
+  if (userId !== null && readFor !== userId) {
+    readFor = userId;
+    draft = { ...readStoredDraft(readStored(KEY), userId, toIsoDate(new Date())), ...draft };
+  }
+  return draft;
+};
 export const patchPlanDraft = (patch: Partial<PlanDraft>) => {
-  draft = { ...draft, ...patch };
+  draft = { ...getPlanDraft(), ...patch };
+  const userId = account();
+  if (userId === null || !(draft.goal || draft.profile)) return;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(storedDraft(userId, draft)));
+  } catch {
+    // Not kept, but the form goes on.
+  }
 };
 export const clearPlanDraft = () => {
   draft = {};
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // It still has its owner's id, so nobody else sees it.
+  }
+};
+/** Leaves the typed copy of the personal fields behind, for the saved ones. */
+export const dropDraftPersonal = () => {
+  const { profile } = getPlanDraft();
+  patchPlanDraft({ personal: undefined, profileKnown: undefined, profile: profile && answersOf(profile) });
 };
 
 /**

@@ -65,7 +65,7 @@ describe('planWeeks', () => {
   it('a week with no session says so and has only rest days (D5d)', () => {
     const empty = views(generatePlan(sparse)).filter((w) => w.days.every((d) => !d.session));
     expect(empty.length).toBeGreaterThan(0);
-    for (const { total } of empty) expect(total).toBe('Không có buổi chạy');
+    for (const { total } of empty) expect(total).toBe('Không có bài tập');
   });
 
   it('marks one current week and one today, also on a rest day; none after race day', () => {
@@ -223,6 +223,6 @@ describe('spoken labels', () => {
   it('a week says its range in words, whether it is this week, its total and its tags', () => {
     const week = { index: 3, title: 'Tuần 3', range: '16/12 – 17/12', total: 'Tổng: 42 km', tags: ['Giảm tải'], isCurrent: true, days: [day, { ...day, date: '2026-12-17' }] };
     expect(spokenWeek(week, t)).toBe('Tuần 3, Tuần này, Thứ Tư 16 tháng 12 đến Thứ Năm 17 tháng 12, Tổng: 42 km, Giảm tải');
-    expect(spokenWeek({ ...week, isCurrent: false, total: 'Không có buổi chạy', tags: [] }, t)).toBe('Tuần 3, Thứ Tư 16 tháng 12 đến Thứ Năm 17 tháng 12, Không có buổi chạy');
+    expect(spokenWeek({ ...week, isCurrent: false, total: 'Không có bài tập', tags: [] }, t)).toBe('Tuần 3, Thứ Tư 16 tháng 12 đến Thứ Năm 17 tháng 12, Không có bài tập');
   });
 });

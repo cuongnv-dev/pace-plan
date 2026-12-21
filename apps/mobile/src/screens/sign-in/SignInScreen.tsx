@@ -1,3 +1,4 @@
+import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,6 +15,8 @@ export default function SignInScreen() {
   const { busy, error, appleAvailable, onApple, onGoogle, onLater, legal } = useSignInScreen();
   return (
     <View style={styles.screen}>
+      {/* Leaving now would open Today over whatever the runner went on to, once the answer is there. */}
+      <Stack.Screen options={{ gestureEnabled: !busy }} />
       <ScrollView contentContainerStyle={styles.content}>
         <ScreenHeader title={t('signIn.title')} description={t('signIn.description')} />
         <AppText variant="caption" tone="muted">
@@ -33,7 +36,7 @@ export default function SignInScreen() {
           </View>
           {appleAvailable ? <AppleButton onPress={onApple} disabled={busy} /> : null}
           <GoogleButton label={t('signIn.google')} onPress={onGoogle} disabled={busy} />
-          <Button label={t('signIn.later')} onPress={onLater} variant="secondary" />
+          <Button label={t('signIn.later')} onPress={onLater} variant="secondary" disabled={busy} />
         </View>
       </SafeAreaView>
     </View>

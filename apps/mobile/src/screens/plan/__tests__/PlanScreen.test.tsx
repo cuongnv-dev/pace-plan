@@ -1,6 +1,6 @@
 import { addDays, daysBetween, generatePlan, mondayWeeks, type Plan, type PlanInput } from '@paceplan/core';
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { ScrollView } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AppState, ScrollView } from 'react-native';
 
 import { barZone } from '@/components';
 import { planData, runLog } from '@/data/testData';
@@ -52,7 +52,7 @@ describe('PlanScreen', () => {
     expect(screen.getByText('Marathon · Hai buổi chính mỗi tuần')).toBeOnTheScreen();
     expect(screen.getByText('Ngày đua 21/04/2027 · Mục tiêu 4:00:00')).toBeOnTheScreen();
     for (const { index } of mondayWeeks(plan)) expect(screen.getByText(`Tuần ${index}`)).toBeOnTheScreen();
-    expect(screen.queryByText('Không có buổi chạy')).toBeNull();
+    expect(screen.queryByText('Không có bài tập')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Tạo giáo án' })).toBeNull();
   });
 
@@ -81,7 +81,7 @@ describe('PlanScreen', () => {
   it('a week with no session says so (D5d)', async () => {
     const plan = load({ ...fm, raceDate: addDays(fm.today, 154), currentKmPerWeek: 5, longestRunKm: 5, vdot: 70 });
     await render(<PlanScreen />);
-    expect(screen.getAllByText('Không có buổi chạy')).toHaveLength(mondayWeeks(plan).filter((w) => !w.sessions.length).length);
+    expect(screen.getAllByText('Không có bài tập')).toHaveLength(mondayWeeks(plan).filter((w) => !w.sessions.length).length);
   });
 
   it('a day and its week show what was run, with a checkmark on the day', async () => {
@@ -148,6 +148,25 @@ describe('PlanScreen', () => {
     mockPlanData = ready;
     await view.rerender(<PlanScreen />);
     await layout(weekOf(addDays(week.start, 2)), 2400);
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+  });
+
+  it('in front again in the next week, it scrolls to that week (B26)', async () => {
+    const day = addDays(load(hm).weeks[5].start, 2);
+    goTo(day);
+    const appState = jest.spyOn(AppState, 'addEventListener');
+    await render(<PlanScreen />);
+    await layout(weekOf(day), 2400);
+    const next = weekOf(day) + 1;
+    const card = screen.getByText(`Tuần ${next}`);
+    goTo(addDays(day, 7));
+    await act(async () => appState.mock.calls.forEach(([event, listener]) => event === 'change' && listener('active')));
+    // iOS says where a card is when it appears, not when somebody starts to ask: the card has to be a new one.
+    expect(card).not.toBeOnTheScreen();
+    await layout(next, 2900);
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 2884, animated: false });
+    await layout(next, 3000);
     expect(scrollTo).toHaveBeenCalledTimes(2);
   });
 

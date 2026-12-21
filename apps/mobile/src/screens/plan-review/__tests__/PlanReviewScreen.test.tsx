@@ -74,7 +74,7 @@ describe('PlanReviewScreen: what it shows', () => {
     await render(<PlanReviewScreen />);
     expect(screen.getByRole('header', { name: 'Xem lại giáo án' })).toBeOnTheScreen();
     const longest = formatKm(Math.round(Math.max(...plan.weeks.flatMap((w) => w.sessions).filter((s) => s.kind !== 'race').map(sessionKm)) * 10) * 100);
-    expect(screen.getByText(`${calendar.length} tuần · cao nhất ${peak} km/tuần · chạy dài nhất ${longest} km`)).toBeOnTheScreen();
+    expect(screen.getByText(`${calendar.length} tuần lịch · cao nhất ${peak} km/tuần · chạy dài nhất ${longest} km`)).toBeOnTheScreen();
     expect(screen.getByText('Sách của Jack Daniels khuyên chạy từ 5 buổi mỗi tuần.')).toBeOnTheScreen();
   });
 
@@ -91,6 +91,13 @@ describe('PlanReviewScreen: what it shows', () => {
     await render(<PlanReviewScreen />);
     expect(screen.getByText('Cơ bản')).toBeOnTheScreen();
     expect(screen.getByText('Số km mỗi tuần hiện tại còn thấp so với cự ly này.')).toBeOnTheScreen();
+  });
+
+  it('an FM plan with a full week of two runs says so', async () => {
+    const line = 'Có tuần chỉ còn 2 buổi, vì hai bài chính đã chiếm gần hết số km của tuần.';
+    draft(hm({ goal: 'FM', goalTimeS: 14400, raceDate: day(84), runsPerWeek: 6, currentKmPerWeek: 50, longestRunKm: 20, fmPlan: '2Q' }));
+    await render(<PlanReviewScreen />);
+    expect(screen.getByText(line)).toBeOnTheScreen();
   });
 
   it('without a checked plan it replaces to the start of the flow', async () => {
@@ -124,7 +131,7 @@ describe('PlanReviewScreen: saving', () => {
     await render(<PlanReviewScreen />);
     await tick();
     await fireEvent.press(create());
-    expect(saveP).toHaveBeenCalledWith('u1', personal);
+    expect(saveP).toHaveBeenCalledWith('u1', { displayName: 'Lan' });
     expect(save).toHaveBeenCalledWith({ userId: 'u1', input, plan: checked?.plan, firstResult: RESULT });
     expect(mockPlanData.reload.mock.calls).toEqual([[{ saved: true }]]);
     const order = [saveP, save, mockPlanData.reload, mockRouter.dismissAll, mockRouter.replace].map((f) => (f as jest.Mock).mock.invocationCallOrder[0]);
@@ -149,7 +156,17 @@ describe('PlanReviewScreen: saving', () => {
     await render(<PlanReviewScreen />);
     await tick();
     await fireEvent.press(create());
-    expect(saveP).toHaveBeenCalledWith('u1', EMPTY);
+    expect(saveP).toHaveBeenCalledWith('u1', { displayName: null });
+  });
+
+  it('a field changed on another phone since the form was opened is not sent (A32)', async () => {
+    const opened = { ...EMPTY, displayName: 'Lan', weightKg: 60 };
+    mockPlanData.data = planData({ vdot: 50, profile: { ...opened, weightKg: 58 } });
+    draft(hm(), { personal: { ...opened, heightCm: 165 }, profileKnown: opened });
+    await render(<PlanReviewScreen />);
+    await tick();
+    await fireEvent.press(create());
+    expect(saveP.mock.calls).toEqual([['u1', { heightCm: 165 }]]);
   });
 
   it('fields emptied after a failed try that had stored them are saved again, so they are really removed', async () => {
@@ -163,7 +180,7 @@ describe('PlanReviewScreen: saving', () => {
     await render(<PlanReviewScreen />);
     await tick();
     await fireEvent.press(create());
-    expect(saveP).toHaveBeenLastCalledWith('u1', EMPTY);
+    expect(saveP).toHaveBeenLastCalledWith('u1', { weightKg: null });
   });
 
   it('a failed profile save shows the error and stops before the plan', async () => {
@@ -192,7 +209,7 @@ describe('PlanReviewScreen: saving', () => {
     expect(mockPlanData.reload.mock.calls).toEqual([[]]);
     patchPlanDraft({ personal: EMPTY });
     await fireEvent.press(create());
-    expect(saveP).toHaveBeenLastCalledWith('u1', EMPTY);
+    expect(saveP).toHaveBeenLastCalledWith('u1', { weightKg: null });
   });
 
   it('the plan failing after the first result was stored: the retry sends no first result, even when the reload failed (Review Focus 4)', async () => {
@@ -228,9 +245,65 @@ describe('PlanReviewScreen: saving', () => {
     expect(screen.getByRole('checkbox')).toBeChecked();
     expect(mockRouter.replace).not.toHaveBeenCalled();
     await fireEvent.press(create());
-    expect(saveP).toHaveBeenLastCalledWith('u1', personal);
+    expect(saveP.mock.calls).toEqual([['u1', { weightKg: 70 }]]); // stored: the retry does not send it again
     expect(save).toHaveBeenCalledTimes(2);
     expect(mockRouter.replace.mock.calls).toEqual([['/today']]);
+  });
+
+  it.each<['network' | 'failed']>([['network'], ['failed']])('leaving after a failed save (%s) reloads: the plan may be stored (A28)', async (error) => {
+    save.mockResolvedValueOnce({ ok: false, error, firstResultSaved: false });
+    draft();
+    const view = await render(<PlanReviewScreen />);
+    await tick();
+    await fireEvent.press(create());
+    expect(mockPlanData.reload).not.toHaveBeenCalled();
+    await view.unmount();
+    expect(mockPlanData.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaving after the retry worked, or without saving, does not reload again', async () => {
+    save.mockResolvedValueOnce({ ok: false, error: 'network', firstResultSaved: false });
+    draft();
+    const view = await render(<PlanReviewScreen />);
+    await tick();
+    await fireEvent.press(create());
+    await fireEvent.press(create());
+    await view.unmount();
+    expect(mockPlanData.reload).toHaveBeenCalledTimes(1); // the save's own
+    draft();
+    const untouched = await render(<PlanReviewScreen />);
+    await untouched.unmount();
+    expect(mockPlanData.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('a first result corrected after a save without an answer names the one that was tried (A67)', async () => {
+    save.mockResolvedValueOnce({ ok: false, error: 'network', firstResultSaved: false });
+    draft(hm(), { firstResult: RESULT });
+    const view = await render(<PlanReviewScreen />);
+    await tick();
+    await fireEvent.press(create());
+    expect(save.mock.calls[0][0].tried).toBeUndefined();
+    await view.unmount();
+    const corrected = { ...RESULT, durationS: 1200 };
+    draft(hm(), { firstResult: corrected });
+    await render(<PlanReviewScreen />);
+    await tick();
+    await fireEvent.press(create());
+    expect(save.mock.calls[1][0]).toMatchObject({ firstResult: corrected, tried: [RESULT] });
+  });
+
+  it.each([
+    ['the plan had no answer', { error: 'network', firstResultSaved: true }, true],
+    ['the first result had no answer, so no plan was sent', { error: 'network', firstResultSaved: false }, false],
+    ['the plan had an error for an answer, as a 504 is', { error: 'failed', firstResultSaved: true }, true],
+  ] as const)('%s: the retry says whether a plan may be stored', async (_name, res, planTried) => {
+    save.mockResolvedValueOnce({ ok: false, ...res });
+    draft(hm(), { firstResult: RESULT });
+    await render(<PlanReviewScreen />);
+    await tick();
+    await fireEvent.press(create());
+    await fireEvent.press(create());
+    expect(save.mock.calls.map(([args]) => args.planTried ?? false)).toEqual([false, planTried]);
   });
 
   it('counts one plan_created, only for the save that worked (Review Focus 3)', async () => {

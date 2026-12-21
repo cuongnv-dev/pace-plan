@@ -29,6 +29,12 @@ describe('pacesForVdot', () => {
     expect(Math.abs(p.I - 235)).toBeLessThanOrEqual(2);
   });
 
+  it.each([[27, 395, 375], [28, 385, 365], [29, 370, 350]])('follows book Table 5.3 for I and R within 2 s/km at VDOT %s (owner 2026-12-21)', (vdot, i, r) => {
+    const { I, R } = pacesForVdot(vdot);
+    expect(Math.abs(I - i)).toBeLessThanOrEqual(2);
+    expect(Math.abs(R - r)).toBeLessThanOrEqual(2);
+  });
+
   // Training blocks may sit below the input minimum of 30 (spec 7.3): the 4-week cycle starts at -3.
   const LOWEST = VDOT_LIMITS.min + Math.min(...[FM_2Q, FM_CYCLE4, FM_FINAL12, FM_FINAL18].flatMap((p) => p.vdotOffset.map(([, offset]) => offset)));
   const range = Array.from({ length: 85 - LOWEST + 1 }, (_, i) => LOWEST + i);

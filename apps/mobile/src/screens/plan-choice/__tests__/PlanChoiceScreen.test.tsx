@@ -54,7 +54,7 @@ describe('PlanChoiceScreen', () => {
     await render(<PlanChoiceScreen />);
     for (const name of [TWO_Q, 'Cơ bản', 'Chu kỳ 4 tuần', 'Chu kỳ 5 tuần']) {
       expect(within(card(name)).getByText(/^Tổng [\d.]+ km · tuần cao nhất \d+ km$/)).toBeOnTheScreen();
-      expect(within(card(name)).getByText(/^Buổi dài nhất [\d,]+ km$/)).toBeOnTheScreen();
+      expect(within(card(name)).getByText(/^Bài dài nhất [\d,]+ km$/)).toBeOnTheScreen();
     }
   });
 
@@ -62,8 +62,25 @@ describe('PlanChoiceScreen', () => {
     patchPlanDraft({ input: fm({ fastWorkouts6w: false }) });
     await render(<PlanChoiceScreen />);
     expect(checked()).toEqual(['Cơ bản']);
-    expect(within(card(TWO_Q)).getByText('6 tuần qua bạn chưa tập bài tốc độ nên giáo án này có thể nặng.')).toBeOnTheScreen();
-    expect(within(card('Cơ bản')).getByText('6 tuần qua chưa tập bài tốc độ')).toBeOnTheScreen();
+    expect(within(card(TWO_Q)).getByText('6 tuần qua bạn chưa tập chạy nhanh nên giáo án này có thể nặng.')).toBeOnTheScreen();
+    expect(within(card('Cơ bản')).getByText('6 tuần qua chưa tập chạy nhanh')).toBeOnTheScreen();
+  });
+
+  it('suggests Chu kỳ 4 tuần to a runner steady for 4-5 weeks, 18 weeks to race', async () => {
+    patchPlanDraft({ input: fm({ consistentWeeks: '4-5' }) });
+    await render(<PlanChoiceScreen />);
+    expect(checked()).toEqual(['Chu kỳ 4 tuần']);
+    expect(within(card('Chu kỳ 4 tuần')).getByText('Bạn đã chạy đều từ 4 tuần')).toBeOnTheScreen();
+    expect(within(card('Chu kỳ 5 tuần')).getByText('Với nền tập hiện tại, "Chu kỳ 4 tuần" hợp hơn.')).toBeOnTheScreen();
+  });
+
+  it('warns on the cards whose plan has a full week of two runs, the suggested one too', async () => {
+    patchPlanDraft({ input: fm({ raceDate: day(84), currentKmPerWeek: 50, longestRunKm: 20, longestRunMin: undefined }) });
+    await render(<PlanChoiceScreen />);
+    const line = 'Có tuần chỉ còn 2 buổi, vì hai bài chính đã chiếm gần hết số km của tuần.';
+    expect(checked()).toEqual([TWO_Q]);
+    expect(within(card(TWO_Q)).getByText(line)).toBeOnTheScreen();
+    expect(within(card('Cơ bản')).queryByText(line)).toBeNull();
   });
 
   it('writes the weekly km with a decimal comma in the reasons', async () => {

@@ -86,7 +86,7 @@ Supabase Auth can write an audit log, with emails, into the database (`auth.audi
 
 ### Free plan
 
-Supabase pauses a Free project after 7 days of low activity. It emails the owner about a week before; opening the project in the dashboard prevents it, and **Resume project** brings it back within 90 days. If sign-in stops working for everyone, look at the dashboard first. There are no daily backups: `npx supabase db dump --remote --data-only -f <file outside the repo>` saves the runners' data by hand.
+Supabase pauses a Free project after 7 days of low activity. It emails the owner about a week before; opening the project in the dashboard prevents it, and **Resume project** brings it back within 90 days. If sign-in stops working for everyone, look at the dashboard first. There are no daily backups. `npx supabase db dump --remote --data-only -f <file outside the repo>` copies the runners' data by hand, also the data of runners who later delete their account. So the rule is to keep no copy (owner 2026-12-21). The privacy page ("Lưu trong bao lâu") promises that data stays in a backup for at most 30 days: delete the file within 30 days after the dump. The number is [CHOSEN]: the owner gave none.
 
 ## Release with EAS
 
@@ -146,8 +146,8 @@ App Store Connect refuses a build without `NSHealthUpdateUsageDescription` (buil
 
 What App Store Connect must say, typed by hand:
 
-- **The App Store description and the TestFlight notes** say that the app uses Apple Health. Apple requires it. For example: "PacePlan đọc các buổi chạy từ Apple Health (quãng đường, thời gian, giờ bắt đầu, nhịp tim trung bình) để đối chiếu với giáo án. PacePlan không ghi gì vào Apple Health."
-- **The privacy label** lists Fitness and Health: linked to the user, for app functionality, not for tracking. `ios.privacyManifests` in `app.json` says the same; keep the two in step.
+- **The App Store description and the TestFlight notes** say that the app uses Apple Health. Apple requires it. For example: "PacePlan đọc các buổi chạy từ Apple Health (quãng đường, thời gian, giờ bắt đầu, giờ kết thúc, nhịp tim trung bình) để đối chiếu với giáo án. PacePlan không ghi gì vào Apple Health."
+- **The privacy label** lists Fitness and Health, and Photos or Videos for the profile picture that comes with a Google sign-in: linked to the user, for app functionality, not for tracking. `ios.privacyManifests` in `app.json` says the same; keep the two in step.
 
 Before external testers get this build, the legal reader sees the new privacy text (heart rate and runs stored in Sydney).
 

@@ -44,9 +44,12 @@ export const M_SLOWER_S_PER_KM: readonly (readonly [number, number])[] = [[30, 1
 /**
  * R = I − gap × 2.5 (gap in s per 400 m). The book states a 6 s rule near VDOT 60, 7 s near 50, 8 s near 40 (p136);
  * its table opens to ~8.9 s by VDOT 38, drops to ~6 s by 52 and is a little wider again near 74.
- * [DANIELS p136 + Table 5.2 fit 2026-12-21, max error 1.7 s/km over all 56 rows, each at its longest printed distance]
+ * [DANIELS p136 + Table 5.2 fit 2026-12-21, max error 1.7 s/km over all 56 rows, each at its longest printed distance; flat below VDOT 30, Table 5.3]
  */
-export const R_GAP_S_PER_400M: readonly (readonly [number, number])[] = [[30, 7.7], [38, 8.9], [47, 8.6], [52, 5.9], [74, 6.8], [85, 6.2]];
+export const R_GAP_S_PER_400M: readonly (readonly [number, number])[] = [[27, 7.7], [30, 7.7], [38, 8.9], [47, 8.6], [52, 5.9], [74, 6.8], [85, 6.2]];
+
+/** I slower than its fraction below VDOT 30, s/km: only the training VDOT of a block goes there. R moves with it. [DANIELS Table 5.3 fit 2026-12-21, max error 1.9 s/km for I and R at VDOT 27–29] */
+export const I_SLOWER_S_PER_KM: readonly (readonly [number, number])[] = [[27, 8.9], [28, 8.9], [30, 0], [85, 0]];
 
 /** Result age: up to 6 weeks normal, 6–12 weeks warn, older = stale. [CHOSEN] spec 7.2 */
 export const RESULT_AGE = {
@@ -137,6 +140,12 @@ export const REP_CAPS = {
 export const WEEK_KM_TOLERANCE = 1;
 /** The same for a 5-week cycle week the app sizes that has no E run: its hard sessions alone pass the km by at most 1.3 km (measured, only above VDOT 75), and no rule says which one gives way. [CHOSEN] */
 export const CYCLE5_HARD_WEEK_KM_TOLERANCE = 1.5;
+/**
+ * The same for an FM calendar week without an E run that holds sessions of the next book week, whose km the table gives to the week
+ * after: its hard sessions pass the week's km by at most 6.7 km in the 5-week cycle (its last sized week meets the first printed one) and 4.0 km in the
+ * other plans (measured, a search for the largest over the input range). [CHOSEN]
+ */
+export const FM_NEXT_BOOK_WEEK_KM_TOLERANCE = { cycle5: 7, other: 4 } as const;
 
 /** Shortest E run: 30 min at the slow E pace, rounded up to 0.5 km. [DANIELS p83 Fig 4.1] spec 7.3 */
 export const EASY = { minMinutes: 30, roundKm: 0.5 } as const;
@@ -150,7 +159,7 @@ export const WARMUP_MINUTES = 10;
 /** Our own session templates (D2d, i–t). Strides: 6 (10 in HM Phase I) × 20 s, 1 min rest between (p316, p320). [DANIELS p300–302, p320, p355 strides; T cruise reps Fig 4.1, p303; rest CHOSEN] spec 7.3 */
 export const SESSION_TEMPLATES = {
   strides: { count: 6, phaseICount: 10, durationS: 20, restS: 60 },
-  /** T cruise reps: 1 min rest per 5–6 min of T. */
+  /** T cruise reps; `restS`: the least rest (1 min per 5 min of the rep, `tRestS`). */
   T: { continuousRoundKm: 0.5, repM: 1600, restS: 60 },
   /** An E run is never longer than that week's long run; the excess km are not run (Week.km stays the planned km). (owner 2026-12-11) */
   easyMaxOfLongRun: 1,
@@ -288,7 +297,8 @@ export const HM_FIT = { phaseWeeks: 6 } as const;
 /**
  * HM plan by runs/week (owner 3–4 runs rule): 3 runs keep the long-run-day code and the week's T-type code; 4 runs
  * move Phase III's +4 code to +5; race week with fewer than 6 runs keeps T and the race, then E days in
- * `raceWeekEasyOrder` (days before the race). Week 23 = 85% of the peak. The last long run (week 22) is on the long-run
+ * `raceWeekEasyOrder` (days before the race); with 3–4 runs only 30 min E on the `raceWeekFew` days before the race, so no two
+ * runs stand on consecutive days [CHOSEN; owner 2026-12-21]. Week 23 = 85% of the peak. The last long run (week 22) is on the long-run
  * day ≥ 20 days before the race (Table 13.3); weeks 1–21 count back from it. No strides from week 22 on, also not on an E
  * run that stands for a Q (p310). [CHOSEN; DANIELS Ch.13 table order] spec 7.3
  */
@@ -298,6 +308,7 @@ export const HM_RUNS = {
   plainLongCodes: ['L', 'L90', 'L22', 'E90'],
   phaseIIIFourRunsShift: { from: 4, to: 5 },
   raceWeekEasyOrder: [6, 5, 3, 1, 2],
+  raceWeekFew: { maxRuns: 4, min: 30, sundayRace: [3, 1], otherRace: [2] },
   week23Share: 0.85,
   noStridesFromWeek: 22,
   lastLongMinDaysBeforeRace: 20,
@@ -307,7 +318,8 @@ export const HM_RUNS = {
  * FM 2Q program (Daniels Table 14.3): at most 2 Q a week, 18 native weeks, 1 mile = 1.609 km, training VDOT offset by weeks to race
  * ([from weeks-to-race, offset]: 18–13 −2, 12–7 −1, 6–1 0), Q2 three days after Q1, 6 × 20 s strides on the E days
  * Q1 + 1 and Q1 + 6 (none from week 2), race-week runs kept in `raceWeekKeep` order (days before race; order CHOSEN),
- * 2 stride days in a base week, the band's race-week Q2 cell on day 5, `taper` label from week 2 (CHOSEN).
+ * the last Q1 (book week 2) on the long-run day, the last one at least 14 days before the race (CHOSEN, owner 2026-12-21), the band's
+ * race-week Q2 cell on day 5, `taper` label from week 2 (CHOSEN).
  * [DANIELS p319–334; offsets p321; strides p320] spec 7.3
  */
 export const FM_2Q = {
@@ -316,9 +328,9 @@ export const FM_2Q = {
   mileKm: 1.609,
   vdotOffset: [[13, -2], [7, -1], [1, 0]],
   q2AfterQ1Days: 3,
+  lastQ1MinDaysBeforeRace: 14,
   strides: { count: 6, durationS: 20, q1Offsets: [1, 6], noneFromWeek: 2 },
   raceWeekKeep: [7, 5, 6, 4, 3, 1, 2],
-  baseWeekStridesDays: 2,
   raceWeekQ2Day: 5,
   taperFromWeek: 2,
 } as const;
@@ -395,6 +407,7 @@ export const BASIC = {
  * consistent ≥ 6 weeks (2Q) or ≥ 4 weeks (4-week, Final 12), Final 18 at ≥ 125 km/week and a long run ≥ 120 min
  * [DANIELS p357–358, p364], Final 12 with 12–17 weeks; default Basic below 40 km/week, the 4-week cycle with 19–26
  * weeks, 2Q with 12–18 weeks. Windows are weeks to race, both ends included. [CHOSEN; book p319, p357–358]
+ * `steadyFromKm`: from here a runner steady for 4–5 weeks gets the 4-week cycle, not Basic, at any number of weeks. [CHOSEN; owner 2026-12-21]
  */
 export const FM_SUGGEST = {
   minRuns: 5,
@@ -403,6 +416,7 @@ export const FM_SUGGEST = {
   final18: { km: 125, longMin: 120 },
   final12Weeks: [12, 17],
   basicBelowKm: 40,
+  steadyFromKm: 60,
   cycle4Weeks: [19, 26],
   twoQWeeks: [12, 18],
 } as const;
@@ -414,7 +428,7 @@ export const WARM_UP_BELOW_KM = 4;
 export const RUN_SYNC = {
   /** Two workouts are one run when they overlap by more than this share of the shorter one. [CHOSEN; owner 2026-12-19] */
   sameRunOverlap: 0.5,
-  /** Of two copies of one run, one more than this many times as long as the other always stays. [CHOSEN; owner 2026-12-21] */
+  /** Of two copies of one run, one with more than this many times the km of the other always stays. [CHOSEN 2026-12-21; "twice as long" is the owner's, the measure in km is not] */
   longerCopy: 2,
   /** A shorter run is never tied to a session by itself. [CHOSEN; owner 2026-12-21] */
   minTiedM: 500,

@@ -63,6 +63,7 @@ describe('readForm', () => {
   it('puts VDOT and date errors on the result', () => {
     expect(vdotFromResult(5000, 32 * 60)).toBeLessThan(30);
     expect(readForm({ ...base, duration: '32:00' }, today)).toEqual({ ok: false, errors: { result: 'vdotOutOfRange' } });
+    expect(readForm({ ...base, duration: '12:00' }, today)).toEqual({ ok: false, errors: { result: 'vdotTooHigh' } }); // over 85 (A6)
     expect(readForm({ ...base, date: new Date(2026, 11, 12) }, today)).toEqual({ ok: false, errors: { result: 'dateInFuture' } });
   });
 
@@ -92,7 +93,10 @@ describe('formatDurationInput', () => {
   });
 
   it('removes a digit when backspace deletes a colon, so deleting never gets stuck', () => {
-    expect(formatDurationInput('1:4500', '1:45:00')).toBe('14:50');
+    expect(formatDurationInput('1:4500', '1:45:00')).toBe('14:00'); // the 5 before it, not the last 0 (A84)
+    expect(formatDurationInput('145:00', '1:45:00')).toBe('45:00');
+    expect(formatDurationInput('1917', '19:17')).toBe('1:17');
+    expect(formatDurationInput('14500', '1:45:00')).toBe('1:45:00'); // pasted over it: no colon was deleted
     expect(formatDurationInput('19:1', '19:17')).toBe('1:91');
     expect(formatDurationInput('', '1')).toBe('');
   });

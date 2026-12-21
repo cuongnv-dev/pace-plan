@@ -3,9 +3,10 @@ import { useEffect, useState } from 'react';
 
 import { useSession } from '@/auth/SessionProvider';
 import { personalValues, readPersonal, usePersonalForm, type PersonalValues } from '@/components';
-import { saveProfile, type Profile } from '@/data/planApi';
+import { saveProfile } from '@/data/planApi';
 import { usePlanData } from '@/data/PlanDataProvider';
-import { clearPlanDraft } from '@/data/planDraft';
+import { dropDraftPersonal } from '@/data/planDraft';
+import { NO_PROFILE, notKnown, profileChanges, type KnownProfile } from '@/data/profile.logic';
 import { useFormState } from '@/hooks/useFormState';
 import { useSave } from '@/hooks/useSave';
 import { toIsoDate } from '@/i18n/isoDate';
@@ -18,12 +19,13 @@ export function usePersonalInfoScreen() {
   // Opened from a link before the data is there, the form would start empty, and saving it would wipe the saved fields.
   const [hasData] = useState(status === 'ready');
   const { save, saving, error, clearError } = useSave();
-  const saved = data?.profile ?? null;
-  const state = useFormState<PersonalValues>(() => personalValues(saved), clearError);
+  // From when the form was opened: a later load may bring fields that another phone changed, which are not this form's to undo.
+  const [known, setKnown] = useState<KnownProfile>(() => data?.profile ?? NO_PROFILE);
+  const state = useFormState<PersonalValues>(() => personalValues(data?.profile ?? null), clearError);
   const read = (values: PersonalValues) => {
     const { personal, errors } = readPersonal(values, toIsoDate(new Date()));
-    const changed = (Object.keys(personal) as (keyof Profile)[]).some((key) => personal[key] !== (saved?.[key] ?? null));
-    return { personal, errors, canSave: changed && !Object.keys(errors).length };
+    const changes = profileChanges(personal, known);
+    return { changes, errors, canSave: Object.keys(changes).length > 0 && !Object.keys(errors).length };
   };
   const { errors, canSave } = read(state.values);
   const form = usePersonalForm(state, errors);
@@ -35,9 +37,10 @@ export function usePersonalInfoScreen() {
   const onSave = async () => {
     const latest = read(state.getValues()); // not this render's values
     if (!session || !latest.canSave) return;
-    if (!(await save(() => saveProfile(session.user.id, latest.personal)))) return;
-    clearPlanDraft(); // it keeps its own typed copy of these fields
-    router.back();
+    const { changes } = latest;
+    dropDraftPersonal(); // before the answer, which may be lost: a plan begun before must not bring the old values back
+    setKnown(notKnown(known, changes));
+    if (await save(() => saveProfile(session.user.id, changes))) router.back();
   };
 
   return { hasData, form, canSave: canSave && !saving, saving, error, onSave };

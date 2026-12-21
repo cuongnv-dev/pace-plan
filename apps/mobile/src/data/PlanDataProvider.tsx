@@ -3,9 +3,9 @@ import { AppState } from 'react-native';
 
 import { REQUEST_TIMEOUT_MS } from '@/auth/supabase';
 
-import { setPendingResult } from './pendingResult';
 import { loadPlanData, type PlanData } from './planApi';
 import { clearPlanDraft } from './planDraft';
+import { clearTried, forgetTried, getTried } from './triedResults';
 
 type PlanDataState = {
   status: 'loading' | 'ready' | 'error';
@@ -20,13 +20,16 @@ const LOADING: Loaded = { status: 'loading', data: null };
 const RELOAD_AFTER_MS = 5 * 60_000;
 
 /** One load, over after REQUEST_TIMEOUT_MS in all: its requests come in two rounds and wait for the token before that. */
-async function load(): ReturnType<typeof loadPlanData> {
+async function load(userId: string): ReturnType<typeof loadPlanData> {
+  const tried = getTried(userId);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const gaveUp = new Promise<{ ok: false; error: 'network' }>((resolve) => {
     timer = setTimeout(() => resolve({ ok: false, error: 'network' }), REQUEST_TIMEOUT_MS);
   });
   try {
-    return await Promise.race([loadPlanData(), gaveUp]);
+    const res = await Promise.race([loadPlanData(), gaveUp]);
+    if (res.ok) forgetTried(userId, tried);
+    return res;
   } finally {
     clearTimeout(timer);
   }
@@ -67,7 +70,7 @@ export function PlanDataProvider({ userId, children }: { userId: string | null; 
     setLoaded((prev) => (prev.state.status === 'error' ? { ...prev, state: LOADING } : prev)); // a retry must be seen; ready data stays on screen
     const mine = ++newest.current;
     if (after?.saved) firstValid.current = mine;
-    show(userId, mine, await load());
+    show(userId, mine, await load(userId));
   };
   const showFirst = useEffectEvent(show);
   const reloadInFront = useEffectEvent(reload);
@@ -91,13 +94,13 @@ export function PlanDataProvider({ userId, children }: { userId: string | null; 
     owner.current = userId;
     const mine = ++newest.current;
     firstValid.current = mine;
-    void load().then((res) => showFirst(userId, mine, res));
+    void load(userId).then((res) => showFirst(userId, mine, res));
     return () => {
       owner.current = null;
       // The next account must not see this one's typed name and weight, nor its race result.
       setLoaded({ userId: null, state: LOADING });
       clearPlanDraft();
-      setPendingResult(null);
+      clearTried();
     };
   }, [userId]);
 

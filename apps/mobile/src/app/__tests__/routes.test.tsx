@@ -42,6 +42,17 @@ describe('routes', () => {
     expect(screen.queryByText('Hôm nay')).toBeNull();
   });
 
+  it.each([
+    ['signed out', null, 'Pace'],
+    ['signed in', { access_token: 't', user: { id: 'u1' } } as Session, 'Hôm nay'],
+  ])('%s, an unknown link says so, and "Đóng" opens the app (A83)', async (_name, session, home) => {
+    signedIn(session);
+    await renderRouter(APP_DIR, { initialUrl: '/nothing/here' });
+    expect(await screen.findByRole('header', { name: 'Không tìm thấy trang' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Đóng' }));
+    expect(await screen.findByRole('header', { name: home })).toBeOnTheScreen();
+  });
+
   it('signed in, / shows the four tabs', async () => {
     signedIn({ access_token: 't', user: { id: 'u1' } } as Session);
     await renderRouter(APP_DIR, { initialUrl: '/' });
@@ -55,7 +66,7 @@ describe('routes', () => {
     expect(screen).toHavePathname('/today');
   });
 
-  it('signing in with a pace result opens create-plan on top of Today, so there is a way out', async () => {
+  it('signing in to create a plan opens create-plan on top of Today, so there is a way out', async () => {
     let emit: (e: AuthChangeEvent, s: Session | null) => void = () => {};
     auth.onAuthStateChange.mockImplementation((cb) => {
       emit = cb as typeof emit;
@@ -68,7 +79,7 @@ describe('routes', () => {
     });
     await renderRouter(APP_DIR, { initialUrl: '/pace' });
     setPendingResult({ distanceM: 5000, durationS: 1200, date: toIsoDate(new Date()) });
-    await act(async () => router.navigate('/sign-in'));
+    await act(async () => router.navigate('/sign-in?next=create-plan'));
     await fireEvent.press(await screen.findByRole('button', { name: /Google/ }));
     await act(async () => {});
     expect(screen).toHavePathname('/create-plan');
@@ -85,6 +96,35 @@ describe('routes', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Về Pace' }));
     expect(screen).toHavePathname('/pace');
     expect(router.canDismiss()).toBe(false);
+  });
+
+  describe.each([
+    ['create-plan', '/today', async () => fireEvent.press((await screen.findAllByRole('button', { name: 'Tạo giáo án' }))[0])], // Today's; the hidden Plan tab has one too
+    ['new-result', '/pace', () => act(async () => router.navigate('/new-result'))],
+  ] as const)('/%s', (name, home, open) => {
+    beforeEach(() => {
+      signedIn({ access_token: 't', user: { id: 'u1' } } as Session);
+      const history = [{ id: 1, vdot: 45, applied_at: '2026-01-05T08:00:00Z', results: null }];
+      jest.mocked(supabase.from).mockImplementation(((table: string) => fakeQuery({ data: table === 'vdot_history' ? history : null })) as never);
+    });
+    afterEach(() => void jest.mocked(supabase.from).mockImplementation((() => fakeQuery({})) as never));
+
+    it('opened from Today has no "Đóng": the screen below is the way back', async () => {
+      await renderRouter(APP_DIR, { initialUrl: '/today' });
+      await open();
+      expect(screen).toHavePathname(`/${name}`);
+      expect(screen.queryByRole('button', { name: 'Đóng' })).toBeNull();
+      await act(async () => router.back());
+      expect(screen).toHavePathname('/today');
+      expect(router.canDismiss()).toBe(false);
+    });
+
+    it('opened from a link has "Đóng", which leads to one set of tabs (A82)', async () => {
+      await renderRouter(APP_DIR, { initialUrl: `/${name}` });
+      await fireEvent.press(await screen.findByRole('button', { name: 'Đóng' }));
+      expect(screen).toHavePathname(home);
+      expect(router.canDismiss()).toBe(false);
+    });
   });
 
   it('saving a plan lands on Today, and swiping back cannot reopen the form', async () => {

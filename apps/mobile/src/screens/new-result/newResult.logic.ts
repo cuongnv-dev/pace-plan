@@ -1,9 +1,9 @@
-import { formatOneDecimal, RACE_DISTANCE_M, RESULT_AGE, VDOT_UPDATE, type RaceResult, type VdotUpdate } from '@paceplan/core';
+import { formatOneDecimal, RESULT_AGE, VDOT_UPDATE, type VdotUpdate } from '@paceplan/core';
 import type { TFunction } from 'i18next';
 
-import { formatDuration, RACES, type FormValues } from '@/components';
+import { RACES, type FormValues } from '@/components';
 import { formatFullDate } from '@/i18n/formatDate';
-import { fromIsoDate, toIsoDate } from '@/i18n/isoDate';
+import { readIsoDate } from '@/i18n/isoDate';
 
 function outcomeNote(update: VdotUpdate, correcting: boolean, t: TFunction): string | null {
   if (update.kind === 'raise' && update.capped) return t('newResult.capped', { points: VDOT_UPDATE.maxRaise });
@@ -24,45 +24,45 @@ function outcomeNote(update: VdotUpdate, correcting: boolean, t: TFunction): str
 
 /**
  * The texts of what a result does to the VDOT. `shown`: the VDOT in force (in a correction the wrong one), the result's own,
- * and, in a correction, the VDOT that comes back when the corrected result changes nothing.
+ * and, in a correction, the VDOT that comes back when the corrected result changes nothing (`back`) and the one that the
+ * plan still being run was made with (`plan`): its distances do not follow a new VDOT. `canRemake`: its race is far enough
+ * away for a new plan.
  */
 export function proposalView(
   update: VdotUpdate,
-  shown: { from: number; result: number; back?: number },
+  shown: { from: number; result: number; back?: number; plan?: { vdot: number; canRemake: boolean } },
   t: TFunction,
-): { title: string; notes: string[]; canApply: boolean } {
+): { title: string; notes: string[]; canApply: boolean; zonesTitle?: string } {
   const from = formatOneDecimal(shown.from);
   const to = update.kind === 'keep' ? shown.back : update.vdot;
+  const planOutdated = shown.plan !== undefined && to !== undefined && to !== shown.from && to !== shown.plan.vdot;
+  const own = formatOneDecimal(shown.result);
   const note = outcomeNote(update, shown.back !== undefined, t);
+  const changeTitle = () => {
+    if (to === undefined) return t('newResult.keep', { vdot: from });
+    if (to === shown.from) return t('newResult.unchanged', { to: from });
+    return t('newResult.change', { from, to: formatOneDecimal(to) });
+  };
   return {
-    title: to === undefined ? t('newResult.keep', { vdot: from }) : t('newResult.change', { from, to: formatOneDecimal(to) }),
+    title: changeTitle(),
     notes: [
-      t('newResult.ownVdot', { vdot: formatOneDecimal(shown.result) }),
+      t('newResult.ownVdot', { vdot: own }),
       ...(update.kind === 'keep' && to !== undefined ? [t('newResult.comesBack')] : []),
       ...(note ? [note] : []),
+      ...(planOutdated ? [[t('newResult.planOutdated'), ...(shown.plan?.canRemake ? [t('newResult.planRemake')] : [])].join(' ')] : []),
     ],
     canApply: to !== undefined,
+    // The table then shows the paces of the result, not the runner's.
+    ...(to === undefined && { zonesTitle: t('newResult.zonesNotApplied', { vdot: own }) }),
   };
 }
 
 /** The form values a link gives; anything that is not a distance choice or a real ISO day is left out. */
-export function initialValues({ distance = '', date = '' }: { distance?: string; date?: string }): Partial<FormValues> {
+export function initialValues({ distance, date }: { distance?: string | string[]; date?: string | string[] }): Partial<FormValues> {
   const choice = [...RACES, 'custom' as const].find((d) => d === distance);
-  const day = fromIsoDate(date);
+  const day = readIsoDate(date); // a parameter given twice comes as a list
   return {
     ...(choice && { distance: choice }),
-    ...(toIsoDate(day) === date && { date: day }), // "2026-02-30" reads back as another day
-  };
-}
-
-/** The form values that read back as exactly this saved result. */
-export function resultValues({ distanceM, durationS, date }: RaceResult): FormValues {
-  const distance = RACES.find((d) => RACE_DISTANCE_M[d] === distanceM) ?? 'custom';
-  return {
-    distance,
-    // Not formatKm: it rounds to whole metres, and the form takes millimetres.
-    customKm: distance === 'custom' ? String(Number((distanceM / 1000).toFixed(6))).replace('.', ',') : '',
-    duration: formatDuration(durationS),
-    date: fromIsoDate(date),
+    ...(day && { date: day }),
   };
 }

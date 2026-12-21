@@ -38,5 +38,7 @@ export function useFormState<V extends object>(initial: () => V, onEdit?: (value
     showsError: (key: keyof V, ...dependsOn: (keyof V)[]) =>
       values[key] !== '' && values[key] !== null && !isTyping(key, ...dependsOn),
     isTyping,
+    /** The button was tapped: what is wrong may show now. */
+    endTyping: () => setTyping(null),
   };
 }

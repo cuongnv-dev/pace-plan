@@ -7,7 +7,7 @@ import { planOptions } from '../planChoice.logic';
 const PLANS: Record<FmPlanId, true> = { basic: true, '2Q': true, cycle4: true, cycle5: true, final18: true, final18Time: true, final12: true };
 const REASONS: Record<SuggestReason, true> = {
   newRunner: true, lowVolume: true, highVolume: true, longRunTwoHours: true, longWindow: true, shortWindow: true,
-  consistent: true, fiveRuns: true, fallback: true,
+  consistent: true, fiveRuns: true, steady: true, fallback: true,
 };
 const input = { currentKmPerWeek: 60, longestRunMin: 130, runsPerWeek: 5, today: '2027-01-01', raceDate: '2027-05-01' } as PlanInput;
 const volume = { weeks: 17, peakKm: 108, totalKm: 1239, longestKm: 27.46 };
@@ -26,7 +26,7 @@ describe('planOptions', () => {
       expect(o.name).not.toMatch(/planChoice|^$/);
       expect(o.description).not.toMatch(/planChoice|^$/);
     }
-    expect(options[0].reasons).toHaveLength(9);
+    expect(options[0].reasons).toHaveLength(10);
     for (const r of options[0].reasons) expect(r).not.toMatch(/planChoice|\{\{/);
   });
 
@@ -46,16 +46,25 @@ describe('planOptions', () => {
       hidden: [],
     };
     expect(planOptions(s, input, t)[1].notMain).toBe('Giống giáo án được gợi ý, nhưng tính theo phút.');
-    expect(planOptions(s, input, t)[0].description).toBe('Cho người chạy từ 125 km mỗi tuần. Các buổi tính theo km.');
+    expect(planOptions(s, input, t)[0].description).toBe('Cho người chạy từ 125 km mỗi tuần. Các bài tính theo km. Các tuần trước đó chỉ chạy nhẹ.');
   });
 
   it.each([
     ['fallback', 'basic', 'Với nền tập hiện tại, "Cơ bản" hợp hơn.'],
+    ['steady', 'cycle4', 'Với nền tập hiện tại, "Chu kỳ 4 tuần" hợp hơn.'],
     ['final18', 'final18', 'Với 60 km mỗi tuần, "18 tuần cuối, theo km" hợp hơn.'],
     ['longWindow', 'cycle4', 'Còn 17 tuần đến ngày đua nên "Chu kỳ 4 tuần" hợp hơn.'],
   ] as const)('picked by %s, another plan says why it is not the main choice', (pickedBy, suggested, text) => {
     const s: FmSuggestion = { default: suggested, pickedBy, offered: [{ id: suggested, reasons: [], volume }, { id: 'cycle5', reasons: [], volume }], hidden: [] };
     expect(planOptions(s, input, t)[1].notMain).toBe(text);
+  });
+
+  it.each([
+    ['conditions', 'Các giáo án khác cần chạy từ 5 buổi mỗi tuần hoặc chạy đều lâu hơn'],
+    ['cannotFit', 'Hợp với số km hiện tại của bạn'], // more runs or steadier weeks would change nothing
+  ] as const)('Basic as the fallback, 2Q hidden by %s: the reason is the real one (A17)', (why, text) => {
+    const s: FmSuggestion = { default: 'basic', pickedBy: 'fallback', offered: [{ id: 'basic', reasons: ['fallback'], volume }], hidden: [{ id: '2Q', why }] };
+    expect(planOptions(s, input, t)[0].reasons).toEqual([text]);
   });
 
   it('a suggested plan has no notMain line, and the others have none of reasons', () => {
@@ -68,8 +77,8 @@ describe('planOptions', () => {
   it('says the size of every plan: total km with a thousands dot, highest week, longest run with one decimal', () => {
     const s: FmSuggestion = { default: 'basic', pickedBy: 'lowKm', offered: [{ id: 'basic', reasons: [], volume: { ...volume, totalKm: 700 } }, { id: 'cycle5', reasons: [], volume }], hidden: [] };
     expect(planOptions(s, input, t).map((o) => o.size)).toEqual([
-      ['Tổng 700 km · tuần cao nhất 108 km', 'Buổi dài nhất 27,5 km'],
-      ['Tổng 1.239 km · tuần cao nhất 108 km', 'Buổi dài nhất 27,5 km'],
+      ['Tổng 700 km · tuần cao nhất 108 km', 'Bài dài nhất 27,5 km'],
+      ['Tổng 1.239 km · tuần cao nhất 108 km', 'Bài dài nhất 27,5 km'],
     ]);
   });
 });

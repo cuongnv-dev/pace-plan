@@ -7,7 +7,7 @@ import { toIsoDate } from '@/i18n/isoDate';
 
 import PlanGeneratingScreen from '../PlanGeneratingScreen';
 
-const mockRouter = { push: jest.fn(), replace: jest.fn() };
+const mockRouter = { push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 
 const day = (offset: number) => {
@@ -55,7 +55,7 @@ describe('PlanGeneratingScreen', () => {
     const weeks = plan && mondayWeeks(plan).length;
     expect(weeks).toBeGreaterThan(12);
     expect(screen.getByText('Tính pace 5 vùng từ VDOT 47,3')).toBeOnTheScreen();
-    expect(screen.getByText(`Chia ${weeks} tuần theo khung giáo án`)).toBeOnTheScreen();
+    expect(screen.getByText(`Chia ${weeks} tuần lịch theo khung giáo án`)).toBeOnTheScreen();
   });
 
   it('leaving after 2 seconds cancels it: no timer, no navigation', async () => {
@@ -104,16 +104,18 @@ describe('PlanGeneratingScreen', () => {
     expect(getPlanDraft().checked?.plan.raceDate).toBe(day(126));
   });
 
-  it('with no input it replaces to the start of the flow', async () => {
+  it('with no input it goes back to the start of the flow, the goal step that is there (B21)', async () => {
     await render(<PlanGeneratingScreen />);
     await wait(6000);
-    expect(mockRouter.replace.mock.calls).toEqual([['/create-plan']]);
+    expect(mockRouter.dismissTo.mock.calls).toEqual([['/create-plan']]);
+    expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 
   it('an input that became invalid overnight goes back to the form', async () => {
     patchPlanDraft({ input: input({ today: day(-1), raceDate: day(83) }) });
     await render(<PlanGeneratingScreen />);
-    expect(mockRouter.replace).toHaveBeenCalledWith('/create-plan');
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith('/create-plan');
+    expect(mockRouter.replace).not.toHaveBeenCalled();
     expect(getPlanDraft().checked).toBeUndefined();
   });
 

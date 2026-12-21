@@ -1,11 +1,6 @@
-import type { IsoDate, Plan, RunLog, Session } from '@paceplan/core';
+import type { IsoDate, Plan, Session } from '@paceplan/core';
 
 import { isStrides, mainZones } from '@/components';
-import { ofEarlierPlan } from '@/data/planWeeks.logic';
-
-/** The runs of a day that its session can have; without a session, all of them. */
-export const runsOn = (date: string, runs: RunLog[], sessionIds: Record<IsoDate, number>) =>
-  runs.filter((r) => r.date === date && (sessionIds[date] === undefined || !ofEarlierPlan(r, sessionIds)));
 
 /** Which advice texts fit a session: one per fast zone, or the easy / long one when it has none, then strides; none for a race or a test. */
 export function adviceKeys(session: Session) {

@@ -98,7 +98,7 @@ describe('TodayScreen', () => {
     goTo(addDays(next.date, -1));
     await render(<TodayScreen />);
     expect(screen.getByRole('header', { name: 'Hôm nay nghỉ' })).toBeOnTheScreen();
-    expect(screen.getByRole('header', { name: 'Buổi tiếp theo' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Bài tiếp theo' })).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Bài hôm nay' })).toBeNull();
     expect(screen.getByText(formatDate(next.date))).toBeOnTheScreen();
     await fireEvent.press(screen.getByText(sessionTitle(next, i18n.t)));
@@ -237,7 +237,7 @@ describe('TodayScreen', () => {
   });
 
   describe('the runs of today', () => {
-    const list = () => screen.queryByRole('header', { name: 'Bài đã chạy hôm nay' });
+    const list = () => screen.queryByRole('header', { name: 'Buổi chạy hôm nay' });
     /** Opens Today on the plan's first session, or another day, with these runs; sessions have the ids 100, 101… */
     const open = async (runs: (first: string) => Partial<RunLog>[], day = (plan: Plan) => plan.weeks[0].sessions[0].date) => {
       const plan = load(hm);
@@ -256,7 +256,7 @@ describe('TodayScreen', () => {
         { uuid: 'b', date, distanceM: 5200 },
       ]);
       expect(screen.getAllByRole('header').map((h) => h.props.children)).toEqual([
-        'Hôm nay', expect.stringMatching(/^Tuần 1 · /), 'Bài hôm nay', 'Bài đã chạy hôm nay',
+        'Hôm nay', expect.stringMatching(/^Tuần 1 · /), 'Bài hôm nay', 'Buổi chạy hôm nay',
       ]);
       expect(screen.getAllByText(/ km · 45 phút$/).map((x) => x.props.children)).toEqual(['5 km · 45 phút', '5,2 km · 45 phút']);
       expect(screen.getByText(formatDate(today))).toBeOnTheScreen();

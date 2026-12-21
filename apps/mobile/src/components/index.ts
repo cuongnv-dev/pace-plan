@@ -9,7 +9,7 @@ export { FormScrollView, type FormScrollViewProps } from './FormScrollView/FormS
 export { StatusBarBackground } from './StatusBarBackground/StatusBarBackground';
 export { StatusView, type StatusViewProps } from './StatusView/StatusView';
 export { ResultForm, type ResultFormProps } from './ResultForm/ResultForm';
-export { formatDuration, formatDurationInput, RACES, resultKmRange, type FormValues } from './ResultForm/resultForm.logic';
+export { formatDuration, formatDurationInput, RACES, resultKmRange, resultValues, type FormValues } from './ResultForm/resultForm.logic';
 export { useResultForm, type ResultFormModel } from './ResultForm/useResultForm';
 export { ListRow, type ListRowProps } from './ListRow/ListRow';
 export { Loading } from './Loading/Loading';

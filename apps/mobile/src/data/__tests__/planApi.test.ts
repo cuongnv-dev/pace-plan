@@ -118,6 +118,34 @@ describe('savePlan', () => {
     expect(db.rpc).not.toHaveBeenCalled();
   });
 
+  describe('when an earlier try lost its answer', () => {
+    /** As jsonb gives it back: the keys in another order. */
+    const stored = (over: Partial<PlanInput> = {}) => Object.fromEntries(Object.entries({ ...input, ...over }).reverse());
+
+    it('a plan it stored is not created a second time', async () => {
+      const plans = fakeQuery({ data: { id: 5, input: stored() } });
+      db.from.mockReturnValue(plans as never);
+      expect(await savePlan({ userId: 'u1', input, plan, firstResult: null, planTried: true })).toEqual({ ok: true, planId: 5 });
+      expect(db.from.mock.calls).toEqual([['plans']]);
+      expect(plans.calls).toContainEqual(['eq', ['status', 'active']]);
+      expect(db.rpc).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['no plan', null],
+      ['another plan', { id: 5, input: stored({ goalTimeS: 6600 }) }],
+    ])('%s is active: it is created', async (_name, data) => {
+      db.from.mockReturnValue(fakeQuery({ data }) as never);
+      db.rpc.mockReturnValue(fakeQuery({ data: 99 }) as never);
+      expect(await savePlan({ userId: 'u1', input, plan, firstResult: null, planTried: true })).toEqual({ ok: true, planId: 99 });
+    });
+
+    it('not known: it stops there', async () => {
+      db.from.mockReturnValue(fakeQuery(NETWORK) as never);
+      expect(await savePlan({ userId: 'u1', input, plan, firstResult: null, planTried: true })).toEqual({ ok: false, error: 'network', firstResultSaved: false });
+      expect(db.rpc).not.toHaveBeenCalled();
+    });
+  });
 });
 
 describe('loadPlanData', () => {
@@ -128,7 +156,7 @@ describe('loadPlanData', () => {
     db.from.mockImplementation((() => fakeQuery({ data: null })) as never);
     expect(await loadPlanData()).toEqual({
       ok: true,
-      data: { vdot: null, vdotHistory: [], runs: [], pastRaces: {}, active: null, profile: null },
+      data: { vdot: null, vdotHistory: [], runs: [], tiedByApp: [], pastRaces: {}, active: null, profile: null },
     });
   });
 
@@ -153,6 +181,7 @@ describe('loadPlanData', () => {
           { id: 1, vdot: 50, appliedOn: '2026-11-01', result: null },
         ],
         runs: [],
+        tiedByApp: [],
         pastRaces: {},
         active: null,
         profile: null,
@@ -189,6 +218,7 @@ describe('loadPlanData', () => {
         vdot: 52,
         vdotHistory: [{ id: 1, vdot: 52, appliedOn: '2026-12-10', result: null }],
         runs: [{ uuid: 'a', startedAt: '2026-12-15T07:00:00.000Z', date: rows.p_sessions[0].session_date, distanceM: 8000, durationS: 2700, endedAt: null, avgHr: 150, sessionId: 100, freeRun: false }],
+        tiedByApp: ['a'],
         pastRaces: {},
         active: { id: 5, input, plan, sessionIds },
         profile,
@@ -226,7 +256,7 @@ describe('loadPlanData', () => {
     const runRows = fakeQuery({ data: [{ health_uuid: 'a', started_at: `${day}T07:00:00+00:00`, run_date: day, distance_m: 21100, duration_s: 6300, ended_at: null, avg_hr: 150, session_id: null, free_run: false }] });
     const plans = fakeQuery({ data: { id: 5, input, weeks: rows.p_weeks, peak_km: 1, max_long_run_km: 1 } });
     db.from.mockImplementation(((t: string) => (t === 'planned_sessions' ? sessions.shift() : ({ plans, run_logs: runRows }[t] ?? fakeQuery({ data: null })))) as never);
-    expect(await loadPlanData()).toMatchObject({ ok: true, data: { pastRaces: { [day]: 9 }, runs: [{ uuid: 'a', sessionId: 9 }] } });
+    expect(await loadPlanData()).toMatchObject({ ok: true, data: { pastRaces: { [day]: 9 }, runs: [{ uuid: 'a', sessionId: 9 }], tiedByApp: ['a'] } });
   });
 
   it('asks for the VDOT, the plan and the profile at once, not one after another', async () => {
@@ -257,7 +287,7 @@ describe('loadPlanData', () => {
 
   it('reads the profile without an active plan, and no runs', async () => {
     db.from.mockImplementation(((t: string) => fakeQuery({ data: t === 'profiles' ? profileRow : null })) as never);
-    expect(await loadPlanData()).toEqual({ ok: true, data: { vdot: null, vdotHistory: [], runs: [], pastRaces: {}, active: null, profile } });
+    expect(await loadPlanData()).toEqual({ ok: true, data: { vdot: null, vdotHistory: [], runs: [], tiedByApp: [], pastRaces: {}, active: null, profile } });
     expect(db.from).not.toHaveBeenCalledWith('run_logs');
   });
 
@@ -297,6 +327,17 @@ describe('saveProfile', () => {
         { onConflict: 'user_id' },
       ],
     ]);
+  });
+
+  it('sends only the fields it is given, an emptied one as null, and nothing at all without one', async () => {
+    const q = fakeQuery({});
+    db.from.mockReturnValue(q as never);
+    expect(await saveProfile('u1', { weightKg: 60, displayName: null })).toEqual({ ok: true });
+    expect(q.calls[0][1][0]).toEqual({ user_id: 'u1', weight_kg: 60, display_name: null });
+    expect(Object.keys(q.calls[0][1][0] as object)).toHaveLength(3); // toEqual does not see an undefined column
+    db.from.mockClear();
+    expect(await saveProfile('u1', {})).toEqual({ ok: true });
+    expect(db.from).not.toHaveBeenCalled();
   });
 
   it('status 0 is a network error, anything else failed', async () => {

@@ -5,10 +5,10 @@ import i18n from '@/i18n';
 import { reviewView } from '../planReview.logic';
 
 // Typecheck fails when core gains a code that is not listed here; the test then needs a text for it.
-const WARN: Record<MinimumCheck['warn'][number], true> = { lowKm: true, lowPeak: true, threeRuns: true, hmFewRuns: true, hmNoPhaseI: true };
+const WARN: Record<MinimumCheck['warn'][number], true> = { lowKm: true, lowPeak: true, threeRuns: true, twoRunWeek: true, hmFewRuns: true, hmNoPhaseI: true };
 const PLAN_WARN: Record<PlanWarning, true> = { mOverCap: true };
 const GOALS: Record<GoalLabel, string> = {
-  conservative: 'Mục tiêu dễ, bạn có thể đặt cao hơn',
+  conservative: 'Mục tiêu vừa sức, có thể hơi dễ',
   achievable: 'Mục tiêu vừa sức',
   ambitious: 'Mục tiêu cao',
   unrealistic: 'Mục tiêu khó đạt. Gợi ý: 1:40:00',
@@ -25,8 +25,8 @@ describe('reviewView', () => {
   it('gives one line per warning, each with a text', () => {
     const minimums = { block: [], warn: Object.keys(WARN) as MinimumCheck['warn'], fmOverPredicts: true };
     const { warnings } = reviewView({ plan: { ...plan, warnings: Object.keys(PLAN_WARN) as PlanWarning[] }, goal: { label: 'achievable' }, minimums }, t);
-    expect(warnings).toHaveLength(7);
-    expect(new Set(warnings).size).toBe(7);
+    expect(warnings).toHaveLength(8);
+    expect(new Set(warnings).size).toBe(8);
     for (const w of warnings) expect(w).not.toMatch(/planReview|\{\{/);
   });
 
@@ -35,7 +35,7 @@ describe('reviewView', () => {
     const sessions = [run('long', 18_000), run('quality', 25_460), run('race', 42_195)];
     const week = { index: 1, phase: 'I' as const, start: '2027-01-04', days: 7, km: 50, recovery: false, taper: false, sessions };
     const { summary } = reviewView({ plan: { ...plan, raceDate: '2027-01-10', weeks: [week] }, goal: { label: 'achievable' }, minimums: none }, t);
-    expect(summary).toBe('1 tuần · cao nhất 43 km/tuần · chạy dài nhất 25,5 km');
+    expect(summary).toBe('1 tuần lịch · cao nhất 43 km/tuần · chạy dài nhất 25,5 km');
   });
 
   it('an HM plan has no plan name and no warning when nothing is wrong', () => {

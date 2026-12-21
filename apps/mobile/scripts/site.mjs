@@ -1,4 +1,4 @@
-// Writes the public legal pages (index, privacy, terms) as static HTML into the directory given as the argument.
+// Writes the public legal pages (index, privacy, terms, health) as static HTML into the directory given as the argument.
 // The text is read from src/content/pages.ts: the app and the website never hold two copies.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,7 +25,7 @@ const esc = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const STYLE = `<style>
 :root{color-scheme:light dark}
 body{font:16px/1.6 system-ui,sans-serif;max-width:40rem;margin:2rem auto;padding:0 1rem}
-h1{font-size:1.6rem}h2{font-size:1.1rem;margin-top:1.6rem}
+h1{font-size:1.6rem}h2{font-size:1.1rem;margin-top:1.6rem}p{white-space:pre-line}
 </style>`;
 
 const document = (title, body) => `<!doctype html>
@@ -42,21 +42,23 @@ ${body}
 </html>
 `;
 
-export function renderPage(page, updatedLabel, back) {
+const linkList = (links) =>
+  `<ul>\n${links.map(({ href, title }) => `<li><a href="${href}">${esc(title)}</a></li>`).join('\n')}\n</ul>`;
+
+export function renderPage(page, updatedLabel, back, links) {
   const sections = page.sections.map((s) => `<h2>${esc(s.heading)}</h2>\n<p>${esc(s.body)}</p>`);
   return document(
     page.title,
-    [`<p><a href="${back}">PacePlan</a></p>`, `<h1>${esc(page.title)}</h1>`, updatedLabel && `<p>${esc(updatedLabel)}</p>`, ...sections]
+    [`<p><a href="${back}">PacePlan</a></p>`, `<h1>${esc(page.title)}</h1>`, updatedLabel && `<p>${esc(updatedLabel)}</p>`, ...sections, links && linkList(links)]
       .filter(Boolean)
       .join('\n'),
   );
 }
 
 export function renderHome({ name, summary, email, links }) {
-  const items = links.map(({ href, title }) => `<li><a href="${href}">${esc(title)}</a></li>`).join('\n');
   return document(
     name,
-    `<h1>${esc(name)}</h1>\n<p>${esc(summary)}</p>\n<p><a href="mailto:${esc(email)}">${esc(email)}</a></p>\n<ul>\n${items}\n</ul>`,
+    `<h1>${esc(name)}</h1>\n<p>${esc(summary)}</p>\n<p><a href="mailto:${esc(email)}">${esc(email)}</a></p>\n${linkList(links)}`,
   );
 }
 
@@ -80,13 +82,15 @@ function main(outDir) {
       links: [
         { href: 'privacy/', title: PAGES.privacy.title },
         { href: 'terms/', title: PAGES.terms.title },
+        { href: 'health/', title: PAGES.health.title },
       ],
     }),
   };
-  for (const name of ['privacy', 'terms']) {
+  for (const name of ['privacy', 'terms', 'health']) {
     const page = PAGES[name];
-    const date = page.updated.split('-').reverse().join('/');
-    files[`${name}/index.html`] = renderPage(page, labels.updated.replace('{{date}}', date), '../');
+    const updated = page.updated && labels.updated.replace('{{date}}', page.updated.split('-').reverse().join('/'));
+    const links = page.links?.map((link) => ({ href: `../${link}/`, title: PAGES[link].title }));
+    files[`${name}/index.html`] = renderPage(page, updated, '../', links);
   }
 
   for (const [file, html] of Object.entries(files)) {

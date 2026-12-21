@@ -42,14 +42,15 @@ export const PAGES: Record<PageName, Page> = {
         body: email,
       },
     ],
+    links: ['health'],
   },
   privacy: {
     title: 'Chính sách quyền riêng tư',
-    updated: '2026-12-19',
+    updated: '2026-12-21',
     sections: [
       {
         heading: 'Dữ liệu chúng tôi lưu',
-        body: 'Email từ tài khoản Google hoặc Apple bạn dùng để đăng nhập; với Google, cả tên và ảnh đại diện. Với Apple, bạn có thể ẩn email thật. Kết quả chạy bạn nhập, kể cả dấu "Điều kiện xấu (nóng, dốc, gió, ốm)"; VDOT; mục tiêu, thông tin tập luyện và giáo án; thời điểm bạn đồng ý với lưu ý khi tạo giáo án. Tên trong hồ sơ, năm sinh, giới tính, cân nặng và chiều cao chỉ được lưu khi bạn nhập. Khi bạn kết nối Apple Health: quãng đường, thời gian, giờ bắt đầu và nhịp tim trung bình của các buổi chạy trong thời gian của giáo án. Khi bạn đăng nhập, máy chủ cũng lưu địa chỉ IP và thông tin thiết bị của phiên đăng nhập.',
+        body: 'Email từ tài khoản Google hoặc Apple bạn dùng để đăng nhập; với Google, cả tên và địa chỉ ảnh đại diện. Với Apple, bạn có thể ẩn email thật. Kết quả chạy bạn nhập, kể cả dấu "Điều kiện xấu (nóng, dốc, gió, ốm)"; VDOT; mục tiêu, thông tin tập luyện và giáo án; thời điểm bạn đồng ý với lưu ý khi tạo giáo án. Tên trong hồ sơ, năm sinh, giới tính, cân nặng và chiều cao chỉ được lưu khi bạn nhập. Khi bạn kết nối Apple Health: quãng đường, thời gian, giờ bắt đầu, giờ kết thúc và nhịp tim trung bình của các buổi chạy trong thời gian của giáo án. Mỗi buổi chạy còn có mã riêng của Apple Health. Nếu bạn tự ghép hoặc bỏ ghép một buổi chạy, lựa chọn đó cũng được lưu. Khi bạn đăng nhập, máy chủ cũng lưu địa chỉ IP và thông tin thiết bị của phiên đăng nhập.',
       },
       {
         heading: 'Dùng để làm gì',
@@ -61,15 +62,26 @@ export const PAGES: Record<PageName, Page> = {
       },
       {
         heading: 'Báo lỗi và thống kê',
-        body: 'Khi ứng dụng gặp lỗi, Sentry nhận báo cáo gồm loại máy, phiên bản iOS, ngôn ngữ, múi giờ, vị trí lỗi trong ứng dụng và các yêu cầu mạng ngay trước đó, không kèm nội dung. PostHog đếm số lần mở ứng dụng, lưu giáo án, cập nhật VDOT, đồng bộ và ghép buổi chạy, kèm loại máy, phiên bản iOS và kích thước màn hình. Hai dịch vụ này phân biệt các máy bằng mã riêng của máy hoặc của lần cài đặt, không gắn với tài khoản của bạn; vì vậy dữ liệu này không bị xóa khi bạn xóa tài khoản. Chúng không nhận tên, email, kết quả chạy, chỉ số VDOT, dữ liệu từ Apple Health hay thông tin cá nhân trong hồ sơ của bạn, và được cài đặt để không lưu địa chỉ IP. Dữ liệu báo lỗi và thống kê được lưu tại Liên minh châu Âu.',
+        body: 'Khi ứng dụng gặp lỗi, Sentry nhận báo cáo gồm nội dung lỗi, vị trí lỗi trong ứng dụng, phiên bản ứng dụng, loại máy, phiên bản iOS, ngôn ngữ, múi giờ, tình trạng máy (bộ nhớ trống, pin, hướng màn hình, nhiệt độ) và địa chỉ các yêu cầu mạng ngay trước đó, không kèm dữ liệu được gửi hay nhận. PostHog đếm số lần mở ứng dụng, lưu giáo án, cập nhật VDOT, đồng bộ và ghép buổi chạy, kèm loại máy, phiên bản iOS và kích thước màn hình. Hai dịch vụ này phân biệt các máy bằng mã riêng của máy hoặc của lần cài đặt, không gắn với tài khoản của bạn; vì vậy dữ liệu này không bị xóa khi bạn xóa tài khoản. Chúng không nhận tên, email, kết quả chạy, chỉ số VDOT, dữ liệu từ Apple Health hay thông tin cá nhân trong hồ sơ của bạn, và được cài đặt để không lưu địa chỉ IP. Dữ liệu báo lỗi và thống kê được lưu tại Liên minh châu Âu.',
       },
       {
         heading: 'Cập nhật ứng dụng',
-        body: 'Mỗi lần mở, ứng dụng hỏi Expo xem có bản cập nhật không. Expo nhận và lưu địa chỉ IP, thông tin về phiên bản ứng dụng và bản cập nhật, cùng một mã ngẫu nhiên của lần cài đặt, không gắn với tài khoản của bạn. Nếu ứng dụng bị dừng vì lỗi khi khởi động, Expo cũng nhận nội dung lỗi đó và xóa sau ba ngày. Dữ liệu này có thể được lưu ngoài Liên minh châu Âu.',
+        body: 'Khi mở và khi quay lại sau ít nhất một giờ, ứng dụng hỏi Expo xem có bản cập nhật không. Expo nhận và lưu địa chỉ IP, thông tin về phiên bản ứng dụng và bản cập nhật, cùng một mã ngẫu nhiên của lần cài đặt, không gắn với tài khoản của bạn. Nếu ứng dụng bị dừng vì lỗi khi khởi động, Expo cũng nhận nội dung lỗi đó và xóa sau ba ngày. Dữ liệu này có thể được lưu ngoài Liên minh châu Âu.',
       },
       {
         heading: 'Lưu ở đâu',
-        body: `Trên máy chủ của Supabase tại ${serverRegion}. Mỗi tài khoản chỉ đọc được dữ liệu của chính mình.`,
+        body: `Trên máy chủ của Supabase tại ${serverRegion}. Mỗi tài khoản chỉ đọc được dữ liệu của chính mình. Khi bạn đang tạo giáo án, mục tiêu, thông tin tập luyện, VDOT và kết quả chạy vừa nhập còn được giữ trên điện thoại đến khi bạn lưu giáo án hoặc đăng xuất. Phiên đăng nhập được giữ trên điện thoại đến khi bạn đăng xuất. Thông tin về lần đồng bộ Apple Health gần nhất được giữ trên điện thoại cả sau khi đăng xuất, đến khi bạn xóa tài khoản trên điện thoại đó.`,
+      },
+      // Sources: the providers' own documents, read on 2026-12-21; the longest time of their standard plans.
+      {
+        heading: 'Lưu trong bao lâu',
+        body: [
+          'Dữ liệu trong tài khoản được lưu đến khi bạn xóa tài khoản, kể cả các giáo án cũ đã được thay. Khi bạn xóa tài khoản, dữ liệu bị xóa khỏi cơ sở dữ liệu ngay. Nếu có bản sao lưu, dữ liệu còn trong đó tối đa 30 ngày. Nhật ký máy chủ được giữ tối đa 90 ngày.',
+          'Sentry giữ báo cáo lỗi tối đa 90 ngày, rồi xóa bản sao lưu trong 14 ngày tiếp theo.',
+          'PostHog giữ số liệu thống kê tối đa 7 năm, rồi cần thêm tối đa khoảng ba tháng để xóa hết.',
+          'Expo xóa nội dung lỗi khi khởi động sau ba ngày. Expo không công bố số ngày giữ địa chỉ IP và mã của lần cài đặt, chỉ cho biết không giữ lâu hơn mức cần thiết.',
+          'Supabase, Sentry, PostHog và Expo xử lý dữ liệu theo điều khoản và chính sách riêng mà họ công bố.',
+        ].join('\n'),
       },
       {
         heading: 'Quyền của bạn',
@@ -111,7 +123,7 @@ export const PAGES: Record<PageName, Page> = {
       },
       {
         heading: 'E, M, T, I, R là gì?',
-        body: 'Năm vùng pace. E là chạy nhẹ, M là pace marathon, T nặng nhưng vẫn kiểm soát được, I là các đoạn nhanh 3–5 phút, R là các đoạn ngắn để luyện tốc độ.',
+        body: 'Năm vùng pace. E là chạy nhẹ, M là pace marathon, T nặng nhưng vẫn kiểm soát được, I là các đoạn nhanh, thường 3–5 phút, R là các đoạn ngắn để luyện tốc độ.',
       },
       {
         heading: 'Vì sao pace không tính theo mục tiêu của tôi?',
@@ -122,12 +134,12 @@ export const PAGES: Record<PageName, Page> = {
         body: 'Khi có kết quả mới từ một giải hoặc một lần chạy hết sức. VDOT chỉ tăng sau ít nhất 3 tuần, mỗi lần nhiều nhất 2 điểm.',
       },
       {
-        heading: 'Vì sao có tuần pace chậm hơn trong tab Pace?',
+        heading: 'Vì sao có tuần trong giáo án pace chậm hơn so với tab Pace?',
         body: 'Một số giáo án marathon bắt đầu ở mức thấp hơn rồi tăng dần.',
       },
       {
-        heading: 'Tôi bỏ lỡ một buổi thì sao?',
-        body: 'Cứ tiếp tục với buổi kế tiếp. Ứng dụng chưa tự điều chỉnh giáo án.',
+        heading: 'Tôi bỏ lỡ một bài tập thì sao?',
+        body: 'Cứ tiếp tục với bài tiếp theo. Ứng dụng chưa tự điều chỉnh giáo án.',
       },
       {
         heading: 'Tôi đổi mục tiêu hoặc ngày đua được không?',
@@ -149,13 +161,13 @@ export const PAGES: Record<PageName, Page> = {
       },
       {
         heading: 'Tập đúng sức, đúng mục đích',
-        body: 'Trước khi chạy, hãy biết buổi đó để làm gì. Với bài T và I, chạy nhanh hơn pace được giao không giúp bài tập hiệu quả hơn. Pace tính từ kết quả chạy gần đây, không phải từ mục tiêu. Giáo án 2Q và chu kỳ 4 tuần bắt đầu với pace chậm hơn một chút rồi tăng dần. Khi có kết quả tốt hơn, nhập vào ứng dụng để cập nhật pace.',
+        body: 'Trước khi chạy, hãy biết bài đó để làm gì. Với bài T và I, chạy nhanh hơn pace được giao không giúp bài tập hiệu quả hơn. Pace tính từ kết quả chạy gần đây, không phải từ mục tiêu. Giáo án "Hai buổi chính mỗi tuần" và "Chu kỳ 4 tuần" bắt đầu với pace chậm hơn một chút rồi tăng dần. Khi có kết quả tốt hơn, nhập vào ứng dụng để cập nhật pace.',
       },
       {
         heading: 'Năm loại pace',
         body: [
           'E (Easy): xây nền, giúp cơ thể chịu tập tốt hơn và tim khỏe hơn.',
-          'M (Marathon): làm quen với tốc độ ngày đua, thêm tự tin và tập uống nước khi chạy.',
+          'M (Marathon): làm quen với tốc độ ngày đua marathon, thêm tự tin và tập uống nước khi chạy.',
           'T (Threshold): giúp bạn giữ tốc độ khá nhanh được lâu hơn.',
           'I (Interval): nâng khả năng dùng oxy tối đa của cơ thể.',
           'R (Repetition): tăng tốc độ và giúp chạy đỡ tốn sức. Nghỉ đủ giữa các lần để giữ dáng chạy.',
@@ -166,8 +178,8 @@ export const PAGES: Record<PageName, Page> = {
         body: 'Giáo án half marathon đủ dài bắt đầu bằng chạy nhẹ. Sau đó là bài R và T, rồi bài I thay cho R. Những tuần cuối chủ yếu là T và M. Giáo án marathon có sáu kiểu, tùy số km và kinh nghiệm của bạn. Gần ngày đua, khối lượng giảm dần.',
       },
       {
-        heading: 'Những buổi rất dài',
-        body: 'Phần lớn giáo án marathon giữ nguyên độ dài các bài chính trong sách, nên có tuần bài giữa tuần dài hơn cả buổi chạy dài. Buổi chạy dài chỉ có E không quá 2 giờ 30 phút. Với half marathon là 2 giờ, kể từ khi hết giai đoạn chạy nhẹ.',
+        heading: 'Những bài rất dài',
+        body: 'Phần lớn giáo án marathon giữ nguyên độ dài các bài chính trong sách, nên có tuần bài giữa tuần dài hơn cả bài chạy dài. Bài chạy dài chỉ có E không quá 2 giờ 30 phút. Với half marathon là 2 giờ, kể từ khi hết giai đoạn chạy nhẹ.',
       },
       {
         heading: 'Phần PacePlan tự chọn',

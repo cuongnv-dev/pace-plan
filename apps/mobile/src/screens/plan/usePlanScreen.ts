@@ -22,7 +22,8 @@ export function usePlanScreen() {
   const today = useToday();
   const listKey = useListKey();
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const scrolled = useRef<ScrollViewInstance>(null); // the list already scrolled; a new plan or a reload mounts a new list
+  // The list and the week already scrolled to: a new plan or a reload mounts a new list, and a new week can begin while it is open.
+  const scrolled = useRef<{ list: ScrollViewInstance; week: number }>(null);
   const active = data?.active ?? null;
   const weeks = data && active ? planWeeks(active.plan, today, t, { runs: data.runs, sessionIds: active.sessionIds, pastRaces: data.pastRaces }) : [];
 
@@ -36,9 +37,10 @@ export function usePlanScreen() {
     insets,
     onCurrentWeekLayout: ({ nativeEvent }: LayoutChangeEvent) => {
       const list = scrollRef.current;
-      if (!list || scrolled.current === list) return;
-      scrolled.current = list;
-      if (weeks[0].isCurrent) return; // already in view, and the summary above it stays visible
+      const week = weeks.findIndex((w) => w.isCurrent);
+      if (!list || (scrolled.current?.list === list && scrolled.current.week === week)) return;
+      scrolled.current = { list, week };
+      if (week === 0) return; // already in view, and the summary above it stays visible
       list.scrollTo({ y: nativeEvent.layout.y - insets.top - theme.space.md, animated: false });
     },
     onOpenDay: (date: IsoDate) => router.navigate(`/session/${date}`), // not push: a double tap must not open it twice

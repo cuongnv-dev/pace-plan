@@ -30,7 +30,7 @@ describe('PageScreen', () => {
   // Dates are typed out, not derived: the test must not repeat the formatting it checks.
   it.each([
     ['terms', 'Cập nhật 17/12/2026'],
-    ['privacy', 'Cập nhật 19/12/2026'],
+    ['privacy', 'Cập nhật 21/12/2026'],
   ] as const)('%s shows its title, its own date and headed paragraphs', async (name, date) => {
     await show(name);
     expect(screen.getByRole('header', { name: PAGES[name].title })).toBeOnTheScreen();
@@ -90,6 +90,12 @@ describe('PageScreen', () => {
       await fireEvent.press(screen.getByRole('button', { name: PAGES[name].title }));
       expect(mockRouter.navigate).toHaveBeenLastCalledWith(`/page/${name}`);
     }
+  });
+
+  it('the terms link to the health note they ask to read (A65)', async () => {
+    await show('terms');
+    await fireEvent.press(screen.getByRole('button', { name: PAGES.health.title }));
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/page/health');
   });
 
   it('without an email there is no email button', async () => {

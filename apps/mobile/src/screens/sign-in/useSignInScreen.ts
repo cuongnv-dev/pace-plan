@@ -1,16 +1,16 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo } from 'react-native';
 
 import { appleSignInAvailable, signInWithApple, signInWithGoogle, type SignInResult } from '@/auth/auth';
 import { PAGES } from '@/content/pages';
-import { getPendingResult } from '@/data/pendingResult';
 
 /** Sign-in screen logic: Google and Apple sign-in, its error text, and leaving the screen. */
 export function useSignInScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { next } = useLocalSearchParams<{ next?: string }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [appleAvailable, setAppleAvailable] = useState(false);
@@ -35,7 +35,7 @@ export function useSignInScreen() {
     if (result.ok) {
       // Signed in, the guard drops this screen. Today goes under the plan flow, so the runner can swipe out of it.
       router.replace('/today');
-      if (getPendingResult()) router.navigate('/create-plan');
+      if (next === 'create-plan') router.navigate('/create-plan');
       return;
     }
     if (result.error === 'cancelled') return; // the user chose to stop: not an error

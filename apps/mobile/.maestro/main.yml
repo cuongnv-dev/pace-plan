@@ -68,8 +68,8 @@ appId: com.cuongnv.paceplan
 # The card opens the same screen as its day in the strip.
 - tapOn:
     text: ".* tháng .*"
-    below: "Bài hôm nay|Buổi tiếp theo"
-- assertVisible: "Buổi tập"
+    below: "Bài hôm nay|Bài tiếp theo"
+- assertVisible: "Bài tập"
 - tapOn: "Đóng"
 
 # Run sync. Whether the run is tied to a session depends on the weekday; its km count in the week, and Today lists it, on every day.
@@ -131,5 +131,5 @@ appId: com.cuongnv.paceplan
 - tapOn: "Xóa tài khoản, Forward"
 - tapOn: "Xóa vĩnh viễn"
 - extendedWaitUntil:
-    visible: "Nhập kết quả từ.*"
+    visible: "Nhập kết quả một giải.*"
     timeout: 20000

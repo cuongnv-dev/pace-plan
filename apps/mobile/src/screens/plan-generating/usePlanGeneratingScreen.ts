@@ -23,7 +23,8 @@ export function usePlanGeneratingScreen() {
   useEffect(() => {
     if ('backTo' in start) {
       if ('input' in start) patchPlanDraft({ input: start.input });
-      router.replace(start.backTo);
+      if (start.backTo === '/create-plan') router.dismissTo(start.backTo); // the step that is there: replace would stack a second one
+      else router.replace(start.backTo);
       return;
     }
     patchPlanDraft({ input: start.input, checked: start.checked });

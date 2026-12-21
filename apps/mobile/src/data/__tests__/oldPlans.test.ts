@@ -124,7 +124,7 @@ describe('plans stored by earlier versions', () => {
       lines: ['E | 9,7 km', 'I | 2 × 3 phút | Nghỉ 2 phút sau mỗi lần', 'R | 4 × 1 phút | Nghỉ 2 phút giữa các lần', 'E | 3,2 km'],
     });
     expect(card(opened, '2027-01-10')).toMatchObject({
-      tags: ['Tùy chọn'],
+      tags: ['Có thể bỏ qua'],
       lines: ['E | 3,2 km', 'T | 2 × 2,4 km | Nghỉ 2 phút giữa các lần', 'E | 40 phút', 'E | 1,6 km'],
     });
   });

@@ -23,6 +23,6 @@ describe('planSummary', () => {
   it('counts calendar weeks and takes the highest of them', () => {
     const plan = generatePlan(hm);
     const weeks = mondayWeeks(plan);
-    expect(planSummary({ input: hm, plan }, t).volume).toBe(`${weeks.length} tuần · cao nhất ${Math.max(...weeks.map(weekSessionsKm))} km/tuần`);
+    expect(planSummary({ input: hm, plan }, t).volume).toBe(`${weeks.length} tuần lịch · cao nhất ${Math.max(...weeks.map(weekSessionsKm))} km/tuần`);
   });
 });

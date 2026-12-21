@@ -19,7 +19,7 @@ export function useRunScreen() {
 
   const session = () => {
     if (!run || !active) return null;
-    // Not the session of the day: that one belongs to the new plan, and its screen does not list this run.
+    // Not the session of the day: that one belongs to the new plan and does not have this run.
     if (ofEarlierPlan(run, active.sessionIds)) return { title: t('runs.sessionEarlier') };
     const planned = sessionOn(active.plan, run.date)?.session;
     if (!planned) return null;

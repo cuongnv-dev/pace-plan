@@ -16,7 +16,7 @@ jest.mock('@/data/HealthSyncProvider', () => ({ useHealthSync: () => mockHealth 
 const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
 const CONSENT =
-  'PacePlan đọc các buổi chạy từ ngày đầu giáo án: quãng đường, thời gian, giờ bắt đầu và nhịp tim trung bình. Dữ liệu được lưu trên máy chủ của PacePlan tại Sydney, Úc, chỉ để đối chiếu với giáo án. PacePlan không ghi gì vào Apple Health.';
+  'PacePlan đọc các buổi chạy từ ngày đầu giáo án: quãng đường, thời gian, giờ bắt đầu, giờ kết thúc và nhịp tim trung bình. Dữ liệu được lưu trên máy chủ của PacePlan tại Sydney, Úc, chỉ để đối chiếu với giáo án. PacePlan không ghi gì vào Apple Health.';
 const NO_RUNS =
   'Chưa thấy buổi chạy nào từ Thứ Hai 4 tháng 1, ngày đầu giáo án. Nếu bạn đã chạy từ ngày đó, hãy kiểm tra Cài đặt > Quyền riêng tư & Bảo mật > Sức khỏe > PacePlan và bật tất cả các mục.';
 const EMPTY =
@@ -57,7 +57,7 @@ describe('not connected', () => {
     expect(screen.getByRole('header', { name: 'Apple Health' })).toBeOnTheScreen();
     expect(screen.getByText(CONSENT)).toBeOnTheScreen();
     expect(screen.getByText('Dùng Garmin hoặc COROS? Hãy bật ghi vào Apple Health trong ứng dụng của đồng hồ.')).toBeOnTheScreen();
-    expect(screen.getByText('Nếu iOS hỏi khoảng thời gian, hãy chọn toàn bộ dữ liệu để không thiếu buổi chạy cũ.')).toBeOnTheScreen();
+    expect(screen.getByText('Nếu iOS hỏi khoảng thời gian, hãy chọn toàn bộ dữ liệu. PacePlan vẫn chỉ đọc các buổi chạy từ ngày đầu giáo án.')).toBeOnTheScreen();
     expect(screen.getByText(NO_DISTANCE)).toBeOnTheScreen();
     expect(actions.connect).not.toHaveBeenCalled();
     await fireEvent.press(button('Kết nối'));

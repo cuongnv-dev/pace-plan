@@ -6,7 +6,7 @@ const card: SessionCardProps = {
   title: 'Repetition (R)',
   date: 'Thứ Hai 4 tháng 1',
   km: '8 km',
-  tags: ['Tùy chọn'],
+  tags: ['Có thể bỏ qua'],
   time: 'Khoảng 45 phút – 55 phút',
   parts: [
     { title: 'Khởi động', lines: [{ zone: 'E', name: 'Easy', text: '2 km', rest: null, pace: '5:12–5:58/km' }] },
@@ -24,7 +24,7 @@ const card: SessionCardProps = {
 describe('SessionCard', () => {
   it('reads the heading as one phrase', async () => {
     await render(<SessionCard {...card} />);
-    expect(screen.getByRole('header', { name: 'Repetition (R), Thứ Hai 4 tháng 1, 8 km, Khoảng 45 phút – 55 phút, Tùy chọn' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Repetition (R), Thứ Hai 4 tháng 1, 8 km, Khoảng 45 phút – 55 phút, Có thể bỏ qua' })).toBeOnTheScreen();
   });
 
   it('keeps a number and its unit on one line', async () => {
@@ -34,7 +34,7 @@ describe('SessionCard', () => {
 
   it('keeps only the lines of the repeated block under its label', async () => {
     await render(<SessionCard {...card} />);
-    expect(screen.getByLabelText('Lặp lại 3 lượt, gồm 2 dòng tiếp theo')).toHaveTextContent('Lặp lại 3 lượt');
+    expect(screen.getByLabelText('Chạy tổng cộng 3 lượt, mỗi lượt gồm 2 dòng tiếp theo')).toHaveTextContent('Chạy tổng cộng 3 lượt');
     const block = within(screen.getByTestId('session-block'));
     expect(block.getByText('2 × 200 m')).toBeOnTheScreen();
     expect(block.getByText('400 m')).toBeOnTheScreen();

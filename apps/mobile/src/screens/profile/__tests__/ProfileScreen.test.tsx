@@ -59,7 +59,7 @@ describe('ProfileScreen', () => {
     expect(screen.getByText('4 buổi mỗi tuần')).toBeOnTheScreen();
     await press('Tạo giáo án mới');
     const [, message, buttons = []] = alert.mock.calls[0];
-    expect(message).toBe('Giáo án hiện tại sẽ được lưu trữ khi bạn lưu giáo án mới.');
+    expect(message).toBe('Khi bạn lưu giáo án mới, nó sẽ thay giáo án hiện tại. Giáo án cũ hiện chưa xem lại được.');
     expect(buttons.map((b) => b.text)).toEqual(['Hủy', 'Tiếp tục']);
     await act(async () => buttons[0].onPress?.());
     expect(mockRouter.navigate).not.toHaveBeenCalled();

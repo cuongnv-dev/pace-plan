@@ -1,4 +1,4 @@
-import { BASIC, EASY, LONG_RUN, QUALITY_LIMITS, REP_CAPS } from '../rules';
+import { BASIC, EASY, LONG_RUN, QUALITY_LIMITS, REP_CAPS, SESSION_TEMPLATES } from '../rules';
 import { daysBetween, printedKm, sessionKm } from './dates';
 import type { FmPlanId, Goal, IsoDate, Plan, PlanInput, Recovery, Session, Step, Week } from './types';
 
@@ -46,6 +46,10 @@ export const repLengthM = (zone: 'I' | 'R', paceSecPerKm: number): number => {
   return (cap.longM / 1000) * paceSecPerKm > cap.maxS ? cap.shortM : cap.longM;
 };
 
+/** Rest after a T rep of `repKm`: 1 min per 5 min of rep, whole minutes, at least 1 (DANIELS p354). */
+export const tRestS = (repKm: number, tPace: number): number =>
+  Math.max(SESSION_TEMPLATES.T.restS, Math.floor((repKm * tPace) / 60 / QUALITY_LIMITS.T.repMinutesPerRestMinute) * 60);
+
 /** 110% of the longest recent run [OTHER, Frandsen et al.], rounded down to 0.5 km (D2h). */
 export const recentLongCapKm = (longestRecentKm: number): number => floorTo(LONG_RUN.maxOfRecentLongest * longestRecentKm, LONG_RUN.roundKm);
 
@@ -57,8 +61,8 @@ export const longRunKm = ({ goal, fmPlan, weekKm, eSlowSecPerKm, longestRecentKm
     const { maxShare, maxMinutes, phaseIMaxMinutes } = LONG_RUN.hm;
     return floorTo(Math.min(maxShare * weekKm, ((hmPhaseI ? phaseIMaxMinutes : maxMinutes) * 60) / eSlowSecPerKm), LONG_RUN.roundKm);
   }
-  const share = weekKm < LONG_RUN.splitWeekKm ? LONG_RUN.maxShareBelowSplit * weekKm : Math.min(LONG_RUN.maxShareFromSplit * weekKm, byTime);
-  return Math.min(floorTo(share, LONG_RUN.roundKm), recentLongCapKm(longestRecentKm));
+  const share = weekKm < LONG_RUN.splitWeekKm ? LONG_RUN.maxShareBelowSplit : LONG_RUN.maxShareFromSplit;
+  return Math.min(floorTo(Math.min(share * weekKm, byTime), LONG_RUN.roundKm), recentLongCapKm(longestRecentKm));
 };
 
 /**

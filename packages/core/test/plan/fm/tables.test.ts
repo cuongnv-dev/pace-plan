@@ -9,7 +9,7 @@ const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i)
 const weeksAsc = range(2, 18) as BookWeek[];
 describe('FM_2Q', () => {
   it('holds the book constants', () => {
-    expect(FM_2Q).toMatchObject({ nativeWeeks: 18, mileKm: 1.609, q2AfterQ1Days: 3, baseWeekStridesDays: 2 });
+    expect(FM_2Q).toMatchObject({ nativeWeeks: 18, mileKm: 1.609, q2AfterQ1Days: 3, lastQ1MinDaysBeforeRace: 14 });
     expect(FM_2Q.vdotOffset).toEqual([[13, -2], [7, -1], [1, 0]]);
     expect(FM_2Q.strides).toEqual({ count: 6, durationS: 20, q1Offsets: [1, 6], noneFromWeek: 2 });
     expect(FM_2Q.raceWeekKeep).toEqual([7, 5, 6, 4, 3, 1, 2]);

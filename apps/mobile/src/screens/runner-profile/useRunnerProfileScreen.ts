@@ -5,9 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { Keyboard } from 'react-native';
 
 import { parseNumber, personalValues, usePersonalForm, type ChipOption } from '@/components';
+import { goalTimeParams } from '@/data/goalTime.logic';
 import { getPendingResult } from '@/data/pendingResult';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { getPlanDraft, patchPlanDraft, resolveStart, type ProfileValues } from '@/data/planDraft';
+import { NO_PROFILE } from '@/data/profile.logic';
 import { useFormState } from '@/hooks/useFormState';
 import { formatMinutes } from '@/i18n/formatMinutes';
 import { toIsoDate } from '@/i18n/isoDate';
@@ -45,22 +47,28 @@ export function useRunnerProfileScreen() {
   const [{ goal, pending }] = useState(() => ({ goal: getPlanDraft().goal, pending: getPendingResult() }));
   const start = planData.status === 'ready' ? resolveStart(planData.data?.vdot ?? null, pending) : null;
   const maxRuns = PLAN_INPUT_LIMITS.runsPerWeek.max[goal?.goal ?? 'HM'];
+  // What the personal fields are compared with when they are saved: the data this form was filled from, not a later load.
+  const [known] = useState(() => planData.data?.profile ?? NO_PROFILE);
+  const keep = (profile: ProfileValues) => patchPlanDraft({ profile, profileKnown: getPlanDraft().profileKnown ?? known });
   const state = useFormState<ProfileValues>(
     () => {
-      const v = getPlanDraft().profile ?? initialValues(planData.data);
+      const v = { ...initialValues(planData.data), ...getPlanDraft().profile };
       return { ...v, runsPerWeek: Math.min(v.runsPerWeek, maxRuns) as RunsPerWeek }; // 7 from an HM draft, now FM
     },
-    (profile) => patchPlanDraft({ profile }),
+    keep,
   );
-  const { values, getValues, edit, showsError, isTyping } = state;
-  const read = goal && start ? readProfile(values, goal, start.vdot, toIsoDate(new Date())) : null;
+  const [today, setToday] = useState(() => toIsoDate(new Date()));
+  const { values, getValues, edit, showsError, isTyping, endTyping } = state;
+  const read = goal && start ? readProfile(values, goal, start.vdot, today) : null;
   const errors: ProfileErrors = !read || read.ok ? {} : read.errors;
   const personalForm = usePersonalForm(state, errors);
   // Typing in another field (name, weight) keeps the block: hiding it would make the button jump.
   const blocks = !read || read.ok || isTyping('km', 'longest') ? [] : read.blocks;
 
-  // Opened without the goal step (or without a VDOT): back to the start of the flow.
-  const lost = !goal || (planData.status === 'ready' && !start);
+  // Opened without the goal step (or without a VDOT): back to the start of the flow. From a link, a kept draft may have
+  // the goal, but the saved personal fields are not there yet to fill in.
+  const [tooEarly] = useState(planData.status !== 'ready');
+  const lost = !goal || tooEarly || (planData.status === 'ready' && !start);
   useEffect(() => {
     if (lost) router.replace('/create-plan');
   }, [lost, router]);
@@ -86,21 +94,29 @@ export function useRunnerProfileScreen() {
         return t('errors.longestRunMinTooLong', { maxKm: kmLimits.max });
     }
   };
-  const blockText = (code: ProfileBlock) =>
-    t(`errors.${code}`, {
+  const blockText = (code: ProfileBlock) => {
+    // Only from a draft kept by an older app: the goal step checks it.
+    if (code === 'goalTimeOutOfRange') return t(`errors.${code}`, goalTimeParams(goal?.goal ?? 'HM', t));
+    return t(`errors.${code}`, {
       min: PLAN_INPUT_LIMITS.runsPerWeek.min,
       max: maxRuns,
       km: code === 'fmKmTooLow' ? MINIMUMS.FM.blockKm : hmBlockKm(start?.vdot ?? 0),
       weeks: code === 'raceTooFar' ? PLAN_WEEKS.maxDaysOut / 7 : PLAN_WEEKS.minDaysOut / 7,
     });
+  };
 
   const onContinue = () => {
     if (!goal || !start) return;
     Keyboard.dismiss();
-    const latest = readProfile(getValues(), goal, start.vdot, toIsoDate(new Date())); // not this render's values
+    const now = toIsoDate(new Date());
+    setToday(now); // open since yesterday: an error of today must show
+    endTyping();
+    const latest = readProfile(getValues(), goal, start.vdot, now); // not this render's values
     if (!latest.ok) return;
+    keep(getValues());
     // Same answers as before: keep the FM plan chosen then. Other answers start from their own suggestion.
-    const { fmPlan, ...before } = getPlanDraft().input ?? {};
+    const { input, lastInput } = getPlanDraft();
+    const { fmPlan, ...before } = input ?? lastInput ?? {};
     const same = fmPlan && JSON.stringify(before) === JSON.stringify(latest.input);
     patchPlanDraft({ input: same ? { ...latest.input, fmPlan } : latest.input, personal: latest.personal, firstResult: start.firstResult });
     router.navigate(goal.goal === 'FM' ? '/create-plan/plans' : '/create-plan/generating');
@@ -111,6 +127,7 @@ export function useRunnerProfileScreen() {
     { value: 'no', label: t('profile.no') },
   ];
   const minutes = unit === 'min' ? parseNumber(values.longest) : null;
+  const showsHours = minutes !== null && minutes >= 60 && minutes <= PLAN_INPUT_LIMITS.longestRunMin.max;
   const isFm = goal?.goal === 'FM';
   const form = {
     km: values.km,
@@ -124,7 +141,7 @@ export function useRunnerProfileScreen() {
     onUnitChange: (longestUnit: 'km' | 'min') => edit({ longestUnit }), // keeps the typed text, only its meaning changes
     longestLabel: unit === 'km' ? t('profile.longestKm') : t('profile.longestMin'),
     longest: values.longest,
-    longestHint: minutes !== null && minutes >= 60 ? formatMinutes(minutes) : undefined,
+    longestHint: showsHours ? formatMinutes(minutes) : undefined,
     longestError: fieldError('longest', 'km'),
     onLongestChange: (longest: string) => edit({ longest }, 'longest'),
     runsOptions: RUNS.filter((n) => n <= maxRuns).map((n) => ({ value: String(n), label: String(n) })),
