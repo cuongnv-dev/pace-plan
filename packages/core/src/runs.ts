@@ -83,11 +83,17 @@ export function chooseRun(runs: RunLog[], run: RunLog, sessionId: number): RunLo
   return [...(held ? [{ ...held, sessionId: null, freeRun: false }] : []), { ...run, sessionId, freeRun: false }];
 }
 
-/** Km of every run from Monday to Sunday, matched or free, without the race, not rounded. */
-export function weekRunKm(weekStart: IsoDate, runs: RunLog[], raceSessionId: number | null): number {
+/**
+ * Km of every run from Monday to Sunday, matched or free, without the race, not rounded. `races`: the race session of a
+ * day. Until a run is tied to it, no run of that day counts, released ones included: one of them may be the race.
+ */
+export function weekRunKm(weekStart: IsoDate, runs: RunLog[], races: Record<IsoDate, number>): number {
   const end = addDays(weekStart, 6);
+  const raceIds = Object.values(races);
+  const isRace = (r: RunLog) => r.sessionId !== null && raceIds.includes(r.sessionId);
+  const mayBeRace = (r: RunLog) => r.sessionId === null && races[r.date] !== undefined && !runs.some((o) => o.sessionId === races[r.date]);
   const m = runs
-    .filter((r) => r.date >= weekStart && r.date <= end && (raceSessionId === null || r.sessionId !== raceSessionId))
+    .filter((r) => r.date >= weekStart && r.date <= end && !isRace(r) && !mayBeRace(r))
     .reduce((sum, r) => sum + r.distanceM, 0);
   return m / 1000;
 }

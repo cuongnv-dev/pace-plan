@@ -81,3 +81,10 @@ export const fromPlanRows = (
     ? { ...built, warnings: ['mOverCap'] }
     : built;
 };
+
+/**
+ * The race session of each archived plan that was still the plan in use on its race day, by that day. `races`: the race of
+ * every plan, the oldest plan first, with the day that plan was made.
+ */
+export const pastRaces = (races: { id: number; session_date: IsoDate; plans: { today: IsoDate } }[]): Record<IsoDate, number> =>
+  Object.fromEntries(races.filter((r, i) => i + 1 < races.length && r.session_date <= races[i + 1].plans.today).map((r) => [r.session_date, r.id]));

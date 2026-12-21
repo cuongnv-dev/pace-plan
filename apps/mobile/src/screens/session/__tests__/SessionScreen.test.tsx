@@ -260,6 +260,34 @@ describe('SessionScreen: "Buổi đã chạy"', () => {
     expect(track).toHaveBeenCalledTimes(2);
   });
 
+  it('"Xem chi tiết" beside a run opens it and changes no answer, also while no choice is taken', async () => {
+    mockSyncing = true;
+    await open([{ uuid: 'a', distanceM: 8000, sessionId: ID }, { uuid: 'b', distanceM: 3000, startedAt: new Date(2026, 11, 16, 18, 5).toISOString() }]);
+    expect(screen.getAllByText('Xem chi tiết')).toHaveLength(2);
+    await fireEvent.press(screen.getByRole('link', { name: 'Xem chi tiết buổi chạy lúc 18:05' }));
+    expect(mockRouter.navigate.mock.calls).toEqual([['/run/b']]);
+    expect(link).not.toHaveBeenCalled();
+  });
+
+  it('a day without a session lists all its runs, those of an earlier plan too; a tap opens one (B46)', async () => {
+    const plan = load();
+    const days = new Set(plan.weeks.flatMap((w) => w.sessions).map((s) => s.date));
+    const rest = Array.from({ length: 14 }, (_, i) => `2027-01-${10 + i}`).find((d) => !days.has(d)) ?? '';
+    mockDate = rest;
+    mockSyncing = true; // nothing to choose here, so a sync closes nothing
+    const runs = [runLog({ uuid: 'a', date: rest, distanceM: 8000, sessionId: 999 }), runLog({ uuid: 'b', date: rest, distanceM: 3000 }), runLog({ uuid: 'c' })];
+    mockPlanData.data = planData({ vdot: 50, runs, active: { id: 1, input: fm, plan, sessionIds: { [plan.weeks[1].sessions[0].date]: 8 } } });
+    await render(<SessionScreen />);
+    expect(screen.getByRole('header', { name: 'Buổi chạy' })).toBeOnTheScreen();
+    expect(screen.getByText(formatDate(rest))).toBeOnTheScreen();
+    expect(screen.queryByText(EMPTY)).toBeNull();
+    expect(screen.queryByText('Xem chi tiết')).toBeNull();
+    expect(screen.getAllByRole('button')).toHaveLength(3); // the two runs and "Đóng"
+    await fireEvent.press(row(8));
+    expect(mockRouter.navigate.mock.calls).toEqual([['/run/a']]);
+    expect(link).not.toHaveBeenCalled();
+  });
+
   it('during a sync a tap does nothing: the sync may just have deleted the run', async () => {
     mockSyncing = true;
     const view = await open([{ uuid: 'a', distanceM: 8000 }]);

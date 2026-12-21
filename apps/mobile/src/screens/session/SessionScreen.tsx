@@ -10,14 +10,14 @@ import { useSessionScreen } from './useSessionScreen';
 
 export default function SessionScreen() {
   const { t } = useTranslation();
-  const { status, onRetry, card, runList, advice, adviceOpen, onToggleAdvice, scrollRef, onContentSizeChange, onEnterResult, onClose } = useSessionScreen();
+  const { status, onRetry, title, description, card, runList, advice, adviceOpen, onToggleAdvice, scrollRef, onContentSizeChange, onEnterResult, onClose } = useSessionScreen();
   return (
     <View style={styles.screen}>
       {status ? (
         <StatusView status={status} onRetry={onRetry} />
       ) : (
         <ScrollView testID="session-scroll" ref={scrollRef} onContentSizeChange={onContentSizeChange} contentContainerStyle={styles.content}>
-          <ScreenHeader title={t('session.screenTitle')} description={card ? undefined : t('session.none')} />
+          <ScreenHeader title={title} description={description} />
           {card ? (
             <>
               <SessionCard {...card} />

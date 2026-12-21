@@ -61,7 +61,8 @@ const load = async (input: PlanInput, runs: { date: IsoDate; h: number; min: num
       { id: 1, vdot: 50, applied_at: at(addDays(input.today, -1), 23, 50).toISOString(), results: null },
     ],
     plans: { id: 1, input, weeks: rows.p_weeks, peak_km: rows.p_peak_km, max_long_run_km: rows.p_max_long_run_km },
-    planned_sessions: rows.p_sessions.map((r, i) => ({ ...r, id: 100 + i })),
+    // This stand-in does not filter: made before every session, the plan leaves no race of an earlier plan.
+    planned_sessions: rows.p_sessions.map((r, i) => ({ ...r, id: 100 + i, plans: { today: addDays(input.today, -1) } })),
     run_logs: synced.map((r) => ({
       health_uuid: r.uuid, started_at: r.startedAt, run_date: r.date, distance_m: r.distanceM, duration_s: r.durationS, avg_hr: r.avgHr, session_id: null, free_run: false,
     })),

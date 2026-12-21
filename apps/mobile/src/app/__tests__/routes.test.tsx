@@ -109,7 +109,7 @@ describe('routes', () => {
     const { p_weeks, p_sessions, p_peak_km, p_max_long_run_km } = toPlanRows(generatePlan(input));
     const tables: Record<string, unknown> = {
       plans: { id: 1, input, weeks: p_weeks, peak_km: p_peak_km, max_long_run_km: p_max_long_run_km },
-      planned_sessions: p_sessions,
+      planned_sessions: p_sessions.map((s) => ({ ...s, plans: { today: '2000-01-01' } })), // no race of an earlier plan: this stand-in does not filter
     };
     jest.mocked(supabase.from).mockImplementation(((table: string) => fakeQuery({ data: tables[table] ?? null })) as never);
     await renderRouter(APP_DIR, { initialUrl: '/plan' });

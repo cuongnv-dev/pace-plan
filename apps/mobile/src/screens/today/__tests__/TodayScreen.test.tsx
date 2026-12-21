@@ -250,9 +250,20 @@ describe('TodayScreen', () => {
 
     it('the week strip shows the day as run once a run is matched; the week counts every run', async () => {
       const date = await open((d) => [{ uuid: 'a', date: d, distanceM: 8000, sessionId: 100 }, { uuid: 'b', date: d, distanceM: 2000 }]);
-      const day = screen.getByRole('button', { name: new RegExp(`${formatDate(date)}, .*, đã chạy 8 km$`) });
-      expect(within(day).getByText('8')).toBeOnTheScreen(); // the number alone: " km" does not fit the column at large text
+      const day = screen.getByRole('button', { name: new RegExp(`${formatDate(date)}, .*, đã ghép với một buổi chạy, đã chạy 10 km$`) });
+      expect(within(day).getByText('10')).toBeOnTheScreen(); // the number alone: " km" does not fit the column at large text
       expect(screen.getByText(/^Đã chạy 10\/\d+ km \(\d+%\)$/)).toBeOnTheScreen();
+    });
+
+    it('a day of the strip without a session opens too once it has a run', async () => {
+      const plan = load(hm);
+      const days = new Set(plan.weeks.flatMap((w) => w.sessions).map((s) => s.date));
+      const rest = Array.from({ length: 7 }, (_, i) => addDays('2027-01-11', i)).find((d) => !days.has(d)) ?? '';
+      mockPlanData.data = planData({ vdot: 50, runs: [runLog({ date: rest, distanceM: 5000 })], active: { id: 1, input: hm, plan, sessionIds: {} } });
+      goTo('2027-01-17');
+      await render(<TodayScreen />);
+      await fireEvent.press(screen.getByRole('button', { name: `${rest === '2027-01-17' ? 'Hôm nay, ' : ''}${formatDate(rest)}, Nghỉ, đã chạy 5 km` }));
+      expect(mockRouter.navigate).toHaveBeenCalledWith(`/session/${rest}`);
     });
 
     it('a day without a run has no list', async () => {

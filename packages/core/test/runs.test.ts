@@ -163,13 +163,32 @@ describe('keepAnswers', () => {
 });
 
 describe('weekRunKm', () => {
-  it('counts every run Monday to Sunday, matched or free, without the race', () => {
-    const runs = [
-      run({ uuid: '1', date: '2027-01-03' }), // the Sunday before
-      run({ uuid: '2', date: '2027-01-04', sessionId: 1 }),
-      run({ uuid: '3', date: '2027-01-06', freeRun: true, distanceM: 5240 }),
-      run({ uuid: '4', date: '2027-01-10', sessionId: 99, distanceM: 21100 }),
-    ];
-    expect(weekRunKm('2027-01-04', runs, 99)).toBeCloseTo(13.24);
+  const RACE = '2027-01-10';
+  const week = [
+    run({ uuid: '1', date: '2027-01-03' }), // the Sunday before
+    run({ uuid: '2', date: '2027-01-04', sessionId: 1 }),
+    run({ uuid: '3', date: '2027-01-06', freeRun: true, distanceM: 5240 }),
+  ];
+  const km = (runs: RunLog[], races = { [RACE]: 99 }) => weekRunKm('2027-01-04', [...week, ...runs], races);
+  const race = run({ uuid: 'race', date: RACE, distanceM: 21100 });
+  const jog = run({ uuid: 'jog', date: RACE, distanceM: 2000 });
+
+  it('counts every run Monday to Sunday, matched or free, without the race', () =>
+    expect(km([{ ...race, sessionId: 99 }])).toBeCloseTo(13.24));
+  it('until a run is tied to the race, no run of its day counts, released ones included (B45)', () => {
+    expect(km([race, jog])).toBeCloseTo(13.24);
+    expect(km([{ ...race, freeRun: true }, jog])).toBeCloseTo(13.24);
+    expect(km([{ ...race, freeRun: true }, { ...jog, freeRun: true }])).toBeCloseTo(13.24);
+  });
+  it('once one is tied, the others count', () => {
+    expect(km([{ ...race, sessionId: 99 }, jog])).toBeCloseTo(15.24);
+    expect(km([{ ...race, freeRun: true }, { ...jog, sessionId: 99 }])).toBeCloseTo(13.24 + 21.1);
+  });
+  it('a run picked for another session is not the race: it counts', () => expect(km([race, { ...jog, sessionId: 5 }])).toBeCloseTo(15.24));
+  it('two races, one of an earlier plan: each day on its own', () => {
+    const early = run({ uuid: 'early', date: '2027-01-05', distanceM: 10000 });
+    const races = { '2027-01-05': 98, [RACE]: 99 };
+    expect(km([{ ...early, sessionId: 98 }, race], races)).toBeCloseTo(13.24);
+    expect(km([early, { ...race, sessionId: 99 }, jog], races)).toBeCloseTo(15.24);
   });
 });

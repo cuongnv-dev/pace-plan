@@ -251,16 +251,17 @@ class Life {
     if (held?.uuid !== uuid) Object.assign(this.runs.get(uuid) as StoredRun, { tied: sessionId, free: false });
     await this.check();
   }
-  /** The runs the active plan sees, oldest first. */
+  /** The runs the active plan sees, oldest first: from the Monday of its first week. */
   private seen() {
-    const from = this.active ? planDays(this.active.plan).first : '9999';
+    const first = this.active && planDays(this.active.plan).first;
+    const from = first ? addDays(first, -weekday(first)) : '9999';
     return [...this.runs.values()].filter((r) => r.date >= from).sort((a, b) => a.startMs - b.startMs);
   }
   /** Spec 7.6: the runner's pick, else the only run of a session's day; a released run is not tied again by itself. */
   private tie(run: StoredRun): number | null {
     if (run.tied !== null || run.free) return run.tied;
     const alone = this.seen().filter((r) => r.date === run.date).length === 1;
-    return alone ? (this.data.active?.sessionIds[run.date] ?? null) : null;
+    return alone ? (this.data.pastRaces[run.date] ?? this.data.active?.sessionIds[run.date] ?? null) : null;
   }
 
   async saveProfile(profile: Profile) {
@@ -294,6 +295,13 @@ class Life {
     expect(data.active && { id: data.active.id, input: data.active.input, plan: data.active.plan }, why).toEqual(this.active ?? null);
     const stored = plans.data?.at(-1)?.planned_sessions ?? [];
     expect(data.active?.sessionIds ?? {}, why).toEqual(Object.fromEntries(stored.map((s) => [s.session_date, s.id])));
+
+    // The races run before the next plan was made.
+    const past = this.plans.slice(0, -1).flatMap((p, i) => {
+      const race = plans.data?.[i]?.planned_sessions.find((s) => s.kind === 'race');
+      return race && p.input.raceDate <= this.plans[i + 1].input.today ? [[p.input.raceDate, race.id]] : [];
+    });
+    expect(data.pastRaces, why).toEqual(Object.fromEntries(past));
 
     // 2. The VDOT list, and no result or entry beside it.
     const list = [...this.entries].reverse();
@@ -330,10 +338,15 @@ class Life {
     expect(new Set(ties).size, why).toBe(ties.length);
     if (this.active) {
       const { first, last } = planDays(this.active.plan);
-      const race = data.active?.sessionIds[last] as number;
+      const races: Record<IsoDate, number> = { ...data.pastRaces, [last]: data.active?.sessionIds[last] as number };
+      // Until a run is tied to the race of a day, none of that day counts unless it was picked for something else.
+      const counts = (r: StoredRun) => {
+        const race = races[r.date];
+        return race === undefined || (this.tie(r) !== race && (this.tie(r) !== null || this.seen().some((o) => this.tie(o) === race)));
+      };
       for (let monday = addDays(first, -weekday(first)); monday <= last; monday = addDays(monday, 7)) {
-        const m = this.seen().filter((r) => r.date >= monday && r.date <= addDays(monday, 6) && this.tie(r) !== race).reduce((sum, r) => sum + r.distanceM, 0);
-        expect(weekRunKm(monday, data.runs, race), `${monday}\n${why}`).toBeCloseTo(m / 1000, 1);
+        const m = this.seen().filter((r) => r.date >= monday && r.date <= addDays(monday, 6) && counts(r)).reduce((sum, r) => sum + r.distanceM, 0);
+        expect(weekRunKm(monday, data.runs, races), `${monday}\n${why}`).toBeCloseTo(m / 1000, 1);
       }
     }
     expect(data.profile, why).toEqual(this.profile);
@@ -500,8 +513,25 @@ describe('stories', () => {
     const rows = await admin.from('run_logs').select('planned_sessions(plan_id)').eq('health_uuid', a).single();
     expect(rows.data?.planned_sessions).toEqual({ plan_id: old.id });
     life.wait(1);
-    await life.plan({ goal: 'HM', raceDate: at(120), runsPerWeek: 7 }); // from the next day on: neither run is in it
+    await life.plan({ goal: 'HM', raceDate: at(120), runsPerWeek: 7 }); // from the next day on: both runs are still in its week
+    expect(answers(life)).toEqual({ [a]: oldSession, [b]: session });
+    life.wait(7);
+    await life.plan({ goal: 'HM', raceDate: at(120), runsPerWeek: 7 }); // the week after
     expect(life.data.runs).toEqual([]);
+  });
+
+  it('a new plan on the day of the race: the race run stays with the old plan and out of the week km (B44)', async () => {
+    const life = await Life.start(START);
+    await life.plan({ goal: 'HM', raceDate: at(90), runsPerWeek: 7 }, resultOf(50, at(-3)));
+    const race = life.data.active?.sessionIds[at(90)];
+    life.wait(90);
+    const a = life.run(at(90), 6, 21.1);
+    await life.sync();
+    expect(answers(life)).toEqual({ [a]: race });
+    await life.plan({ goal: 'HM', raceDate: at(200), runsPerWeek: 7 });
+    expect(answers(life)).toEqual({ [a]: race });
+    const monday = addDays(at(90), -weekday(at(90)));
+    expect(weekRunKm(monday, life.data.runs, life.data.pastRaces)).toBe(0);
   });
 
   it('the tied run deleted in Apple Health leaves the session, and its copy ties again', async () => {

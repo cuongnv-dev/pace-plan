@@ -19,6 +19,7 @@ export { Section, type SectionProps } from './Section/Section';
 export { SessionCard, type SessionCardProps } from './SessionCard/SessionCard';
 export { barZone, isStrides, mainZones, sessionCard, sessionKmText, sessionTitle, type SessionLine } from './SessionCard/sessionCard.logic';
 export { StatValue, type StatValueProps } from './StatValue/StatValue';
+export { TextLink, type TextLinkProps } from './TextLink/TextLink';
 export { TextField, type TextFieldProps } from './TextField/TextField';
 export { ZoneBadge, type Zone } from './ZoneBadge/ZoneBadge';
 export { paceParts } from './ZoneTable/zoneTable.logic';

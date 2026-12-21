@@ -4,6 +4,7 @@ import { maxFontScale } from '@/theme/themes';
 
 const DAY = 30;
 const MARK = 32; // a ZoneBadge's height
+export const CHECK = 14;
 
 export const styles = StyleSheet.create((theme, rt) => {
   const scale = Math.min(rt.fontScale, maxFontScale); // the day circle grows with its number
@@ -26,6 +27,7 @@ export const styles = StyleSheet.create((theme, rt) => {
       backgroundColor: today ? theme.color.accent : 'transparent',
     }),
     mark: { minHeight: MARK, justifyContent: 'center' },
+    check: { minHeight: CHECK },
     done: { paddingHorizontal: theme.space.md, paddingVertical: theme.space.sm },
     race: { width: MARK, height: MARK, borderRadius: theme.radius.sm, backgroundColor: theme.color.text },
   };

@@ -89,6 +89,19 @@ describe('PlanScreen', () => {
     expect(mockSymbol).toHaveBeenCalledWith(expect.objectContaining({ name: 'checkmark' }));
   });
 
+  it('the checkmark needs the run of the session; a day without a session but with a run opens too (B46, B47)', async () => {
+    const plan = load(hm);
+    const [{ date }] = plan.weeks[0].sessions;
+    const before = addDays(hm.today, -2); // the Monday of the first week, before the plan
+    mockPlanData.data = planData({ active: { id: 1, input: hm, plan, sessionIds: { [date]: 7 } }, runs: [runLog({ date }), runLog({ uuid: 'b', date: before })] });
+    await render(<PlanScreen />);
+    expect(screen.getAllByText('8,2 km')).toHaveLength(2);
+    expect(mockSymbol).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: `${formatDate(before)}, Ngoài giáo án, đã chạy 8,2 km` }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith(`/session/${before}`);
+    expect(screen.queryByRole('button', { name: new RegExp(`^${formatDate(addDays(before, 1))}, `) })).toBeNull();
+  });
+
   it('scrolls the current week into view once, without an animation', async () => {
     const plan = load(hm);
     const week = plan.weeks[5];

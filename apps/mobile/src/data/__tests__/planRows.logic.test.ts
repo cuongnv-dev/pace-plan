@@ -1,6 +1,6 @@
 import { generatePlan, type PlanInput } from '@paceplan/core';
 
-import { fromPlanRows, toPlanRows } from '../planRows.logic';
+import { fromPlanRows, pastRaces, toPlanRows } from '../planRows.logic';
 
 // The Plan 2a HM spot input (core generate.test.ts), and an FM that starts on a Saturday, so it has a 2-day week 0.
 const hm: PlanInput = {
@@ -79,4 +79,17 @@ describe('plan rows', () => {
       steps: expect.any(Array),
     });
   });
+});
+
+describe('pastRaces', () => {
+  const race = (id: number, session_date: string, today: string) => ({ id, session_date, plans: { today } });
+
+  it('the races run before the next plan was made, that day included, not the one of the newest plan', () => {
+    expect(pastRaces([race(1, '2026-10-04', '2026-06-01'), race(2, '2027-01-10', '2026-10-04'), race(3, '2027-05-01', '2027-01-11')])).toEqual({
+      '2026-10-04': 1, '2027-01-10': 2,
+    });
+    expect(pastRaces([race(1, '2026-10-04', '2026-06-01')])).toEqual({});
+  });
+  it('a plan left before its race has none, also when a third plan is made after that day', () =>
+    expect(pastRaces([race(1, '2027-04-10', '2026-12-01'), race(2, '2027-05-15', '2027-02-01'), race(3, '2027-08-01', '2027-04-11')])).toEqual({}));
 });

@@ -16,6 +16,8 @@ const vi = {
   runs: {
     ofDay: 'Buổi đã chạy',
     matched: 'Đã ghép với buổi này',
+    details: 'Xem chi tiết',
+    spokenDetails: 'Xem chi tiết buổi chạy lúc {{time}}',
     heartRate: 'nhịp tim {{bpm}}',
     screenTitle: 'Buổi chạy',
     none: 'Không tìm thấy buổi chạy này',
@@ -41,6 +43,7 @@ const vi = {
     total: 'Tổng: {{km}}',
     done: 'Đã chạy {{km}}/{{planned}} km ({{percent}}%)',
     doneUnplanned: 'Đã chạy {{km}} km',
+    dayTied: 'đã ghép với một buổi chạy',
     dayDone: 'đã chạy {{km}}',
     noRuns: 'Không có buổi chạy',
     recovery: 'Tuần hồi phục',
