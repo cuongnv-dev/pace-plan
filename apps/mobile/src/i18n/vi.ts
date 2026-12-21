@@ -90,7 +90,7 @@ const vi = {
       shortWindow: 'Còn {{weeks}} tuần đến ngày đua',
       consistent: 'Đã chạy đều từ 4 tuần trở lên',
       fiveRuns: 'Chạy {{runs}} buổi mỗi tuần',
-      steady: 'Bạn đã chạy đều từ 4 tuần',
+      steady: 'Đã chạy đều từ 4 tuần trở lên',
       fallback: 'Các giáo án khác cần chạy từ 5 buổi mỗi tuần hoặc chạy đều lâu hơn',
       fallbackKm: 'Hợp với số km hiện tại của bạn', // the others are too big for the week's km
     },
