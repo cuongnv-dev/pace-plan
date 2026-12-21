@@ -13,12 +13,12 @@ const hardDates = (w?: Week) => (w?.sessions ?? []).filter((s) => s.kind !== 'ea
 
 describe('generatePlan FM (2Q, Table 14.3)', () => {
   it('runs the printed long runs whole: printed minutes, no share of the week, no 110% (owner 2026-12-20)', () => {
-    // 12 weeks, 55 km/week, longest run 15 km. Band 2 (peak 66 km) prints at most 120, 150 and 150 min in these weeks.
+    // 12 weeks, 55 km/week, longest run 15 km. Band 1 (longest week 60 km) prints at most 130, 150 and 150 min in these weeks.
     const input: PlanInput = { ...base, today: '2027-02-07', runsPerWeek: 5, currentKmPerWeek: 55, longestRunKm: 15 };
     const plan = generatePlan(input);
     expect(validatePlan(plan, input)).toEqual([]);
     const min = (m: number, vdot: number) => Math.floor((2 * m * 60) / pacesForVdot(vdot).E.slow) / 2;
-    expect(plan.weeks.flatMap((w) => w.sessions.filter((s) => s.kind === 'long').map(sessionKm))).toEqual([min(120, 49), min(150, 49), min(150, 50)]);
+    expect(plan.weeks.flatMap((w) => w.sessions.filter((s) => s.kind === 'long').map(sessionKm))).toEqual([min(130, 49), min(150, 49), min(150, 50)]);
   });
 
   it('follows 2Q: Q1 Sundays at race − 7w, Q2 three days later, valid', () => {
@@ -33,13 +33,28 @@ describe('generatePlan FM (2Q, Table 14.3)', () => {
     expect(generatePlan(base).weeks.map((w) => w.vdot)).toEqual([...Array(6).fill(48), ...Array(6).fill(49), ...Array(6).fill(50)]);
   });
 
-  it('sizes weeks by min(p × P, staircase)', () => {
+  it('sizes weeks by min(p × staircase peak, staircase, P); P is the longest of them', () => {
     const plan = generatePlan(base);
-    const P = levelAt(80, 6, 17); // 110 km → band 3 (≤ 113); p: week 18 0.8, week 12 1.0, week 2 0.8 (band 3)
-    expect(plan.peakKm).toBe(P);
+    const top = levelAt(80, 6, 17); // 110 km, reached only in book weeks 2 and 1; p: week 18 0.8, week 12 1.0, week 2 0.8 (band 3)
+    expect(plan.peakKm).toBe(levelAt(80, 6, 13)); // 105 km → band 3 (≤ 113), whose last week at 1.0 is book week 6
     for (const [i, p] of [[1, 0.8], [7, 1.0], [17, 0.8]] as const) {
-      expect(plan.weeks[i - 1]?.km).toBe(Math.floor(Math.min(p * P, levelAt(80, 6, i))));
+      expect(plan.weeks[i - 1]?.km).toBe(Math.floor(Math.min(p * top, levelAt(80, 6, i))));
     }
+  });
+
+  it('P is the longest week the runner runs, in every program and at every length (DANIELS p320)', () => {
+    for (const fmPlan of ['2Q', 'cycle4', 'cycle5', 'final12', 'final18'] as const) for (const currentKmPerWeek of [40, 63, 80, 86, 130]) for (let weeks = 12; weeks <= 26; weeks++) {
+      const plan = generatePlan({ ...base, fmPlan, currentKmPerWeek, longestRunKm: 15, today: addDays(base.raceDate, -7 * weeks) });
+      expect(Math.max(...plan.weeks.slice(0, -1).map((w) => w.km)), `${fmPlan}, ${currentKmPerWeek} km, ${weeks} weeks`).toBe(plan.peakKm);
+    }
+  });
+
+  it('takes the lower band when P in one band makes the staircase end in the other', () => {
+    // 13 weeks at 80 km: 88 km in book week 6, 96 in book week 5, the last at 1.0 in the band to 89 km; the next band's last one is book week 6.
+    const plan = generatePlan({ ...base, today: addDays(base.raceDate, -7 * 13) });
+    expect([levelAt(80, 6, 8), levelAt(80, 6, 9), plan.peakKm]).toEqual([88, 96, 88]);
+    expect(plan.weeks[8]?.km).toBe(88); // book week 5 at 1.0: not the staircase's 96
+    expect(plan.weeks[11]?.km).toBe(Math.floor(0.9 * 96)); // book week 2: 0.9 of the staircase peak in the band to 89 km, 0.8 in the next one
   });
 
   it('ends with the race week by minutes, day 5 the short T, the race on day 0', () => {

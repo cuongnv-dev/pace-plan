@@ -52,7 +52,7 @@ const isEDay = (d: number): d is RaceDay => d !== FM_2Q.raceWeekQ2Day;
 
 /**
  * FM plan from a 2Q program (spec 7.3, Plan 2e-a): book weeks counted back from race day, the band chosen by the
- * staircase peak P, week km min(p × P, staircase), the book's Q cells as printed, E runs fill the week.
+ * longest week P, week km min(p × staircase peak, staircase, P), the book's Q cells as printed, E runs fill the week.
  */
 export const generateTwoQ = (input: PlanInput, program: TwoQProgram): Plan => {
   const bandOf = (peak: number) => program.bands.find((b) => peak <= b.maxKm) ?? (program.bands.at(-1) as Band2Q);
@@ -69,15 +69,34 @@ export const generateTwoQ = (input: PlanInput, program: TwoQProgram): Plan => {
 };
 
 /**
+ * P, the longest week the runner runs in the plan (book p320; spec 7.3): the staircase level of the last week that has the table's largest
+ * fraction. P chooses the table's band, so it must give itself back; where one band ends on a P of the next one, whose own P is in the
+ * first, the lower P holds (owner 2026-12-21).
+ */
+const longestWeekKm = (program: FmSource, n: number, level: (i: number) => number): number => {
+  const reached = (peak: number): number => {
+    let last = { w: 1, p: 0 };
+    for (let w = Math.min(n, program.nativeWeeks); w > 1; w--) {
+      const p = program.week(w, peak)?.p ?? 0;
+      if (p >= last.p) last = { w, p };
+    }
+    return level(n - last.w + 1);
+  };
+  const levels = Array.from({ length: n }, (_, i) => level(i + 1));
+  return levels.find((km) => reached(km) === km) ?? Math.min(...levels.map(reached));
+};
+
+/**
  * FM plan from book weeks (Plans 2e-a…2e-c): their sessions lie on one line of dates (`q1DateOf`), cut into calendar weeks that
- * count back from the race and hold the week km min(p × P, staircase); the race week by minutes, E runs fill the week.
+ * count back from the race and hold the week km min(p × staircase peak, staircase, P); the race week by minutes, E runs fill the week.
  */
 export const generateFm = (input: PlanInput, program: FmSource): Plan => {
   const runs = input.runsPerWeek;
   const calendar = fmCalendar(input.today, input.raceDate);
   const n = calendar.weeks.length;
   const level = (i: number) => levelAt(input.currentKmPerWeek, runs, i);
-  const peak = level(n - 1);
+  const staircasePeak = level(n - 1);
+  const peak = longestWeekKm(program, n, level);
   const race = program.race(peak);
   const longs: Session[] = [];
   const weeks: Week[] = calendar.week0 ? [buildWeek0(calendar.week0, input, minEasyRunKm(pacesForVdot(input.vdot).E.slow))] : [];
@@ -118,7 +137,7 @@ export const generateFm = (input: PlanInput, program: FmSource): Plan => {
       const cells = books[0]?.cells;
       // The E-only book week is this calendar week when most of its days are here.
       noQ = books.some(({ q1, cells: c }) => !!c?.noQ && Math.abs(daysBetween(winStart, q1)) <= 3);
-      km = cells ? Math.floor(Math.min(cells.p * peak, level(cw.index))) : level(cw.index);
+      km = cells ? Math.floor(Math.min(cells.p * staircasePeak, level(cw.index), peak)) : level(cw.index);
       if (cw.days < 7) km = Math.floor((km * cw.days) / 7);
       const strides = w > FM_2Q.strides.noneFromWeek && !cells?.noStrides;
       const eDay = (date: IsoDate, withStrides: boolean): EDay => ({ date, strides: withStrides, count: FM_2Q.strides.count, durationS: FM_2Q.strides.durationS });

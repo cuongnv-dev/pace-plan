@@ -92,6 +92,17 @@ const stair = (km: number, runs: RunsPerWeek, week: number): number => {
   return level;
 };
 
+/**
+ * P (p320, spec 7.3): the staircase in the last week the table prints at its largest fraction. That is book week 5 in 2Q's two lowest bands and
+ * week 6 in the others, week 6 in the 4-week cycle up to 162 km and week 8 above, week 6 in Final 12 and Final 18 by km, week 4 by time.
+ */
+const longestWeek = (plan: Printed, km: number, runs: RunsPerWeek): number => {
+  const at = (w: number) => stair(km, runs, NATIVE[plan] + 1 - w);
+  if (plan === '2Q') return at(5) <= 89 ? at(5) : at(6);
+  if (plan === 'cycle4') return at(6) <= 162 ? at(6) : at(8);
+  return at(plan === 'final18Time' ? 4 : 6);
+};
+
 const RACE = '2027-05-02'; // a Sunday
 const fmInput = (plan: Printed, currentKmPerWeek: number, vdot: number, runsPerWeek: RunsPerWeek, longRunDay: Weekday = 6): PlanInput => ({
   goal: 'FM', fmPlan: plan, raceDate: RACE, goalTimeS: 4 * 3600,
@@ -104,7 +115,8 @@ const fmInput = (plan: Printed, currentKmPerWeek: number, vdot: number, runsPerW
 const differences = (input: PlanInput & { fmPlan: Printed }, plan: Plan): string[] => {
   const out: string[] = [];
   const n = NATIVE[input.fmPlan];
-  const peak = stair(input.currentKmPerWeek, input.runsPerWeek, n);
+  const top = stair(input.currentKmPerWeek, input.runsPerWeek, n);
+  const peak = longestWeek(input.fmPlan, input.currentKmPerWeek, input.runsPerWeek);
   // One line of dates: Q1 of book week 2 on the last long-run day at least 14 days before the race, the other weeks count back from it.
   let lastQ1 = 14;
   while (weekday(addDays(input.raceDate, -lastQ1)) !== input.longRunDay) lastQ1++;
@@ -136,13 +148,13 @@ const differences = (input: PlanInput & { fmPlan: Printed }, plan: Plan): string
     diff('E only on the other days', easy.filter((s) => s.steps[0]?.zone !== 'E' || s.steps.slice(1).some((st) => st.zone !== 'R' || st.durationS !== 20 || st.distanceM)), []);
     if (easy.length + hard.length > input.runsPerWeek) out.push(`week ${w}: ${easy.length + hard.length} runs`);
     const total = week.sessions.reduce((sum, s) => sum + sessionKm(s), 0);
-    diff('km', week.km, input.fmPlan === 'final18Time' ? Math.floor(total) : Math.floor(Math.min(book.p * peak, stair(input.currentKmPerWeek, input.runsPerWeek, week.index))));
+    diff('km', week.km, input.fmPlan === 'final18Time' ? Math.floor(total) : Math.floor(Math.min(book.p * top, stair(input.currentKmPerWeek, input.runsPerWeek, week.index), peak)));
   }
   return out;
 };
 
 /** The km a week now that gives `peak` in this plan, if there is one. */
-const kmFor = (plan: Printed, peak: number, runs: RunsPerWeek) => Array.from({ length: 181 }, (_, i) => 20 + i).find((km) => stair(km, runs, NATIVE[plan]) === peak);
+const kmFor = (plan: Printed, peak: number, runs: RunsPerWeek) => Array.from({ length: 181 }, (_, i) => 20 + i).find((km) => longestWeek(plan, km, runs) === peak);
 const banded = (plan: Printed) => plan === '2Q' || plan === 'cycle4';
 
 describe('FM weeks hold the book cells as printed (Tables 14.3, 14.4, 14.7, 14.8, 14.9)', () => {
@@ -175,7 +187,7 @@ describe('FM weeks hold the book cells as printed (Tables 14.3, 14.4, 14.7, 14.8
     const stats: Record<string, number> = { plans: 0, weeks: 0 };
     const peaks = banded(plan) ? BAND_TOP.flatMap((top, i) => { const lo = i ? (BAND_TOP[i - 1] as number) + 1 : 40; const hi = Math.min(top, 200); return [lo, Math.round((lo + hi) / 2), hi]; }) : [40, 60, 80, 100, 125, 130, 150, 175, 200];
     for (const peak of peaks) for (const runs of [3, 4, 5, 6] as const) for (const vdot of [35, 45, 55, 65]) for (const day of [0, 1, 2, 3, 4, 5, 6] as const) {
-      const km = [0, 1, -1, 2, -2, 3, -3].map((d) => kmFor(plan, peak + d, runs)).find((x) => x !== undefined && (!banded(plan) || bandNo(stair(x, runs, NATIVE[plan])) === bandNo(peak)));
+      const km = [0, 1, -1, 2, -2, 3, -3].map((d) => kmFor(plan, peak + d, runs)).find((x) => x !== undefined && (!banded(plan) || bandNo(longestWeek(plan, x, runs)) === bandNo(peak)));
       if (km === undefined) { stats[`no km for peak ${peak}, ${runs} runs`] = 1; continue; }
       const input = { ...fmInput(plan, km, vdot, runs, day), fmPlan: plan };
       const made = generatePlan(input);
