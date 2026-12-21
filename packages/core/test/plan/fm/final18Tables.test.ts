@@ -8,8 +8,8 @@ describe('Final 18 by km (Table 14.7)', () => {
   it('keeps the printed fractions and session order', () => {
     expect(range(1, 17).map((w) => FINAL18_KM[w]?.p)).toEqual(FM_FINAL18.fractions);
     expect(range(1, 17).map((w) => FINAL18_KM[w]?.sessions.map((s) => s.slot).join())).toEqual([
-      'long,day4', 'day4', 'day4,long', 'day4,long', 'long,day4', 'day4', 'long', 'day4,long', 'long',
-      'day4,long', 'long', 'long,day4', 'day4', 'long,day4', 'day4', 'long,day4', 'day4']);
+      'long,day4', 'day4', 'long,day4', 'long,day4', 'long,day4', 'day4', 'long', 'long,day4', 'long',
+      'long,day4', 'long', 'long,day4', 'day4', 'long,day4', 'day4', 'long,day4', 'day4']);
   });
   it('reads ranges as their upper value and wk 3 as a race slot', () => {
     expect(FINAL18_KM[1]?.sessions[0]?.cell.pieces).toEqual([{ z: 'L', km: 30, maxMin: 150 }]);
@@ -22,6 +22,9 @@ describe('Final 18 by km (Table 14.7)', () => {
 });
 
 describe('Final 18 by time (Table 14.8)', () => {
+  it('runs two sessions in the printed order: the first on the long-run day', () => {
+    for (const w of range(1, 17)) if (FINAL18_TIME[w]?.sessions.length === 2) expect(FINAL18_TIME[w]?.sessions.map((s) => s.slot), `week ${w}`).toEqual(['long', 'day4']);
+  });
   it('has weeks 1…17 with p = 1 and 1 or 2 sessions', () => {
     for (const w of range(1, 17)) {
       expect(FINAL18_TIME[w]?.p).toBe(1);

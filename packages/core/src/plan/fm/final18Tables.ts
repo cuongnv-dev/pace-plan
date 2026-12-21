@@ -1,6 +1,9 @@
 import type { Cell, Piece, RaceWeek2Q, Rec, Rep } from './tables';
 
-/** One printed session: `long` = on the long-run day, `day4` = long-run day + 3 (session-days rule). */
+/**
+ * One printed session: `long` = on the long-run day, `day4` = long-run day + 3 (session-days rule). Two sessions stand in the printed
+ * order, so an L may fall on `day4` (owner 2026-12-21).
+ */
 export type F18Session = { cell: Cell; slot: 'long' | 'day4'; raceSlot?: true };
 export type F18Week = { p: number; sessions: F18Session[] };
 
@@ -23,14 +26,14 @@ const MK = (a: number, km: number, b: number) => s(q(Em(a), Mk(km), Em(b)), 'lon
 export const FINAL18_KM: Readonly<Record<number, F18Week>> = {
   1: wk(0.8, s(q(Lk(30)), 'long'), s(q(Em(10), Mk(18)), 'day4')),
   2: wk(0.9, s(q(Em(10), Ts(2, 5, 3), Em(60)), 'day4')),
-  3: wk(0.8, s(q(Em(10), Ts(4, 3), Em(30)), 'day4', true), s(q(Lk(30)), 'long')),
-  4: wk(0.9, s(q(Em(30), X(5, Tk(1), { jogM: 400 }), Em(30)), 'day4'), s(q(Em(10), Ts(4, 3), Em(40)), 'long')),
+  3: wk(0.8, s(q(Em(10), Ts(4, 3), Em(30)), 'long', true), s(q(Lk(30)), 'day4')),
+  4: wk(0.9, s(q(Em(30), X(5, Tk(1), { jogM: 400 }), Em(30)), 'long'), s(q(Em(10), Ts(4, 3), Em(40)), 'day4')),
   5: wk(1, s(q(Lk(30)), 'long'), s(q(Em(10), Mk(15), Em(30)), 'day4')),
   6: wk(0.8, s(q(Em(20), Ts(4, 3), Em(60)), 'day4')),
   7: wk(1, MK(30, 18, 30)),
-  8: wk(0.9, s(q(Em(60), T1(4), Em(30), T1(3), Em(10)), 'day4'), s(q(Lk(35)), 'long')),
+  8: wk(0.9, s(q(Em(60), T1(4), Em(30), T1(3), Em(10)), 'long'), s(q(Lk(35)), 'day4')),
   9: wk(0.9, MK(30, 20, 20)),
-  10: wk(0.8, s(q(Em(30), Ts(4, 3), Em(30)), 'day4'), s(q(Em(10), T1(4), Em(10), T1(4), Em(40)), 'long')),
+  10: wk(0.8, s(q(Em(30), Ts(4, 3), Em(30)), 'long'), s(q(Em(10), T1(4), Em(10), T1(4), Em(40)), 'day4')),
   11: wk(0.9, s(q(Lk(35)), 'long')),
   12: wk(0.8, s(q(Em(10), Mk(20)), 'long'), s(q(Em(10), Ts(5, 2), Em(60)), 'day4')),
   13: wk(1, s(q(Em(10), Ts(4, 3), Em(10)), 'day4')),
@@ -61,22 +64,22 @@ const MT = (a: number, b: number) => q(Em(10), Mm(a), { tMin: blocks(b, 5), rest
 
 export const FINAL18_TIME: Readonly<Record<number, F18Week>> = {
   1: wk(1, s(q(Lm(150)), 'long'), s(TIR(15, 10, 5), 'day4')),
-  2: wk(1, s(q(Em(60), Mm(40)), 'day4'), s(TL(60), 'long')),
+  2: wk(1, s(q(Em(60), Mm(40)), 'long'), s(TL(60), 'day4')),
   3: wk(1, s(TIR(20, 15, 6), 'day4')),
   4: wk(1, s(MT(60, 15), 'long'), s(q(Lm(150)), 'day4')),
   5: wk(1, s(TIR(20, 10, 10), 'day4')),
-  6: wk(1, s(TL(70), 'day4'), s(T40, 'long', true)),
+  6: wk(1, s(TL(70), 'long'), s(T40, 'day4', true)),
   7: wk(1, s(MT(80, 15), 'long')),
-  8: wk(1, s(TIR(20, 10, 8), 'day4'), s(q(Em(10), Tb(20, 20, 10, 10)), 'long')),
+  8: wk(1, s(TIR(20, 10, 8), 'long'), s(q(Em(10), Tb(20, 20, 10, 10)), 'day4')),
   9: wk(1, s(T40, 'day4')),
-  10: wk(1, s(TIR(20, 15, 10), 'day4'), s(q(Lm(150)), 'long')),
+  10: wk(1, s(TIR(20, 15, 10), 'long'), s(q(Lm(150)), 'day4')),
   11: wk(1, s(MT(80, 20), 'long')),
-  12: wk(1, s(TIR(20, 10, 10), 'day4'), s(q(Lm(150)), 'long')),
+  12: wk(1, s(TIR(20, 10, 10), 'long'), s(q(Lm(150)), 'day4')),
   13: wk(1, s(TIR(20, 15, 10), 'day4')),
   14: wk(1, s(q(Em(10), Tb(20, 20, 15, 12, 6)), 'day4')),
   15: wk(1, s(q(Lm(150)), 'long'), s(q(Em(10), { z: 'I', totalMin: 20, repMin: 4, jogMin: 3 }), 'day4', true)),
   16: wk(1, s(q(Mm(80), Em(60)), 'long')),
-  17: wk(1, s(TL(80), 'day4'), s(T40, 'long')),
+  17: wk(1, s(TL(80), 'long'), s(T40, 'day4')),
 };
 
 /** Race week by time: 90 L, 60 E, T 20, 60 E, 40 E, 30, 30. */

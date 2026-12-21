@@ -36,6 +36,16 @@ describe('generatePlan FM (Final 18 by km, Table 14.7)', () => {
     expect(plan.weeks.flatMap((w) => w.sessions).filter((s) => s.raceSlot)).toHaveLength(1);
   });
 
+  it('runs two sessions in the printed order, so an L may fall on the long-run day + 3; no two hard sessions closer than 3 days (owner 2026-12-21)', () => {
+    const week = (i: PlanInput, n: number) => generatePlan(i).weeks[n - 1]?.sessions.filter((s) => s.kind !== 'easy').map((s) => [s.date, s.kind]);
+    expect(week(f18, 3)).toEqual([['2027-01-10', 'quality'], ['2027-01-13', 'long']]); // T 4 × 3 km, then L 30
+    expect(week({ ...f18, fmPlan: 'final18Time' }, 10)).toEqual([['2027-02-28', 'quality'], ['2027-03-03', 'long']]); // TIR, then L 150
+    for (const fmPlan of ['final18', 'final18Time'] as const) for (const longRunDay of [0, 1, 2, 3, 4, 5, 6] as const) {
+      const hard = generatePlan({ ...f18, fmPlan, longRunDay }).weeks.flatMap((w) => w.sessions).filter((s) => s.kind !== 'easy' && s.kind !== 'race');
+      hard.slice(1).forEach((s, i) => expect(daysBetween(hard[i]?.date ?? '', s.date), `${fmPlan}, ${s.date}`).toBeGreaterThanOrEqual(3));
+    }
+  });
+
   it('ends with the race week by minutes, day 5 the short T, race last', () => {
     const last = generatePlan(f18).weeks.at(-1);
     expect(last?.sessions.map((s) => [daysBetween(s.date, f18.raceDate), s.kind])).toEqual(
