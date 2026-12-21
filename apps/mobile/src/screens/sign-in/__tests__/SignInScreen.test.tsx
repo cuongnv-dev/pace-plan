@@ -17,7 +17,12 @@ jest.mock('expo-apple-authentication', () => ({
 }));
 const mockRouter = { back: jest.fn(), replace: jest.fn(), navigate: jest.fn(), canGoBack: jest.fn(() => true) };
 let mockParams: { next?: string } = {};
-jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => mockParams }));
+const mockScreen = jest.fn<null, [{ options: object }]>(() => null);
+jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter,
+  useLocalSearchParams: () => mockParams,
+  Stack: { Screen: (props: { options: object }) => mockScreen(props) },
+}));
 
 const google = jest.mocked(signInWithGoogle);
 const apple = jest.mocked(signInWithApple);
@@ -162,6 +167,18 @@ describe('SignInScreen', () => {
     mockRouter.canGoBack.mockReturnValueOnce(false);
     await fireEvent.press(screen.getByRole('button', { name: 'Để sau' }));
     expect(mockRouter.replace).toHaveBeenCalledWith('/');
+  });
+
+  it('"Để sau" and the swipe back are off while signing in, so the answer finds its screen (A69)', async () => {
+    let finish: (r: { ok: false; error: 'cancelled' }) => void = () => {};
+    google.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    await render(<SignInScreen />);
+    expect(mockScreen.mock.lastCall?.[0].options).toEqual({ gestureEnabled: true });
+    await pressGoogle();
+    expect(screen.getByRole('button', { name: 'Để sau' })).toBeDisabled();
+    expect(mockScreen.mock.lastCall?.[0].options).toEqual({ gestureEnabled: false });
+    await act(async () => finish({ ok: false, error: 'cancelled' }));
+    expect(screen.getByRole('button', { name: 'Để sau' })).toBeEnabled();
   });
 
   it('both legal names are links to their page', async () => {

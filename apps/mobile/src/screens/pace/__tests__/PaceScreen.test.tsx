@@ -49,6 +49,16 @@ describe('PaceScreen', () => {
     expect(screen.queryByText('E')).toBeNull();
   });
 
+  it('signed out, a returning runner has a way to sign in without a result; signed in it is gone (A36)', async () => {
+    const view = await render(<PaceScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Đã có tài khoản? Đăng nhập' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/sign-in');
+    await view.unmount();
+    mockSession = { user: { id: 'u1' } };
+    await render(<PaceScreen />);
+    expect(screen.queryByRole('button', { name: /Đăng nhập/ })).toBeNull();
+  });
+
   it('5K in 19:17 shows VDOT 52,0 (vdoto2 fixture) and the five zone rows', async () => {
     await calculate({ distance: '5K', time: '19:17' });
     await pressCalculate();

@@ -1,5 +1,6 @@
-import { parseDuration, validateGoal } from '@paceplan/core';
+import { parseDuration, validateGoal, type RaceResult } from '@paceplan/core';
 
+import type { VdotEntry } from '@/data/planApi';
 import type { GoalValues } from '@/data/planDraft';
 import { toIsoDate } from '@/i18n/isoDate';
 
@@ -18,3 +19,7 @@ export function readGoal(v: GoalValues, today: string): GoalRead {
   if (goalTimeS === null) errors.goalTime = 'durationInvalid';
   return goalTimeS !== null && !Object.keys(errors).length ? { ok: true, goalTimeS } : { ok: false, errors };
 }
+
+/** Whether the VDOT in force comes from this result. */
+export const isSavedResult = (typed: RaceResult, newest: VdotEntry | undefined): boolean =>
+  (['distanceM', 'durationS', 'date'] as const).every((key) => newest?.result?.[key] === typed[key]);

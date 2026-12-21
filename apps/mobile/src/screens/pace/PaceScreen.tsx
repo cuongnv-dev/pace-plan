@@ -8,7 +8,7 @@ import { usePaceScreen } from './usePaceScreen';
 
 export default function PaceScreen() {
   const { t } = useTranslation();
-  const { listKey, resultRange, form, canCalculate, onCalculate, onCreatePlan, about, result } = usePaceScreen();
+  const { listKey, resultRange, form, canCalculate, onCalculate, onCreatePlan, signIn, about, result } = usePaceScreen();
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       <ScrollView key={listKey} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
@@ -25,6 +25,7 @@ export default function PaceScreen() {
           </View>
         ) : null}
         <Section>
+          {signIn ? <ListRow {...signIn} /> : null}
           <ListRow {...about} />
         </Section>
       </ScrollView>

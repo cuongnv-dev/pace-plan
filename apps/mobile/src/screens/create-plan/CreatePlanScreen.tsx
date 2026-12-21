@@ -8,7 +8,7 @@ import { useCreatePlanScreen } from './useCreatePlanScreen';
 
 export default function CreatePlanScreen() {
   const { t } = useTranslation();
-  const { status, onRetry, hasVdot, onToPace, form, canContinue, onContinue } = useCreatePlanScreen();
+  const { status, onRetry, hasVdot, notes, onToPace, form, canContinue, onContinue } = useCreatePlanScreen();
   if (status) {
     return (
       <View style={styles.screen}>
@@ -22,6 +22,11 @@ export default function CreatePlanScreen() {
         <ScreenHeader title={t('createPlan.title')} />
         {hasVdot ? (
           <>
+            {notes.map((note) => (
+              <AppText key={note} tone="muted">
+                {note}
+              </AppText>
+            ))}
             <ChipGroup label={t('createPlan.goal')} options={form.goalOptions} value={form.goal} onChange={form.onGoalChange} />
             <DateField
               label={t('createPlan.raceDate')}

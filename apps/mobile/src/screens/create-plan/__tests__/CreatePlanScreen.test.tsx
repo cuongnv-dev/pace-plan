@@ -22,7 +22,7 @@ jest.mock('expo-router', () => {
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock } = { status: 'ready', data: null, reload: jest.fn() };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
 
-const READY = { status: 'ready', data: { vdot: 50, active: null, profile: null }, reload: jest.fn() };
+const READY = { status: 'ready', data: { vdot: 50, vdotHistory: [], active: null, profile: null }, reload: jest.fn() };
 const PENDING = { distanceM: 5000, durationS: 1157, date: '2026-12-01' };
 const daysFromNow = (n: number) => {
   const d = new Date();
@@ -128,6 +128,35 @@ describe('CreatePlanScreen', () => {
     setPendingResult(PENDING);
     await render(<CreatePlanScreen />);
     expect(screen.getByLabelText('Thời gian mục tiêu')).toBeOnTheScreen();
+  });
+
+  const REPLACES = 'Khi bạn lưu giáo án mới, nó sẽ thay giáo án hiện tại. Giáo án cũ hiện chưa xem lại được.';
+  it('with an active plan it says that the new one replaces it, wherever the form was opened from (A34)', async () => {
+    const view = await render(<CreatePlanScreen />);
+    expect(screen.queryByText(REPLACES)).toBeNull();
+    await view.unmount();
+    mockPlanData = { ...READY, data: { vdot: 50, active: { id: 5 }, profile: null } };
+    await render(<CreatePlanScreen />);
+    expect(screen.getByText(REPLACES)).toBeOnTheScreen();
+  });
+
+  it('a typed result that is not used is named with the VDOT that is, unless it is the saved one (A35)', async () => {
+    const NOT_USED = 'Giáo án dùng VDOT 50,0 đã lưu, không dùng kết quả vừa nhập. Muốn đổi, hãy vào Pace > Nhập kết quả mới.';
+    const saved = (result: object | null) => ({ ...READY, data: { ...READY.data, vdotHistory: [{ id: 1, vdot: 50, appliedOn: '2026-12-01', result }] } });
+    const shows = async () => {
+      const view = await render(<CreatePlanScreen />);
+      const text = screen.queryByText(NOT_USED);
+      await view.unmount();
+      return text !== null;
+    };
+    mockPlanData = saved(null);
+    expect(await shows()).toBe(false); // nothing was typed
+    setPendingResult(PENDING);
+    expect(await shows()).toBe(true);
+    mockPlanData = saved({ ...PENDING, durationS: 1200, id: 1, badConditions: false });
+    expect(await shows()).toBe(true);
+    mockPlanData = saved({ ...PENDING, id: 1, badConditions: false });
+    expect(await shows()).toBe(false);
   });
 
   it('no VDOT and no pending result: a notice with "Về Pace" in place of the form', async () => {

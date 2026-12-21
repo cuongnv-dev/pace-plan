@@ -55,6 +55,7 @@ const vi = {
     next: 'Tiếp tục',
     noVdot: 'Cần một kết quả chạy để tính pace cho giáo án. Nhập kết quả ở tab Pace trước nhé.',
     toPace: 'Về Pace',
+    savedVdotUsed: 'Giáo án dùng VDOT {{vdot}} đã lưu, không dùng kết quả vừa nhập. Muốn đổi, hãy vào Pace > Nhập kết quả mới.',
   },
   planChoice: {
     title: 'Chọn giáo án',
@@ -233,7 +234,7 @@ const vi = {
     goal: 'Mục tiêu',
     runs: '{{runs}} buổi mỗi tuần',
     newPlan: 'Tạo giáo án mới',
-    newPlanNote: 'Giáo án hiện tại sẽ được lưu trữ khi bạn lưu giáo án mới.',
+    newPlanNote: 'Khi bạn lưu giáo án mới, nó sẽ thay giáo án hiện tại. Giáo án cũ hiện chưa xem lại được.', // also on the goal step
     cancel: 'Hủy',
     help: 'Trợ giúp',
     legal: 'Pháp lý',
@@ -278,6 +279,7 @@ const vi = {
     resultRange: 'Nhập kết quả từ {{minKm}} km đến {{maxKm}} km',
     calculate: 'Tính',
     createPlan: 'Tạo giáo án',
+    signIn: 'Đã có tài khoản? Đăng nhập',
     vdotLabel: 'VDOT ước tính',
     zonesTitle: 'Pace theo vùng',
     resultAnnounce: 'VDOT ước tính {{vdot}}. Bảng pace ở bên dưới.',

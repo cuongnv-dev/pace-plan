@@ -1,4 +1,4 @@
-import { PLAN_WEEKS } from '@paceplan/core';
+import { formatOneDecimal, PLAN_WEEKS } from '@paceplan/core';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +11,7 @@ import { getPlanDraft, patchPlanDraft, resolveStart, type GoalValues } from '@/d
 import { useFormState } from '@/hooks/useFormState';
 import { toIsoDate } from '@/i18n/isoDate';
 
-import { readGoal, type GoalErrors } from './createPlan.logic';
+import { isSavedResult, readGoal, type GoalErrors } from './createPlan.logic';
 
 const DAYS_OUT = 126; // 18 weeks: the native length of the Basic, 2Q and Final 18 plans (D5c)
 const WEEKS = { raceTooSoon: PLAN_WEEKS.minDaysOut / 7, raceTooFar: PLAN_WEEKS.maxDaysOut / 7 } as const;
@@ -52,12 +52,20 @@ export function useCreatePlanScreen() {
     { value: 'FM', label: 'FM' },
   ];
   const ready = planData.status === 'ready';
-  const hasVdot = ready && resolveStart(planData.data?.vdot ?? null, getPendingResult()) !== null;
+  const { data } = planData;
+  const pending = getPendingResult();
+  const hasVdot = ready && resolveStart(data?.vdot ?? null, pending) !== null;
+  // What the runner may not expect of the plan they are about to make.
+  const notes = [
+    ...(data?.active ? [t('profileTab.newPlanNote')] : []),
+    ...(data?.vdot && pending && !isSavedResult(pending, data.vdotHistory[0]) ? [t('createPlan.savedVdotUsed', { vdot: formatOneDecimal(data.vdot) })] : []),
+  ];
   return {
     // Not ready yet: the screen shows loading or the retry instead of the form.
     status: planData.status === 'ready' ? null : planData.status,
     onRetry: planData.reload,
     hasVdot,
+    notes,
     onToPace: () => router.dismissTo('/pace'), // navigate would stack a second set of tabs
     form: {
       goalOptions,

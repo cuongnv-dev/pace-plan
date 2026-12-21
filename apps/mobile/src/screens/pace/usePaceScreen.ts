@@ -58,6 +58,7 @@ export function usePaceScreen() {
     canCalculate: valid,
     onCalculate,
     onCreatePlan,
+    signIn: session ? null : { label: t('pace.signIn'), onPress: () => router.navigate('/sign-in') }, // a returning runner needs no result first
     about: { label: PAGES.about.title, onPress: () => router.navigate('/page/about') },
     result: outcome && {
       vdot: formatOneDecimal(outcome.vdot),

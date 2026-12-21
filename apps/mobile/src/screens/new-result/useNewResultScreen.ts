@@ -9,6 +9,7 @@ import { useUnistyles } from 'react-native-unistyles';
 import { useSession } from '@/auth/SessionProvider';
 import { resultValues, useResultForm } from '@/components';
 import type { Write } from '@/data/failure';
+import { setPendingResult } from '@/data/pendingResult';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { correctVdot, removeVdot, saveVdot, type EnteredResult } from '@/data/vdotApi';
 import { useSave } from '@/hooks/useSave';
@@ -97,7 +98,9 @@ export function useNewResultScreen() {
       else tried.current = [...(tried.current ?? []), entered];
       return saved;
     };
-    if (await save(write)) router.dismissTo('/pace');
+    if (!(await save(write))) return;
+    setPendingResult(null); // a result from the calculator is no longer the last one entered
+    router.dismissTo('/pace');
   };
 
   return {

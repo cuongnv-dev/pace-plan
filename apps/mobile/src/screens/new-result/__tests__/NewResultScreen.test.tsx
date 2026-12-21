@@ -2,6 +2,7 @@ import { formatPace, pacesForVdot } from '@paceplan/core';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, ScrollView } from 'react-native';
 
+import { getPendingResult, setPendingResult } from '@/data/pendingResult';
 import { planData } from '@/data/testData';
 import type { VdotEntry } from '@/data/planApi';
 import { correctVdot, removeVdot, saveVdot } from '@/data/vdotApi';
@@ -207,6 +208,14 @@ describe('NewResultScreen: saving', () => {
     const order = [save, mockPlanData.reload, mockRouter.dismissTo].map((f) => (f as jest.Mock).mock.invocationCallOrder[0]);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(mockRouter.dismissTo.mock.calls).toEqual([['/pace']]);
+  });
+
+  it('once saved, an older result from the calculator is no longer the one last typed (A35)', async () => {
+    setPendingResult({ distanceM: 5000, durationS: 1500, date: day(-1) });
+    await calculate(T51_3);
+    expect(getPendingResult()).not.toBeNull();
+    await fireEvent.press(button(UPDATE));
+    expect(getPendingResult()).toBeNull();
   });
 
   it('counts one vdot_updated, only after the save worked', async () => {
