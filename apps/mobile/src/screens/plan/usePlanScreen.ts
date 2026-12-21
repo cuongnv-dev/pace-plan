@@ -25,7 +25,7 @@ export function usePlanScreen() {
   // The list and the week already scrolled to: a new plan or a reload mounts a new list, and a new week can begin while it is open.
   const scrolled = useRef<{ list: ScrollViewInstance; week: number }>(null);
   const active = data?.active ?? null;
-  const weeks = data && active ? planWeeks(active.plan, today, t, { runs: data.runs, sessionIds: active.sessionIds }) : [];
+  const weeks = data && active ? planWeeks(active.plan, today, t, { runs: data.runs, sessionIds: active.sessionIds, pastRaces: data.pastRaces }) : [];
 
   return {
     status: status === 'ready' ? null : status,

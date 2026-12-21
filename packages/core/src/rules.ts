@@ -410,5 +410,12 @@ export const FM_SUGGEST = {
 /** Screen names only: easy running around the fast part is a warm-up / cool-down below this, a plain easy run from it. [CHOSEN; owner 2026-12-17] */
 export const WARM_UP_BELOW_KM = 4;
 
-/** Apple Health sync (spec 7.6): two workouts are one run when they overlap by more than this share of the shorter one. [CHOSEN; owner 2026-12-19] */
-export const RUN_SYNC = { sameRunOverlap: 0.5 } as const;
+/** Apple Health sync (spec 7.6). [CHOSEN; dates below] */
+export const RUN_SYNC = {
+  /** Two workouts are one run when they overlap by more than this share of the shorter one. [CHOSEN; owner 2026-12-19] */
+  sameRunOverlap: 0.5,
+  /** Of two copies of one run, one with more than this many times the km of the other always stays. [CHOSEN 2026-12-21; "twice as long" is the owner's, the measure in km is not] */
+  longerCopy: 2,
+  /** A shorter run is never tied to a session by itself. [CHOSEN; owner 2026-12-21] */
+  minTiedM: 500,
+} as const;

@@ -216,12 +216,12 @@ describe('SessionScreen: "Buổi đã chạy"', () => {
   let stored: RunLog[];
 
   /** Runs on the first session's day; a write that works is in the data after the reload, as with the real server. */
-  const open = async (runs: Partial<RunLog>[]) => {
+  const open = async (runs: Partial<RunLog>[], tiedByApp: string[] = []) => {
     const plan = load();
     const [session, next] = plan.weeks.flatMap((w) => w.sessions);
     mockDate = session.date;
     stored = runs.map((r) => runLog({ date: session.date, ...r }));
-    const data = () => planData({ vdot: 50, runs: stored, active: { id: 1, input: fm, plan, sessionIds: { [session.date]: ID, [next.date]: 8 } } });
+    const data = () => planData({ vdot: 50, runs: stored, tiedByApp, active: { id: 1, input: fm, plan, sessionIds: { [session.date]: ID, [next.date]: 8 } } });
     mockPlanData = { status: 'ready', data: data(), reload: jest.fn(async () => void (mockPlanData = { ...mockPlanData, data: data() })) };
     link.mockImplementation(async (_userId, rows) => {
       stored = stored.map((r) => rows.find((x) => x.uuid === r.uuid) ?? r);
@@ -260,6 +260,34 @@ describe('SessionScreen: "Buổi đã chạy"', () => {
     expect(track).toHaveBeenCalledTimes(2);
   });
 
+  it('"Xem chi tiết" beside a run opens it and changes no answer, also while no choice is taken', async () => {
+    mockSyncing = true;
+    await open([{ uuid: 'a', distanceM: 8000, sessionId: ID }, { uuid: 'b', distanceM: 3000, startedAt: new Date(2026, 11, 16, 18, 5).toISOString() }]);
+    expect(screen.getAllByText('Xem chi tiết')).toHaveLength(2);
+    await fireEvent.press(screen.getByRole('link', { name: 'Xem chi tiết buổi chạy lúc 18:05' }));
+    expect(mockRouter.navigate.mock.calls).toEqual([['/run/b']]);
+    expect(link).not.toHaveBeenCalled();
+  });
+
+  it('a day without a session lists all its runs, those of an earlier plan too; a tap opens one (B46)', async () => {
+    const plan = load();
+    const days = new Set(plan.weeks.flatMap((w) => w.sessions).map((s) => s.date));
+    const rest = Array.from({ length: 14 }, (_, i) => `2027-01-${10 + i}`).find((d) => !days.has(d)) ?? '';
+    mockDate = rest;
+    mockSyncing = true; // nothing to choose here, so a sync closes nothing
+    const runs = [runLog({ uuid: 'a', date: rest, distanceM: 8000, sessionId: 999 }), runLog({ uuid: 'b', date: rest, distanceM: 3000 }), runLog({ uuid: 'c' })];
+    mockPlanData.data = planData({ vdot: 50, runs, active: { id: 1, input: fm, plan, sessionIds: { [plan.weeks[1].sessions[0].date]: 8 } } });
+    await render(<SessionScreen />);
+    expect(screen.getByRole('header', { name: 'Buổi chạy' })).toBeOnTheScreen();
+    expect(screen.getByText(formatDate(rest))).toBeOnTheScreen();
+    expect(screen.queryByText(EMPTY)).toBeNull();
+    expect(screen.queryByText('Xem chi tiết')).toBeNull();
+    expect(screen.getAllByRole('button')).toHaveLength(3); // the two runs and "Đóng"
+    await fireEvent.press(row(8));
+    expect(mockRouter.navigate.mock.calls).toEqual([['/run/a']]);
+    expect(link).not.toHaveBeenCalled();
+  });
+
   it('during a sync a tap does nothing: the sync may just have deleted the run', async () => {
     mockSyncing = true;
     const view = await open([{ uuid: 'a', distanceM: 8000 }]);
@@ -272,18 +300,31 @@ describe('SessionScreen: "Buổi đã chạy"', () => {
     expect(link).toHaveBeenCalledTimes(1);
   });
 
-  it("a run tied to another plan's session is not listed and not changed (spec 7.2)", async () => {
+  it("a run the runner picked for an earlier plan's session is listed and opens, but is not offered and not changed (spec 7.2)", async () => {
     await open([{ uuid: 'old', distanceM: 8000, sessionId: 999 }, { uuid: 'b', distanceM: 3000 }]);
-    expect(screen.queryByText(/^8 km/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /^8 km, / })).toBeNull();
+    const old = screen.getByLabelText(/^8 km, .*, Đã ghép với một bài tập của giáo án trước$/);
+    expect(within(old).getByText(/ Đã ghép với một bài tập của giáo án trước$/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getAllByText('Xem chi tiết')[0]);
+    expect(mockRouter.navigate.mock.calls).toEqual([['/run/old']]);
+    await fireEvent.press(old);
+    expect(link).not.toHaveBeenCalled();
     await fireEvent.press(row(3));
     expect(link).toHaveBeenCalledWith('u1', [{ ...stored[1], sessionId: ID }]);
   });
 
-  it.each([
-    ['no runs that day', []],
-    ["only a run of another plan's session", [{ sessionId: 999 }]],
-  ])('%s: no section', async (_n, runs) => {
-    await open(runs);
+  it("a run the app tied to an earlier plan's race says so and can be picked", async () => {
+    await open([{ uuid: 'race', distanceM: 21100, sessionId: 999 }], ['race']);
+    const race = screen.getByRole('button', { name: /^21,1 km, .*, Đã ghép với một bài tập của giáo án trước$/ });
+    expect(race.props.accessibilityState.selected).toBe(false);
+    expect(screen.getByText('Xem chi tiết')).toBeOnTheScreen();
+    await fireEvent.press(race);
+    expect(link).toHaveBeenCalledWith('u1', [{ ...runLog({ uuid: 'race', distanceM: 21100, date: mockDate }), sessionId: ID, freeRun: false }]);
+    expect(screen.getByRole('button', { name: /^21,1 km, .*, Đã ghép với buổi này$/ }).props.accessibilityState.selected).toBe(true);
+  });
+
+  it('no runs that day: no section', async () => {
+    await open([]);
     expect(screen.getByRole('header', { name: 'Buổi tập' })).toBeOnTheScreen();
     expect(title()).toBeNull();
   });

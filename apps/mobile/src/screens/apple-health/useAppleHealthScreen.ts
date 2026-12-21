@@ -32,7 +32,8 @@ export function useAppleHealthScreen() {
     if (today > last) return t('appleHealth.finished');
     // iOS never says that access was refused or taken away: it looks like no runs.
     if (!syncedAt || syncing || error) return null;
-    if (!data.runs.length) return t('appleHealth.noRuns', { date: formatDate(first) });
+    // The runs before that day, from the same week, were stored for an earlier plan.
+    if (!data.runs.some((r) => r.date >= first)) return t('appleHealth.noRuns', { date: formatDate(first) });
     return empty ? t('appleHealth.empty') : null;
   };
 

@@ -10,11 +10,11 @@ import { styles } from './DayRow.styles';
 
 export type DayRowProps = { day: PlanDayView; onOpenDay: (date: string) => void };
 
-/** One day of a week: a session opens its detail, a rest day does nothing. */
+/** One day of a week: one with a session or a run opens its detail, an empty one does nothing. */
 export function DayRow({ day, onOpenDay }: DayRowProps) {
   const { t } = useTranslation();
   const { theme } = useUnistyles(); // the symbol takes a color prop, not a style
-  const { date, weekday, isToday, outside, session, run, label } = day;
+  const { date, weekday, isToday, outside, session, run, tied, opens, label } = day;
   const content = (
     <>
       <View style={styles.weekday}>
@@ -36,7 +36,7 @@ export function DayRow({ day, onOpenDay }: DayRowProps) {
           {session ? <AppText variant="number">{session.km}</AppText> : null}
           {run ? (
             <View style={styles.run}>
-              <SymbolView name="checkmark" size={14} weight="bold" tintColor={theme.color.text} />
+              {tied ? <SymbolView name="checkmark" size={14} weight="bold" tintColor={theme.color.text} /> : null}
               <AppText variant="number">{run}</AppText>
             </View>
           ) : null}
@@ -44,7 +44,7 @@ export function DayRow({ day, onOpenDay }: DayRowProps) {
       </View>
     </>
   );
-  if (!session) {
+  if (!opens) {
     return (
       <View accessible accessibilityLabel={label} style={styles.row(false)}>
         {content}

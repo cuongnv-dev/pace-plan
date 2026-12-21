@@ -3,11 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppText, Button, Loading, ScreenHeader } from '@/components';
+import { AppText, Button, Loading, ScreenHeader, TextLink } from '@/components';
 
 import { AppleButton } from './components/AppleButton';
 import { GoogleButton } from './components/GoogleButton';
-import { TextLink } from './components/TextLink';
 import { styles } from './SignInScreen.styles';
 import { useSignInScreen } from './useSignInScreen';
 

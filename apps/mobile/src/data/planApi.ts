@@ -1,11 +1,11 @@
-import { matchSingleRuns, planDays, type IsoDate, type Plan, type PlanInput, type RaceResult, type RunLog } from '@paceplan/core';
+import { matchSingleRuns, mondayWeeks, type IsoDate, type Plan, type PlanInput, type RaceResult, type RunLog } from '@paceplan/core';
 
 import type { Json } from '@/auth/database.types';
 import { supabase } from '@/auth/supabase';
 import { toIsoDate } from '@/i18n/isoDate';
 
 import { failure, type DataError, type Write } from './failure';
-import { fromPlanRows, toPlanRows } from './planRows.logic';
+import { fromPlanRows, pastRaces, toPlanRows } from './planRows.logic';
 import { loadRuns } from './runsApi';
 import { saveVdot } from './vdotApi';
 
@@ -28,8 +28,12 @@ export type PlanData = {
   vdot: number | null;
   /** Newest first. */
   vdotHistory: VdotEntry[];
-  /** Synced runs from the active plan's first day, oldest first; empty without a plan. The only run of a session's day is tied to it here, not in the database. */
+  /** Synced runs from the Monday of the active plan's first week, oldest first; empty without a plan. The only run of a session's day is tied to it here, not in the database. */
   runs: RunLog[];
+  /** The ids of the runs tied here: the runner has not answered for them. */
+  tiedByApp: string[];
+  /** The race sessions run under earlier plans, by day: their runs are not in the week km. */
+  pastRaces: Record<IsoDate, number>;
   /** The id of each planned session by its day. */
   active: { id: number; input: PlanInput; plan: Plan; sessionIds: Record<IsoDate, number> } | null;
   profile: Profile | null;
@@ -70,26 +74,32 @@ export async function loadPlanData(): Promise<{ ok: true; data: PlanData } | { o
     weightKg: p.weight_kg,
     heightCm: p.height_cm,
   };
-  if (!plan.data) return { ok: true, data: { vdot: current, vdotHistory, runs: [], active: null, profile } };
+  if (!plan.data) return { ok: true, data: { vdot: current, vdotHistory, runs: [], tiedByApp: [], pastRaces: {}, active: null, profile } };
 
   const row = plan.data as unknown as Parameters<typeof fromPlanRows>[0] & {
     id: number;
   };
-  const [sessions, runs] = await Promise.all([
+  const [sessions, runs, races] = await Promise.all([
     supabase.from('planned_sessions').select('id, week_index, session_date, kind, steps').eq('plan_id', row.id),
-    loadRuns(planDays(fromPlanRows(row, [])).first), // the days need no sessions
+    loadRuns(mondayWeeks(fromPlanRows(row, []))[0].start), // the days need no sessions
+    supabase.from('planned_sessions').select('id, session_date, plans(today:input->>today)').eq('kind', 'race').order('plan_id'),
   ]);
   if (sessions.error) return failure(sessions);
   if (!runs.ok) return runs;
+  if (races.error) return failure(races);
   const rows = sessions.data as unknown as Parameters<typeof fromPlanRows>[1];
   const built = fromPlanRows(row, rows);
   const sessionIds: Record<IsoDate, number> = Object.fromEntries(sessions.data.map((x) => [x.session_date, x.id]));
+  const past = pastRaces(races.data);
+  const tied = matchSingleRuns({ ...sessionIds, ...past }, runs.runs); // the race of the plan before may be on this one's first day
   return {
     ok: true,
     data: {
       vdot: current,
       vdotHistory,
-      runs: matchSingleRuns(sessionIds, runs.runs),
+      runs: tied,
+      tiedByApp: tied.filter((r, i) => r.sessionId !== runs.runs[i].sessionId).map((r) => r.uuid),
+      pastRaces: past,
       active: { id: row.id, input: row.input, plan: built, sessionIds },
       profile,
     },

@@ -20,12 +20,13 @@ export function useTodayScreen() {
   const listKey = useListKey();
   const router = useRouter();
   const { status, data, reload } = usePlanData();
-  const { available, connection } = useHealthSync();
+  const { available, connection, error } = useHealthSync();
   const today = useToday();
   const onUpdate = useAppUpdate();
   const active = data?.active ?? null;
   const view = todayView(active?.plan ?? null, today);
 
+  const openHealth = () => router.navigate('/apple-health');
   const openDay = (date: IsoDate) => router.navigate(`/session/${date}`); // not push: a double tap must not open it twice
 
   const card = (session: Session, week: Week) => {
@@ -50,9 +51,10 @@ export function useTodayScreen() {
       view.kind === 'noPlan' ? t('today.noPlan') : view.kind === 'finished' ? t(connection === 'on' ? 'appleHealth.finished' : 'today.finished') : undefined,
     runs,
     card: view.kind === 'session' ? card(view.session, view.week) : view.kind === 'rest' ? card(view.next, view.week) : null,
-    week: data && active ? (planWeeks(active.plan, today, t, { runs: data.runs, sessionIds: active.sessionIds }).find((w) => w.isCurrent) ?? null) : null,
+    week: data && active ? (planWeeks(active.plan, today, t, { runs: data.runs, sessionIds: active.sessionIds, pastRaces: data.pastRaces }).find((w) => w.isCurrent) ?? null) : null,
     onOpenDay: openDay,
-    onConnectHealth: active && available && connection === 'none' ? () => router.navigate('/apple-health') : undefined,
+    onConnectHealth: active && available && connection === 'none' ? openHealth : undefined,
+    onSyncFailed: connection === 'on' && error ? openHealth : undefined,
     onCreatePlan: () => router.navigate('/create-plan'), // not push: a double tap must not open it twice
   };
 }
