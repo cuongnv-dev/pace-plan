@@ -64,8 +64,10 @@ export function useRunnerProfileScreen() {
   // Typing in another field (name, weight) keeps the block: hiding it would make the button jump.
   const blocks = !read || read.ok || isTyping('km', 'longest') ? [] : read.blocks;
 
-  // Opened without the goal step (or without a VDOT): back to the start of the flow.
-  const lost = !goal || (planData.status === 'ready' && !start);
+  // Opened without the goal step (or without a VDOT): back to the start of the flow. From a link, a kept draft may have
+  // the goal, but the saved personal fields are not there yet to fill in.
+  const [tooEarly] = useState(planData.status !== 'ready');
+  const lost = !goal || tooEarly || (planData.status === 'ready' && !start);
   useEffect(() => {
     if (lost) router.replace('/create-plan');
   }, [lost, router]);
@@ -109,7 +111,8 @@ export function useRunnerProfileScreen() {
     if (!latest.ok) return;
     keep(getValues());
     // Same answers as before: keep the FM plan chosen then. Other answers start from their own suggestion.
-    const { fmPlan, ...before } = getPlanDraft().input ?? {};
+    const { input, lastInput } = getPlanDraft();
+    const { fmPlan, ...before } = input ?? lastInput ?? {};
     const same = fmPlan && JSON.stringify(before) === JSON.stringify(latest.input);
     patchPlanDraft({ input: same ? { ...latest.input, fmPlan } : latest.input, personal: latest.personal, firstResult: start.firstResult });
     router.navigate(goal.goal === 'FM' ? '/create-plan/plans' : '/create-plan/generating');

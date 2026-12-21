@@ -3,7 +3,6 @@ import { AppState } from 'react-native';
 
 import { REQUEST_TIMEOUT_MS } from '@/auth/supabase';
 
-import { setPendingResult } from './pendingResult';
 import { loadPlanData, type PlanData } from './planApi';
 import { clearPlanDraft } from './planDraft';
 
@@ -97,7 +96,6 @@ export function PlanDataProvider({ userId, children }: { userId: string | null; 
       // The next account must not see this one's typed name and weight, nor its race result.
       setLoaded({ userId: null, state: LOADING });
       clearPlanDraft();
-      setPendingResult(null);
     };
   }, [userId]);
 

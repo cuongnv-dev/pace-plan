@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 
 import { useSession } from '@/auth/SessionProvider';
 import { PAGES } from '@/content/pages';
-import { setPendingResult } from '@/data/pendingResult';
 import { savePlan, saveProfile } from '@/data/planApi';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { clearPlanDraft, getPlanDraft, patchPlanDraft } from '@/data/planDraft';
@@ -75,7 +74,6 @@ export function usePlanReviewScreen() {
     }
     reloadOnLeave.settle();
     track('plan_created'); // before the reload, which can fail on its own
-    setPendingResult(null);
     clearPlanDraft();
     await reload({ saved: true });
     if (router.canDismiss()) router.dismissAll(); // swiping back from Today must not reopen the form

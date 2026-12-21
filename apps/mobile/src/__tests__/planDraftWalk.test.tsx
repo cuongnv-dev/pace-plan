@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, renderRouter, screen } from 'expo-router/testi
 import { Alert, AppState } from 'react-native';
 
 import { signInWithGoogle } from '@/auth/auth';
-import { onSessionForgotten, supabase } from '@/auth/supabase';
+import { onSessionForgotten, storedSession, supabase } from '@/auth/supabase';
 import { formatDuration } from '@/components';
 import { setPendingResult } from '@/data/pendingResult';
 import type { Profile } from '@/data/planApi';
@@ -688,6 +688,7 @@ async function begin(account: Account | null) {
   seedDatabase();
   user = account;
   m = { entered: null, typedGoal: null, typedAnswers: null, typedPersonal: {}, goal: null, answers: null, personal: null, fmPlan: null, picked: null, lostInput: null, saw: null, refused: [], arrived: '', choiceDay: '', infoLost: false, restarted: false, hits: new Set(), passed: [], saves: 0 };
+  jest.mocked(storedSession).mockImplementation(() => (user === null ? null : ({ user: { id: user } } as never))); // the draft is kept on the phone too
   jest.mocked(supabase.from).mockImplementation(from as never);
   jest.mocked(supabase.rpc).mockImplementation(rpc as never);
   jest.mocked(supabase.auth).onAuthStateChange.mockImplementation((cb) => {

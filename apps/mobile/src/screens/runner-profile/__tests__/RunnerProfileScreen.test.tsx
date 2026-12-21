@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { PlanInput } from '@paceplan/core';
 
-import { clearPlanDraft, patchPlanDraft, getPlanDraft } from '@/data/planDraft';
+import { clearPlanDraft, dropDraftPersonal, patchPlanDraft, getPlanDraft } from '@/data/planDraft';
 import { setPendingResult } from '@/data/pendingResult';
 
 import RunnerProfileScreen from '../RunnerProfileScreen';
@@ -241,6 +241,36 @@ describe('RunnerProfileScreen', () => {
     expect(screen.getByDisplayValue('Lan')).toBeOnTheScreen();
     expect(within(screen.getByLabelText(CONSISTENT)).getByRole('radio', { name: '4–5 tuần' })).toBeChecked();
     expect(within(screen.getByLabelText('Giới tính')).getByRole('radio', { name: 'Nữ' })).toBeChecked();
+  });
+
+  it('answers kept from before the app was killed come with the saved personal fields, and the same FM plan', async () => {
+    mockPlanData.data = { vdot: 50, active: null, profile: { displayName: 'Minh', birthYear: 1985, sex: 'male', weightKg: 70.5, heightCm: 175 } };
+    patchPlanDraft({ goal: goal('FM') });
+    const first = await render(<RunnerProfileScreen />);
+    await fireEvent.changeText(screen.getByLabelText(KM), '60');
+    await fireEvent.changeText(screen.getByLabelText(LONGEST_KM), '15');
+    await choose(FAST, 'Có');
+    await choose(CONSISTENT, 'Từ 6 tuần');
+    await next();
+    await first.unmount();
+    const { input } = getPlanDraft();
+    dropDraftPersonal();
+    const { goal: kept, profile } = getPlanDraft();
+    clearPlanDraft();
+    patchPlanDraft({ goal: kept, profile, lastInput: { ...(input as PlanInput), fmPlan: 'cycle4' } }); // what a start reads
+    await render(<RunnerProfileScreen />);
+    expect(screen.getByLabelText(KM)).toHaveDisplayValue('60');
+    expect(screen.getByLabelText('Tên')).toHaveDisplayValue('Minh');
+    await next();
+    expect(getPlanDraft().input).toEqual({ ...input, fmPlan: 'cycle4' });
+    expect(getPlanDraft().personal).toMatchObject({ displayName: 'Minh', weightKg: 70.5 });
+  });
+
+  it.each(['loading', 'error'])('opened from a link while the data is %s, it goes to the goal step: the saved personal fields are not there yet', async (status) => {
+    mockPlanData = { ...mockPlanData, status, data: null };
+    patchPlanDraft({ goal: goal('HM') });
+    await render(<RunnerProfileScreen />);
+    expect(mockRouter.replace).toHaveBeenCalledWith('/create-plan');
   });
 
   it('pre-fills the optional fields from the saved profile', async () => {

@@ -3,7 +3,7 @@ import type { TFunction } from 'i18next';
 
 import { RACES, type FormValues } from '@/components';
 import { formatFullDate } from '@/i18n/formatDate';
-import { fromIsoDate, toIsoDate } from '@/i18n/isoDate';
+import { readIsoDate } from '@/i18n/isoDate';
 
 function outcomeNote(update: VdotUpdate, correcting: boolean, t: TFunction): string | null {
   if (update.kind === 'raise' && update.capped) return t('newResult.capped', { points: VDOT_UPDATE.maxRaise });
@@ -48,10 +48,9 @@ export function proposalView(
 /** The form values a link gives; anything that is not a distance choice or a real ISO day is left out. */
 export function initialValues({ distance, date }: { distance?: string | string[]; date?: string | string[] }): Partial<FormValues> {
   const choice = [...RACES, 'custom' as const].find((d) => d === distance);
-  // A parameter given twice comes as a list.
-  const day = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? fromIsoDate(date) : null;
+  const day = readIsoDate(date); // a parameter given twice comes as a list
   return {
     ...(choice && { distance: choice }),
-    ...(day && toIsoDate(day) === date && { date: day }), // "2026-02-30" reads back as another day
+    ...(day && { date: day }),
   };
 }

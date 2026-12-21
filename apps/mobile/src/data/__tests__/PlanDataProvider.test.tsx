@@ -2,6 +2,8 @@ import { act, render, renderHook, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { AppState, Text, type AppStateStatus } from 'react-native';
 
+import { storedSession } from '@/auth/supabase';
+
 import { getPendingResult, setPendingResult } from '../pendingResult';
 import { getPlanDraft, patchPlanDraft } from '../planDraft';
 import { loadPlanData } from '../planApi';
@@ -333,6 +335,17 @@ describe('usePlanData', () => {
       await view.rerender(tree('a'));
       await act(async () => finish(ready(45)));
       expect(screen.getByText('loading undefined')).toBeTruthy();
+    });
+
+    it('a kept draft leaves the phone on sign-out (D8)', async () => {
+      load.mockResolvedValue(ready(45));
+      jest.mocked(storedSession).mockReturnValue({ user: { id: 'a' } } as never);
+      const view = await render(tree('a'));
+      patchPlanDraft({ goal: { goal: 'HM', raceDate: new Date(2027, 3, 21), goalTime: '1:45:00' } });
+      expect(localStorage.getItem('planDraft')).toContain('1:45:00');
+      jest.mocked(storedSession).mockReturnValue(null);
+      await view.rerender(tree(null));
+      expect(localStorage.getItem('planDraft')).toBeNull();
     });
 
     it('forgets the pending race result on sign-out, but keeps it through sign-in (D4c)', async () => {
