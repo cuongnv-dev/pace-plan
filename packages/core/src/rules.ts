@@ -43,9 +43,10 @@ export const M_SLOWER_S_PER_KM: readonly (readonly [number, number])[] = [[30, 1
 
 /**
  * R = I − gap × 2.5 (gap in s per 400 m). The book states a 6 s rule near VDOT 60, 7 s near 50, 8 s near 40 (p136);
- * its table keeps ~8.4 s up to VDOT 47 and drops to ~6 s by 52. [DANIELS p136 + Table 5.2 fit 2026-12-14, max error 1.7 s/km]
+ * its table opens to ~8.9 s by VDOT 38, drops to ~6 s by 52 and is a little wider again near 74.
+ * [DANIELS p136 + Table 5.2 fit 2026-12-21, max error 1.7 s/km over all 56 rows, each at its longest printed distance]
  */
-export const R_GAP_S_PER_400M: readonly (readonly [number, number])[] = [[30, 8.4], [47, 8.4], [52, 6.2], [85, 6.2]];
+export const R_GAP_S_PER_400M: readonly (readonly [number, number])[] = [[30, 7.7], [38, 8.9], [47, 8.6], [52, 5.9], [74, 6.8], [85, 6.2]];
 
 /** Result age: up to 6 weeks normal, 6–12 weeks warn, older = stale. [CHOSEN] spec 7.2 */
 export const RESULT_AGE = {
