@@ -1,6 +1,7 @@
 import { Stack, ThemeProvider } from 'expo-router';
 
 import { SessionProvider, useSession } from '@/auth/SessionProvider';
+import { StatusBarBackground } from '@/components';
 import { HealthSyncProvider } from '@/data/HealthSyncProvider';
 import { PlanDataProvider } from '@/data/PlanDataProvider';
 import { navigationTheme } from '@/theme/navigationTheme';
@@ -43,6 +44,7 @@ export default function RootLayout() {
     <SessionProvider>
       <ThemeProvider value={navigationTheme}>
         <Routes />
+        <StatusBarBackground />
       </ThemeProvider>
     </SessionProvider>
   );

@@ -20,16 +20,17 @@ The owner's reference screens decide the look. `MASTER.md` (ui-ux-pro-max) is ke
 | Mode | Dark only (`userInterfaceStyle: "dark"`, one Unistyles theme) | Owner choice; all references are dark |
 | Brand color | Lime `accent`, black `onAccent` | Owner choice; red rejected |
 | Fonts | Bai Jamjuree (Regular, SemiBold, Bold) for text, embedded with the `expo-font` config plugin; DIN Condensed Bold (ships with iOS) for big numbers and units only | Owner picked Bai Jamjuree from a side-by-side trial with SF Pro, Space Mono (Vietnamese marks fall back) and Noto Sans; DIN may lack Vietnamese marks, so never for words |
-| Zones | One distinct hue each, letter always shown: E cyan, M purple, T yellow, I orange, R pink | Tell zones apart; no lime (brand) or red (danger) |
+| Zones | One distinct hue each, letter always shown (`ZoneBadge`, also in the week strip and the plan rows): E cyan, M purple, T yellow, I orange, R pink. The race has no zone: a checkered flag on white | Tell zones apart; no lime (brand) or red (danger) |
 | Danger | Coral red, always with text | Errors |
 | Warning | Yellow, same family as zone T, always with its text and never inside a zone row | No free hue left; accepted overlap |
 | Selection | Lime pill with black text; a large card (plan choice) gets a 2pt lime border and a filled radio mark | Not shown by weight alone |
 | Action buttons | Every screen action button (primary, and secondary when present) is full width and pinned at the bottom, above the home indicator / tab bar, outside the scroll view; content scrolls behind it and the keyboard pushes it up, right above the keys (`ActionBar`). A form's button is disabled until the form is valid; a field shows its error 1 s after the last key, a date or chip at once, an unanswered question shows none (owner 2026-12-16). Exception: the update banner on Today keeps its small grey button in the banner (owner 2026-12-20) | Owner rule, as in the reference screens; reachable with the thumb, always visible |
-| Dynamic Type | All text grows at most 1.5x (`maxFontScale` in `themes.ts`, applied in `AppText`/`TextField`/`ZoneBadge`); native SwiftUI views use `dynamicTypeSize({ max: 'xxxLarge' })`. From 1.3x, side-by-side rows (`ListRow`, date row) stack: label above, value below | Owner 2026-12-11: layouts are checked up to one size only; a lower cap would take larger text from users who only raised it a little |
+| Dynamic Type | All text grows at most 1.5x (`maxFontScale` in `themes.ts`, applied in `AppText`/`TextField`/`ZoneBadge`); native SwiftUI views use `dynamicTypeSize({ max: 'xxxLarge' })`. From 1.3x, or on a screen narrower than 360 pt (`narrowScreen`: Display Zoom on a small iPhone is 320 pt) at any text size, side-by-side rows (`ListRow`, date row, plan row, run row) stack: label above, value below | Owner 2026-12-11: layouts are checked up to one size only; a lower cap would take larger text from users who only raised it a little |
+| System bars | iOS 26 and later draw the tab bar (glass) and the blur under the status bar themselves: leave them. Before that, the app gives the tab bar the `surface` color with `textMuted` labels, and puts the `bg` color under the status bar (`systemDrawsBars`) | Scrolled text showed through both bars on iOS 18 |
 
 ## 3. Components (`apps/mobile/src/components`)
 
-`AppText` (variants title, headline, body, caption, number, display, unit; tones muted, accent, danger, warning, link, onAccent), `Button` (primary lime, secondary grey, danger for destructive actions; `loading` shows a spinner while its request runs), `Loading` (spinner with a label), `StatusView` (a screen that loads or failed), `ActionBar` (the pinned buttons), `ChipGroup` (pick one: distance, difficulty), `TextField` (label, hint, error, focus outline), `ZoneBadge`, `ScreenHeader`, `Section` + `ListRow` (grouped list), `StatValue` (number + unit + label), `Checkbox` (a labelled tick box, role checkbox), `PersonalFields` (the personal-data fields shared by the plan profile and the Profile tab), `TextLink` (an underlined link with a 44 pt touch area).
+`AppText` (variants title, headline, body, caption, number, display, unit; tones muted, accent, danger, warning, link, onAccent), `Button` (primary lime, secondary grey, danger for destructive actions; `loading` shows a spinner while its request runs), `Loading` (spinner with a label), `StatusView` (a screen that loads or failed), `ActionBar` (the pinned buttons), `ChipGroup` (pick one: distance, difficulty), `TextField` (label, hint, error, focus outline), `FormScrollView` (the scroll view of every form: keeps the focused field and its hint above the buttons), `ZoneBadge` (zone letter, or the race flag), `StatusBarBackground` (once, in the root layout), `ScreenHeader`, `Section` + `ListRow` (grouped list), `StatValue` (number + unit + label), `Checkbox` (a labelled tick box, role checkbox), `PersonalFields` (the personal-data fields shared by the plan profile and the Profile tab), `TextLink` (an underlined link with a 44 pt touch area).
 
 Backlog until a screen needs them: iOS-style segmented control (km / miles), link button, zone bar with percentage, week strip, charts.
 
@@ -44,9 +45,10 @@ Backlog until a screen needs them: iOS-style segmented control (km / miles), lin
 
 - [ ] Only tokens and core components; no hex in UI files (ESLint).
 - [ ] Text contrast ≥ 4.5:1, outlines and controls ≥ 3:1 (`themes.test.ts` covers every text pair and the input outline).
-- [ ] Touch targets ≥ 44pt; pressed and disabled states visible.
+- [ ] Touch targets ≥ 44pt (exception: the days of the week strip below 360 pt, where seven cannot each be 44 pt wide inside the margins; they are 41 pt wide at 320 pt and stay over 44 pt high); pressed and disabled states visible.
 - [ ] Action buttons pinned at the bottom, outside the scroll view, still visible with the keyboard open.
 - [ ] Zone letter shown next to every zone color.
+- [ ] Side-by-side rows stack below 360 pt.
 - [ ] Loading, empty and error states.
 - [ ] Dynamic Type at ~130% (xxxLarge) and at the 1.5x cap (any AX size) does not clip; Vietnamese marks not cut.
 - [ ] VoiceOver reads each row and stat as one phrase; errors are announced.

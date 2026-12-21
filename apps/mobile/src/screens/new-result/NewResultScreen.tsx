@@ -1,8 +1,8 @@
 import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, View } from 'react-native';
 
-import { ActionBar, AppText, Button, Checkbox, FieldError, ResultForm, ScreenHeader, StatusView, ZoneTable } from '@/components';
+import { ActionBar, AppText, Button, Checkbox, FieldError, FormScrollView, ResultForm, ScreenHeader, StatusView, ZoneTable } from '@/components';
 
 import { styles } from './NewResultScreen.styles';
 import { useNewResultScreen } from './useNewResultScreen';
@@ -25,7 +25,7 @@ export default function NewResultScreen() {
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       {/* Leaving mid-save would hide whether the VDOT changed. */}
       <Stack.Screen options={{ gestureEnabled: !saving }} />
-      <ScrollView ref={scrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+      <FormScrollView ref={scrollRef} contentContainerStyle={styles.content}>
         <ScreenHeader title={t(editing ? 'newResult.editTitle' : 'newResult.title')} />
         <View style={styles.form} pointerEvents={saving ? 'none' : 'auto'}>
           <ResultForm form={form} />
@@ -43,7 +43,7 @@ export default function NewResultScreen() {
             <ZoneTable paces={proposal.paces} />
           </View>
         ) : null}
-      </ScrollView>
+      </FormScrollView>
       <ActionBar>
         {error ? <FieldError text={error} /> : null}
         {proposal ? (

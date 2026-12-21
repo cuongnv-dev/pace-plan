@@ -17,15 +17,15 @@ export function DayRow({ day, onOpenDay }: DayRowProps) {
   const { date, weekday, isToday, outside, session, run, tied, opens, label } = day;
   const content = (
     <>
-      <View style={styles.weekday}>
+      <View style={styles.date}>
         <AppText variant="caption" tone="muted">
           {weekday}
         </AppText>
-      </View>
-      <View style={styles.day(isToday)}>
-        <AppText variant="number" tone={isToday ? 'onAccent' : outside ? 'muted' : undefined}>
-          {day.day}
-        </AppText>
+        <View style={styles.day(isToday)}>
+          <AppText variant="number" tone={isToday ? 'onAccent' : outside ? 'muted' : undefined}>
+            {day.day}
+          </AppText>
+        </View>
       </View>
       {/* A rest day keeps the space, so the titles line up. */}
       <View style={styles.badge}>{session ? <ZoneBadge zone={session.zone} /> : null}</View>

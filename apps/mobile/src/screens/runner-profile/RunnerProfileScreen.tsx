@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, View } from 'react-native';
 
-import { ActionBar, AppText, Button, ChipGroup, FieldError, PersonalFields, ScreenHeader, StatusView, TextField } from '@/components';
+import { ActionBar, AppText, Button, ChipGroup, FieldError, FormScrollView, PersonalFields, ScreenHeader, StatusView, TextField } from '@/components';
 
 import { styles } from './RunnerProfileScreen.styles';
 import { useRunnerProfileScreen } from './useRunnerProfileScreen';
@@ -18,7 +18,7 @@ export default function RunnerProfileScreen() {
   }
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+      <FormScrollView contentContainerStyle={styles.content}>
         <ScreenHeader title={t('profile.title')} />
         <TextField label={t('profile.km')} error={form.kmError} value={form.km} onChangeText={form.onKmChange} keyboardType="decimal-pad" />
         <View style={styles.group}>
@@ -45,7 +45,7 @@ export default function RunnerProfileScreen() {
         />
         <AppText variant="headline">{t('profile.optional')}</AppText>
         <PersonalFields form={personalForm} />
-      </ScrollView>
+      </FormScrollView>
       <ActionBar>
         {blockTexts.map((text) => (
           <FieldError key={text} text={text} />
