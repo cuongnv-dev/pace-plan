@@ -9,6 +9,8 @@ const result = { distanceM: 5000, durationS: 1157, date: '2026-12-01' };
 const NETWORK = { data: null, error: { message: 'FetchError: Network request failed', code: '' }, status: 0 };
 const entry: VdotEntry = { id: 3, vdot: 50, appliedOn: '2026-12-10', result: { ...result, id: 7, badConditions: false } };
 
+const REPEATED = { error: { message: 'duplicate key', code: '23505' }, status: 409 };
+
 beforeEach(() => jest.clearAllMocks());
 
 describe('saveVdot', () => {
@@ -22,7 +24,9 @@ describe('saveVdot', () => {
     return queries;
   };
   const ROW = { distance_m: 5000, duration_s: 1157, result_date: '2026-12-01', source: 'pace', bad_conditions: true };
-  const ENTRY = ['insert', [{ user_id: 'u1', vdot: 52, result_id: 7 }]];
+  const ENTRY = ['insert', [{ user_id: 'u1', vdot: 52, result_id: 7, applied_on: '2026-12-17' }]];
+  beforeEach(() => jest.useFakeTimers({ now: new Date('2026-12-16T18:30:00Z') })); // already the 17th for the runner (+07)
+  afterEach(() => jest.useRealTimers());
 
   it('inserts the result, then the entry that points at it', async () => {
     const { results, vdots } = answers([{}, { data: { id: 7 } }]);
@@ -45,9 +49,27 @@ describe('saveVdot', () => {
     expect(db.from.mock.calls).toEqual([['results']]);
   });
 
+  it('another request stored the result since the lookup: it is read again, and gets its entry if it has none', async () => {
+    const { vdots } = answers([{}, REPEATED, { data: { id: 7, vdot_history: [] } }]);
+    expect(await saveVdot(args)).toEqual({ ok: true });
+    expect(vdots.calls).toEqual([ENTRY]);
+  });
+
+  it('another request stored the result and its entry since the lookup: nothing more is written', async () => {
+    answers([{}, REPEATED, { data: { id: 7, vdot_history: [{ id: 3 }] } }]);
+    expect(await saveVdot(args)).toEqual({ ok: true });
+    expect(db.from.mock.calls).toEqual([['results'], ['results'], ['results']]);
+  });
+
+  it('another request stored the entry of this result first: that is a saved result', async () => {
+    answers([{ data: { id: 7, vdot_history: [] } }], REPEATED);
+    expect(await saveVdot(args)).toEqual({ ok: true });
+  });
+
   it.each<[string, Parameters<typeof answers>, string, number]>([
     ['the lookup', [[NETWORK]], 'network', 1],
     ['the result', [[{}, { error: { message: 'denied', code: '42501' }, status: 403 }]], 'failed', 2],
+    ['the second lookup', [[{}, REPEATED, NETWORK]], 'network', 3],
     ['the entry', [[{}, { data: { id: 7 } }], NETWORK], 'network', 3],
   ])('%s failing stops there', async (_name, given, error, calls) => {
     answers(...given);
@@ -60,7 +82,7 @@ describe('correctVdot', () => {
   const next = { result: { distanceM: 10000, durationS: 2400, date: '2026-12-09' }, badConditions: false, vdot: 50.4 };
 
   it('updates the VDOT, then the result, and never applied_at nor inserts', async () => {
-    const results = fakeQuery({});
+    const results = fakeQuery({ data: [{ id: 7 }] });
     const vdots = fakeQuery({ data: [{ id: 3 }] });
     db.from.mockImplementation(((t: string) => (t === 'results' ? results : vdots)) as never);
     expect(await correctVdot(entry, next)).toEqual({ ok: true });
@@ -68,6 +90,7 @@ describe('correctVdot', () => {
     expect(results.calls).toEqual([
       ['update', [{ distance_m: 10000, duration_s: 2400, result_date: '2026-12-09', bad_conditions: false }]],
       ['eq', ['id', 7]],
+      ['select', ['id']],
     ]);
     expect(vdots.calls).toEqual([['update', [{ vdot: 50.4 }]], ['eq', ['id', 3]], ['select', ['id']]]);
   });
@@ -84,21 +107,81 @@ describe('correctVdot', () => {
   });
 });
 
+/** Answers the requests in order, and gives each back as `table.method` with its query. */
+const inOrder = (...given: Parameters<typeof fakeQuery>[0][]) => {
+  const sent: [string, ReturnType<typeof fakeQuery>][] = [];
+  db.from.mockImplementation(((t: string) => {
+    const q = fakeQuery(given[sent.length]);
+    sent.push([t, q]);
+    return q;
+  }) as never);
+  return { sent, names: () => sent.map(([t, q]) => `${t}.${q.calls[0][0]}`) };
+};
+
+describe('correctVdot to a result that is stored already', () => {
+  const next = { result: { distanceM: 10000, durationS: 2400, date: '2026-12-09' }, badConditions: false, vdot: 50.4 };
+  const VDOT = { data: [{ id: 3 }] };
+
+  it('points the entry to that result and deletes the one it left', async () => {
+    const { sent, names } = inOrder(VDOT, REPEATED, { data: { id: 9, vdot_history: [] } }, {}, { data: [] }, {});
+    expect(await correctVdot(entry, next)).toEqual({ ok: true });
+    expect(names()).toEqual(['vdot_history.update', 'results.update', 'results.select', 'vdot_history.update', 'vdot_history.select', 'results.delete']);
+    expect(sent[2][1].calls).toContainEqual(['match', [{ distance_m: 10000, duration_s: 2400, result_date: '2026-12-09', source: 'pace', bad_conditions: false }]]);
+    expect(sent[3][1].calls).toEqual([['update', [{ result_id: 9 }]], ['eq', ['id', 3]]]);
+    expect(sent[5][1].calls).toEqual([['delete', []], ['eq', ['id', 7]]]);
+  });
+
+  it('keeps the result it left when an entry points to it', async () => {
+    const { names } = inOrder(VDOT, REPEATED, { data: { id: 9, vdot_history: [] } }, {}, { data: [{ id: 4 }] });
+    expect(await correctVdot(entry, next)).toEqual({ ok: true });
+    expect(names()).not.toContain('results.delete');
+  });
+
+  it('removes the entry when another one counts that result', async () => {
+    const { sent, names } = inOrder(VDOT, REPEATED, { data: { id: 9, vdot_history: [{ id: 4 }] } }, {}, { data: [] }, {});
+    expect(await correctVdot(entry, next)).toEqual({ ok: true });
+    expect(names()).toEqual(['vdot_history.update', 'results.update', 'results.select', 'vdot_history.delete', 'vdot_history.select', 'results.delete']);
+    expect(sent[3][1].calls).toContainEqual(['eq', ['id', 3]]);
+    expect(sent[5][1].calls).toContainEqual(['eq', ['id', 7]]);
+  });
+
+  it('another phone made the same correction first: its result is gone, and there is nothing left to do', async () => {
+    const { names } = inOrder(VDOT, { data: [] }, { data: { id: 9, vdot_history: [{ id: 3 }] } }, { data: [] }, {});
+    expect(await correctVdot(entry, next)).toEqual({ ok: true });
+    expect(names()).not.toContain('vdot_history.delete');
+  });
+
+  it.each<[string, Parameters<typeof inOrder>, string]>([
+    ['its result is gone and the new one is stored nowhere', [VDOT, { data: [] }, {}], 'failed'],
+    ['the lookup has no network', [VDOT, REPEATED, NETWORK], 'network'],
+    ['the entry cannot be moved', [VDOT, REPEATED, { data: { id: 9, vdot_history: [] } }, NETWORK], 'network'],
+  ])('%s: not saved, and nothing is deleted', async (_name, given, error) => {
+    const { names } = inOrder(...given);
+    expect(await correctVdot(entry, next)).toEqual({ ok: false, error });
+    expect(names().filter((n) => n.endsWith('.delete'))).toEqual([]);
+  });
+});
+
 describe('removeVdot', () => {
   it('deletes the entry before its result', async () => {
-    const order: string[] = [];
-    db.from.mockImplementation(((t: string) => {
-      order.push(t);
-      return fakeQuery({});
-    }) as never);
+    const { names } = inOrder({}, { data: [] }, {});
     expect(await removeVdot(entry)).toEqual({ ok: true });
-    expect(order).toEqual(['vdot_history', 'results']);
+    expect(names()).toEqual(['vdot_history.delete', 'vdot_history.select', 'results.delete']);
+  });
+
+  it.each([
+    ['another entry points to it', { data: [{ id: 4 }] }],
+    ['nobody can tell', NETWORK],
+  ])('keeps the result when %s', async (_name, used) => {
+    const { names } = inOrder({}, used);
+    expect(await removeVdot(entry)).toEqual({ ok: true });
+    expect(names()).toEqual(['vdot_history.delete', 'vdot_history.select']);
   });
 
   it('is done once the entry is gone, even if its result stays', async () => {
-    db.from.mockImplementation(((t: string) => fakeQuery(t === 'results' ? NETWORK : {})) as never);
+    const { names } = inOrder({}, { data: [] }, NETWORK);
     expect(await removeVdot(entry)).toEqual({ ok: true });
-    expect(db.from.mock.calls).toEqual([['vdot_history'], ['results']]);
+    expect(names().at(-1)).toBe('results.delete');
   });
 
   it('status 0 is a network error', async () => {

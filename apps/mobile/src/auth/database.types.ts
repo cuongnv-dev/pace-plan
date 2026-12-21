@@ -87,14 +87,14 @@ isOneToOne: false
                   ]
                 },"run_logs": {
                   Row: {
-                    "avg_hr": number | null,"bad_conditions": boolean,"created_at": string,"distance_m": number,"duration_s": number,"feel": string | null,"free_run": boolean,"health_uuid": string,"id": number,"notes": string | null,"run_date": string,"session_id": number | null,"started_at": string,"updated_at": string,"user_id": string
+                    "avg_hr": number | null,"bad_conditions": boolean,"created_at": string,"distance_m": number,"duration_s": number,"ended_at": string | null,"feel": string | null,"free_run": boolean,"health_uuid": string,"id": number,"notes": string | null,"run_date": string,"session_id": number | null,"started_at": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avg_hr"?: number | null,"bad_conditions"?: boolean,"created_at"?: string,"distance_m": number,"duration_s": number,"feel"?: string | null,"free_run"?: boolean,"health_uuid": string,"id"?: never,"notes"?: string | null,"run_date": string,"session_id"?: number | null,"started_at": string,"updated_at"?: string,"user_id": string
+                    "avg_hr"?: number | null,"bad_conditions"?: boolean,"created_at"?: string,"distance_m": number,"duration_s": number,"ended_at"?: string | null,"feel"?: string | null,"free_run"?: boolean,"health_uuid": string,"id"?: never,"notes"?: string | null,"run_date": string,"session_id"?: number | null,"started_at": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "avg_hr"?: number | null,"bad_conditions"?: boolean,"created_at"?: string,"distance_m"?: number,"duration_s"?: number,"feel"?: string | null,"free_run"?: boolean,"health_uuid"?: string,"id"?: never,"notes"?: string | null,"run_date"?: string,"session_id"?: number | null,"started_at"?: string,"updated_at"?: string,"user_id"?: string
+                    "avg_hr"?: number | null,"bad_conditions"?: boolean,"created_at"?: string,"distance_m"?: number,"duration_s"?: number,"ended_at"?: string | null,"feel"?: string | null,"free_run"?: boolean,"health_uuid"?: string,"id"?: never,"notes"?: string | null,"run_date"?: string,"session_id"?: number | null,"started_at"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -107,14 +107,14 @@ isOneToOne: false
                   ]
                 },"vdot_history": {
                   Row: {
-                    "applied_at": string,"created_at": string,"id": number,"result_id": number | null,"user_id": string,"vdot": number
+                    "applied_at": string,"applied_on": string | null,"created_at": string,"id": number,"result_id": number | null,"user_id": string,"vdot": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "applied_at"?: string,"created_at"?: string,"id"?: never,"result_id"?: number | null,"user_id": string,"vdot": number
+                    "applied_at"?: string,"applied_on"?: string | null,"created_at"?: string,"id"?: never,"result_id"?: number | null,"user_id": string,"vdot": number
                   }
                   Update: {
-                    "applied_at"?: string,"created_at"?: string,"id"?: never,"result_id"?: number | null,"user_id"?: string,"vdot"?: number
+                    "applied_at"?: string,"applied_on"?: string | null,"created_at"?: string,"id"?: never,"result_id"?: number | null,"user_id"?: string,"vdot"?: number
                   }
                   Relationships: [
                     {

@@ -208,7 +208,9 @@ Owner 2026-12-17:
 - The first VDOT counts as a change: a higher one waits 3 weeks after it. A lower one never waits.
 - A result more than 12 weeks old, or not run after the result behind the current VDOT, cannot change the VDOT. So a result cut at +2 cannot be used again.
 - Only a result that changes the VDOT is saved. The illness question is one line of text; no answer is stored.
-- **Correction:** the newest VDOT entry can be corrected. The rules run again from the entry before it, on the day the wrong one was applied; the entry is replaced, or removed when the corrected result would not have changed the VDOT. The first entry takes the corrected VDOT directly.
+- **Correction:** the newest VDOT entry can be corrected. The rules run again from the entry before it, on the day the wrong one was applied; the entry is replaced, or removed when the corrected result would not have changed the VDOT. The first entry takes the corrected VDOT directly. When another entry already counts the corrected result (saved on a second phone), the corrected entry is removed.
+- The day a VDOT applies is the runner's calendar day when they confirm it. It is stored, so a flight to another time zone does not move it.
+- The same result counts once, however often or from however many phones it is saved.
 
 The user always confirms. A session uses the latest VDOT applied on or before its date, or the first one if there is none: past sessions keep their paces, today's and later ones change. Training-block offsets (7.3) keep applying on top of it. There is no heat-correction formula (backlog).
 

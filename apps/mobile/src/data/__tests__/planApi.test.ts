@@ -135,16 +135,20 @@ describe('loadPlanData', () => {
   it('maps VDOT entries with and without a result, newest first, to the runner\'s local day (Review Focus 5)', async () => {
     const vdots = fakeQuery({
       data: [
-        { id: 2, vdot: 52, applied_at: '2026-12-16T18:30:00Z', results: { id: 9, distance_m: 10000, duration_s: 2400, result_date: '2026-12-10', bad_conditions: true } },
-        { id: 1, vdot: 50, applied_at: '2026-11-01T03:00:00Z', results: null },
+        // Confirmed on the evening of the 16th in New York, already the 17th here: the stored day counts.
+        { id: 3, vdot: 53, applied_at: '2026-12-17T03:00:00Z', applied_on: '2026-12-16', results: null },
+        // Written by an app that did not store the day.
+        { id: 2, vdot: 52, applied_at: '2026-12-16T18:30:00Z', applied_on: null, results: { id: 9, distance_m: 10000, duration_s: 2400, result_date: '2026-12-10', bad_conditions: true } },
+        { id: 1, vdot: 50, applied_at: '2026-11-01T03:00:00Z', applied_on: null, results: null },
       ],
     });
     db.from.mockImplementation(((t: string) => (t === 'vdot_history' ? vdots : fakeQuery({ data: null }))) as never);
     expect(await loadPlanData()).toEqual({
       ok: true,
       data: {
-        vdot: 52,
+        vdot: 53,
         vdotHistory: [
+          { id: 3, vdot: 53, appliedOn: '2026-12-16', result: null },
           { id: 2, vdot: 52, appliedOn: '2026-12-17', result: { id: 9, distanceM: 10000, durationS: 2400, date: '2026-12-10', badConditions: true } },
           { id: 1, vdot: 50, appliedOn: '2026-11-01', result: null },
         ],
@@ -153,7 +157,7 @@ describe('loadPlanData', () => {
         profile: null,
       },
     });
-    expect(vdots.calls).toContainEqual(['select', ['id, vdot, applied_at, results(id, distance_m, duration_s, result_date, bad_conditions)']]);
+    expect(vdots.calls).toContainEqual(['select', ['id, vdot, applied_at, applied_on, results(id, distance_m, duration_s, result_date, bad_conditions)']]);
   });
 
   it('reads the VDOT history, the active plan with its sessions, and the profile; the only run of a session day is tied to it', async () => {
@@ -189,7 +193,10 @@ describe('loadPlanData', () => {
     expect(runRows.calls).toContainEqual(['gte', ['run_date', planDays(plan).first]]);
     expect(runRows.calls).toContainEqual(['order', ['started_at', { ascending: true }]]);
     expect(sessions.calls).toContainEqual(['select', ['id, week_index, session_date, kind, steps']]);
-    expect(vdots.calls).toContainEqual(['order', ['applied_at', { ascending: false }]]);
+    expect(vdots.calls.filter(([m]) => m === 'order')).toEqual([
+      ['order', ['applied_at', { ascending: false }]],
+      ['order', ['id', { ascending: false }]],
+    ]);
     expect(plans.calls).toContainEqual(['eq', ['status', 'active']]);
     expect(sessions.calls).toContainEqual(['eq', ['plan_id', 5]]);
   });
