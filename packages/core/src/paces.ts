@@ -1,5 +1,5 @@
 import { RACE_DISTANCE_M } from './distances';
-import { E_FRACTION_CURVES, M_SLOWER_S_PER_KM, R_GAP_S_PER_400M, ZONE_FRACTIONS } from './rules';
+import { E_FRACTION_CURVES, I_SLOWER_S_PER_KM, M_SLOWER_S_PER_KM, R_GAP_S_PER_400M, ZONE_FRACTIONS } from './rules';
 import { raceTimeForVdot, velocityAtVo2 } from './vdot';
 
 /** Training paces in s/km, unrounded. E is a range: fast end and slow end. */
@@ -20,9 +20,9 @@ const onCurve = (curve: Curve, x: number): number => {
 /** Pace (s/km) whose VO2 cost is fraction × VDOT. */
 const paceAtFraction = (fraction: number, vdot: number): number => 60000 / velocityAtVo2(fraction * vdot);
 
-/** Zone paces for a VDOT, fitted to book Table 5.2 (spec 7.1; rules.ts). Valid for VDOT 27–85: 27 is the lowest a training block uses (FM_CYCLE4, 30 − 3). */
+/** Zone paces for a VDOT, fitted to book Table 5.2, I and R below VDOT 30 to Table 5.3 (spec 7.1; rules.ts). Valid for VDOT 27–85: 27 is the lowest a training block uses (FM_CYCLE4, 30 − 3). */
 export const pacesForVdot = (vdot: number): ZonePaces => {
-  const I = paceAtFraction(ZONE_FRACTIONS.I, vdot);
+  const I = paceAtFraction(ZONE_FRACTIONS.I, vdot) + onCurve(I_SLOWER_S_PER_KM, vdot);
   return {
     E: {
       fast: paceAtFraction(onCurve(E_FRACTION_CURVES.fast, vdot), vdot),
