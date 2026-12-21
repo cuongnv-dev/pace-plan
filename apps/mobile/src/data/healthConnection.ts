@@ -2,8 +2,11 @@ import 'expo-sqlite/localStorage/install';
 
 import { deviceId } from './health';
 
-/** Kept on this phone only, per account: the anchor belongs to this phone's Apple Health. 'later': asked, not now. */
-export type HealthConnection = { planId: number | null; anchor: string | null; syncedAt: string | null } | 'later';
+/**
+ * Kept on this phone only, per account: the anchor belongs to this phone's Apple Health. 'later': asked, not now.
+ * `empty`: the last sync read everything and found no run, so access may be off.
+ */
+export type HealthConnection = { planId: number | null; anchor: string | null; syncedAt: string | null; empty?: boolean } | 'later';
 
 // A backup restored on another phone brings this storage along. The device id is used only here: never sent, logged or reported.
 // iOS may have no id for a moment: then there is no connection, since it could not be told whose it is.

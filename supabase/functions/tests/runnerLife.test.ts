@@ -13,7 +13,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import type { PlanData } from '../../../apps/mobile/src/data/planApi';
 import { accessToken, admin, env } from './local';
 
-type HealthRun = { uuid: string; startMs: number; durationS: number; distanceM: number; avgHr: number | null };
+type HealthRun = { uuid: string; startMs: number; endMs: number; durationS: number; distanceM: number; avgHr: number | null };
 /** The signed-in runner of the moment and their Apple Health: what the mocks below give the app's code. */
 const phone = vi.hoisted(() => ({ db: null as unknown, userId: '', health: null as null | { read: (sinceMs: number, anchor: string | null) => unknown } }));
 vi.hoisted(() => {
@@ -51,7 +51,7 @@ afterAll(async () => {
 });
 
 type Entry = { vdot: number; day: IsoDate; result: RaceResult & { badConditions: boolean } };
-type StoredRun = { uuid: string; startMs: number; date: IsoDate; distanceM: number; durationS: number; avgHr: number | null; tied: number | null; free: boolean };
+type StoredRun = { uuid: string; startMs: number; endMs: number; date: IsoDate; distanceM: number; durationS: number; avgHr: number | null; tied: number | null; free: boolean };
 type SavedPlan = { id: number; input: PlanInput; plan: Plan };
 type Outcome = 'first' | 'raise' | 'lower' | 'keep';
 
@@ -175,7 +175,9 @@ class Life {
   /** A run of `km` in the watch at `hour` of the runner's day; iOS ids are in capitals. */
   run(date: IsoDate, hour: number, km: number, avgHr: number | null = null) {
     const uuid = randomUUID().toUpperCase();
-    this.health.set(uuid, { uuid, startMs: fromIsoDate(date).getTime() + hour * 3_600_000, durationS: Math.round(km * 340), distanceM: km * 1000, avgHr });
+    const startMs = fromIsoDate(date).getTime() + hour * 3_600_000;
+    const durationS = Math.round(km * 340);
+    this.health.set(uuid, { uuid, startMs, endMs: startMs + durationS * 1000 + 90_000, durationS, distanceM: km * 1000, avgHr });
     this.changes.push({ uuid, deleted: false });
     this.log.push(`run ${date} ${hour}h ${km} km`);
     return uuid.toLowerCase();
@@ -200,10 +202,14 @@ class Life {
 
     // iOS reports deletions only after an anchor, and a new plan or a full read starts without one.
     const anchored = !full && this.syncedPlan === id;
+    const gone: StoredRun[] = [];
     if (anchored) {
       for (const c of this.changes.slice(this.reported)) {
         const uuid = c.uuid.toLowerCase();
-        if (c.deleted && (this.runs.get(uuid)?.date ?? '') >= first) this.runs.delete(uuid);
+        const run = this.runs.get(uuid);
+        if (!c.deleted || !run || run.date < first) continue;
+        this.runs.delete(uuid);
+        gone.push(run);
       }
     }
     const read = new Set(this.changes.slice(anchored ? this.reported : 0).map((c) => c.uuid));
@@ -214,7 +220,10 @@ class Life {
       const stored = this.runs.get(uuid);
       if (stored) stored.avgHr ??= r.avgHr;
       // The same run under another id: a stored run stays (spec 7.6). Runs of these tests overlap only when they start together.
-      else if (![...this.runs.values()].some((s) => s.startMs === r.startMs)) this.runs.set(uuid, { uuid, startMs: r.startMs, date, distanceM: Math.round(r.distanceM), durationS: r.durationS, avgHr: r.avgHr, tied: null, free: false });
+      else if (![...this.runs.values()].some((s) => s.startMs === r.startMs)) {
+        const before = gone.find((g) => g.startMs === r.startMs); // written again: it keeps the runner's answer
+        this.runs.set(uuid, { uuid, startMs: r.startMs, endMs: r.endMs, date, distanceM: Math.round(r.distanceM), durationS: r.durationS, avgHr: r.avgHr, tied: before?.tied ?? null, free: before?.free ?? false });
+      }
     }
     this.syncedPlan = id;
     this.reported = this.changes.length;
@@ -312,7 +321,7 @@ class Life {
     expect(byId((rows.data ?? []).map((r) => ({ uuid: r.health_uuid, date: r.run_date, hr: r.avg_hr, tied: r.session_id, free: r.free_run }))), why)
       .toEqual(byId([...this.runs.values()].map((r) => ({ uuid: r.uuid, date: r.date, hr: r.avgHr, tied: r.tied, free: r.free }))));
     expect(data.runs, why).toEqual(this.seen().map((r) => ({
-      uuid: r.uuid, startedAt: new Date(r.startMs).toISOString(), date: r.date, distanceM: r.distanceM, durationS: r.durationS, endedAt: null, avgHr: r.avgHr, sessionId: this.tie(r), freeRun: r.free,
+      uuid: r.uuid, startedAt: new Date(r.startMs).toISOString(), date: r.date, distanceM: r.distanceM, durationS: r.durationS, endedAt: new Date(r.endMs).toISOString(), avgHr: r.avgHr, sessionId: this.tie(r), freeRun: r.free,
     })));
     const ties = data.runs.flatMap((r) => r.sessionId ?? []);
     expect(new Set(ties).size, why).toBe(ties.length);
@@ -508,6 +517,38 @@ describe('stories', () => {
     expect(answers(life)).toEqual({ [b]: null, [copy]: null });
     await life.tap(copy);
     expect(answers(life)).toEqual({ [b]: null, [copy]: session });
+  });
+});
+
+describe('a run that an app deletes and writes again (A79)', () => {
+  it.each(['picked', 'released'])('keeps the answer when it was %s', async (answer) => {
+    const life = await Life.start(START);
+    await life.plan({ goal: 'HM', raceDate: at(130), runsPerWeek: 7 }, resultOf(50, at(-3)));
+    life.wait(8);
+    const [a, b] = [life.run(at(8), 6, 12.4), life.run(at(8), 18, 4.2)];
+    await life.sync();
+    await life.tap(a);
+    if (answer === 'released') await life.tap(a);
+    const session = life.data.active?.sessionIds[at(8)];
+    const before = life.deleteInHealth(a);
+    const again = life.run(at(8), 6, before.distanceM / 1000);
+    await life.sync();
+    expect(answers(life)).toEqual({ [again]: answer === 'picked' ? session : 'free', [b]: null });
+  });
+});
+
+describe('an answer for a run that is gone (A32)', () => {
+  it('fails and does not bring the run back', async () => {
+    const life = await Life.start(START);
+    await life.plan({ goal: 'HM', raceDate: at(130), runsPerWeek: 7 }, resultOf(50, at(-3)));
+    life.wait(8);
+    const a = life.run(at(8), 6, 12.4);
+    await life.sync();
+    const stale = life.data.runs[0]; // on the screen of a phone that has not loaded again
+    life.deleteInHealth(a);
+    await life.sync();
+    expect(await linkRuns(life.id, [{ ...stale, sessionId: null, freeRun: true }])).toEqual({ ok: false, error: 'failed' });
+    await life.check();
   });
 });
 

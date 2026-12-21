@@ -23,7 +23,8 @@ export async function requestAccess(): Promise<void> {
 export async function readRuns(sinceMs: number, anchor: string | null): ReturnType<typeof native.readRuns> {
   const km = e2eRunKm();
   if (km !== null) {
-    const run = { uuid: 'e2e00000-0000-4000-8000-000000000001', startMs: new Date().setHours(0, 5, 0, 0), durationS: 2700, distanceM: km * 1000, avgHr: null };
+    const startMs = new Date().setHours(0, 5, 0, 0);
+    const run = { uuid: 'e2e00000-0000-4000-8000-000000000001', startMs, endMs: startMs + 2_700_000, durationS: 2700, distanceM: km * 1000, avgHr: null };
     return { runs: [run], deleted: [], anchor: 'e2e' };
   }
   const res = await native.readRuns(sinceMs, anchor);
@@ -46,7 +47,7 @@ export function toSyncedRuns(runs: HealthRun[]): SyncedRun[] {
         date: toIsoDate(start),
         distanceM: Math.round(r.distanceM ?? 0),
         durationS: Math.round(r.durationS),
-        endedAt: null, // the native module does not give the end yet
+        endedAt: new Date(r.endMs).toISOString(),
         avgHr: avgHr !== null && avgHr >= 30 && avgHr <= 250 ? avgHr : null,
       };
     })

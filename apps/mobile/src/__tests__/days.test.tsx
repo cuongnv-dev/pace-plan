@@ -54,7 +54,7 @@ const sessionsOf = (plan: Plan) => plan.weeks.flatMap((week) => week.sessions.ma
 const load = async (input: PlanInput, runs: { date: IsoDate; h: number; min: number }[] = []): Promise<Plan> => {
   const plan = generatePlan(input);
   const rows = toPlanRows(plan);
-  const synced = toSyncedRuns(runs.map(({ date, h, min }, i) => ({ uuid: `run-${i}`, startMs: at(date, h, min).getTime(), durationS: 2700, distanceM: 8000, avgHr: 148 })));
+  const synced = toSyncedRuns(runs.map(({ date, h, min }, i) => ({ uuid: `run-${i}`, startMs: at(date, h, min).getTime(), endMs: at(date, h, min).getTime() + 2_700_000, durationS: 2700, distanceM: 8000, avgHr: 148 })));
   const tables: Record<string, unknown> = {
     vdot_history: [
       { id: 2, vdot: 52, applied_at: at(NEW_YEAR, 0, 10).toISOString(), results: null },
@@ -306,7 +306,7 @@ describe('the local day, in any zone and across its clock changes', () => {
       const back = toIsoDate(fromIsoDate(date));
       // The first minute is the one after the day's start: some zones skip midnight itself on a clock change.
       const starts = [fromIsoDate(date).getTime(), fromIsoDate(addDays(date, 1)).getTime() - 60_000];
-      const runs = toSyncedRuns(starts.map((startMs) => ({ uuid: 'A', startMs, durationS: 60, distanceM: 200, avgHr: null }))).map((r) => r.date);
+      const runs = toSyncedRuns(starts.map((startMs) => ({ uuid: 'A', startMs, endMs: startMs + 60_000, durationS: 60, distanceM: 200, avgHr: null }))).map((r) => r.date);
       if ([back, ...runs].some((d) => d !== date)) wrong.push({ date, back, runs });
     }
     expect(wrong).toEqual([]);

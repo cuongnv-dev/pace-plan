@@ -283,11 +283,12 @@ Computed over the last 3 weeks (week 0 excluded). [CHOSEN unless noted] Completi
 ## 8. Run data sources
 
 - **M1:** none.
-- **M2: Apple HealthKit.** It reads running workouts: distance, duration, start time, average HR. Garmin, COROS and Apple Watch all sync to Apple Health. No km splits (backlog).
+- **M2: Apple HealthKit.** It reads running workouts: distance, duration, start and end time, average HR. Garmin, COROS and Apple Watch all sync to Apple Health. No km splits (backlog).
   - Matching: the only run of a session's day is tied to it; with several the runner picks one (7.6). Other runs are free runs.
   - First connection in the middle of a plan: read runs from the plan's first day (owner 2026-12-19).
   - When: when the app opens, when it returns to the front, and with a button. No background sync (owner 2026-12-19).
   - "Đồng bộ ngay" reads everything again from the plan's first day; automatic syncs read only what changed.
+  - A return to the front while a sync runs is not lost: one more sync follows.
   - A connection belongs to one phone: a phone restored from a backup asks again.
   - No manual fallback (owner 2026-12-17).
 - **Strava: not used.** The Strava API Policy (effective 2026-06-01) forbids putting Strava data in an LLM context window (§5.3) and caps storage at 7 days (§6.2, §6.4). Per-user analysis is a gray area (§5.4). Revisit only if Strava confirms in writing that a stored training log and per-user evaluation are allowed (section 13).

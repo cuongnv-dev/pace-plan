@@ -8,7 +8,7 @@ export function fakeQuery(result: { data?: unknown; error?: unknown; status?: nu
     calls,
     then: (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) => Promise.resolve(done).then(resolve, reject),
   };
-  for (const m of ['select', 'insert', 'upsert', 'update', 'delete', 'eq', 'gte', 'in', 'match', 'order', 'limit', 'single', 'maybeSingle'])
+  for (const m of ['select', 'insert', 'upsert', 'update', 'delete', 'eq', 'gte', 'in', 'match', 'order', 'range', 'limit', 'single', 'maybeSingle'])
     query[m] = (...args: unknown[]) => {
       calls.push([m, args]);
       return query;

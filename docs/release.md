@@ -161,6 +161,7 @@ Before external testers get this build, the legal reader sees the new privacy te
 - [ ] Record or import a run and open the app again: it is in the list of Today and, alone that day, tied to the session. Delete it in Health: it leaves PacePlan after the next sync.
 - [ ] Two runs on a session's day: none is tied. Pick one in the session detail; it stays after the next sync.
 - [ ] A run that both the watch app and Strava wrote appears once.
+- [ ] The same with a pause of 30 minutes or more in the run: still once, and its time leaves the pause out.
 - [ ] Turn on airplane mode during a sync, then go online: nothing is missing or doubled.
 - [ ] Sentry and PostHog show no km, time, heart rate or date.
 

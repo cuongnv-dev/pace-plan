@@ -7,27 +7,28 @@ import { deviceId, type HealthRun } from '../../../modules/health-runs';
 import { readRuns } from '../health';
 import { getConnection, setConnection } from '../healthConnection';
 import { syncHealth } from '../healthSync';
-import { addRuns, deleteRuns, fillHeartRates, loadRuns } from '../runsApi';
+import { addRuns, deleteRuns, fillRuns, loadRuns, moveAnswers } from '../runsApi';
 
 jest.mock('../health', () => ({ ...jest.requireActual('../health'), readRuns: jest.fn() }));
-jest.mock('../runsApi', () => ({ loadRuns: jest.fn(), addRuns: jest.fn(), deleteRuns: jest.fn(), fillHeartRates: jest.fn() }));
+jest.mock('../runsApi', () => ({ loadRuns: jest.fn(), addRuns: jest.fn(), deleteRuns: jest.fn(), fillRuns: jest.fn(), moveAnswers: jest.fn() }));
 jest.mock('@/monitoring/errors', () => ({ reportFailure: jest.fn() }));
 
 const read = jest.mocked(readRuns);
 const load = jest.mocked(loadRuns);
 const add = jest.mocked(addRuns);
 const remove = jest.mocked(deleteRuns);
-const fill = jest.mocked(fillHeartRates);
+const fill = jest.mocked(fillRuns);
+const move = jest.mocked(moveAnswers);
 
 const PLAN = { id: 7, first: '2027-01-04', last: '2027-03-14' };
 const ON = { planId: 7, anchor: 'a1', syncedAt: '2027-01-05T00:00:00.000Z' };
 const NOW = '2027-01-10T03:00:00.000Z';
 
 const run = (uuid: string, day: number, over: Partial<HealthRun> = {}): HealthRun => ({
-  uuid, startMs: new Date(2027, 0, day, 6).getTime(), durationS: 3000, distanceM: 10000, avgHr: 150, ...over,
+  uuid, startMs: new Date(2027, 0, day, 6).getTime(), endMs: (over.startMs ?? new Date(2027, 0, day, 6).getTime()) + 3000_000, durationS: 3000, distanceM: 10000, avgHr: 150, ...over,
 });
 const stored = (uuid: string, day: number): RunLog => ({
-  uuid, startedAt: new Date(2027, 0, day, 6).toISOString(), date: `2027-01-0${day}`, distanceM: 10000, durationS: 3000, endedAt: null, avgHr: 150, sessionId: null, freeRun: false,
+  uuid, startedAt: new Date(2027, 0, day, 6).toISOString(), date: `2027-01-0${day}`, distanceM: 10000, durationS: 3000, endedAt: new Date(2027, 0, day, 6, 50).toISOString(), avgHr: 150, sessionId: null, freeRun: false,
 });
 const reads = (runs: HealthRun[], deleted: string[] = [], anchor = 'a2') => read.mockResolvedValueOnce({ runs, deleted, anchor });
 const signedInAs = (id: string | null) => jest.mocked(storedSession).mockReturnValue((id && { user: { id } }) as never);
@@ -53,6 +54,7 @@ beforeEach(() => {
   add.mockResolvedValue({ ok: true });
   remove.mockResolvedValue({ ok: true });
   fill.mockResolvedValue({ ok: true });
+  move.mockResolvedValue({ ok: true });
 });
 afterEach(() => jest.useRealTimers());
 
@@ -68,7 +70,7 @@ describe('what is read', () => {
     reads([]);
     await syncHealth('u1', PLAN);
     expect(read).toHaveBeenCalledWith(expect.any(Number), null);
-    expect(getConnection('u1')).toEqual({ planId: 7, anchor: null, syncedAt: NOW });
+    expect(getConnection('u1')).toEqual({ planId: 7, anchor: null, syncedAt: NOW, empty: true });
   });
 
   it('a full read ignores the stored anchor, and stores the new one', async () => {
@@ -106,7 +108,7 @@ describe('what is stored', () => {
     setConnection('u1', { planId: null, anchor: null, syncedAt: null });
     reads([]);
     await syncHealth('u1', PLAN);
-    expect(getConnection('u1')).toEqual({ planId: 7, anchor: null, syncedAt: NOW });
+    expect(getConnection('u1')).toEqual({ planId: 7, anchor: null, syncedAt: NOW, empty: true });
     reads([run('A', 5)], [], 'a3');
     expect(await syncHealth('u1', PLAN)).toEqual({ ok: true, changed: true });
     expect(read).toHaveBeenLastCalledWith(expect.any(Number), null);
@@ -184,13 +186,123 @@ describe('runs deleted in Apple Health', () => {
   });
 });
 
+describe('a read of everything that finds no run (A80)', () => {
+  it('is kept until a run is found again: access may have been taken away', async () => {
+    load.mockResolvedValue({ ok: true, runs: [stored('a', 5)] });
+    reads([]);
+    expect(await syncHealth('u1', PLAN, true)).toEqual({ ok: true, changed: false });
+    expect(getConnection('u1')).toEqual({ planId: 7, anchor: null, syncedAt: NOW, empty: true });
+    reads([]); // the next automatic sync reads everything too
+    await syncHealth('u1', PLAN);
+    expect(read).toHaveBeenLastCalledWith(expect.any(Number), null);
+    expect(getConnection('u1')).toMatchObject({ empty: true });
+    reads([run('A', 5)], [], 'a3');
+    await syncHealth('u1', PLAN);
+    expect(getConnection('u1')).toEqual({ planId: 7, anchor: 'a3', syncedAt: NOW });
+  });
+
+  it('nothing new since the anchor says nothing about access', async () => {
+    reads([]);
+    await syncHealth('u1', PLAN);
+    expect(getConnection('u1')).not.toHaveProperty('empty', true);
+  });
+});
+
+describe('a run that an app wrote again under a new id keeps the answer (A79)', () => {
+  const picked = (uuid: string, day: number): RunLog => ({ ...stored(uuid, day), sessionId: 7 });
+  const released = (uuid: string, day: number): RunLog => ({ ...stored(uuid, day), freeRun: true });
+  const order = () => [move, add, fill, remove].flatMap((m, i) => m.mock.invocationCallOrder.map((n) => [n, ['move', 'add', 'fill', 'remove'][i]] as const)).sort(([a], [b]) => a - b).map(([, name]) => name);
+
+  it('one request takes the session from the old run and gives it to the new one, before the old one is deleted', async () => {
+    load.mockResolvedValue({ ok: true, runs: [picked('old', 5)] });
+    reads([run('NEW', 5), run('B', 6)], ['old']);
+    expect(await syncHealth('u1', PLAN)).toEqual({ ok: true, changed: true });
+    expect(move.mock.calls).toEqual([['u1', [{ ...stored('old', 5), sessionId: null }, picked('new', 5)]]]);
+    expect(addedIds()).toEqual([['u1', ['new', 'b']]]); // 'new' is stored by then and stays untouched
+    expect(remove.mock.calls).toEqual([[['old']]]);
+    expect(order()).toEqual(['move', 'add', 'remove']);
+  });
+
+  it('a release is kept too, so the run is not tied again by itself', async () => {
+    load.mockResolvedValue({ ok: true, runs: [released('old', 5)] });
+    reads([run('NEW', 5)], ['old']);
+    await syncHealth('u1', PLAN);
+    expect(move.mock.calls).toEqual([['u1', [released('new', 5)]]]);
+  });
+
+  it('without an answer there is no request for it', async () => {
+    load.mockResolvedValue({ ok: true, runs: [stored('old', 5)] });
+    reads([run('NEW', 5)], ['old']);
+    await syncHealth('u1', PLAN);
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it('ended while the answer is moved: nothing is deleted, and the next sync does all of it', async () => {
+    load.mockResolvedValue({ ok: true, runs: [picked('old', 5)] });
+    reads([run('NEW', 5)], ['old']);
+    move.mockResolvedValueOnce({ ok: false, error: 'network' });
+    expect(await syncHealth('u1', PLAN)).toEqual({ ok: false, error: 'network' });
+    for (const call of [add, remove]) expect(call).not.toHaveBeenCalled();
+    expect(getConnection('u1')).toEqual(ON);
+  });
+
+  it('ended after the move: the next sync only deletes the old run', async () => {
+    load.mockResolvedValue({ ok: true, runs: [stored('old', 5), picked('new', 5)] });
+    reads([run('NEW', 5)], ['old']);
+    await syncHealth('u1', PLAN);
+    for (const call of [move, add]) expect(call).not.toHaveBeenCalled();
+    expect(remove.mock.calls).toEqual([[['old']]]);
+  });
+
+  it('an older app stored the new run and stopped before deleting the old one: the answer still moves', async () => {
+    load.mockResolvedValue({ ok: true, runs: [picked('old', 5), stored('new', 5)] });
+    reads([run('NEW', 5)], ['old']);
+    await syncHealth('u1', PLAN);
+    expect(move.mock.calls).toEqual([['u1', [{ ...stored('old', 5), sessionId: null }, picked('new', 5)]]]);
+    expect(remove.mock.calls).toEqual([[['old']]]);
+  });
+
+  it('300 rewritten runs take as many write requests as one', async () => {
+    const ids = Array.from({ length: 300 }, (_, i) => i);
+    const at = (i: number) => new Date(2027, 0, 4, 2 * i).getTime();
+    const old = ids.map((i): RunLog => ({ ...stored(`old${i}`, 4), startedAt: new Date(at(i)).toISOString(), endedAt: new Date(at(i) + 3000_000).toISOString(), sessionId: i }));
+    load.mockResolvedValue({ ok: true, runs: old });
+    reads(ids.map((i) => run(`NEW${i}`, 4, { startMs: at(i) })), old.map((r) => r.uuid));
+    await syncHealth('u1', PLAN);
+    expect(order()).toEqual(['move', 'add', 'remove']);
+    expect(move.mock.calls[0][1]).toHaveLength(600);
+  });
+});
+
+describe('a run with a long pause (A78)', () => {
+  const at = (h: number, m: number) => new Date(2027, 0, 5, h, m).getTime();
+  // 06:00 to 07:30 with 50 minutes of pause; another app wrote its second part alone.
+  const watch = run('WATCH', 5, { startMs: at(6, 0), endMs: at(7, 30), durationS: 2400 });
+  const part = run('PART', 5, { startMs: at(6, 50), endMs: at(7, 10), durationS: 1200, distanceM: 4000 });
+
+  it('is counted once when the end is known', async () => {
+    reads([watch, part]);
+    await syncHealth('u1', PLAN);
+    expect(add.mock.calls[0][1]).toEqual([expect.objectContaining({ uuid: 'watch', endedAt: new Date(at(7, 30)).toISOString() })]);
+  });
+
+  it('a run stored by an older app without its end gets it from a full read, and its part is not added', async () => {
+    const old: RunLog = { ...stored('watch', 5), durationS: 2400, endedAt: null };
+    load.mockResolvedValue({ ok: true, runs: [old] });
+    reads([watch, part]);
+    expect(await syncHealth('u1', PLAN, true)).toEqual({ ok: true, changed: true });
+    expect(fill.mock.calls).toEqual([['u1', [{ ...old, endedAt: new Date(at(7, 30)).toISOString() }]]]);
+    expect(add).not.toHaveBeenCalled();
+  });
+});
+
 describe('runs without a distance (the runner allowed workouts, not distance)', () => {
   it('none has one: keeps the anchor, and the next sync adds the runs once distance can be read', async () => {
     setConnection('u1', { planId: null, anchor: null, syncedAt: null });
     reads([run('A', 5, { distanceM: null }), run('B', 6, { distanceM: null })]);
     expect(await syncHealth('u1', PLAN)).toEqual({ ok: true, changed: false });
     expect(add).not.toHaveBeenCalled();
-    expect(getConnection('u1')).toEqual({ planId: 7, anchor: null, syncedAt: NOW });
+    expect(getConnection('u1')).toEqual({ planId: 7, anchor: null, syncedAt: NOW, empty: true });
 
     reads([run('A', 5), run('B', 6)], [], 'a3');
     expect(await syncHealth('u1', PLAN)).toEqual({ ok: true, changed: true });
@@ -212,7 +324,7 @@ describe('runs without a distance (the runner allowed workouts, not distance)', 
     expect(getConnection('u1')).toEqual({ planId: 7, anchor: 'a1', syncedAt: NOW });
     reads([run('A', 5, { distanceM: null })]);
     await syncHealth('u1', { ...PLAN, id: 8 });
-    expect(getConnection('u1')).toEqual({ planId: 8, anchor: null, syncedAt: NOW });
+    expect(getConnection('u1')).toEqual({ planId: 8, anchor: null, syncedAt: NOW, empty: true });
   });
 });
 
