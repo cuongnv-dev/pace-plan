@@ -45,9 +45,9 @@ export type PlanDraft = {
   firstResult?: RaceResult | null;
   /** Set by the generating step: the plan of `input` and what the review says about it. */
   checked?: { plan: Plan; goal: ReturnType<typeof goalCheck>; minimums: MinimumCheck };
-  /** The first results of saves without an answer: they may be stored. */
+  /** The first results of failed saves: they may be stored. */
   tried?: RaceResult[];
-  /** The plan of such a save may be stored too. */
+  /** The plan of such a save may be stored too. An error is no proof that it is not: a gateway gives a 504 of its own. */
   planTried?: boolean;
 };
 

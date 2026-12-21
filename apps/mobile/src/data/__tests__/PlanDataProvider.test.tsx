@@ -7,6 +7,7 @@ import { storedSession } from '@/auth/supabase';
 import { getPendingResult, setPendingResult } from '../pendingResult';
 import { getPlanDraft, patchPlanDraft } from '../planDraft';
 import { loadPlanData } from '../planApi';
+import { addTried, clearTried, getTried } from '../triedResults';
 import { PlanDataProvider, usePlanData } from '../PlanDataProvider';
 import { planData } from '../testData';
 
@@ -335,6 +336,37 @@ describe('usePlanData', () => {
       await view.rerender(tree('a'));
       await act(async () => finish(ready(45)));
       expect(screen.getByText('loading undefined')).toBeTruthy();
+    });
+
+    describe('results whose save failed (A67)', () => {
+      const tried = (durationS: number) => ({ result: { distanceM: 10000, durationS, date: '2026-12-21' }, badConditions: false });
+      beforeEach(clearTried);
+
+      it('a load that works forgets those from before it began: it shows what they stored', async () => {
+        load.mockResolvedValue(ready(44));
+        const { result } = await renderHook(usePlanData, { wrapper: wrapper('a') });
+        addTried('a', tried(2400));
+        load.mockResolvedValueOnce({ ok: false, error: 'network' });
+        await act(() => result.current.reload());
+        expect(getTried('a')).toEqual([tried(2400)]);
+        let finish: (v: Awaited<ReturnType<typeof loadPlanData>>) => void = () => {};
+        load.mockReturnValueOnce(new Promise((r) => (finish = r)));
+        void result.current.reload();
+        addTried('a', tried(2670));
+        await act(async () => finish(ready(46)));
+        expect(getTried('a')).toEqual([tried(2670)]);
+        await act(() => result.current.reload());
+        expect(getTried('a')).toBeUndefined();
+      });
+
+      it('are gone on sign-out, and never those of another account', async () => {
+        load.mockResolvedValue(ready(44));
+        const view = await render(tree('a'));
+        addTried('a', tried(2400));
+        expect(getTried('b')).toBeUndefined();
+        await view.rerender(tree(null));
+        expect(getTried('a')).toBeUndefined();
+      });
     });
 
     it('a kept draft leaves the phone on sign-out (D8)', async () => {

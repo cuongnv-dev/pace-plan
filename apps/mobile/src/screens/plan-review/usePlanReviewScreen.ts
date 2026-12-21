@@ -67,7 +67,7 @@ export function usePlanReviewScreen() {
     if (!saved.ok) {
       if (saved.firstResultSaved) patchPlanDraft({ firstResult: null });
       else if (firstResult) patchPlanDraft({ tried: [...(tried ?? []), firstResult] });
-      if (saved.error === 'network' && (saved.firstResultSaved || !firstResult)) patchPlanDraft({ planTried: true });
+      if (saved.firstResultSaved || !firstResult) patchPlanDraft({ planTried: true });
       // Part of it is stored: Profile and Pace must not keep the old data.
       if (saved.firstResultSaved || hasChanges) await reload({ saved: true });
       return fail(saved.error);

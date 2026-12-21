@@ -25,7 +25,8 @@ export type EnteredResult = { result: RaceResult; badConditions: boolean };
 
 /**
  * Stores a result and the VDOT it gives. Safe to repeat, also at the same time: what another try stored is found again by its values.
- * `tried`: the results of earlier tries that had no answer. The runner has corrected them since, so what those stored goes first.
+ * `tried`: the results of earlier tries that failed. The runner has corrected them since, so what those stored goes first.
+ * shortcut: a tried result is found by its values, so the same one stored by another phone in between goes too; a key per try in the database would tell them apart.
  */
 export async function saveVdot(args: EnteredResult & { userId: string; vdot: number; tried?: EnteredResult[] }): Promise<Write> {
   const { userId, badConditions, vdot, tried = [] } = args;

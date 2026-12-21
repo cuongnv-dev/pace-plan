@@ -102,6 +102,7 @@ const from = (table: keyof Db) => {
       if (op === 'select') readVersion = version;
       data = data.sort((a, b) => b.applied_at.localeCompare(a.applied_at) || b.id - a.id).map((h) => ({ ...h, results: db.results.find((r) => r.id === h.result_id) ?? null }));
     }
+    if (table === 'planned_sessions') data = data.map((s) => ({ ...s, plans: { today: must(db.plans.find((p) => p.id === s.plan_id)).input.today } }));
     if (table === 'results') data = data.sort((a, b) => b.id - a.id).map((r) => ({ ...r, vdot_history: db.vdot_history.filter((h) => h.result_id === r.id) }));
     return { data: single ? (data[0] ?? null) : data };
   };
@@ -316,6 +317,8 @@ type Model = {
   choiceDay: string;
   /** "Thông tin cá nhân" was stored, but the app heard nothing. */
   infoLost: boolean;
+  /** The runner left without a network, so the tabs may show what they had, until the next load that works. */
+  blind: boolean;
   /** A race that came too close put a second goal step on top of the first forms. */
   restarted: boolean;
   hits: Set<string>;
@@ -358,6 +361,7 @@ function checkScreen() {
   const twice = m.restarted ? 'stack' : null;
   m.arrived = now;
   const failed = words.includes(t('status.error'));
+  if (readVersion === version) m.blind = false;
   if (failed) m.hits.add('A29');
 
   check('moving', words.length > 0, () => `${now} is empty`);
@@ -368,9 +372,9 @@ function checkScreen() {
   if (user === null) return;
 
   if (TABS.includes(now) && !failed) {
-    check('fresh', readVersion === version, () => `on ${now} after a save with a lost answer; stored: ${mine('plans').length} plan(s), VDOT ${newestVdot()?.vdot ?? 'none'}; seen: ${words.slice(0, 6).join(' | ')}`, 'A28');
+    check('fresh', readVersion === version || m.blind, () => `on ${now} after a save with a lost answer; stored: ${mine('plans').length} plan(s), VDOT ${newestVdot()?.vdot ?? 'none'}; seen: ${words.slice(0, 6).join(' | ')}`, 'A28');
     const p = activePlan();
-    if (readVersion !== version) return; // passed by: these screens cannot be right
+    if (readVersion !== version) return; // offline or passed by: these screens cannot be right
     if (now === '/plan') {
       const expected = p ? Object.values(planSummary({ input: p.input, plan: storedPlan(p) }, i18n.t)) : [t('today.noPlan')];
       check('screens', expected.every((x) => words.includes(x)), () => `Plan shows ${words.slice(0, 5).join(' | ')}, stored ${expected.join(' | ')}`);
@@ -477,7 +481,16 @@ const act1: Record<string, (...args: any[]) => Promise<boolean>> = { // eslint-d
   /** Back until a tab. */
   leave: async (n?: number, kind?: string) => {
     fault = asFault(n, kind);
+    if (kind) m.blind = true;
     for (let i = 0; i < 9 && !TABS.includes(path()); i++) if (!(await act1.back())) return false;
+    return true;
+  },
+  /** To another app for longer than RELOAD_AFTER_MS, and back: the app loads again. */
+  away: async () => {
+    const emitState = (state: string) => jest.mocked(AppState.addEventListener).mock.calls.forEach(([event, cb]) => event === 'change' && (cb as (s: string) => void)(state));
+    await act(async () => emitState('background'));
+    jest.setSystemTime(Date.now() + 6 * 60_000);
+    await act(async () => emitState('active'));
     return true;
   },
   async retry() {
@@ -687,7 +700,7 @@ async function begin(account: Account | null) {
   clearPlanDraft();
   seedDatabase();
   user = account;
-  m = { entered: null, typedGoal: null, typedAnswers: null, typedPersonal: {}, goal: null, answers: null, personal: null, fmPlan: null, picked: null, lostInput: null, saw: null, refused: [], arrived: '', choiceDay: '', infoLost: false, restarted: false, hits: new Set(), passed: [], saves: 0 };
+  m = { entered: null, typedGoal: null, typedAnswers: null, typedPersonal: {}, goal: null, answers: null, personal: null, fmPlan: null, picked: null, lostInput: null, saw: null, refused: [], arrived: '', choiceDay: '', infoLost: false, blind: false, restarted: false, hits: new Set(), passed: [], saves: 0 };
   jest.mocked(storedSession).mockImplementation(() => (user === null ? null : ({ user: { id: user } } as never))); // the draft is kept on the phone too
   jest.mocked(supabase.from).mockImplementation(from as never);
   jest.mocked(supabase.rpc).mockImplementation(rpc as never);
@@ -771,6 +784,8 @@ function runner(seed: number, length: number) {
     '/today': () => one<Action[]>([['create']], [['create']], [['create']], [['create']], [['tab', 'pace']], [['tab', 'pace']], [['tab', 'plan']], [['tab', 'profile']], [['tab', 'profile']], [anyDay()]),
     '/plan': () => one<Action[]>([['create']], [['create']], [['create']], [['tab', 'today']], [['tab', 'pace']], [['tab', 'profile']]),
     '/pace': () => {
+      // A result whose save lost its answer, left without a network: the app still shows the old VDOT, and the next one starts from it.
+      if (newestVdot() && field(L.time) === undefined && chance(0.2)) return [['open', 'new'], race(), ['apply', one(1, 2, 3, 3), one('after', 'drop')], ['leave', 1, 'offline'], ['open', 'new'], race(), ['apply', ...broken(6)]];
       if (newestVdot() && field(L.time) === undefined) return one<Action[]>([['open', 'new'], race(), ['apply', ...broken(9)]], [['open', 'edit'], race(), ['apply', ...broken(7)]], [['open', one('new', 'edit')], race(), ['bad'], ['result', 1, one('41:00', '62:00'), 0], ['apply']], [['tab', 'today'], ['create']], [['tab', 'profile']]);
       if (AVOID.includes('A1') && m.entered) return [['create']];
       return m.entered ? one<Action[]>([['create']], [['create']], [race()], [['wipe']], [['tab', one('today', 'plan', 'profile')], ['create']]) : one<Action[]>([race(), ['create']], [race(), ['create']], [race()], [['tab', one('today', 'plan', 'profile')], ['create']]);
@@ -822,6 +837,7 @@ function runner(seed: number, length: number) {
   return (i: number): Action | null => {
     if (i >= length) return null;
     if (button(t('status.retry'))) return ['retry'];
+    if (!queue.length && m.blind && TABS.includes(path())) return ['away'];
     if (!queue.length) queue.push(...at[path()]());
     let action = must(queue.shift());
     if (AVOID.includes('stack') && m.restarted && action[0] === 'back') action = ['leave'];
@@ -923,7 +939,18 @@ describe('replays', () => {
   });
 
   it('a first result corrected after a save with a lost answer does not stay in the VDOT history', async () => {
-    expect(await broken('newA', [['tab', 'pace'], ['result', 1, '40:00', 0], ['create'], ...GOAL, ...ANSWERS, ...REVIEW, ['save', 3, 'after'], ['leave', 1, 'offline'], ['result', 1, '50:00', 0], ['create'], ['next'], ...REVIEW, ['save']], 'A28')).toBeNull();
+    expect(await broken('newA', [['tab', 'pace'], ['result', 1, '40:00', 0], ['create'], ...GOAL, ...ANSWERS, ...REVIEW, ['save', 3, 'after'], ['leave', 1, 'offline'], ['result', 1, '50:00', 0], ['create'], ['next'], ...REVIEW, ['save']])).toBeNull();
+  });
+
+  const LOST_RESULT: Action[] = [['tab', 'pace'], ['open', 'new'], ['result', 1, '40:00', 0], ['apply', 3, 'after'], ['leave', 1, 'offline'], ['open', 'new'], ['result', 1, '44:30', 0]];
+  it('a new result after one whose save lost its answer, the form closed offline in between, replaces that one (A67)', async () => {
+    expect(await broken('vdotA', [...LOST_RESULT, ['apply']])).toBeNull();
+    expect(mine('vdot_history').map((h) => h.vdot)).toEqual([44, 45.9]);
+  });
+  it('the same after the app has loaded again: the first one is on screen, so it stays', async () => {
+    expect(await broken('vdotA', [...LOST_RESULT.slice(0, 5), ['away'], ['open', 'new'], ['result', 1, '44:30', 0]])).toBeNull();
+    expect(seen()).toContain(t('newResult.keep', { vdot: '46,0' }));
+    expect(mine('vdot_history').map((h) => h.vdot)).toEqual([44, 46]);
   });
 
   it('the goal step, left open until the race is too close, says so when "Tiếp tục" is tapped', async () => {

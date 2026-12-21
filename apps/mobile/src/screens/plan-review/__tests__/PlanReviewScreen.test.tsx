@@ -288,7 +288,7 @@ describe('PlanReviewScreen: saving', () => {
   it.each([
     ['the plan had no answer', { error: 'network', firstResultSaved: true }, true],
     ['the first result had no answer, so no plan was sent', { error: 'network', firstResultSaved: false }, false],
-    ['the plan was refused', { error: 'failed', firstResultSaved: true }, false],
+    ['the plan had an error for an answer, as a 504 is', { error: 'failed', firstResultSaved: true }, true],
   ] as const)('%s: the retry says whether a plan may be stored', async (_name, res, planTried) => {
     save.mockResolvedValueOnce({ ok: false, ...res });
     draft(hm(), { firstResult: RESULT });

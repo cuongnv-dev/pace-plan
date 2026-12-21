@@ -132,7 +132,7 @@ const sameInput = (a: PlanInput, b: PlanInput) => {
 /**
  * Saves a new plan. With `firstResult` (no VDOT yet, D4d) the result and its VDOT go first; they are true facts even
  * if the plan write fails, so a retry passes `firstResult: null` once the VDOT exists (D4g).
- * After a try without an answer: `tried` are the first results it may have stored, `planTried` says that it may have stored
+ * After a failed try: `tried` are the first results it may have stored, `planTried` says that it may have stored
  * the plan. A result of it that is no longer the one entered is removed, and its plan is not created twice.
  */
 export async function savePlan(args: {

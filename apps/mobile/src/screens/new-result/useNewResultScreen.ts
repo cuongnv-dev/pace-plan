@@ -11,6 +11,7 @@ import { resultValues, useResultForm } from '@/components';
 import type { Write } from '@/data/failure';
 import { setPendingResult } from '@/data/pendingResult';
 import { usePlanData } from '@/data/PlanDataProvider';
+import { addTried, clearTried, getTried } from '@/data/triedResults';
 import { correctVdot, removeVdot, saveVdot, type EnteredResult } from '@/data/vdotApi';
 import { useSave } from '@/hooks/useSave';
 import { fromIsoDate, toIsoDate } from '@/i18n/isoDate';
@@ -23,6 +24,8 @@ type Proposal = {
   badConditions: boolean;
   shown: Parameters<typeof proposalView>[1];
   update: VdotUpdate;
+  /** Results that may be stored, unseen by the VDOT this one starts from. */
+  tried?: EnteredResult[];
   /** The result's age (spec 7.2), unless the `old` outcome says it. */
   warning?: ResultWarning;
 };
@@ -44,7 +47,6 @@ export function useNewResultScreen() {
   const [badConditions, setBadConditions] = useState(wrong?.result?.badConditions ?? false);
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const { save, saving, error, clearError } = useSave();
-  const tried = useRef<EnteredResult[]>(undefined); // of saves that failed: they may be stored
   const scrollRef = useRef<ScrollViewInstance>(null);
   const onEdit = () => {
     setProposal(null);
@@ -68,7 +70,7 @@ export function useNewResultScreen() {
     Keyboard.dismiss(); // show the proposal, not the keyboard
     const read = submit();
     const replaced = wrong ?? before;
-    if (!read || !replaced) return;
+    if (!session || !read || !replaced) return;
     const { result } = read;
     const own = shownVdot(result.distanceM, result.durationS);
     const update = vdotUpdate({
@@ -82,7 +84,7 @@ export function useNewResultScreen() {
     const shown = { from: replaced.vdot, result: own, back: wrong ? before?.vdot : undefined, plan };
     const old = update.kind === 'keep' && update.reason === 'old';
     const warning = read.warnings.find((w) => !(old && w === 'resultStale'));
-    setProposal({ result, badConditions, shown, update, warning });
+    setProposal({ result, badConditions, shown, update, tried: getTried(session.user.id), warning });
     clearError(); // of a save the form was edited during
     // Tell VoiceOver what happened.
     const { title, notes } = proposalView(update, shown, t);
@@ -96,9 +98,12 @@ export function useNewResultScreen() {
       if (update.kind === 'keep') return wrong ? removeVdot(wrong) : { ok: true }; // a new result that changes nothing has no button
       const entered = { result, badConditions: proposal.badConditions };
       if (wrong) return correctVdot(wrong, { ...entered, vdot: update.vdot });
-      const saved = await saveVdot({ userId: session.user.id, ...entered, vdot: update.vdot, tried: tried.current });
-      if (saved.ok) track('vdot_updated'); // counts new results only: a correction is not one
-      else tried.current = [...(tried.current ?? []), entered];
+      const saved = await saveVdot({ userId: session.user.id, ...entered, vdot: update.vdot, tried: proposal.tried });
+      if (!saved.ok) addTried(session.user.id, entered);
+      else {
+        clearTried();
+        track('vdot_updated'); // counts new results only: a correction is not one
+      }
       return saved;
     };
     if (!(await save(write))) return;

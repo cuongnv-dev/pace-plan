@@ -5,6 +5,7 @@ import { AccessibilityInfo, ScrollView } from 'react-native';
 import { getPendingResult, setPendingResult } from '@/data/pendingResult';
 import { planData } from '@/data/testData';
 import type { PlanData, VdotEntry } from '@/data/planApi';
+import { clearTried } from '@/data/triedResults';
 import { correctVdot, removeVdot, saveVdot } from '@/data/vdotApi';
 import { toIsoDate } from '@/i18n/isoDate';
 import { track } from '@/monitoring/analytics';
@@ -72,6 +73,7 @@ const pending = () => {
 beforeEach(() => {
   jest.clearAllMocks();
   mockRouter.canGoBack.mockReturnValue(true);
+  clearTried();
   mockParams = {};
   current(30);
   save.mockResolvedValue({ ok: true });
@@ -264,8 +266,7 @@ describe('NewResultScreen: saving', () => {
     expect(screen.getByDisplayValue(T51_3)).toBeOnTheScreen();
     expect(mockRouter.dismissTo).not.toHaveBeenCalled();
     await fireEvent.press(button(UPDATE));
-    const [{ userId, vdot, ...entered }] = save.mock.calls[0];
-    expect(save.mock.calls[1]).toEqual([{ userId, vdot, ...entered, tried: [entered] }]); // the api skips the tried one that is the same
+    expect(save.mock.calls[1]).toEqual(save.mock.calls[0]);
     expect(mockRouter.dismissTo).toHaveBeenCalledWith('/pace');
   });
 
@@ -285,6 +286,20 @@ describe('NewResultScreen: saving', () => {
       result: { durationS: 1171 },
       tried: [{ result: first, badConditions: false }, { result: first, badConditions: true }],
     });
+  });
+
+  it('a failed save is remembered after the form was closed, until one works', async () => {
+    save.mockResolvedValueOnce({ ok: false, error: 'network' });
+    await calculate(T51_3);
+    await fireEvent.press(button(UPDATE));
+    await screen.unmount();
+    await calculate('19:31');
+    await fireEvent.press(button(UPDATE));
+    expect(save.mock.calls[1][0].tried).toEqual([{ result: { distanceM: 5000, durationS: 1170, date: day(0) }, badConditions: false }]);
+    await screen.unmount();
+    await calculate('19:32');
+    await fireEvent.press(button(UPDATE));
+    expect(save.mock.calls[2][0].tried).toBeUndefined();
   });
 
   it('editing the form after that failure drops the error', async () => {
