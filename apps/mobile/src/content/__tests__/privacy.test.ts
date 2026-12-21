@@ -27,6 +27,15 @@ it('the privacy page says how long each service keeps the data, and promises no 
   expect(PAGES.privacy.sections.filter(({ body }) => /tương đương|như nhau/.test(body))).toEqual([]);
 });
 
+it('the privacy page says where each service stores the data and that it may be processed elsewhere', () => {
+  expect(section('Lưu ở đâu')).toContain(
+    'Cơ sở dữ liệu và bản sao lưu (nếu có) nằm trên máy chủ của Supabase tại Sydney, Úc. Nhật ký và dữ liệu kỹ thuật có thể được xử lý ở nơi khác.',
+  );
+  expect(section('Báo lỗi và thống kê')).toContain(
+    'Dữ liệu báo lỗi và thống kê được lưu tại Liên minh châu Âu, nhưng có thể được xử lý ở nước khác, kể cả Mỹ.',
+  );
+});
+
 it('the privacy page names what Sentry gets of the phone and the error (A23)', () => {
   expect(section('Báo lỗi và thống kê')).toMatch(/nội dung lỗi.*phiên bản ứng dụng.*bộ nhớ trống, pin, hướng màn hình, nhiệt độ/);
 });
