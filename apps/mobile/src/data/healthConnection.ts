@@ -1,5 +1,7 @@
 import 'expo-sqlite/localStorage/install';
 
+import { readStored } from '@/auth/readStored';
+
 import { deviceId } from './health';
 
 /**
@@ -17,7 +19,7 @@ const key = (userId: string) => {
 
 export function getConnection(userId: string): HealthConnection | null {
   const k = key(userId);
-  return k === null ? null : JSON.parse(localStorage.getItem(k) ?? 'null');
+  return k === null ? null : readStored(k);
 }
 
 export function setConnection(userId: string, value: HealthConnection | null): void {

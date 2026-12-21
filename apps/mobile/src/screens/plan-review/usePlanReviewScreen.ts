@@ -61,13 +61,13 @@ export function usePlanReviewScreen() {
     if (!saved.ok) {
       if (saved.firstResultSaved) patchPlanDraft({ firstResult: null });
       // Part of it is stored: Profile and Pace must not keep the old data.
-      if (saved.firstResultSaved || getPlanDraft().profileTried) await reload();
+      if (saved.firstResultSaved || getPlanDraft().profileTried) await reload({ saved: true });
       return fail(saved.error);
     }
     track('plan_created'); // before the reload, which can fail on its own
     setPendingResult(null);
     clearPlanDraft();
-    await reload();
+    await reload({ saved: true });
     if (router.canDismiss()) router.dismissAll(); // swiping back from Today must not reopen the form
     router.replace('/today');
   };
