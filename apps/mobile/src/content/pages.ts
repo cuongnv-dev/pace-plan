@@ -45,11 +45,11 @@ export const PAGES: Record<PageName, Page> = {
   },
   privacy: {
     title: 'Chính sách quyền riêng tư',
-    updated: '2026-12-19',
+    updated: '2026-12-21',
     sections: [
       {
         heading: 'Dữ liệu chúng tôi lưu',
-        body: 'Email từ tài khoản Google hoặc Apple bạn dùng để đăng nhập; với Google, cả tên và ảnh đại diện. Với Apple, bạn có thể ẩn email thật. Kết quả chạy bạn nhập, kể cả dấu "Điều kiện xấu (nóng, dốc, gió, ốm)"; VDOT; mục tiêu, thông tin tập luyện và giáo án; thời điểm bạn đồng ý với lưu ý khi tạo giáo án. Tên trong hồ sơ, năm sinh, giới tính, cân nặng và chiều cao chỉ được lưu khi bạn nhập. Khi bạn kết nối Apple Health: quãng đường, thời gian, giờ bắt đầu và nhịp tim trung bình của các buổi chạy trong thời gian của giáo án. Khi bạn đăng nhập, máy chủ cũng lưu địa chỉ IP và thông tin thiết bị của phiên đăng nhập.',
+        body: 'Email từ tài khoản Google hoặc Apple bạn dùng để đăng nhập; với Google, cả tên và ảnh đại diện. Với Apple, bạn có thể ẩn email thật. Kết quả chạy bạn nhập, kể cả dấu "Điều kiện xấu (nóng, dốc, gió, ốm)"; VDOT; mục tiêu, thông tin tập luyện và giáo án; thời điểm bạn đồng ý với lưu ý khi tạo giáo án. Tên trong hồ sơ, năm sinh, giới tính, cân nặng và chiều cao chỉ được lưu khi bạn nhập. Khi bạn kết nối Apple Health: quãng đường, thời gian, giờ bắt đầu và nhịp tim trung bình của các buổi chạy trong thời gian của giáo án. Mỗi buổi chạy còn có mã riêng của Apple Health và bài tập bạn đã chọn để ghép, hoặc ghi nhận là bạn đã bỏ ghép. Khi bạn đăng nhập, máy chủ cũng lưu địa chỉ IP và thông tin thiết bị của phiên đăng nhập.',
       },
       {
         heading: 'Dùng để làm gì',
@@ -69,7 +69,7 @@ export const PAGES: Record<PageName, Page> = {
       },
       {
         heading: 'Lưu ở đâu',
-        body: `Trên máy chủ của Supabase tại ${serverRegion}. Mỗi tài khoản chỉ đọc được dữ liệu của chính mình.`,
+        body: `Trên máy chủ của Supabase tại ${serverRegion}. Mỗi tài khoản chỉ đọc được dữ liệu của chính mình. Khi bạn đang tạo giáo án, mục tiêu, thông tin tập luyện, VDOT và kết quả chạy vừa nhập còn được giữ trên điện thoại đến khi bạn lưu giáo án hoặc đăng xuất.`,
       },
       {
         heading: 'Quyền của bạn',

@@ -30,7 +30,7 @@ describe('PageScreen', () => {
   // Dates are typed out, not derived: the test must not repeat the formatting it checks.
   it.each([
     ['terms', 'Cập nhật 17/12/2026'],
-    ['privacy', 'Cập nhật 19/12/2026'],
+    ['privacy', 'Cập nhật 21/12/2026'],
   ] as const)('%s shows its title, its own date and headed paragraphs', async (name, date) => {
     await show(name);
     expect(screen.getByRole('header', { name: PAGES[name].title })).toBeOnTheScreen();

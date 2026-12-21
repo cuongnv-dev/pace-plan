@@ -283,6 +283,8 @@ Computed over the last 3 weeks (week 0 excluded). [CHOSEN unless noted] Completi
 - Do not use the "VDOT" name or logo as branding; the app says "based on the Jack Daniels method".
 - Account deletion is immediate and permanent, including all data, after a confirmation screen.
 - The optional runner-profile fields (sex, weight, height, birth year) are health and personal data: the App Store privacy label lists them, they are never sent to analytics (section 10), and they live in a `profiles` table with owner-only RLS (owner 2026-12-14).
+- The privacy manifest and the App Store label declare the profile picture of a Google sign-in: linked to the account, for app functionality, no tracking (owner 2026-12-21).
+- No copy of the runners' data is to be kept. Before a dump by hand, the privacy page must say when it is deleted, within 30 days (owner 2026-12-21).
 
 ## 8. Run data sources
 
