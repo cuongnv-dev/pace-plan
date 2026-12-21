@@ -18,9 +18,12 @@ type MainZone = Exclude<Zone, 'E'>;
 const STEP_KEYS = ['zone', 'distanceM', 'durationS', 'repeat', 'recoveryM', 'recoveryS', 'recovery'] as const satisfies readonly (keyof Step)[];
 const sameStep = (a: Step, b: Step | undefined) => STEP_KEYS.every((k) => a[k] === b?.[k]);
 
+const isFast = ({ zone }: { zone: StepZone }) => zone !== 'E' && zone !== 'W';
+
 /**
  * Steps with their repeated blocks folded: at each position the shortest block of 2 steps or more that repeats right
- * after itself, with all its repeats; otherwise the step alone (`times` 1).
+ * after itself, with all its repeats; otherwise the step alone (`times` 1). An easy first or last step never joins a
+ * block with a fast step: it is the warm-up or the cool-down, with its own title.
  */
 export function groupSteps(steps: Step[]): { times: number; steps: Step[] }[] {
   const groups: { times: number; steps: Step[] }[] = [];
@@ -29,8 +32,11 @@ export function groupSteps(steps: Step[]): { times: number; steps: Step[] }[] {
     let group = { times: 1, steps: steps.slice(at, at + 1) };
     for (let size = 2; at + 2 * size <= steps.length; size++) {
       const block = steps.slice(at, at + size);
+      const fast = block.some(isFast);
+      if (fast && at === 0 && !isFast(steps[0])) break;
+      const end = steps.length - (fast && !isFast(steps[steps.length - 1]) ? 1 : 0);
       let times = 1;
-      while (block.every((step, i) => sameStep(step, steps[at + times * size + i]))) times++;
+      while (at + (times + 1) * size <= end && block.every((step, i) => sameStep(step, steps[at + times * size + i]))) times++;
       if (times > 1) {
         group = { times, steps: block };
         break;
@@ -101,17 +107,16 @@ export function lineBlocks(lines: SessionLine[]): SessionLine[][] {
   return blocks;
 }
 
-/** Km of easy running in these steps; a timed step counts at the middle of the E pace, a walk counts nothing. */
+/** Km of easy running in these steps; a timed step counts at the middle of the E pace, not by the distance core estimates for it, a walk counts nothing. */
 const easyKm = (groups: ReturnType<typeof groupSteps>, { E }: ZonePaces): number =>
   groups.reduce((sum, { times, steps }) => {
-    const km = steps.map(({ zone, distanceM, durationS = 0, repeat = 1 }) =>
-      zone === 'E' ? (distanceM ? distanceM / 1000 : durationS / ((E.fast + E.slow) / 2)) * repeat : 0);
+    const km = steps.map(({ zone, distanceM = 0, durationS, repeat = 1 }) =>
+      zone === 'E' ? (durationS ? durationS / ((E.fast + E.slow) / 2) : distanceM / 1000) * repeat : 0);
     return sum + times * km.reduce((a, b) => a + b, 0);
   }, 0);
 
 /** Easy running before and after the fast part, each under its own title: a warm-up / cool-down when short, else an easy run; one part when there is no fast zone or nothing around it. */
 export function sessionParts(session: Session, lines: SessionLine[], paces: ZonePaces, t: TFunction): SessionPart[] {
-  const isFast = ({ zone }: SessionLine) => zone !== 'E' && zone !== 'W';
   const blocks = lineBlocks(lines);
   const first = blocks.findIndex((b) => b.some(isFast));
   const last = blocks.findLastIndex((b) => b.some(isFast));
@@ -142,7 +147,7 @@ export function mainZones({ kind, steps }: Session): MainZone[] {
   return [...new Set(fast.filter((z) => z !== 'E' && z !== 'W' && z !== 'race'))];
 }
 
-/** The zone of the session's color bar: the main zone with the most km (the first on a tie), else E; none for a race. */
+/** The zone of the session's badge in the week strip and the plan: the main zone with the most km (the first on a tie), else E; none for a race. */
 export function barZone(session: Session): Zone | null {
   if (session.kind === 'race') return null;
   const zones = mainZones(session);

@@ -87,7 +87,8 @@ describe('the rest after the last rep (owner 2026-12-20)', () => {
     expect(rests([T, E2, { ...T, distanceM: 1600 }])).toEqual(['Nghỉ hoàn toàn 2 phút', null, null]);
     expect(rests([{ ...T, repeat: 1 }])).toEqual([null]);
     expect(rests([{ ...T, repeat: 2 }])).toEqual(['Nghỉ hoàn toàn 2 phút giữa các lần']);
-    expect(rests([E2, T, E2, T])).toEqual([null, 'Nghỉ hoàn toàn 2 phút']);
+    expect(rests([E2, T, E2, T])).toEqual([null, 'Nghỉ hoàn toàn 2 phút', null, null]);
+    expect(rests([T, E2, T, E2, T])).toEqual(['Nghỉ hoàn toàn 2 phút', null, null]); // 2 × (T + E) + T
   });
 });
 
@@ -113,6 +114,18 @@ describe('sessionParts', () => {
     const min = (zone: 'E' | 'W', m: number): Step => ({ zone, durationS: m * 60 });
     expect(parts([min('E', 10), T, min('E', 60)]).map(([title]) => title)).toEqual(['Khởi động', 'Phần chính', 'Chạy nhẹ']);
     expect(parts([min('E', 10), min('W', 60), T]).map(([title]) => title)).toEqual(['Khởi động', 'Phần chính']);
+  });
+  it('counts a timed part by its time, also when it holds an estimated distance (B9)', () => {
+    const min = (m: number, distanceM: number): Step => ({ zone: 'E', durationS: m * 60, distanceM });
+    // At VDOT 50 the middle of E is 5:16 /km: 20 minutes are 3.8 km and 30 minutes 5.7 km, whatever the estimate says.
+    expect(parts([min(20, 4000), T, min(30, 3900)]).map(([title]) => title)).toEqual(['Khởi động', 'Phần chính', 'Chạy nhẹ']);
+  });
+  it('never folds the warm-up or the cool-down into a repeated block (B10)', () => {
+    const M: Step = { zone: 'M', distanceM: 9700 };
+    const E16: Step = { zone: 'E', distanceM: 1600 };
+    expect(parts([{ zone: 'E', distanceM: 3200 }, M, E16, M, E16])).toEqual([['Khởi động', 1], ['Phần chính', 3], ['Thả lỏng', 1]]);
+    expect(parts([E2, T, E2, T])).toEqual([['Khởi động', 1], ['Phần chính', 3]]);
+    expect(parts([E2, T, E2, T, E2, T, E2])).toEqual([['Khởi động', 1], ['Phần chính', 3], ['Thả lỏng', 1]]); // 2 × (T + E) + T
   });
   it('is one part without a title for E, E + strides, a run all at one zone and the race', () => {
     expect(parts([E2], { kind: 'easy' })).toEqual([[null, 1]]);
@@ -144,7 +157,17 @@ describe('groupSteps', () => {
   it('compares steps by value, whatever the key order', () => {
     const a: Step[] = [{ zone: 'T', durationS: 300, recoveryS: 60 }, E2];
     const b: Step[] = [{ recoveryS: 60, durationS: 300, zone: 'T' }, E2];
-    expect(groupSteps([...a, ...b])).toEqual([{ times: 2, steps: a }]);
+    expect(groupSteps([...a, ...b, STRIDES])).toEqual([{ times: 2, steps: a }, { times: 1, steps: [STRIDES] }]);
+  });
+
+  it('keeps an easy first and last step out of a block with a fast step, and folds runs with walks whole', () => {
+    const T: Step = { zone: 'T', distanceM: 4000 };
+    const W: Step = { zone: 'W', durationS: 60 };
+    const shape = (steps: Step[]) => groupSteps(steps).map((g) => [g.times, g.steps.length]);
+    expect(shape([E2, T, E2, T, E2, T, E2])).toEqual([[1, 1], [2, 2], [1, 1], [1, 1]]);
+    expect(shape([E2, W, E2, W, E2, W])).toEqual([[3, 2]]);
+    expect(shape([E2, W, E2, W, T, E2])).toEqual([[2, 2], [1, 1], [1, 1]]);
+    expect(groupSteps([])).toEqual([]);
   });
 
   it('does not group two equal steps alone', () => {

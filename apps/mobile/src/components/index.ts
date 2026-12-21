@@ -5,6 +5,8 @@ export { Checkbox, type CheckboxProps } from './Checkbox/Checkbox';
 export { ChipGroup, type ChipGroupProps, type ChipOption } from './ChipGroup/ChipGroup';
 export { DateField, type DateFieldProps } from './DateField/DateField';
 export { FieldError } from './FieldError/FieldError';
+export { FormScrollView, type FormScrollViewProps } from './FormScrollView/FormScrollView';
+export { StatusBarBackground } from './StatusBarBackground/StatusBarBackground';
 export { StatusView, type StatusViewProps } from './StatusView/StatusView';
 export { ResultForm, type ResultFormProps } from './ResultForm/ResultForm';
 export { formatDuration, formatDurationInput, RACES, resultKmRange, resultValues, type FormValues } from './ResultForm/resultForm.logic';

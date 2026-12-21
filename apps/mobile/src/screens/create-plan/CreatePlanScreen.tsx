@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, View } from 'react-native';
 
-import { ActionBar, AppText, Button, ChipGroup, DateField, ScreenHeader, StatusView, TextField } from '@/components';
+import { ActionBar, AppText, Button, ChipGroup, DateField, FormScrollView, ScreenHeader, StatusView, TextField } from '@/components';
 
 import { styles } from './CreatePlanScreen.styles';
 import { useCreatePlanScreen } from './useCreatePlanScreen';
@@ -20,7 +20,7 @@ export default function CreatePlanScreen() {
   }
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+      <FormScrollView contentContainerStyle={styles.content}>
         <ScreenHeader title={t('createPlan.title')} />
         {hasVdot ? (
           <>
@@ -53,7 +53,7 @@ export default function CreatePlanScreen() {
         ) : (
           <AppText tone="muted">{t('createPlan.noVdot')}</AppText>
         )}
-      </ScrollView>
+      </FormScrollView>
       <ActionBar>
         <Button label={hasVdot ? t('createPlan.next') : t('createPlan.toPace')} onPress={hasVdot ? onContinue : onToPace} disabled={hasVdot && !canContinue} />
         {close}
