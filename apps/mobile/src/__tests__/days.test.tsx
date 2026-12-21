@@ -23,7 +23,7 @@ import { dark } from '@/theme/themes';
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 const mockRouter = { navigate: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) };
 let mockDate: string;
-jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ date: mockDate }) }));
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => ({ date: mockDate }), useFocusEffect: () => {}, useCanGoBack: () => true }));
 jest.mock('@/auth/SessionProvider', () => ({ useSession: () => ({ session: { user: { id: 'u1' } } }) }));
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
@@ -61,7 +61,8 @@ const load = async (input: PlanInput, runs: { date: IsoDate; h: number; min: num
       { id: 1, vdot: 50, applied_at: at(addDays(input.today, -1), 23, 50).toISOString(), results: null },
     ],
     plans: { id: 1, input, weeks: rows.p_weeks, peak_km: rows.p_peak_km, max_long_run_km: rows.p_max_long_run_km },
-    planned_sessions: rows.p_sessions.map((r, i) => ({ ...r, id: 100 + i })),
+    // This stand-in does not filter: made before every session, the plan leaves no race of an earlier plan.
+    planned_sessions: rows.p_sessions.map((r, i) => ({ ...r, id: 100 + i, plans: { today: addDays(input.today, -1) } })),
     run_logs: synced.map((r) => ({
       health_uuid: r.uuid, started_at: r.startedAt, run_date: r.date, distance_m: r.distanceM, duration_s: r.durationS, avg_hr: r.avgHr, session_id: null, free_run: false,
     })),
@@ -143,7 +144,7 @@ describe.each(PLANS)('%s, 26 weeks across New Year', (_goal, input) => {
       await openToday(date);
 
       expect(screen.getByRole('header', { name: isRest ? 'Hôm nay nghỉ' : 'Hôm nay' })).toBeOnTheScreen();
-      expect(screen.getByRole('header', { name: isRest ? 'Buổi tiếp theo' : 'Bài hôm nay' })).toBeOnTheScreen();
+      expect(screen.getByRole('header', { name: isRest ? 'Bài tiếp theo' : 'Bài hôm nay' })).toBeOnTheScreen();
       expect(screen.getByRole('header', { name: new RegExp(`^Tuần ${week} · `) })).toBeOnTheScreen();
       expect(labels().filter((x) => x.startsWith('Hôm nay, '))).toEqual([expect.stringMatching(new RegExp(`^Hôm nay, ${text}, `))]);
       expect(screen.getByText(isRest ? formatDate(next.session.date) : text)).toBeOnTheScreen();
@@ -177,8 +178,8 @@ describe.each(PLANS)('%s, 26 weeks across New Year', (_goal, input) => {
         expect(screen.getByText(text)).toBeOnTheScreen();
         expect(screen.getAllByText(sessionTitle(found.session, i18n.t)).length).toBeGreaterThan(0);
         expect(shownPaces()).toEqual(found.session.kind === 'race' ? [] : expectedPaces(found));
-      } else expect(screen.getByText('Không có buổi tập trong ngày này')).toBeOnTheScreen();
-      expect(screen.queryAllByRole('button', { name: 'Nhập kết quả' })).toHaveLength(date === RACE || found?.session.raceSlot ? 1 : 0);
+      } else expect(screen.getByText('Không có bài tập trong ngày này')).toBeOnTheScreen();
+      expect(screen.queryAllByRole('button', { name: 'Nhập kết quả giải' })).toHaveLength(date === RACE || found?.session.raceSlot ? 1 : 0);
       expectCleanText();
     });
   });
@@ -212,7 +213,7 @@ describe.each(PLANS)('%s, 26 weeks across New Year', (_goal, input) => {
     await plan.unmount();
     mockDate = RACE;
     await render(<SessionScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Nhập kết quả' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Nhập kết quả giải' }));
     expect(mockRouter.navigate).toHaveBeenCalledWith(`/new-result?date=${RACE}&distance=${input.goal}`);
     expectCleanText();
   });

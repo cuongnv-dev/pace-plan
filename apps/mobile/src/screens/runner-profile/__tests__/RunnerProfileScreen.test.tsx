@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import type { PlanInput } from '@paceplan/core';
 
-import { clearPlanDraft, patchPlanDraft, getPlanDraft } from '@/data/planDraft';
+import { clearPlanDraft, dropDraftPersonal, patchPlanDraft, getPlanDraft } from '@/data/planDraft';
 import { setPendingResult } from '@/data/pendingResult';
 
 import RunnerProfileScreen from '../RunnerProfileScreen';
@@ -16,11 +16,11 @@ raceDate.setDate(raceDate.getDate() + 126);
 const goal = (g: 'HM' | 'FM') => ({ goal: g, raceDate, goalTime: g === 'HM' ? '1:45:00' : '3:45:00' });
 
 const KM = 'Km mỗi tuần, trung bình 6 tuần qua';
-const LONGEST = 'Lần chạy dài nhất trong 6 tuần qua'; // the Km / Phút chips
+const LONGEST = 'Buổi chạy dài nhất trong 6 tuần qua'; // the Km / Phút chips
 const LONGEST_KM = 'Số km';
 const LONGEST_MIN = 'Số phút';
 const RUNS = 'Số buổi mỗi tuần';
-const FAST = '6 tuần qua có tập bài tốc độ không?';
+const FAST = '6 tuần qua bạn có tập chạy nhanh không (tempo, interval, biến tốc)?';
 const CONSISTENT = 'Bạn đã chạy đều được bao lâu?';
 const choose = (group: string, option: string) => fireEvent.press(within(screen.getByLabelText(group)).getByRole('radio', { name: option }));
 const nextButton = () => screen.getByRole('button', { name: 'Tiếp tục' });
@@ -30,7 +30,7 @@ const pause = () => act(() => jest.advanceTimersByTime(1000)); // the typing pau
 async function fillHm() {
   await fireEvent.changeText(screen.getByLabelText(KM), '40');
   await fireEvent.changeText(screen.getByLabelText(LONGEST_KM), '15');
-  await choose(CONSISTENT, '4–5 tuần');
+  await choose(CONSISTENT, '4 đến 5 tuần');
 }
 
 beforeEach(() => {
@@ -44,6 +44,12 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe('RunnerProfileScreen', () => {
+  it('the optional part has a heading (A88)', async () => {
+    patchPlanDraft({ goal: goal('HM') });
+    await render(<RunnerProfileScreen />);
+    expect(screen.getByRole('header', { name: 'Thông tin thêm (không bắt buộc)' })).toBeOnTheScreen();
+  });
+
   it('asks the fast-workout question for FM only', async () => {
     patchPlanDraft({ goal: goal('HM') });
     const hm = await render(<RunnerProfileScreen />);
@@ -125,7 +131,7 @@ describe('RunnerProfileScreen', () => {
     await fireEvent.changeText(screen.getByLabelText(KM), '40');
     await fireEvent.changeText(screen.getByLabelText(LONGEST_KM), '15');
     expect(nextButton()).toBeDisabled();
-    await choose(CONSISTENT, '4–5 tuần');
+    await choose(CONSISTENT, '4 đến 5 tuần');
     expect(nextButton()).toBeEnabled();
   });
 
@@ -179,6 +185,20 @@ describe('RunnerProfileScreen', () => {
     expect(screen.queryByText(/không quá số km mỗi tuần/)).toBeNull();
   });
 
+  it('left open until the race is too close, "Tiếp tục" says so instead of doing nothing (B20)', async () => {
+    const closest = new Date();
+    closest.setDate(closest.getDate() + 84);
+    patchPlanDraft({ goal: { ...goal('HM'), raceDate: closest } });
+    await render(<RunnerProfileScreen />);
+    await fillHm();
+    jest.setSystemTime(Date.now() + 86_400_000);
+    await fireEvent.changeText(screen.getByLabelText(KM), '45'); // and at once, before the typing pause
+    await next();
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
+    expect(screen.getByText(/ít nhất 12 tuần/)).toBeOnTheScreen();
+    expect(nextButton()).toBeDisabled();
+  });
+
   it('stays put when the draft is cleared under it (saving, Task 7)', async () => {
     patchPlanDraft({ goal: goal('HM') });
     const view = await render(<RunnerProfileScreen />);
@@ -193,6 +213,10 @@ describe('RunnerProfileScreen', () => {
     await choose(LONGEST, 'Phút');
     await fireEvent.changeText(screen.getByLabelText(LONGEST_MIN), '150');
     expect(screen.getByText('2 giờ 30 phút')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText(LONGEST_MIN), '300');
+    expect(screen.getByText('5 giờ')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText(LONGEST_MIN), '301'); // refused, so no estimate of it (A53)
+    expect(screen.queryByText(/giờ/)).toBeNull();
   });
 
   it('a form-level block (too few km for an HM) shows its text', async () => {
@@ -202,12 +226,12 @@ describe('RunnerProfileScreen', () => {
     await fireEvent.changeText(screen.getByLabelText(KM), '8');
     await fireEvent.changeText(screen.getByLabelText(LONGEST_KM), '5');
     await pause();
-    expect(screen.getByText(/Giáo án cần ít nhất \d+ km mỗi tuần/)).toBeOnTheScreen();
+    expect(screen.getByText(/cần bạn đang chạy ít nhất \d+ km mỗi tuần\. Hãy tăng dần/)).toBeOnTheScreen();
     expect(nextButton()).toBeDisabled();
     await fireEvent.changeText(screen.getByLabelText('Tên'), 'Lan'); // typing in an unrelated field keeps it
-    expect(screen.getByText(/Giáo án cần ít nhất \d+ km mỗi tuần/)).toBeOnTheScreen();
+    expect(screen.getByText(/cần bạn đang chạy ít nhất \d+ km mỗi tuần\. Hãy tăng dần/)).toBeOnTheScreen();
     await fireEvent.changeText(screen.getByLabelText(KM), '40');
-    expect(screen.queryByText(/Giáo án cần ít nhất/)).toBeNull();
+    expect(screen.queryByText(/cần bạn đang chạy ít nhất/)).toBeNull();
   });
 
   it('going back and returning keeps every value (Review Focus 3)', async () => {
@@ -221,8 +245,38 @@ describe('RunnerProfileScreen', () => {
     expect(screen.getByDisplayValue('40')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('15')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Lan')).toBeOnTheScreen();
-    expect(within(screen.getByLabelText(CONSISTENT)).getByRole('radio', { name: '4–5 tuần' })).toBeChecked();
+    expect(within(screen.getByLabelText(CONSISTENT)).getByRole('radio', { name: '4 đến 5 tuần' })).toBeChecked();
     expect(within(screen.getByLabelText('Giới tính')).getByRole('radio', { name: 'Nữ' })).toBeChecked();
+  });
+
+  it('answers kept from before the app was killed come with the saved personal fields, and the same FM plan', async () => {
+    mockPlanData.data = { vdot: 50, active: null, profile: { displayName: 'Minh', birthYear: 1985, sex: 'male', weightKg: 70.5, heightCm: 175 } };
+    patchPlanDraft({ goal: goal('FM') });
+    const first = await render(<RunnerProfileScreen />);
+    await fireEvent.changeText(screen.getByLabelText(KM), '60');
+    await fireEvent.changeText(screen.getByLabelText(LONGEST_KM), '15');
+    await choose(FAST, 'Có');
+    await choose(CONSISTENT, 'Từ 6 tuần');
+    await next();
+    await first.unmount();
+    const { input } = getPlanDraft();
+    dropDraftPersonal();
+    const { goal: kept, profile } = getPlanDraft();
+    clearPlanDraft();
+    patchPlanDraft({ goal: kept, profile, lastInput: { ...(input as PlanInput), fmPlan: 'cycle4' } }); // what a start reads
+    await render(<RunnerProfileScreen />);
+    expect(screen.getByLabelText(KM)).toHaveDisplayValue('60');
+    expect(screen.getByLabelText('Tên')).toHaveDisplayValue('Minh');
+    await next();
+    expect(getPlanDraft().input).toEqual({ ...input, fmPlan: 'cycle4' });
+    expect(getPlanDraft().personal).toMatchObject({ displayName: 'Minh', weightKg: 70.5 });
+  });
+
+  it.each(['loading', 'error'])('opened from a link while the data is %s, it goes to the goal step: the saved personal fields are not there yet', async (status) => {
+    mockPlanData = { ...mockPlanData, status, data: null };
+    patchPlanDraft({ goal: goal('HM') });
+    await render(<RunnerProfileScreen />);
+    expect(mockRouter.replace).toHaveBeenCalledWith('/create-plan');
   });
 
   it('pre-fills the optional fields from the saved profile', async () => {

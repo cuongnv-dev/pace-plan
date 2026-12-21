@@ -86,7 +86,7 @@ Supabase Auth can write an audit log, with emails, into the database (`auth.audi
 
 ### Free plan
 
-Supabase pauses a Free project after 7 days of low activity. It emails the owner about a week before; opening the project in the dashboard prevents it, and **Resume project** brings it back within 90 days. If sign-in stops working for everyone, look at the dashboard first. There are no daily backups: `npx supabase db dump --remote --data-only -f <file outside the repo>` saves the runners' data by hand.
+Supabase pauses a Free project after 7 days of low activity. It emails the owner about a week before; opening the project in the dashboard prevents it, and **Resume project** brings it back within 90 days. If sign-in stops working for everyone, look at the dashboard first. There are no daily backups. `npx supabase db dump --remote --data-only -f <file outside the repo>` copies the runners' data by hand, also the data of runners who later delete their account. So the rule is to keep no copy (owner 2026-12-21). The privacy page ("Lưu trong bao lâu") promises that data stays in a backup for at most 30 days: delete the file within 30 days after the dump. The number is [CHOSEN]: the owner gave none.
 
 ## Release with EAS
 
@@ -128,9 +128,9 @@ npx eas-cli@latest build --platform ios --profile production
 npx eas-cli@latest submit --platform ios --latest --profile production
 ```
 
-The app starts at once with the bundle it has, also offline. It checks for an update at every launch, downloads it in the background, and runs it at the next start.
+The app starts at once with the bundle it has, also offline. It looks for an update at launch and when it comes back to the front (see "What the app sends to Expo"), and downloads it in the background. Then Today shows "Có bản mới"; its button "Cập nhật" restarts the app into the update. An update nobody taps runs at the next start.
 
-EAS raises the build number by itself (`appVersionSource: remote`). The `node` version in `eas.json` is pinned because EAS does not read `.nvmrc`; keep it on the same major version.
+EAS raises the build number by itself (`appVersionSource: remote`). The `node` version in `eas.json` is pinned because EAS does not read `.nvmrc`; keep it on the same major version as `.nvmrc` (which CI reads) and `engines` in the root `package.json`.
 
 ### The first release with Apple Health
 
@@ -146,8 +146,8 @@ App Store Connect refuses a build without `NSHealthUpdateUsageDescription` (buil
 
 What App Store Connect must say, typed by hand:
 
-- **The App Store description and the TestFlight notes** say that the app uses Apple Health. Apple requires it. For example: "PacePlan đọc các buổi chạy từ Apple Health (quãng đường, thời gian, giờ bắt đầu, nhịp tim trung bình) để đối chiếu với giáo án. PacePlan không ghi gì vào Apple Health."
-- **The privacy label** lists Fitness and Health: linked to the user, for app functionality, not for tracking. `ios.privacyManifests` in `app.json` says the same; keep the two in step.
+- **The App Store description and the TestFlight notes** say that the app uses Apple Health. Apple requires it. For example: "PacePlan đọc các buổi chạy từ Apple Health (quãng đường, thời gian, giờ bắt đầu, giờ kết thúc, nhịp tim trung bình) để đối chiếu với giáo án. PacePlan không ghi gì vào Apple Health."
+- **The privacy label** lists Fitness and Health, and Photos or Videos for the profile picture that comes with a Google sign-in: linked to the user, for app functionality, not for tracking. `ios.privacyManifests` in `app.json` says the same; keep the two in step.
 
 Before external testers get this build, the legal reader sees the new privacy text (heart rate and runs stored in Sydney).
 
@@ -194,7 +194,7 @@ The target is 70% or more. Days with several runs are left out: there the runner
 
 ### What the app sends to Expo
 
-Every launch of a release build asks `https://u.expo.dev/<project id>` for an update. The request holds the platform, the runtime version (the fingerprint), the id of the running update and of the embedded one, the ids of updates that failed to start, a random id of this install (`EAS-Client-ID`, kept in the app's settings, gone when the app is deleted), the channel, and, after a crash at start, the text of the fatal error (a JavaScript error or a native exception) cut to 1024 characters. Expo also sees the IP address. That error text is not scrubbed: never put entered values in an error message (`assertIsoDate` names no date for this reason).
+A release build asks `https://u.expo.dev/<project id>` for an update at every launch, and, while the runner is signed in, when the app comes back to the front an hour or more after the last look (after a failed look: at the next return). The request holds the platform, the runtime version (the fingerprint), the id of the running update and of the embedded one, the ids of updates that failed to start, a random id of this install (`EAS-Client-ID`, kept in the app's settings, gone when the app is deleted), the channel, and, after a crash at start, the text of the fatal error (a JavaScript error or a native exception) cut to 1024 characters. Expo also sees the IP address. That error text is not scrubbed: never put entered values in an error message (`assertIsoDate` names no date for this reason).
 
 `updates.requestHeaders` in `app.json` is applied after `EAS-Client-ID` and `Expo-Fatal-Error`, so an app can override them. We keep the defaults: it is untested against Expo's server, and the id drives gradual rollouts. Debug builds (`npm run ios`) send nothing: expo-updates is off in them.
 

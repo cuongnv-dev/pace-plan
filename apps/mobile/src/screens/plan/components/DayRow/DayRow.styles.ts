@@ -1,15 +1,13 @@
 import { StyleSheet } from 'react-native-unistyles';
 
-import type { Zone } from '@/components';
 import { maxFontScale } from '@/theme/themes';
 
-const WEEKDAY = 24;
 const DAY = 30;
-const BAR = 4;
+const BADGE = 32; // a ZoneBadge's width
 
 export const styles = StyleSheet.create((theme, rt) => {
-  const scale = Math.min(rt.fontScale, maxFontScale); // the date columns grow with their text
-  const stacked = rt.fontScale >= theme.stackFontScale;
+  const scale = Math.min(rt.fontScale, maxFontScale); // the date column grows with its text
+  const stacked = rt.fontScale >= theme.stackFontScale || rt.screen.width < theme.narrowScreen;
   return {
     row: (pressed: boolean) => ({
       minHeight: theme.size.control,
@@ -17,10 +15,11 @@ export const styles = StyleSheet.create((theme, rt) => {
       alignItems: 'center',
       gap: theme.space.sm,
       paddingHorizontal: theme.space.md,
-      paddingVertical: theme.space.sm,
+      paddingVertical: stacked ? theme.space.sm : theme.space.xs,
       backgroundColor: pressed ? theme.color.surfaceRaised : 'transparent',
     }),
-    weekday: { width: WEEKDAY * scale },
+    // The weekday above its number, as in the week strip: beside it, a title next to a run's km would have to split a word.
+    date: { width: DAY * scale, alignItems: 'center' },
     day: (today: boolean) => ({
       width: DAY * scale,
       height: DAY * scale,
@@ -29,22 +28,15 @@ export const styles = StyleSheet.create((theme, rt) => {
       justifyContent: 'center',
       backgroundColor: today ? theme.color.accent : 'transparent',
     }),
-    // A race has no zone: its bar is in the text color.
-    bar: (zone: Zone | null) => ({
-      width: BAR,
-      alignSelf: 'stretch',
-      borderRadius: BAR / 2,
-      backgroundColor: zone ? theme.zone[zone].bg : theme.color.text,
-    }),
-    noBar: { width: BAR },
-    // Large text: the km goes under the title, as in ListRow.
+    badge: { minWidth: BADGE },
+    // Large text or a narrow screen: the km goes under the title, as in ListRow.
     body: {
       flex: 1,
       flexDirection: stacked ? 'column' : 'row',
       alignItems: stacked ? 'flex-start' : 'center',
       gap: stacked ? theme.space.xs : theme.space.md,
     },
-    title: { flexShrink: 1, flexGrow: 1 },
+    title: { flexShrink: 1, flexGrow: stacked ? 0 : 1 }, // as in ListRow
     km: { alignItems: stacked ? 'flex-start' : 'flex-end' },
     run: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs },
   };

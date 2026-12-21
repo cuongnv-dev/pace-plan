@@ -13,3 +13,10 @@ export const fromIsoDate = (d: IsoDate): Date => {
   const [y, m, day] = d.split('-').map(Number);
   return new Date(y, m - 1, day);
 };
+
+/** The local day of a value from outside (a link, the storage); null when it is not one real ISO day. */
+export const readIsoDate = (value: unknown): Date | null => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const day = fromIsoDate(value);
+  return toIsoDate(day) === value ? day : null; // "2026-02-30" reads as another day
+};

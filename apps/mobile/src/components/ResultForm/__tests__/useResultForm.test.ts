@@ -1,4 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
+import { AppState } from 'react-native';
+
+import { toIsoDate } from '@/i18n/isoDate';
 
 import { useResultForm } from '../useResultForm';
 
@@ -45,5 +48,21 @@ describe('useResultForm', () => {
     const date = new Date(2026, 11, 13);
     const { result } = await renderHook(() => useResultForm({ initial: { distance: 'HM', date } }));
     expect(result.current.form).toMatchObject({ distance: 'HM', date, duration: '' });
+  });
+
+  it('left open overnight, it takes a race of the new day', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 16, 23, 50) });
+    const listen = jest.mocked(AppState.addEventListener); // a mock already, in React Native's own Jest setup
+    listen.mockClear();
+    const { result } = await renderHook(() => useResultForm());
+    expect([result.current.form.maxDate, result.current.form.date].map(toIsoDate)).toEqual(['2026-12-16', '2026-12-16']);
+
+    jest.setSystemTime(new Date(2026, 11, 17, 6, 0));
+    await act(async () => listen.mock.calls.forEach(([, onChange]) => onChange('active')));
+    expect(toIsoDate(result.current.form.maxDate)).toBe('2026-12-17');
+    await act(() => result.current.form.onDurationChange('19:17'));
+    await act(() => result.current.form.onDateChange(new Date(2026, 11, 17, 23, 50)));
+    expect(result.current.valid).toBe(true);
+    expect(result.current.submit()).toMatchObject({ ok: true, result: { date: '2026-12-17' } });
   });
 });

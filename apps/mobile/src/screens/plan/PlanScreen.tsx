@@ -25,12 +25,15 @@ export default function PlanScreen() {
         {summary ? (
           <View style={styles.summary}>
             <AppText variant="headline">{summary.name}</AppText>
-            <AppText tone="muted">{summary.race}</AppText>
+            <AppText tone="muted" accessibilityLabel={summary.spokenRace}>
+              {summary.race}
+            </AppText>
             <AppText tone="muted">{summary.volume}</AppText>
           </View>
         ) : null}
         {weeks.map((week) => (
-          <WeekCard key={week.index} week={week} onLayout={week.isCurrent ? onCurrentWeekLayout : undefined} onOpenDay={onOpenDay} />
+          // A new card when it becomes the current week: only a new one reports its place.
+          <WeekCard key={`${week.index}-${week.isCurrent}`} week={week} onLayout={week.isCurrent ? onCurrentWeekLayout : undefined} onOpenDay={onOpenDay} />
         ))}
       </ScrollView>
       {summary ? null : (

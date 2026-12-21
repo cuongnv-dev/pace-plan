@@ -5,14 +5,14 @@ import { useUnistyles } from 'react-native-unistyles';
 import { AppText, Section, ZoneBadge } from '@/components';
 import type { PlanDayView, PlanWeekView } from '@/data/planWeeks.logic';
 
-import { styles } from './WeekStrip.styles';
+import { CHECK, styles } from './WeekStrip.styles';
 
 export type WeekStripProps = { week: PlanWeekView; onOpenDay: (date: string) => void };
 
-/** The current week, Monday to Sunday: a zone badge on each day with a session, which opens it; below it, the km run that day. */
+/** The current week, Monday to Sunday: a zone badge on each day with a session, a flag on the race; below it, the km run that day and a check mark when the session has its run. A day with either opens. */
 export function WeekStrip({ week, onOpenDay }: WeekStripProps) {
   const { theme } = useUnistyles(); // the symbol takes a color prop, not a style
-  const cell = ({ weekday, day, isToday, outside, session, runKm }: PlanDayView) => (
+  const cell = ({ weekday, day, isToday, outside, session, runKm, tied }: PlanDayView) => (
     <>
       <AppText variant="caption" tone="muted">
         {weekday}
@@ -22,11 +22,12 @@ export function WeekStrip({ week, onOpenDay }: WeekStripProps) {
           {day}
         </AppText>
       </View>
-      {/* The race has no zone; a rest day keeps the space, so the columns line up. */}
-      <View style={styles.mark}>{session?.zone ? <ZoneBadge zone={session.zone} /> : session ? <View style={styles.race} /> : null}</View>
+      {/* A rest day keeps the space, so the columns line up. */}
+      <View style={styles.mark}>{session ? <ZoneBadge zone={session.zone} /> : null}</View>
       {runKm ? (
         <>
-          <SymbolView name="checkmark" size={14} weight="bold" tintColor={theme.color.text} />
+          {/* Without the mark its space stays, so the km line up. */}
+          <View style={styles.check}>{tied ? <SymbolView name="checkmark" size={CHECK} weight="bold" tintColor={theme.color.text} /> : null}</View>
           {/* No " km": at large text it does not fit the column. The spoken label has it. */}
           <AppText variant="caption">{runKm}</AppText>
         </>
@@ -37,7 +38,7 @@ export function WeekStrip({ week, onOpenDay }: WeekStripProps) {
     <Section title={`${week.title} · ${week.total}`}>
       <View style={styles.week}>
         {week.days.map((d) =>
-          d.session ? (
+          d.opens ? (
             <Pressable
               key={d.date}
               accessibilityRole="button"
@@ -56,7 +57,7 @@ export function WeekStrip({ week, onOpenDay }: WeekStripProps) {
       </View>
       {week.done ? (
         <View style={styles.done}>
-          <AppText>{week.done}</AppText>
+          <AppText accessibilityLabel={week.spokenDone ?? undefined}>{week.done}</AppText>
         </View>
       ) : null}
     </Section>

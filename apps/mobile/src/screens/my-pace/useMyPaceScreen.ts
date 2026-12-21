@@ -7,6 +7,7 @@ import type { VdotEntry } from '@/data/planApi';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { useListKey } from '@/hooks/useListKey';
 import { formatFullDate } from '@/i18n/formatDate';
+import { spokenText } from '@/i18n/spoken.logic';
 
 /** Pace tab of a signed-in runner: the saved VDOT, its paces and its history; `current` is null without one. */
 export function useMyPaceScreen() {
@@ -25,7 +26,7 @@ export function useMyPaceScreen() {
       vdot: formatOneDecimal(vdot),
       result: result ? t('pace.historyResult', { distance: distanceName(result.distanceM), time: formatDuration(result.durationS) }) : undefined,
     };
-    return { ...row, canEdit: i === 0 && result !== null, accessibilityLabel: [row.date, `${t('pace.vdot')} ${row.vdot}`, row.result].filter(Boolean).join('. ') };
+    return { ...row, canEdit: i === 0 && result !== null, accessibilityLabel: spokenText([row.date, `${t('pace.vdot')} ${row.vdot}`, row.result].filter(Boolean).join('. '), t) };
   });
   const newest = data?.vdotHistory[0];
   const currentView = (entry: VdotEntry) => {

@@ -3,7 +3,12 @@ import { Pressable, View } from 'react-native';
 import { AppText } from '../AppText/AppText';
 import { styles } from './ChipGroup.styles';
 
-export type ChipOption<T extends string> = { readonly value: T; readonly label: string };
+export type ChipOption<T extends string> = {
+  readonly value: T;
+  readonly label: string;
+  /** Said by VoiceOver in place of a label it reads badly ("HM", "4–5 tuần"). */
+  readonly spoken?: string;
+};
 
 export type ChipGroupProps<T extends string> = {
   /** Read by VoiceOver for the group. */
@@ -29,6 +34,7 @@ export function ChipGroup<T extends string>({ label, options, value, onChange }:
           <Pressable
             key={option.value}
             accessibilityRole="radio"
+            accessibilityLabel={option.spoken}
             accessibilityState={{ checked: selected }}
             onPress={() => onChange(option.value)}
             style={({ pressed }) => styles.chip(selected, pressed)}

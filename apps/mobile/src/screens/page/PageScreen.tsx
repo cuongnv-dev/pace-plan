@@ -24,7 +24,7 @@ export default function PageScreen() {
                 {item.heading}
               </AppText>
             ) : null}
-            <AppText>{item.body}</AppText>
+            <AppText accessibilityLabel={item.spokenBody}>{item.body}</AppText>
           </View>
         )}
         ListFooterComponent={

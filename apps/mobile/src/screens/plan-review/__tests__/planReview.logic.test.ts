@@ -8,7 +8,7 @@ import { reviewView } from '../planReview.logic';
 const WARN: Record<MinimumCheck['warn'][number], true> = { lowKm: true, lowPeak: true, threeRuns: true, twoRunWeek: true, hmFewRuns: true, hmNoPhaseI: true };
 const PLAN_WARN: Record<PlanWarning, true> = { mOverCap: true };
 const GOALS: Record<GoalLabel, string> = {
-  conservative: 'Mục tiêu dễ, bạn có thể đặt cao hơn',
+  conservative: 'Mục tiêu vừa sức, có thể hơi dễ',
   achievable: 'Mục tiêu vừa sức',
   ambitious: 'Mục tiêu cao',
   unrealistic: 'Mục tiêu khó đạt. Gợi ý: 1:40:00',
@@ -35,7 +35,7 @@ describe('reviewView', () => {
     const sessions = [run('long', 18_000), run('quality', 25_460), run('race', 42_195)];
     const week = { index: 1, phase: 'I' as const, start: '2027-01-04', days: 7, km: 50, recovery: false, taper: false, sessions };
     const { summary } = reviewView({ plan: { ...plan, raceDate: '2027-01-10', weeks: [week] }, goal: { label: 'achievable' }, minimums: none }, t);
-    expect(summary).toBe('1 tuần · cao nhất 43 km/tuần · chạy dài nhất 25,5 km');
+    expect(summary).toBe('1 tuần lịch · cao nhất 43 km/tuần · chạy dài nhất 25,5 km');
   });
 
   it('an HM plan has no plan name and no warning when nothing is wrong', () => {

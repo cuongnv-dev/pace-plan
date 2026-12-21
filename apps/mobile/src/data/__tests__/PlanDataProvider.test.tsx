@@ -2,9 +2,12 @@ import { act, render, renderHook, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { AppState, Text, type AppStateStatus } from 'react-native';
 
+import { storedSession } from '@/auth/supabase';
+
 import { getPendingResult, setPendingResult } from '../pendingResult';
 import { getPlanDraft, patchPlanDraft } from '../planDraft';
 import { loadPlanData } from '../planApi';
+import { addTried, clearTried, getTried } from '../triedResults';
 import { PlanDataProvider, usePlanData } from '../PlanDataProvider';
 import { planData } from '../testData';
 
@@ -349,6 +352,48 @@ describe('usePlanData', () => {
       await view.rerender(tree('a'));
       await act(async () => finish(ready(45)));
       expect(screen.getByText('loading undefined')).toBeTruthy();
+    });
+
+    describe('results whose save failed (A67)', () => {
+      const tried = (durationS: number) => ({ result: { distanceM: 10000, durationS, date: '2026-12-21' }, badConditions: false });
+      beforeEach(clearTried);
+
+      it('a load that works forgets those from before it began: it shows what they stored', async () => {
+        load.mockResolvedValue(ready(44));
+        const { result } = await renderHook(usePlanData, { wrapper: wrapper('a') });
+        addTried('a', tried(2400));
+        load.mockResolvedValueOnce({ ok: false, error: 'network' });
+        await act(() => result.current.reload());
+        expect(getTried('a')).toEqual([tried(2400)]);
+        let finish: (v: Awaited<ReturnType<typeof loadPlanData>>) => void = () => {};
+        load.mockReturnValueOnce(new Promise((r) => (finish = r)));
+        void result.current.reload();
+        addTried('a', tried(2670));
+        await act(async () => finish(ready(46)));
+        expect(getTried('a')).toEqual([tried(2670)]);
+        await act(() => result.current.reload());
+        expect(getTried('a')).toBeUndefined();
+      });
+
+      it('are gone on sign-out, and never those of another account', async () => {
+        load.mockResolvedValue(ready(44));
+        const view = await render(tree('a'));
+        addTried('a', tried(2400));
+        expect(getTried('b')).toBeUndefined();
+        await view.rerender(tree(null));
+        expect(getTried('a')).toBeUndefined();
+      });
+    });
+
+    it('a kept draft leaves the phone on sign-out (D8)', async () => {
+      load.mockResolvedValue(ready(45));
+      jest.mocked(storedSession).mockReturnValue({ user: { id: 'a' } } as never);
+      const view = await render(tree('a'));
+      patchPlanDraft({ goal: { goal: 'HM', raceDate: new Date(2027, 3, 21), goalTime: '1:45:00' } });
+      expect(localStorage.getItem('planDraft')).toContain('1:45:00');
+      jest.mocked(storedSession).mockReturnValue(null);
+      await view.rerender(tree(null));
+      expect(localStorage.getItem('planDraft')).toBeNull();
     });
 
     it('forgets the pending race result on sign-out, but keeps it through sign-in (D4c)', async () => {

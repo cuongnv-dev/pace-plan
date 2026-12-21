@@ -67,7 +67,7 @@ export const VDOT_UPDATE = {
 // ---- Plan generation (spec 7.3, 7.4; Plan 2a). D2x = decision D2 row x in the Plan 2a file, approved 2026-12-11, provisional. ----
 
 /**
- * Race date 12–26 weeks out; fewer than 4 leftover days before the first Monday form week 0. spec 7.2, 7.3
+ * Race date 12–26 weeks out; fewer than 4 leftover days before week 1 form week 0. spec 7.2, 7.3
  * [DANIELS p300–309, p334–335: 12 weeks = Phases II–IV at ≥ 4 weeks each; 26 = the 4-week-cycle plan]
  */
 export const PLAN_WEEKS = {
@@ -79,7 +79,7 @@ export const PLAN_WEEKS = {
 
 /**
  * Weekly volume (FM; HM uses HM_VOLUME). Peak caps by runs/week are ours and only limit growth: a runner above the cap keeps
- * their km (owner Q-a1, 2026-12-14). [DANIELS p85, p302 staircase every 4 weeks; rest CHOSEN] spec 7.3
+ * their km (owner Q-a1, 2026-12-14). `stepMaxKm` is the book's and never limits: 1.6 km × 7 runs is 11.2 km. [DANIELS p85, p302 staircase every 4 weeks; rest CHOSEN] spec 7.3
  */
 export const VOLUME = {
   stepEveryWeeks: 4,
@@ -91,7 +91,8 @@ export const VOLUME = {
 
 /**
  * HM weekly volume (owner 2026-12-14): keep the runner's km, +1.6 km a run (≤ 16 km) every 4 weeks through Phase II
- * only when starting at ≤ 80 km, never above 129 km; no cap by runs/week, no 10% step limit. [DANIELS p301–302] spec 7.3
+ * only when starting at ≤ 80 km; no cap by runs/week, no 10% step limit. `maxKm` is the book's 129 km and is never reached: the
+ * highest stepped level is 113 km (80 km, 7 runs), and a runner above 80 km keeps their km. [DANIELS p301–302] spec 7.3
  */
 export const HM_VOLUME = { stepMaxStartKm: 80, maxKm: 129 } as const;
 
@@ -156,7 +157,7 @@ export const EASY = { minMinutes: 30, roundKm: 0.5 } as const;
  */
 export const WARMUP_MINUTES = 10;
 
-/** Our own session templates (D2d, i–t). Strides: 6 (10 in HM Phase I) × 20 s, 1 min rest between (p316, p320). [DANIELS p300–302, p320, p355 strides; T cruise reps Fig 4.1, p303; rest CHOSEN] spec 7.3 */
+/** Our own session templates (D2d, i–t). Strides: 6 (10 in HM Phase I) × 20 s, 1 min rest between (p316, p320); HM 15 s (HM_SESSIONS). [DANIELS p300–302, p320, p355 strides; T cruise reps Fig 4.1, p303; rest CHOSEN] spec 7.3 */
 export const SESSION_TEMPLATES = {
   strides: { count: 6, phaseICount: 10, durationS: 20, restS: 60 },
   /** T cruise reps; `restS`: the least rest (1 min per 5 min of the rep, `tRestS`). */
@@ -336,8 +337,8 @@ export const FM_2Q = {
 } as const;
 
 /**
- * FM 4-week cycle (Daniels Table 14.4): 26 native weeks, every 4th week (26, 22, …, 2) E only with strides on 2 days
- * (the `noQWeeks`, fixed by weeks to race), training VDOT offset by weeks to race ([from, offset]: 26–19 −3, 18–11 −2,
+ * FM 4-week cycle (Daniels Table 14.4): 26 native weeks, every 4th week (26, 22, …, 2) E only, with strides on 2 days
+ * but none in week 2 (the `noQWeeks`, fixed by weeks to race), training VDOT offset by weeks to race ([from, offset]: 26–19 −3, 18–11 −2,
  * 10–1 −1; never the race VDOT). Everything else (Q2 spacing, strides, race-week days) is FM_2Q. [DANIELS p334–337] spec 7.3
  */
 export const FM_CYCLE4 = {
@@ -384,7 +385,8 @@ export const FM_CYCLE5 = {
 
 /**
  * FM Basic plan for new runners (Daniels Table 14.2): 18 native weeks, sessions A–E by minutes with run/walk, two Q from week 9.
- * Walk pace 6 km/h and the 6th run (30 min E) are CHOSEN; the book gives neither. Strides 20 s with 1 min walk. [DANIELS p316–319]
+ * Walk pace 6 km/h and the 6th run are CHOSEN; the book gives neither. The 6th run repeats A or B in weeks 18–10 while they have walks,
+ * and is 30 min E elsewhere. Strides 20 s with 1 min walk. [DANIELS p316–319]
  */
 export const BASIC = {
   nativeWeeks: 18, walkKmh: 6, strideS: 20, strideWalkS: 60, sixthRunMin: 30, qFromWeek: 9,
@@ -424,5 +426,12 @@ export const FM_SUGGEST = {
 /** Screen names only: easy running around the fast part is a warm-up / cool-down below this, a plain easy run from it. [CHOSEN; owner 2026-12-17] */
 export const WARM_UP_BELOW_KM = 4;
 
-/** Apple Health sync (spec 7.6): two workouts are one run when they overlap by more than this share of the shorter one. [CHOSEN; owner 2026-12-19] */
-export const RUN_SYNC = { sameRunOverlap: 0.5 } as const;
+/** Apple Health sync (spec 7.6). [CHOSEN; dates below] */
+export const RUN_SYNC = {
+  /** Two workouts are one run when they overlap by more than this share of the shorter one. [CHOSEN; owner 2026-12-19] */
+  sameRunOverlap: 0.5,
+  /** Of two copies of one run, one with more than this many times the km of the other always stays. [CHOSEN 2026-12-21; "twice as long" is the owner's, the measure in km is not] */
+  longerCopy: 2,
+  /** A shorter run is never tied to a session by itself. [CHOSEN; owner 2026-12-21] */
+  minTiedM: 500,
+} as const;

@@ -1,6 +1,6 @@
 name: Pages
 
-# The public legal pages (privacy, terms) for the App Store. Built from apps/mobile/src/content/pages.ts.
+# The public legal pages (privacy, terms, health) for the App Store. Built from apps/mobile/src/content/pages.ts.
 on:
   push:
     branches: [develop]

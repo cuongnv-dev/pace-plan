@@ -72,7 +72,7 @@ export function readProfile(v: ProfileValues, goal: GoalValues, vdot: number, to
     else if (e === 'longestRunOutOfRange' || e === 'longestRunMin') errors.longest ??= e;
     else blocks.push(e);
   }
-  if (!Object.keys(errors).length && !blocks.length) blocks.push(...checkMinimums(input, null).block);
+  if (km !== null && !errors.km) blocks.push(...checkMinimums(input, null).block); // it needs the km only
   Object.assign(errors, personalErrors); // last: a bad optional field does not hide the plan's own problems
   return Object.keys(errors).length || blocks.length ? { ok: false, errors, blocks } : { ok: true, input, personal };
 }

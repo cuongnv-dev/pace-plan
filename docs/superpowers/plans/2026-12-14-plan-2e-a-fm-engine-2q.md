@@ -1,5 +1,7 @@
 # Plan 2e-a: FM engine + 2Q plan (Daniels Table 14.3) Implementation Plan
 
+**Replaced later (spec 7.3 is right):** the rows Caps and Continuous T by Plan 2f (owner 2026-12-20); the rows Band, P, Week km, Q days and E fill by `2026-12-21-test-question-decisions.md` (questions 2, 7, 9).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Every FM plan is built from the book's 2Q program (Table 14.3, all 7 bands), fitted to the runner's input; the v0.2 FM generator is deleted.

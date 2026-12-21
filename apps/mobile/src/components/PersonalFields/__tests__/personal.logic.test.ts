@@ -21,6 +21,13 @@ describe('personal fields', () => {
     });
   });
 
+  it('a long name is cut at 100 characters as the database counts them, never inside an emoji (A51)', () => {
+    const name = (text: string) => readPersonal({ ...EMPTY, name: text }, TODAY).personal.displayName;
+    expect(name('😀'.repeat(100))).toBe('😀'.repeat(100));
+    expect(name('a' + '😀'.repeat(100))).toBe('a' + '😀'.repeat(99));
+    expect(name('a'.repeat(101))).toBe('a'.repeat(100));
+  });
+
   it.each([
     ['birthYear', '1920', '1919', 'birthYear'],
     ['birthYear', '2016', '2017', 'birthYear'],

@@ -1,7 +1,7 @@
 import { addDays, formatPace, generatePlan, pacesForVdot, type Plan, type PlanInput, type RunLog } from '@paceplan/core';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { reloadAsync, useUpdates } from 'expo-updates';
-import { AppState } from 'react-native';
+import { AccessibilityInfo, AppState } from 'react-native';
 
 import { sessionTitle } from '@/components';
 import { planData, runLog } from '@/data/testData';
@@ -14,7 +14,7 @@ const mockRouter = { navigate: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
-let mockHealth: { available: boolean; connection: string };
+let mockHealth: { available: boolean; connection: string; error?: string | null };
 jest.mock('@/data/HealthSyncProvider', () => ({ useHealthSync: () => mockHealth }));
 
 const hm: PlanInput = {
@@ -98,7 +98,7 @@ describe('TodayScreen', () => {
     goTo(addDays(next.date, -1));
     await render(<TodayScreen />);
     expect(screen.getByRole('header', { name: 'Hôm nay nghỉ' })).toBeOnTheScreen();
-    expect(screen.getByRole('header', { name: 'Buổi tiếp theo' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Bài tiếp theo' })).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Bài hôm nay' })).toBeNull();
     expect(screen.getByText(formatDate(next.date))).toBeOnTheScreen();
     await fireEvent.press(screen.getByText(sessionTitle(next, i18n.t)));
@@ -143,15 +143,34 @@ describe('TodayScreen', () => {
     expect(screen.getByRole('header', { name: 'Hôm nay' })).toBeOnTheScreen();
   });
 
+  it('a new version that is pending while the plan loads is announced only once its banner shows', async () => {
+    load(hm);
+    const ready = mockPlanData;
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    announce.mockClear();
+    jest.mocked(useUpdates).mockReturnValue({ isUpdatePending: true } as never);
+    mockPlanData = { ...ready, status: 'loading', data: null };
+    const view = await render(<TodayScreen />);
+    expect(announce).not.toHaveBeenCalled();
+    mockPlanData = ready;
+    await view.rerender(<TodayScreen />);
+    expect(announce.mock.calls).toEqual([['Có bản mới']]);
+  });
+
   it('a downloaded new version shows a banner, and its button restarts the app into it (owner 2026-12-20)', async () => {
     const plan = load(hm);
     goTo(plan.weeks[0].sessions[0].date);
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    announce.mockClear();
     const view = await render(<TodayScreen />);
     expect(screen.queryByText('Có bản mới')).toBeNull();
+    expect(announce).not.toHaveBeenCalled(); // a quiet load
 
     jest.mocked(useUpdates).mockReturnValue({ isUpdatePending: true } as never);
     await view.rerender(<TodayScreen />);
     expect(screen.getByText('Có bản mới')).toBeOnTheScreen();
+    await view.rerender(<TodayScreen />);
+    expect(announce.mock.calls).toEqual([['Có bản mới']]);
     expect(reloadAsync).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Cập nhật' }));
     expect(reloadAsync).toHaveBeenCalledTimes(1);
@@ -214,8 +233,30 @@ describe('TodayScreen', () => {
     });
   });
 
+  describe('a sync that failed (A106)', () => {
+    const FAILED = 'Chưa đồng bộ được với Apple Health.';
+
+    it.each(['failed', 'network'])('is told, and a tap opens Apple Health: %s', async (error) => {
+      mockHealth = { available: true, connection: 'on', error };
+      goTo(load(hm).weeks[0].sessions[0].date);
+      await render(<TodayScreen />);
+      await fireEvent.press(screen.getByRole('button', { name: FAILED }));
+      expect(mockRouter.navigate).toHaveBeenCalledWith('/apple-health');
+    });
+
+    it.each([
+      ['a sync that worked', { available: true, connection: 'on', error: null }],
+      ['a connection that failed: that is told where the runner asked for it', { available: true, connection: 'none', error: 'failed' }],
+    ])('is not there after %s', async (_n, health) => {
+      mockHealth = health;
+      goTo(load(hm).weeks[0].sessions[0].date);
+      await render(<TodayScreen />);
+      expect(screen.queryByText(FAILED)).toBeNull();
+    });
+  });
+
   describe('the runs of today', () => {
-    const list = () => screen.queryByRole('header', { name: 'Bài đã chạy hôm nay' });
+    const list = () => screen.queryByRole('header', { name: 'Buổi chạy hôm nay' });
     /** Opens Today on the plan's first session, or another day, with these runs; sessions have the ids 100, 101… */
     const open = async (runs: (first: string) => Partial<RunLog>[], day = (plan: Plan) => plan.weeks[0].sessions[0].date) => {
       const plan = load(hm);
@@ -234,7 +275,7 @@ describe('TodayScreen', () => {
         { uuid: 'b', date, distanceM: 5200 },
       ]);
       expect(screen.getAllByRole('header').map((h) => h.props.children)).toEqual([
-        'Hôm nay', expect.stringMatching(/^Tuần 1 · /), 'Bài hôm nay', 'Bài đã chạy hôm nay',
+        'Hôm nay', expect.stringMatching(/^Tuần 1 · /), 'Bài hôm nay', 'Buổi chạy hôm nay',
       ]);
       expect(screen.getAllByText(/ km · 45 phút$/).map((x) => x.props.children)).toEqual(['5 km · 45 phút', '5,2 km · 45 phút']);
       expect(screen.getByText(formatDate(today))).toBeOnTheScreen();
@@ -250,9 +291,21 @@ describe('TodayScreen', () => {
 
     it('the week strip shows the day as run once a run is matched; the week counts every run', async () => {
       const date = await open((d) => [{ uuid: 'a', date: d, distanceM: 8000, sessionId: 100 }, { uuid: 'b', date: d, distanceM: 2000 }]);
-      const day = screen.getByRole('button', { name: new RegExp(`${formatDate(date)}, .*, đã chạy 8 km$`) });
-      expect(within(day).getByText('8')).toBeOnTheScreen(); // the number alone: " km" does not fit the column at large text
+      const day = screen.getByRole('button', { name: new RegExp(`${formatDate(date)}, .*, đã ghép với một buổi chạy, đã chạy 10 km$`) });
+      expect(within(day).getByText('10')).toBeOnTheScreen(); // the number alone: " km" does not fit the column at large text
       expect(screen.getByText(/^Đã chạy 10\/\d+ km \(\d+%\)$/)).toBeOnTheScreen();
+      expect(screen.getByLabelText(/^Đã chạy 10 trên \d+ km \(\d+ phần trăm\)$/)).toBeOnTheScreen();
+    });
+
+    it('a day of the strip without a session opens too once it has a run', async () => {
+      const plan = load(hm);
+      const days = new Set(plan.weeks.flatMap((w) => w.sessions).map((s) => s.date));
+      const rest = Array.from({ length: 7 }, (_, i) => addDays('2027-01-11', i)).find((d) => !days.has(d)) ?? '';
+      mockPlanData.data = planData({ vdot: 50, runs: [runLog({ date: rest, distanceM: 5000 })], active: { id: 1, input: hm, plan, sessionIds: {} } });
+      goTo('2027-01-17');
+      await render(<TodayScreen />);
+      await fireEvent.press(screen.getByRole('button', { name: `${rest === '2027-01-17' ? 'Hôm nay, ' : ''}${formatDate(rest)}, Nghỉ, đã chạy 5 km` }));
+      expect(mockRouter.navigate).toHaveBeenCalledWith(`/session/${rest}`);
     });
 
     it('a day without a run has no list', async () => {

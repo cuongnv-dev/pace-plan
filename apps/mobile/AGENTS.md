@@ -49,4 +49,4 @@ src/
 - Variants: use the styles `useVariants` returns (`const s = styles.useVariants({...})`, then `s.x`); the original `styles` object is not changed (ESLint).
 - Dark only. Theme tokens: `src/theme/themes.ts`; look, decisions and checklist: `docs/design-system/pace-plan/UI-RULES.md`. Build UI from `src/components` (`AppText`, `Button`, `ChipGroup`, `TextField`, `ZoneBadge`, `ScreenHeader`, `Section`, `ListRow`, `StatValue`); never style raw `Text`/`Pressable`/`TextInput` in a screen.
 - After switching git branches, restart Metro with `npx expo start --clear`: its watcher can keep serving old code.
-- Jest: `react-native-unistyles/mocks` then `src/theme/unistyles.ts` in `setupFiles`. In tests styles resolve with the first theme, insets are 0 and variants are stripped: check variants and colors on the simulator or with Maestro, not Jest.
+- Jest runs with the React Compiler on, as the shipped app does (`jest.config.js`). `react-native-unistyles/mocks` then `src/theme/unistyles.ts` in `setupFiles`. In tests styles resolve with the first theme, insets are 0 and variants are stripped: check variants and colors on the simulator or with Maestro, not Jest.

@@ -63,10 +63,16 @@ export function ListRow({ label, detail, value, leading, accessibilityLabel, onP
       style={({ pressed }) => styles.row(pressed || disabled)}
     >
       {content}
+      {/* Hidden: React Native would add the symbol's own name ("Forward") to the spoken label. */}
       {selected !== undefined ? (
-        <SymbolView name={selected ? 'checkmark.circle.fill' : 'circle'} size={24} tintColor={selected ? theme.color.accent : theme.color.borderStrong} />
+        <SymbolView
+          accessibilityElementsHidden
+          name={selected ? 'checkmark.circle.fill' : 'circle'}
+          size={24}
+          tintColor={selected ? theme.color.accent : theme.color.borderStrong}
+        />
       ) : chevron ? (
-        <SymbolView name="chevron.right" size={16} tintColor={theme.color.textMuted} />
+        <SymbolView accessibilityElementsHidden name="chevron.right" size={16} tintColor={theme.color.textMuted} />
       ) : null}
     </Pressable>
   );

@@ -1,17 +1,17 @@
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, View } from 'react-native';
 
-import { ActionBar, AppText, Button, FieldError, ListRow, ResultForm, ScreenHeader, Section, StatValue, ZoneTable } from '@/components';
+import { ActionBar, AppText, Button, FieldError, FormScrollView, ListRow, ResultForm, ScreenHeader, Section, StatValue, ZoneTable } from '@/components';
 
 import { styles } from './PaceScreen.styles';
 import { usePaceScreen } from './usePaceScreen';
 
 export default function PaceScreen() {
   const { t } = useTranslation();
-  const { listKey, resultRange, form, canCalculate, onCalculate, onCreatePlan, about, result } = usePaceScreen();
+  const { listKey, resultRange, form, canCalculate, onCalculate, onCreatePlan, signIn, about, result } = usePaceScreen();
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
-      <ScrollView key={listKey} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
+      <FormScrollView key={listKey} contentContainerStyle={styles.content}>
         <ScreenHeader title={t('pace.title')} description={resultRange} />
         <ResultForm form={form} />
         {result ? (
@@ -25,9 +25,10 @@ export default function PaceScreen() {
           </View>
         ) : null}
         <Section>
+          {signIn ? <ListRow {...signIn} /> : null}
           <ListRow {...about} />
         </Section>
-      </ScrollView>
+      </FormScrollView>
       <ActionBar>
         {form.resultError ? <FieldError text={form.resultError} /> : null}
         <Button label={t('pace.calculate')} onPress={onCalculate} disabled={!canCalculate} />

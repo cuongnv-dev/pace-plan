@@ -43,7 +43,7 @@ describe('MyPaceScreen', () => {
     await show({ data: withVdot });
     expect(screen.getByRole('header', { name: 'Lịch sử VDOT' })).toBeOnTheScreen();
     expect(screen.getAllByText(/^\d{2}\/\d{2}\/\d{4}$/).map((row) => row.props.children)).toEqual(['17/12/2026', '20/11/2026']);
-    expect(screen.getByLabelText('17/12/2026. VDOT 51,3. 5 km trong 20:00')).toBeOnTheScreen();
+    expect(screen.getByLabelText('17/12/2026. VDOT 51,3. 5 km trong 20 phút')).toBeOnTheScreen();
     expect(screen.getByLabelText('20/11/2026. VDOT 50,0')).toBeOnTheScreen();
     expect(screen.getAllByText(/ km trong /)).toHaveLength(1);
   });

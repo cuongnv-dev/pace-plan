@@ -18,6 +18,11 @@ describe('ChipGroup', () => {
     expect(onChange).toHaveBeenCalledWith('10k');
   });
 
+  it('says the spoken text of an option in place of its short label', async () => {
+    await render(<ChipGroup label="Cự ly" options={[{ value: 'HM', label: 'HM', spoken: 'Half marathon' }]} value="HM" onChange={jest.fn()} />);
+    expect(screen.getByRole('radio', { name: 'Half marathon' })).toHaveTextContent('HM');
+  });
+
   it('shows its label above the chips', async () => {
     await render(<ChipGroup label="Cự ly" options={options} value="5k" onChange={jest.fn()} />);
     expect(screen.getByText('Cự ly')).toBeOnTheScreen();

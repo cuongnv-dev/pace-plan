@@ -18,6 +18,10 @@ describe('runText', () => {
     expect(label).toBe('8,2 km, 45 phút, 06:12, 5 phút 29 giây mỗi km');
   });
 
+  it('a whole-minute pace has no "0 giây" (B11)', () => {
+    expect(runText(runLog({ distanceM: 8000, durationS: 2400 }), i18n.t).label).toContain(', 5 phút mỗi km, ');
+  });
+
   it.each([
     [21137, 6330, '21,14 km · 1 giờ 45 phút 30 giây'],
     [9970, 3600, '9,97 km · 1 giờ'],

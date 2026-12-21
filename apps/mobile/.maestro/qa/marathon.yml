@@ -18,7 +18,7 @@ appId: com.cuongnv.paceplan
 - tapOn: "Tính"
 - tapOn: "Tạo giáo án"
 - tapOn: "Tiếp tục với Google"
-- tapOn: "FM"
+- tapOn: "Marathon"
 - tapOn:
     text: "Thời gian mục tiêu.*"
     index: 1
@@ -30,6 +30,7 @@ appId: com.cuongnv.paceplan
 - tapOn: "6"
 - scrollUntilVisible:
     element: "Từ 6 tuần"
+    centerElement: true # with the marathon question it can sit under the button bar
 - tapOn: "Từ 6 tuần"
 - scrollUntilVisible:
     element: "Có"

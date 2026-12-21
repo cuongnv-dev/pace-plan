@@ -1,9 +1,9 @@
 import { formatKm, formatPace, type RunLog } from '@paceplan/core';
 import type { TFunction } from 'i18next';
 
-import { paceParts } from '@/components';
 import { formatMinutes } from '@/i18n/formatMinutes';
 import { toTime } from '@/i18n/isoDate';
+import { spokenText } from '@/i18n/spoken.logic';
 
 /** The km and the time of a run, the same on every screen: "5,21 km" and "28 phút 52 giây". */
 export function runSize(run: RunLog, t: TFunction): { km: string; time: string } {
@@ -21,10 +21,9 @@ export function runText(run: RunLog, t: TFunction): { title: string; detail: str
   const secPerKm = run.durationS / (run.distanceM / 1000);
   const pace = formatPace(secPerKm);
   const heartRate = run.avgHr === null ? [] : [t('runs.heartRate', { bpm: run.avgHr })];
-  const spokenPace = t('session.spokenPace', { pace: t('zones.spokenPace', paceParts(secPerKm)) });
   return {
     title: [km, time].join(' · '),
     detail: [start, pace, ...heartRate].join(' · '),
-    label: [km, time, start, spokenPace, ...heartRate].join(', '),
+    label: [km, time, start, spokenText(pace, t), ...heartRate].join(', '),
   };
 }

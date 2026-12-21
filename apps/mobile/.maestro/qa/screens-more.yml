@@ -31,14 +31,14 @@ appId: com.cuongnv.paceplan
     timeout: 20000
 - tapOn:
     text: ".* tháng .*"
-    below: "Bài hôm nay|Buổi tiếp theo"
-- assertVisible: "Buổi tập"
+    below: "Bài hôm nay|Bài tiếp theo"
+- assertVisible: "Bài tập"
 - waitForAnimationToEnd
 - takeScreenshot: 30-session
 - scrollUntilVisible:
-    element: "Lời khuyên cho buổi này.*"
+    element: "Lời khuyên cho bài này.*"
     centerElement: true
-- tapOn: "Lời khuyên cho buổi này.*"
+- tapOn: "Lời khuyên cho bài này.*"
 - waitForAnimationToEnd
 - takeScreenshot: 31-session-advice
 - tapOn: "Đóng"
@@ -76,20 +76,20 @@ appId: com.cuongnv.paceplan
       e2eRunKm: "8"
 - tapOn: "Hồ sơ"
 - scrollUntilVisible:
-    element: "Phương pháp tập, Forward"
+    element: "Phương pháp tập"
     centerElement: true
-- tapOn: "Phương pháp tập, Forward"
+- tapOn: "Phương pháp tập"
 - waitForAnimationToEnd
 - takeScreenshot: 37-page-method
 - tapOn: "Đóng"
-- tapOn: "Hướng dẫn và câu hỏi thường gặp, Forward"
+- tapOn: "Hướng dẫn và câu hỏi thường gặp"
 - waitForAnimationToEnd
 - takeScreenshot: 38-page-help
 - tapOn: "Đóng"
 - scrollUntilVisible:
-    element: "Chính sách quyền riêng tư, Forward"
+    element: "Chính sách quyền riêng tư"
     centerElement: true
-- tapOn: "Chính sách quyền riêng tư, Forward"
+- tapOn: "Chính sách quyền riêng tư"
 - waitForAnimationToEnd
 - takeScreenshot: 39-page-privacy
 - tapOn: "Đóng"
@@ -99,7 +99,7 @@ appId: com.cuongnv.paceplan
     centerElement: true
 - tapOn: "Tạo giáo án mới.*"
 - tapOn: "Tiếp tục"
-- tapOn: "FM"
+- tapOn: "Marathon"
 - tapOn:
     text: "Thời gian mục tiêu.*"
     index: 1
@@ -114,6 +114,7 @@ appId: com.cuongnv.paceplan
 - tapOn: "6"
 - scrollUntilVisible:
     element: "Từ 6 tuần"
+    centerElement: true # with the marathon question it can sit under the button bar
 - tapOn: "Từ 6 tuần"
 - takeScreenshot: 42-runner-profile-middle
 - scrollUntilVisible:
@@ -145,8 +146,9 @@ appId: com.cuongnv.paceplan
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: 43-plan-choice
-- swipe:
-    direction: UP
+- swipe: # not "direction: UP": on a small screen that starts on the tab bar and changes the tab
+    start: "50%,70%"
+    end: "50%,20%"
 - takeScreenshot: 44-plan-choice-end
 - tapOn: "Tiếp tục"
 - extendedWaitUntil:

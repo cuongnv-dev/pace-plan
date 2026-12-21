@@ -2,6 +2,7 @@ import { formatPace, pacesForVdot, vdotFromResult } from '@paceplan/core';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { getPendingResult, setPendingResult } from '@/data/pendingResult';
+import { toIsoDate } from '@/i18n/isoDate';
 
 import PaceScreen from '../PaceScreen';
 
@@ -44,8 +45,18 @@ describe('PaceScreen', () => {
   it('shows the title as a header and the result range', async () => {
     await render(<PaceScreen />);
     expect(screen.getByRole('header', { name: 'Pace' })).toBeOnTheScreen();
-    expect(screen.getByText('Nhập kết quả từ 1,5 km đến 42,195 km')).toBeOnTheScreen();
+    expect(screen.getByText('Nhập kết quả một giải hoặc một lần chạy hết sức, từ 1,5 km đến 42,195 km, để tính pace tập.')).toBeOnTheScreen();
     expect(screen.queryByText('E')).toBeNull();
+  });
+
+  it('signed out, a returning runner has a way to sign in without a result; signed in it is gone (A36)', async () => {
+    const view = await render(<PaceScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Đã có tài khoản? Đăng nhập' }));
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/sign-in');
+    await view.unmount();
+    mockSession = { user: { id: 'u1' } };
+    await render(<PaceScreen />);
+    expect(screen.queryByRole('button', { name: /Đăng nhập/ })).toBeNull();
   });
 
   it('5K in 19:17 shows VDOT 52,0 (vdoto2 fixture) and the five zone rows', async () => {
@@ -59,10 +70,10 @@ describe('PaceScreen', () => {
   });
 
   it('1:45 for an HM is an error near the time field, with no table (Review Focus 1)', async () => {
-    await calculate({ distance: 'HM', time: '1:45' });
+    await calculate({ distance: 'Half marathon', time: '1:45' });
     expect(screen.getByRole('button', { name: 'Tính' })).toBeDisabled();
     await pause();
-    expect(screen.getByLabelText(/^Thời gian, Thời gian phải từ 3:30 đến 6:00:00.*1:45:00/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Thời gian, Thời gian phải từ 3 phút 30 giây đến 6 giờ\..*1 giờ 45 phút$/)).toBeOnTheScreen();
     expect(screen.queryByText('T')).toBeNull();
   });
 
@@ -83,7 +94,7 @@ describe('PaceScreen', () => {
     await calculate({ distance: '5K', time: '32:00' });
     expect(screen.getByRole('button', { name: 'Tính' })).toBeDisabled();
     await pause();
-    expect(screen.getByText(/Chưa tính được VDOT/)).toBeOnTheScreen();
+    expect(screen.getByText(/^PacePlan chưa hỗ trợ thành tích này\./)).toBeOnTheScreen();
     expect(screen.queryByText('T')).toBeNull();
     expect(screen.queryByText(/chạy thử 5K/)).toBeNull();
   });
@@ -108,12 +119,12 @@ describe('PaceScreen', () => {
   it('hides the result as soon as the form changes, so it never sits next to other inputs', async () => {
     await calculate({ distance: '5K', time: '19:17' });
     await pressCalculate();
-    await fireEvent.press(screen.getByRole('radio', { name: 'HM' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Half marathon' }));
     expect(screen.queryByText('52,0')).toBeNull();
   });
 
   it('formats the time while typing digits only: 14500 for an HM is 1:45:00', async () => {
-    await calculate({ distance: 'HM', time: '14500' });
+    await calculate({ distance: 'Half marathon', time: '14500' });
     expect(screen.getByDisplayValue('1:45:00')).toBeOnTheScreen();
     await pressCalculate();
     expect(screen.getByText('T')).toBeOnTheScreen();
@@ -124,7 +135,7 @@ describe('PaceScreen', () => {
     expect(screen.queryByRole('button', { name: 'Tạo giáo án' })).toBeNull();
     await pressCalculate();
     await fireEvent.press(screen.getByRole('button', { name: 'Tạo giáo án' }));
-    expect(mockRouter.navigate).toHaveBeenCalledWith('/sign-in');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/sign-in?next=create-plan');
   });
 
   it('signed in, "Tạo giáo án" carries the result into create-plan (spec 5 step 2)', async () => {
@@ -136,11 +147,34 @@ describe('PaceScreen', () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith('/create-plan');
   });
 
-  it('signed out, the result is kept for after sign-in', async () => {
-    await calculate({ distance: '5K', time: '19:17' });
+  it('a calculated result is the one a plan starts from, wherever the plan is begun; an edit takes it back (A1, B5)', async () => {
+    await calculate({ distance: '10K', time: '40:00' });
+    expect(getPendingResult()).toBeNull();
     await pressCalculate();
-    await fireEvent.press(screen.getByRole('button', { name: 'Tạo giáo án' }));
-    expect(getPendingResult()).toMatchObject({ distanceM: 5000 });
+    expect(getPendingResult()).toMatchObject({ distanceM: 10000, durationS: 2400 });
+    await fireEvent.changeText(screen.getByLabelText(DURATION), '50:00');
+    expect(getPendingResult()).toBeNull();
+    await pressCalculate();
+    expect(getPendingResult()).toMatchObject({ distanceM: 10000, durationS: 3000 });
+  });
+
+  it('signed in, it opens with the result carried through sign-in, so the plan starts from what it shows', async () => {
+    mockSession = { user: { id: 'u1' } };
+    setPendingResult({ distanceM: 10000, durationS: 3000, date: toIsoDate(new Date()) });
+    await render(<PaceScreen />);
+    expect(screen.getByRole('radio', { name: '10K' })).toBeChecked();
+    expect(screen.getByDisplayValue('50:00')).toBeOnTheScreen();
+    expect(screen.getByText('40,0')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText(DURATION), '');
+    expect(screen.queryByText('40,0')).toBeNull();
+    expect(getPendingResult()).toBeNull();
+  });
+
+  it('signed out, it opens empty: a result still there is of the account that just left', async () => {
+    setPendingResult({ distanceM: 10000, durationS: 3000, date: toIsoDate(new Date()) });
+    await render(<PaceScreen />);
+    expect(screen.queryByDisplayValue('50:00')).toBeNull();
+    expect(screen.queryByText('40,0')).toBeNull();
   });
 
   it('"Giới thiệu" opens the about page', async () => {

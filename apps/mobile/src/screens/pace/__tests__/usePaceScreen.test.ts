@@ -11,7 +11,7 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: jest.fn() }) }))
 describe('usePaceScreen', () => {
   it('returns the accepted result range from core, formatted in Vietnamese', async () => {
     const { result } = await renderHook(() => usePaceScreen());
-    expect(result.current.resultRange).toBe('Nhập kết quả từ 1,5 km đến 42,195 km');
+    expect(result.current.resultRange).toBe('Nhập kết quả một giải hoặc một lần chạy hết sức, từ 1,5 km đến 42,195 km, để tính pace tập.');
   });
 
   it('has no result until a valid calculation', async () => {

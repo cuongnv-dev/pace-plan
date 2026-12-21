@@ -11,6 +11,8 @@ const opacity = { pressed: 0.7, chipPressed: 0.6, disabled: 0.4 } as const;
 export const maxFontScale = 1.5;
 // From this scale (iOS xxxLarge = 1.35) side-by-side rows stack: label above, value below.
 const stackFontScale = 1.3;
+// Below this width (320 pt: an iPhone SE with Display Zoom) they stack at any text size.
+const narrowScreen = 360;
 // Bai Jamjuree for text, embedded at build time (app.json expo-font plugin), one PostScript name per weight
 // so iOS never synthesizes bold. DIN Condensed (ships with iOS) only for big numbers and their units.
 const bai = { regular: 'BaiJamjuree-Regular', semibold: 'BaiJamjuree-SemiBold', bold: 'BaiJamjuree-Bold' } as const;
@@ -55,4 +57,5 @@ export const dark = {
   opacity,
   font,
   stackFontScale,
+  narrowScreen,
 } as const;

@@ -2,8 +2,10 @@ import { formatPace, pacesForVdot } from '@paceplan/core';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, ScrollView } from 'react-native';
 
+import { getPendingResult, setPendingResult } from '@/data/pendingResult';
 import { planData } from '@/data/testData';
-import type { VdotEntry } from '@/data/planApi';
+import type { PlanData, VdotEntry } from '@/data/planApi';
+import { clearTried } from '@/data/triedResults';
 import { correctVdot, removeVdot, saveVdot } from '@/data/vdotApi';
 import { toIsoDate } from '@/i18n/isoDate';
 import { track } from '@/monitoring/analytics';
@@ -16,6 +18,7 @@ const mockScreen = jest.fn<null, [{ options: object }]>(() => null);
 let mockParams: { distance?: string; date?: string; edit?: string };
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
+  useCanGoBack: () => mockRouter.canGoBack(),
   useLocalSearchParams: () => mockParams,
   Stack: { Screen: (props: { options: object }) => mockScreen(props) },
 }));
@@ -69,6 +72,8 @@ const pending = () => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockRouter.canGoBack.mockReturnValue(true);
+  clearTried();
   mockParams = {};
   current(30);
   save.mockResolvedValue({ ok: true });
@@ -80,17 +85,21 @@ describe('NewResultScreen: the proposal', () => {
   it('a higher result proposes its VDOT with the new paces, and saves nothing yet', async () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     await calculate(T51_3);
-    expect(screen.getByRole('header', { name: 'VDOT 50,0 → 51,3' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'VDOT từ 50,0 lên 51,3' })).toBeOnTheScreen();
     expect(screen.getByText('VDOT của kết quả này: 51,3 (ước tính)')).toBeOnTheScreen();
     expect(screen.getByText(formatPace(pacesForVdot(51.3).T))).toBeOnTheScreen();
-    expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^VDOT 50,0 → 51,3\. /));
-    expect(screen.queryByRole('button', { name: 'Tính' })).toBeNull();
+    expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^VDOT từ 50,0 lên 51,3\. /));
+    expect(screen.getByRole('header', { name: 'VDOT từ 50,0 lên 51,3' })).toHaveTextContent('VDOT 50,0 → 51,3');
+    // The last button stays in its place: a second tap on it must not land on another one (A37).
+    expect(button('Tính')).toBeDisabled();
+    expect(screen.getAllByRole('button').slice(-3)).toEqual([UPDATE, 'Giữ VDOT cũ', 'Tính'].map(button));
     expect(save).not.toHaveBeenCalled();
   });
 
   it('a capped raise shows the paces it would apply, not those of the result', async () => {
     await calculate(T54);
     expect(screen.getByText(formatPace(pacesForVdot(52).T))).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Pace theo vùng' })).toBeOnTheScreen();
   });
 
   it('too soon after the last change: the paces of the result, only "Đóng", and nothing is written', async () => {
@@ -98,6 +107,7 @@ describe('NewResultScreen: the proposal', () => {
     await calculate(T54);
     expect(screen.getByRole('header', { name: 'Giữ VDOT 50,0' })).toBeOnTheScreen();
     expect(screen.getByText(formatPace(pacesForVdot(54).T))).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Pace theo kết quả này (VDOT 54,0), chưa áp dụng' })).toBeOnTheScreen(); // not the runner's own (A8)
     expect(screen.queryByRole('button', { name: UPDATE })).toBeNull();
     await fireEvent.press(button('Đóng'));
     expect(save).not.toHaveBeenCalled();
@@ -109,7 +119,7 @@ describe('NewResultScreen: the proposal', () => {
     current(80);
     mockParams = { date: day(-50) };
     await calculate(T51_3);
-    expect(screen.getByRole('header', { name: 'VDOT 50,0 → 51,3' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'VDOT từ 50,0 lên 51,3' })).toBeOnTheScreen();
     expect(screen.getByText(AGING)).toBeOnTheScreen();
     expect(announce).toHaveBeenLastCalledWith(expect.stringContaining(AGING));
   });
@@ -124,7 +134,7 @@ describe('NewResultScreen: the proposal', () => {
   it('scrolls to the proposal, its title in view', async () => {
     const scrollTo = jest.mocked(ScrollView.prototype.scrollTo);
     await calculate(T51_3);
-    await fireEvent(screen.getByRole('header', { name: 'VDOT 50,0 → 51,3' }), 'layout', { nativeEvent: { layout: { x: 0, y: 600, width: 300, height: 500 } } });
+    await fireEvent(screen.getByRole('header', { name: 'VDOT từ 50,0 lên 51,3' }), 'layout', { nativeEvent: { layout: { x: 0, y: 600, width: 300, height: 500 } } });
     expect(scrollTo).toHaveBeenCalledTimes(1);
     expect(scrollTo).toHaveBeenCalledWith({ y: 584, animated: false }); // a gap of space.md above the title
   });
@@ -168,11 +178,29 @@ describe('NewResultScreen: the form', () => {
     expect(button('Tính')).toBeDisabled();
   });
 
+  it.each(['ready', 'error'])('opened from a link (%s), with no screen below, "Đóng" goes to Pace (A82)', async (status) => {
+    mockPlanData.status = status;
+    const view = await render(<NewResultScreen />);
+    expect(screen.queryByRole('button', { name: 'Đóng' })).toBeNull();
+    await view.unmount();
+    mockRouter.canGoBack.mockReturnValue(false);
+    await render(<NewResultScreen />);
+    await fireEvent.press(button('Đóng'));
+    expect(mockRouter.replace).toHaveBeenCalledWith('/pace');
+  });
+
+  it('a proposal has its own way out, so it brings no second "Đóng"', async () => {
+    mockRouter.canGoBack.mockReturnValue(false);
+    current(5);
+    await calculate(T54);
+    expect(screen.getAllByRole('button', { name: 'Đóng' })).toHaveLength(1);
+  });
+
   it('a link with a distance and a date fills them in', async () => {
     const date = day(-4);
     mockParams = { distance: 'HM', date };
     await render(<NewResultScreen />);
-    expect(screen.getByRole('radio', { name: 'HM' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Half marathon' })).toBeChecked();
     await type('1:30:00');
     await fireEvent.press(button('Tính'));
     await fireEvent.press(button(UPDATE));
@@ -207,6 +235,14 @@ describe('NewResultScreen: saving', () => {
     expect(mockRouter.dismissTo.mock.calls).toEqual([['/pace']]);
   });
 
+  it('once saved, an older result from the calculator is no longer the one last typed (A35)', async () => {
+    setPendingResult({ distanceM: 5000, durationS: 1500, date: day(-1) });
+    await calculate(T51_3);
+    expect(getPendingResult()).not.toBeNull();
+    await fireEvent.press(button(UPDATE));
+    expect(getPendingResult()).toBeNull();
+  });
+
   it('counts one vdot_updated, only after the save worked', async () => {
     save.mockResolvedValueOnce({ ok: false, error: 'network' });
     await calculate(T51_3);
@@ -235,6 +271,38 @@ describe('NewResultScreen: saving', () => {
     await fireEvent.press(button(UPDATE));
     expect(save.mock.calls[1]).toEqual(save.mock.calls[0]);
     expect(mockRouter.dismissTo).toHaveBeenCalledWith('/pace');
+  });
+
+  it('another result after failed saves names those that were tried, which may be stored (B19)', async () => {
+    save.mockResolvedValueOnce({ ok: false, error: 'network' }).mockResolvedValueOnce({ ok: false, error: 'network' });
+    await calculate(T51_3);
+    await fireEvent.press(button(UPDATE));
+    await tickBadConditions();
+    await fireEvent.press(button('Tính'));
+    await fireEvent.press(button(UPDATE));
+    await type('19:31');
+    await fireEvent.press(button('Tính'));
+    await fireEvent.press(button(UPDATE));
+    const first = { distanceM: 5000, durationS: 1170, date: day(0) };
+    expect(save.mock.calls[0][0].tried).toBeUndefined();
+    expect(save.mock.calls[2][0]).toMatchObject({
+      result: { durationS: 1171 },
+      tried: [{ result: first, badConditions: false }, { result: first, badConditions: true }],
+    });
+  });
+
+  it('a failed save is remembered after the form was closed, until one works', async () => {
+    save.mockResolvedValueOnce({ ok: false, error: 'network' });
+    await calculate(T51_3);
+    await fireEvent.press(button(UPDATE));
+    await screen.unmount();
+    await calculate('19:31');
+    await fireEvent.press(button(UPDATE));
+    expect(save.mock.calls[1][0].tried).toEqual([{ result: { distanceM: 5000, durationS: 1170, date: day(0) }, badConditions: false }]);
+    await screen.unmount();
+    await calculate('19:32');
+    await fireEvent.press(button(UPDATE));
+    expect(save.mock.calls[2][0].tried).toBeUndefined();
   });
 
   it('editing the form after that failure drops the error', async () => {
@@ -273,6 +341,27 @@ describe('NewResultScreen: saving', () => {
     expect(button(UPDATE)).toBeEnabled();
   });
 
+  it.each([
+    ['nothing is known to be stored', {}, []],
+    ['a part of it is stored', { partSaved: true as const }, [{ saved: true }]],
+  ])('leaving after a failed save when %s: the reload knows it', async (_name, part, args) => {
+    save.mockResolvedValueOnce({ ok: false, error: 'network', ...part });
+    await calculate(T51_3);
+    await fireEvent.press(button(UPDATE));
+    expect(mockPlanData.reload).not.toHaveBeenCalled();
+    await screen.unmount();
+    expect(mockPlanData.reload.mock.calls).toEqual([args]);
+  });
+
+  it('a part stored by the first try still counts when the retry fails with nothing stored', async () => {
+    save.mockResolvedValueOnce({ ok: false, error: 'network', partSaved: true }).mockResolvedValueOnce({ ok: false, error: 'network' });
+    await calculate(T51_3);
+    await fireEvent.press(button(UPDATE));
+    await fireEvent.press(button(UPDATE));
+    await screen.unmount();
+    expect(mockPlanData.reload.mock.calls).toEqual([[{ saved: true }]]);
+  });
+
   it('signed out while saving: the next screen is left alone', async () => {
     const finish = pending();
     await calculate(T51_3);
@@ -307,7 +396,7 @@ describe('NewResultScreen: correcting the newest result', () => {
     await edit(wrong, good);
     expect(screen.getByRole('header', { name: 'Sửa kết quả' })).toBeOnTheScreen();
     await recalculate('19:47');
-    expect(screen.getByRole('header', { name: 'VDOT 38,0 → 50,4' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'VDOT từ 38,0 lên 50,4' })).toBeOnTheScreen();
     expect(screen.getByText(formatPace(pacesForVdot(50.4).T))).toBeOnTheScreen();
     expect(correct).not.toHaveBeenCalled();
     await fireEvent.press(button(SAVE));
@@ -327,7 +416,7 @@ describe('NewResultScreen: correcting the newest result', () => {
     mockPlanData = { ...mockPlanData, data: planData({ vdot: 45, vdotHistory: [entry(3, 45, 0), wrong, good] }) };
     await screen.rerender(<NewResultScreen />);
     await recalculate('20:06');
-    expect(screen.getByRole('header', { name: 'VDOT 38,0 → 50,0' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'VDOT từ 38,0 lên 50,0' })).toBeOnTheScreen();
   });
 
   it('offers no race day after the day the corrected VDOT applied', async () => {
@@ -344,7 +433,7 @@ describe('NewResultScreen: correcting the newest result', () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     await edit(wrong, good);
     await recalculate('20:06');
-    expect(screen.getByRole('header', { name: 'VDOT 38,0 → 50,0' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'VDOT từ 38,0 lên 50,0' })).toBeOnTheScreen();
     for (const text of [BACK, 'Kết quả gần bằng VDOT trước đó.', 'VDOT của kết quả này: 49,5 (ước tính)']) expect(screen.getByText(text)).toBeOnTheScreen();
     expect(announce).toHaveBeenLastCalledWith(expect.stringContaining(BACK));
     expect(screen.getByText(formatPace(pacesForVdot(50).T))).toBeOnTheScreen();
@@ -371,14 +460,14 @@ describe('NewResultScreen: correcting the newest result', () => {
   it('the only entry takes the corrected VDOT directly', async () => {
     await edit(good);
     await recalculate('21:48');
-    expect(screen.getByRole('header', { name: 'VDOT 50,0 → 45,0' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'VDOT từ 50,0 xuống 45,0' })).toBeOnTheScreen();
     await fireEvent.press(button(SAVE));
     expect(correct).toHaveBeenCalledWith(good, expect.objectContaining({ vdot: 45 }));
   });
 
   it.each<[string, Partial<NonNullable<VdotEntry['result']>>, string, string]>([
     ['a custom distance to half a metre', { distanceM: 10555.5, durationS: 3317, badConditions: true }, 'Khác', '55:17'],
-    ['a half marathon over an hour', { distanceM: 21097.5, durationS: 6944 }, 'HM', '1:55:44'],
+    ['a half marathon over an hour', { distanceM: 21097.5, durationS: 6944 }, 'Half marathon', '1:55:44'],
   ])('starts with the saved result, and gives the same VDOT unchanged: %s', async (_name, saved, distance, time) => {
     const date = day(-25);
     const only = entry(2, 38, 20, { ...saved, date });
@@ -386,7 +475,7 @@ describe('NewResultScreen: correcting the newest result', () => {
     expect(screen.getByRole('radio', { name: distance })).toBeChecked();
     expect(screen.getByDisplayValue(time)).toBeOnTheScreen();
     await fireEvent.press(button('Tính'));
-    expect(screen.getByRole('header', { name: 'VDOT 38,0 → 38,0' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'VDOT không đổi: 38,0' })).toBeOnTheScreen();
     await fireEvent.press(button(SAVE));
     const { distanceM, durationS, badConditions = false } = saved;
     expect(correct).toHaveBeenCalledWith(only, { result: { distanceM, durationS, date }, badConditions, vdot: 38 });
@@ -399,6 +488,35 @@ describe('NewResultScreen: correcting the newest result', () => {
     await edit(entry(1, 50, 0, { date: day(offset) }));
     await fireEvent.press(button('Tính'));
     expect(screen.getByText(warning)).toBeOnTheScreen();
+  });
+
+  const PLAN = 'Giáo án hiện tại được tính theo VDOT cũ.';
+  const REMAKE = `${PLAN} Nên tạo lại giáo án để cự ly khớp với VDOT mới.`;
+  const plan = (vdot: number, raceIn = 90) => ({ id: 5, input: { vdot }, plan: { raceDate: day(raceIn) }, sessionIds: {} }) as unknown as PlanData['active'];
+  it.each<[string, PlanData['active'], string, string | null]>([
+    ['a plan made at the wrong VDOT', plan(38), '19:47', REMAKE],
+    ['the VDOT before the wrong one comes back', plan(38), '20:06', REMAKE],
+    ['the race is as close as a new plan may be', plan(38, 84), '19:47', REMAKE],
+    ['the race is too close for a new plan', plan(38, 83), '19:47', PLAN],
+    ['no plan', null, '19:47', null],
+    ['a plan made at the VDOT that comes back', plan(50), '20:06', null],
+    ['the VDOT stays the same', plan(50), '25:09', null],
+    ['a plan whose race is over', plan(38, -1), '19:47', null],
+  ])('says that the plan has the distances of the old VDOT: %s (B43)', async (_name, active, time, says) => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    mockParams = { edit: '1' };
+    mockPlanData.data = planData({ vdot: 38, vdotHistory: [wrong, good], active });
+    await render(<NewResultScreen />);
+    await recalculate(time);
+    expect(screen.queryByText(/Giáo án hiện tại/)?.props.children ?? null).toBe(says);
+    expect(/Giáo án hiện tại.*?VDOT cũ\.( Nên tạo lại.*?VDOT mới\.)?/.exec(String(announce.mock.lastCall))?.[0] ?? null).toBe(says);
+  });
+
+  it('a new result says nothing about the plan (B43)', async () => {
+    mockPlanData.data = { ...(mockPlanData.data as PlanData), active: plan(50) };
+    await calculate(T51_3);
+    expect(screen.getByRole('header', { name: 'VDOT từ 50,0 lên 51,3' })).toBeOnTheScreen();
+    expect(screen.queryByText(/Giáo án hiện tại/)).toBeNull();
   });
 
   it('"Hủy" goes back and writes nothing, before and after "Tính"', async () => {

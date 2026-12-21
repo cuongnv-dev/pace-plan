@@ -21,7 +21,7 @@ export default function PlanReviewScreen() {
             <View style={styles.card}>
               {view.name ? <AppText variant="headline">{view.name}</AppText> : null}
               <AppText>{view.summary}</AppText>
-              <AppText>{view.goal}</AppText>
+              <AppText accessibilityLabel={view.spokenGoal}>{view.goal}</AppText>
             </View>
             {view.warnings.length ? (
               <View style={styles.warnings}>

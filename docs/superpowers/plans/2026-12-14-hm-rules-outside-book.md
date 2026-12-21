@@ -1,6 +1,8 @@
 # Luật ngoài sách trong plan half — cần owner duyệt
 
 Ngày 2026-12-14. Nguồn: `packages/core/src/rules.ts` (nhãn [CHOSEN] / [OTHER]) và code `plan/hm/*`. So với chương 13 (p299–312) và Fig 4.1 (ch.4).
+**Đã thay bằng Plan 2g (owner 2026-12-21):** A5 (3–7 buổi), C2 (bỏ luật 110%), D1 và D5 (các tuần sách nằm trên một đường ngày, tính từ buổi chạy dài cuối). D2: tuần đua của plan 3–4 buổi theo câu hỏi 19 của `2026-12-21-test-question-decisions.md`.
+
 Mỗi dòng: luật app đang dùng, sách nói gì, đề xuất. Cột **Quyết**: owner 2026-12-14 "Theo đề xuất"; A3 và B6 (đề xuất để ngỏ) ghi là Giữ.
 
 ## A. Chặn và cảnh báo khi tạo plan

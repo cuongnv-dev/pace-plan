@@ -3,9 +3,10 @@ import type { TFunction } from 'i18next';
 
 import { barZone, sessionKmText, sessionTitle, type Zone } from '@/components';
 import { formatDate, formatDayMonth } from '@/i18n/formatDate';
+import { spokenText } from '@/i18n/spoken.logic';
 
 /** `session` null = rest day; its `zone` null = race. `outside`: the first or last week's days before the plan starts or after the race.
- *  `run`: the km of the session's matched run, or of all runs on a day without a session; `runKm`: its number alone. */
+ *  `run`: the km of all runs of the day; `runKm`: its number alone. `tied`: the session has its run. `opens`: the day has a detail to open. */
 export type PlanDayView = {
   date: IsoDate;
   weekday: string;
@@ -15,15 +16,18 @@ export type PlanDayView = {
   session: { title: string; km: string; zone: Zone | null } | null;
   run: string | null;
   runKm: string | null;
+  tied: boolean;
+  opens: boolean;
   label: string;
 };
-/** `total` says so when the week has no session (D5d). `done`: what was run so far. The `label`s are what VoiceOver reads. */
+/** `total` says so when the week has no session (D5d). `done`: what was run so far. `spokenDone` and the `label`s are what VoiceOver reads. */
 export type PlanWeekView = {
   index: number;
   title: string;
   range: string;
   total: string;
   done: string | null;
+  spokenDone: string | null;
   tags: string[];
   isCurrent: boolean;
   days: PlanDayView[];
@@ -46,24 +50,23 @@ const weekTotal = (sessions: Session[], t: TFunction) =>
       ? t('session.title.race')
       : t('plan.total', { km: t('session.km', { km: weekSessionsKm({ sessions }) }) });
 
-/** Synced runs, and the id of each planned session by its day. */
-type DoneRuns = { runs: RunLog[]; sessionIds: Record<IsoDate, number> };
+/** Synced runs, the id of each planned session by its day, and the races of earlier plans. */
+type DoneRuns = { runs: RunLog[]; sessionIds: Record<IsoDate, number>; pastRaces: Record<IsoDate, number> };
 
-/** Null before the week starts and without a run in it. The race is in neither km: until a run is tied to it, any unanswered run of its day may be it. */
-const weekDone = (start: IsoDate, sessions: Session[], plan: Plan, today: IsoDate, { runs, sessionIds }: DoneRuns, t: TFunction) => {
-  const raceId = sessionIds[plan.raceDate] ?? null;
-  const raceTied = raceId !== null && runs.some((r) => r.sessionId === raceId);
-  const counted = raceTied ? runs : runs.filter((r) => r.date !== plan.raceDate || r.sessionId !== null || r.freeRun);
-  const runKm = start <= today ? weekRunKm(start, counted, raceId) : 0;
+/** Null before the week starts and without a run in it. The race is in neither km. An optional session is not in the planned km: leaving it out is no miss. */
+const weekDone = (start: IsoDate, sessions: Session[], plan: Plan, today: IsoDate, { runs, sessionIds, pastRaces }: DoneRuns, t: TFunction) => {
+  const runKm = start <= today ? weekRunKm(start, runs, { ...pastRaces, [plan.raceDate]: sessionIds[plan.raceDate] }) : 0;
   const shownM = Math.round(runKm * 10) * 100;
   if (!shownM) return null;
   const km = formatKm(shownM);
-  const planned = sessionsKm({ sessions });
-  return planned ? t('plan.done', { km, planned: weekSessionsKm({ sessions }), percent: Math.round((runKm / planned) * 100) }) : t('plan.doneUnplanned', { km });
+  const required = { sessions: sessions.filter((s) => !s.optional) };
+  const planned = sessionsKm(required);
+  return planned ? t('plan.done', { km, planned: weekSessionsKm(required), percent: Math.round((runKm / planned) * 100) }) : t('plan.doneUnplanned', { km });
 };
 
-const dayRun = (date: IsoDate, session: Session | undefined, { runs, sessionIds }: DoneRuns) => {
-  const shown = runs.filter((r) => (session ? r.sessionId === sessionIds[date] : r.date === date));
+/** The km of all runs of a day; null without a run. */
+const dayRunKm = (date: IsoDate, runs: RunLog[]) => {
+  const shown = runs.filter((r) => r.date === date);
   const distanceM = shown.reduce((sum, r) => sum + r.distanceM, 0);
   return shown.length ? formatKm(Math.round(distanceM / 100) * 100) : null;
 };
@@ -76,7 +79,7 @@ export const planWeeks = (plan: Plan, today: IsoDate, t: TFunction, done?: DoneR
       const date = addDays(start, i);
       const session = sessions.find((s) => s.date === date);
       const outside = date < first || date > last;
-      const runKm = done ? dayRun(date, session, done) : null;
+      const runKm = done ? dayRunKm(date, done.runs) : null;
       const day = {
         date,
         weekday: t(`profile.day${weekday(date)}`),
@@ -86,15 +89,19 @@ export const planWeeks = (plan: Plan, today: IsoDate, t: TFunction, done?: DoneR
         session: session ? { title: sessionTitle(session, t), km: sessionKmText(session, t), zone: barZone(session) } : null,
         run: runKm && t('session.km', { km: runKm }),
         runKm,
+        tied: !!session && !!done?.runs.some((r) => r.sessionId === done.sessionIds[date]),
+        opens: !!session || runKm !== null,
       };
       return { ...day, label: spokenDay(day, t) };
     });
+    const doneText = done ? weekDone(start, sessions, plan, today, done, t) : null;
     const view = {
       index,
       title: t('plan.week', { week: index }),
       range: `${formatDayMonth(start)} – ${formatDayMonth(addDays(start, 6))}`,
       total: weekTotal(sessions, t),
-      done: done ? weekDone(start, sessions, plan, today, done, t) : null,
+      done: doneText,
+      spokenDone: doneText && spokenText(doneText, t),
       tags: tag ? [t(`plan.${tag}`)] : [],
       isCurrent: days.some((d) => d.isToday),
       days,
@@ -103,7 +110,7 @@ export const planWeeks = (plan: Plan, today: IsoDate, t: TFunction, done?: DoneR
   });
 };
 
-type SpokenWeek = Pick<PlanWeekView, 'title' | 'total' | 'tags' | 'isCurrent'> & { done?: string | null; days: Pick<PlanDayView, 'date'>[] };
+type SpokenWeek = Pick<PlanWeekView, 'title' | 'total' | 'tags' | 'isCurrent'> & { spokenDone?: string | null; days: Pick<PlanDayView, 'date'>[] };
 /** A week's header as VoiceOver reads it: the range in words, and "this week", which is only an outline on screen. */
 export const spokenWeek = (week: SpokenWeek, t: TFunction): string =>
   [
@@ -111,16 +118,17 @@ export const spokenWeek = (week: SpokenWeek, t: TFunction): string =>
     ...(week.isCurrent ? [t('plan.thisWeek')] : []),
     t('zones.spokenRange', { from: formatDate(week.days[0].date), to: formatDate(week.days[week.days.length - 1].date) }),
     week.total,
-    ...(week.done ? [week.done] : []),
+    ...(week.spokenDone ? [week.spokenDone] : []),
     ...week.tags,
   ].join(', ');
 
-type SpokenDay = Pick<PlanDayView, 'date' | 'isToday' | 'outside' | 'session'> & { run?: string | null };
+type SpokenDay = Pick<PlanDayView, 'date' | 'isToday' | 'outside' | 'session'> & { run?: string | null; tied?: boolean };
 /** A day as VoiceOver reads it, one phrase. */
-export const spokenDay = ({ date, isToday, outside, session, run }: SpokenDay, t: TFunction): string =>
+export const spokenDay = ({ date, isToday, outside, session, run, tied }: SpokenDay, t: TFunction): string =>
   [
     ...(isToday ? [t('today.title')] : []),
     formatDate(date),
     ...(session ? [session.title, session.km] : [t(outside ? 'plan.outside' : 'plan.rest')]),
+    ...(tied ? [t('plan.dayTied')] : []),
     ...(run ? [t('plan.dayDone', { km: run })] : []),
   ].join(', ');

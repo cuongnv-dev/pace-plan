@@ -18,7 +18,7 @@ export type DateFieldProps = {
   label: string;
   testID: string;
   value: Date;
-  /** Dates outside min..max cannot be picked. */
+  /** Days outside min..max cannot be picked. */
   min?: Date;
   max?: Date;
   onChange: (date: Date) => void;
@@ -29,6 +29,8 @@ export type DateFieldProps = {
 export function DateField({ label, testID, value, min, max, onChange, error }: DateFieldProps) {
   // tint is a SwiftUI modifier, not a style or prop, so withUnistyles cannot map it; read the token here.
   const { theme } = useUnistyles();
+  // The picker compares times and keeps the hour of `value`, so the last day must be allowed to its end.
+  const end = max && new Date(max.getFullYear(), max.getMonth(), max.getDate(), 23, 59, 59, 999);
   return (
     <View style={styles.container}>
       <View style={styles.row}>
@@ -41,7 +43,7 @@ export function DateField({ label, testID, value, min, max, onChange, error }: D
           <DatePicker
             testID={testID}
             selection={value}
-            range={{ start: min, end: max }}
+            range={{ start: min, end }}
             onDateChange={onChange}
             modifiers={[
               datePickerStyle('compact'),

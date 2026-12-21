@@ -1,7 +1,7 @@
 import { formatPace, type RunLog } from '@paceplan/core';
 import type { TFunction } from 'i18next';
 
-import { paceParts } from '@/components';
+import { spokenText } from '@/i18n/spoken.logic';
 import { runSize } from '@/data/runText.logic';
 import { toTime } from '@/i18n/isoDate';
 
@@ -14,7 +14,7 @@ export function runRows(run: RunLog, t: TFunction): { label: string; value: stri
     row(t('runs.start'), toTime(new Date(run.startedAt))),
     row(t('runs.distance'), km),
     row(t('runs.duration'), time),
-    row(t('runs.avgPace'), formatPace(secPerKm), t('session.spokenPace', { pace: t('zones.spokenPace', paceParts(secPerKm)) })),
+    row(t('runs.avgPace'), formatPace(secPerKm), spokenText(formatPace(secPerKm), t)),
     ...(run.avgHr === null ? [] : [row(t('runs.avgHr'), String(run.avgHr))]),
   ];
 }

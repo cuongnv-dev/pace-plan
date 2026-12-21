@@ -1,6 +1,6 @@
 import { generatePlan, type PlanInput } from '@paceplan/core';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { AccessibilityInfo, Alert } from 'react-native';
 
 import { deleteAccount, signOut } from '@/auth/auth';
 import { planData } from '@/data/testData';
@@ -57,9 +57,10 @@ describe('ProfileScreen', () => {
     await render(<ProfileScreen />);
     expect(screen.getByText('Half marathon · 24/04/2027 · 1:45:00')).toBeOnTheScreen();
     expect(screen.getByText('4 buổi mỗi tuần')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Half marathon, 24/04/2027, 1 giờ 45 phút, 4 buổi mỗi tuần')).toBeOnTheScreen();
     await press('Tạo giáo án mới');
     const [, message, buttons = []] = alert.mock.calls[0];
-    expect(message).toBe('Giáo án hiện tại sẽ được lưu trữ khi bạn lưu giáo án mới.');
+    expect(message).toBe('Khi bạn lưu giáo án mới, nó sẽ thay giáo án hiện tại. Giáo án cũ hiện chưa xem lại được.');
     expect(buttons.map((b) => b.text)).toEqual(['Hủy', 'Tiếp tục']);
     await act(async () => buttons[0].onPress?.());
     expect(mockRouter.navigate).not.toHaveBeenCalled();
@@ -113,9 +114,12 @@ describe('ProfileScreen', () => {
     expect(deleteAccount).not.toHaveBeenCalled();
   });
 
-  it('a failed load offers a retry, and signing out and the pages still work', async () => {
+  it('a failed load is announced and offers a retry, and signing out and the pages still work', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    announce.mockClear();
     mockPlanData = { ...mockPlanData, status: 'error', data: null };
     await render(<ProfileScreen />);
+    expect(announce.mock.calls).toEqual([['Không tải được dữ liệu. Kiểm tra mạng rồi thử lại.']]);
     expect(screen.queryByText('Chưa có giáo án')).toBeNull();
     expect(screen.queryByText('Thêm thông tin cá nhân')).toBeNull();
     await press(/Thử lại/);

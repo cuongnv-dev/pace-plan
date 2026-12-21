@@ -5,7 +5,7 @@ import type { IsoDate, PlanInput } from '../types';
 import { raceCalendar } from '../hm/calendar';
 
 /**
- * Book weeks counted back from race day (FM, spec 7.3): every week starts on the race weekday and race week holds
+ * Calendar weeks counted back from race day (FM, spec 7.3): every week starts on the race weekday and race week holds
  * days 7…1 plus race day (8 days). Built on `raceCalendar` for the day before race day, then the last week gets race day.
  */
 export const fmCalendar = (today: IsoDate, raceDate: IsoDate): PlanCalendar => {
@@ -15,7 +15,7 @@ export const fmCalendar = (today: IsoDate, raceDate: IsoDate): PlanCalendar => {
   return c;
 };
 
-/** Book week number (weeks to race) of calendar week `index` (1-based) in a plan of `n` weeks. */
+/** Weeks to race of calendar week `index` (1-based) in a plan of `n` weeks. */
 export const weeksToRace = (n: number, index: number): number => n - index + 1;
 
 /**
