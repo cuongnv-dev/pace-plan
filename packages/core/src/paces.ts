@@ -20,7 +20,7 @@ const onCurve = (curve: Curve, x: number): number => {
 /** Pace (s/km) whose VO2 cost is fraction × VDOT. */
 const paceAtFraction = (fraction: number, vdot: number): number => 60000 / velocityAtVo2(fraction * vdot);
 
-/** Zone paces for a VDOT, fitted to book Table 5.2 (spec 7.1; rules.ts). Valid for VDOT 28–85. */
+/** Zone paces for a VDOT, fitted to book Table 5.2 (spec 7.1; rules.ts). Valid for VDOT 27–85: 27 is the lowest a training block uses (FM_CYCLE4, 30 − 3). */
 export const pacesForVdot = (vdot: number): ZonePaces => {
   const I = paceAtFraction(ZONE_FRACTIONS.I, vdot);
   return {

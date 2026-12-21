@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseDuration, parseKm, raceTimeForVdot, validateResult, VDOT_LIMITS } from '../src/index';
+import { parseDuration, parseKm, raceTimeForVdot, shownVdot, validateResult, VDOT_LIMITS, vdotFromResult } from '../src/index';
 
 describe('parseDuration', () => {
   it('reads mm:ss and h:mm:ss as seconds', () => {
@@ -79,14 +79,20 @@ describe('validateResult', () => {
     }
   });
 
-  it('keeps both VDOT limits inside the accepted range', () => {
+  it('keeps both VDOT limits inside the accepted range, as shown with one decimal', () => {
     // raceTimeForVdot is within 0.05 s; ±0.06 s lands just inside or just outside each limit.
-    const atMin = raceTimeForVdot(5000, VDOT_LIMITS.min);
-    const atMax = raceTimeForVdot(5000, VDOT_LIMITS.max);
+    const atMin = raceTimeForVdot(5000, VDOT_LIMITS.min - 0.05);
+    const atMax = raceTimeForVdot(5000, VDOT_LIMITS.max + 0.05);
     expect(validateResult({ ...ok, durationS: atMin - 0.06 }, today).ok).toBe(true);
     expect(validateResult({ ...ok, durationS: atMin + 0.06 }, today).ok).toBe(false);
     expect(validateResult({ ...ok, durationS: atMax + 0.06 }, today).ok).toBe(true);
     expect(validateResult({ ...ok, durationS: atMax - 0.06 }, today).ok).toBe(false);
+  });
+
+  it('accepts a result shown as VDOT 30.0 (A47): 10 km in 1:03:49 is 29.9986', () => {
+    expect(vdotFromResult(10000, 3829)).toBeLessThan(VDOT_LIMITS.min);
+    expect(shownVdot(10000, 3829)).toBe(30);
+    expect(validateResult({ ...ok, distanceM: 10000, durationS: 3829 }, today).ok).toBe(true);
   });
 
   it('rejects a date in the future (Review Focus 4)', () => {

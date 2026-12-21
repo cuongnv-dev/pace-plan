@@ -358,6 +358,8 @@ const vi = {
     kmOutOfRange: 'Nhập từ {{min}} đến {{max}} km',
     longestKm: 'Nhập từ {{min}} đến {{max}} km, không quá số km mỗi tuần',
     longestMin: 'Nhập từ {{min}} đến {{max}} phút. Quãng đường ước tính không được quá số km mỗi tuần',
+    longestRunMinTooShort: 'Quãng đường ước tính của buổi này dưới {{minKm}} km. Cần một buổi chạy dài ít nhất {{minKm}} km trong 6 tuần qua.',
+    longestRunMinTooLong: 'Quãng đường ước tính của buổi này trên {{maxKm}} km. Hãy kiểm tra lại số phút.',
     hmKmTooLow: 'Giáo án cần ít nhất {{km}} km mỗi tuần',
     fmKmTooLow: 'Giáo án cần ít nhất {{km}} km mỗi tuần',
     runsOutOfRange: 'Chọn từ {{min}} đến {{max}} buổi mỗi tuần',

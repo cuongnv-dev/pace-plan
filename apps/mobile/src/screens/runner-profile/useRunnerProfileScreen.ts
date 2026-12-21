@@ -80,6 +80,10 @@ export function useRunnerProfileScreen() {
       case 'longestRunOutOfRange':
       case 'longestRunMin':
         return unit === 'km' ? t('errors.longestKm', kmLimits) : t('errors.longestMin', minLimits);
+      case 'longestRunMinTooShort':
+        return t('errors.longestRunMinTooShort', { minKm: kmLimits.min });
+      case 'longestRunMinTooLong':
+        return t('errors.longestRunMinTooLong', { maxKm: kmLimits.max });
     }
   };
   const blockText = (code: ProfileBlock) =>

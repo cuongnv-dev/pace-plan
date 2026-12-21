@@ -92,18 +92,18 @@ VDOT     = VO2 / %VO2max
 - The app shows, saves and computes paces from VDOT at one decimal, so the Pace tab and a plan agree (owner 2026-12-16).
 - VDOT reference: the official calculator at vdoto2.com. Test fixtures record the date they were captured.
 - **Paces** [DANIELS Table 5.2 p136–138, fit; owner 2026-12-14]: formulas fitted to the book, never a copied table (the app is published). T = pace at 88% of VDOT, I = 97.5%, E = a fast and a slow fraction of VDOT (fitted, about 73% / 63%), M = predicted marathon pace plus a fitted slowdown below VDOT 46 (the book's M is 11 s/km slower at VDOT 30, 2.5 at 40), R = I minus a gap per 400 m: 7.7 s at VDOT 30, 8.9 s at 38, 8.6 s at 47, 5.9 s by 52, 6.8 s at 74, 6.2 s at 85 (the book's 6/7/8-second rule, p136, as its table applies it; refitted over all 56 rows 2026-12-21, max error 1.7 s/km). Constants and fit errors live in `rules.ts`.
-- Pace fixtures: a sample of book Table 5.2 rows (VDOT 30–85). Max error 2 s/km per zone; paces stay ordered and continuous for VDOT 28–85.
+- Pace fixtures: a sample of book Table 5.2 rows (VDOT 30–85). Max error 2 s/km per zone; paces stay ordered and continuous for VDOT 27–85; 27 is the lowest a training block uses (4-week cycle, 30 − 3).
 - The app states that VDOT and paces are estimates.
 
 ### 7.2 Inputs and validation
 
 - Custom distance: 1500 m to 42.195 km. Duration: 3.5 min to 6 h.
-- The result's VDOT must be 30 to 85 (both included); otherwise the result is rejected [DANIELS Table 5.2 starts at 30; Table 5.3 (20–29) has no E paces]. A blocked result shows a message only, saying the app does not support this result yet (owner 2026-12-11).
+- The result's VDOT, as shown with one decimal (7.1), must be 30.0 to 85.0 (both included); otherwise the result is rejected [DANIELS Table 5.2 starts at 30; Table 5.3 (20–29) has no E paces]. A blocked result shows a message only, saying the app does not support this result yet (owner 2026-12-11).
 - Result age: up to 6 weeks is normal. 6–12 weeks: accepted with a warning that paces may be off. Older: a warning that asks for a newer result; the calculator still works. No 5K time-trial guide (owner 2026-12-17).
 - No "can you run 5K without stopping" question: a runner who uses the app already can (owner 2026-12-16). The 5 km lower bound of the longest run below stays.
 - Goal time: same duration bounds; a time faster than VDOT 85 for the goal distance is also rejected (owner 2026-12-15), e.g. `430` read as 4 min 30 s instead of 4 h 30.
 - Race date: 12–26 weeks out [owner 2026-12-14: 12 = the shortest book plan, 26 = the longest]. Below 12 weeks plan creation is blocked with the reason. The calendar offers no day after 26 weeks (owner 2026-12-20).
-- Create-plan bounds [CHOSEN, owner 2026-12-13, D2v]: current km/week 0–200; longest run in the last 6 weeks 5–50 km and at most the current km/week (window changed from 30 days to 6 weeks to match the book's runner profile, owner 2026-12-14). Below 5 km FM's 110% long-run cap never grows past the 0.5 km rounding. Runs per week: 3–6, HM up to 7 as the book's tables run every day [DANIELS p301; owner 2026-12-21].
+- Create-plan bounds [CHOSEN, owner 2026-12-13, D2v]: current km/week 0–200; longest run in the last 6 weeks 5–50 km and at most the current km/week (window changed from 30 days to 6 weeks to match the book's runner profile, owner 2026-12-14). Below 5 km FM's 110% long-run cap never grows past the 0.5 km rounding. The longest run may be given in minutes (20–300) instead: its km are estimated at the slow E pace, and an estimate under 5 km or over 50 km is refused with that reason. Runs per week: 3–6, HM up to 7 as the book's tables run every day [DANIELS p301; owner 2026-12-21].
 - One active plan per user. Creating a new plan archives the active one; an archived plan and its sessions are kept, read-only. Synced runs (M2) are kept, tied to their date; a run matched to a session still points to it after the plan is archived. [CHOSEN, owner 2026-12-12, D3; confirmed 2026-12-13]
 
 ### 7.3 Plan generation (R§1–6, R§10; book chapters 13–14)

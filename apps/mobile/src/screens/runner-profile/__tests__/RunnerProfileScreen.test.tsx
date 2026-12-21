@@ -138,9 +138,24 @@ describe('RunnerProfileScreen', () => {
     expect(screen.getByText(/Nhập từ 5 đến 50 km, không quá số km mỗi tuần/)).toBeOnTheScreen();
     await choose(LONGEST, 'Phút');
     expect(screen.queryByText(/không quá số km mỗi tuần/)).toBeNull();
-    await fireEvent.changeText(screen.getByLabelText(/^Số phút/), '300');
+    await fireEvent.changeText(screen.getByLabelText(/^Số phút/), '270'); // about 47 km at VDOT 50, over 40 km a week
     await pause();
     expect(screen.getByText(/Nhập từ 20 đến 300 phút/)).toBeOnTheScreen();
+    expect(nextButton()).toBeDisabled();
+  });
+
+  // VDOT and km a week leave the minutes themselves allowed: only the estimated km are not (A4).
+  it.each([[30, '40', 'Quãng đường ước tính của buổi này dưới 5 km. Cần một buổi chạy dài ít nhất 5 km trong 6 tuần qua.'],
+    [50, '300', 'Quãng đường ước tính của buổi này trên 50 km. Hãy kiểm tra lại số phút.']])('VDOT %d, a longest run of %s minutes: the error says what is wrong with it', async (vdot, minutes, text) => {
+    mockPlanData.data = { vdot, active: null, profile: null };
+    patchPlanDraft({ goal: goal('HM') });
+    await render(<RunnerProfileScreen />);
+    await fillHm();
+    await fireEvent.changeText(screen.getByLabelText(KM), '200');
+    await choose(LONGEST, 'Phút');
+    await fireEvent.changeText(screen.getByLabelText(/^Số phút/), minutes);
+    await pause();
+    expect(screen.getByText(text)).toBeOnTheScreen();
     expect(nextButton()).toBeDisabled();
   });
 

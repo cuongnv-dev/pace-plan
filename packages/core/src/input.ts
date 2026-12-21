@@ -1,6 +1,6 @@
 import { assertIsoDate, daysBetween } from './plan/dates';
 import { RESULT_AGE, RESULT_LIMITS, VDOT_LIMITS } from './rules';
-import { vdotFromResult } from './vdot';
+import { shownVdot } from './vdot';
 
 /** "mm:ss" or "h:mm:ss" → seconds. Two parts always mean mm:ss, so "1:45" is 105 s. null on bad syntax. */
 export const parseDuration = (text: string): number | null => {
@@ -25,7 +25,7 @@ export type ResultCheck = { ok: true; warnings: ResultWarning[] } | { ok: false;
 /** A race result as entered: distance, finish time and race date (YYYY-MM-DD). */
 export type RaceResult = { distanceM: number; durationS: number; date: string };
 
-/** Checks a race result against spec 7.2. Dates are "YYYY-MM-DD"; today comes from the caller. */
+/** Checks a race result against spec 7.2; the VDOT is the shown one, so 30.0 on screen is accepted. Dates are "YYYY-MM-DD"; today comes from the caller. */
 export const validateResult = (
   input: RaceResult,
   today: string,
@@ -37,7 +37,7 @@ export const validateResult = (
   if (durationS < RESULT_LIMITS.minDurationS || durationS > RESULT_LIMITS.maxDurationS) {
     return { ok: false, error: 'durationOutOfRange' };
   }
-  const vdot = vdotFromResult(distanceM, durationS);
+  const vdot = shownVdot(distanceM, durationS);
   if (!(vdot >= VDOT_LIMITS.min && vdot <= VDOT_LIMITS.max)) return { ok: false, error: 'vdotOutOfRange' };
 
   const ageDays = daysBetween(assertIsoDate(date), assertIsoDate(today));
