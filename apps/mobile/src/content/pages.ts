@@ -70,7 +70,7 @@ export const PAGES: Record<PageName, Page> = {
       },
       {
         heading: 'Lưu ở đâu',
-        body: `Cơ sở dữ liệu và bản sao lưu (nếu có) nằm trên máy chủ của Supabase tại ${serverRegion}. Nhật ký và dữ liệu kỹ thuật có thể được xử lý ở nơi khác. Mỗi tài khoản chỉ đọc được dữ liệu của chính mình. Khi bạn đang tạo giáo án, mục tiêu, thông tin tập luyện, VDOT và kết quả chạy vừa nhập còn được giữ trên điện thoại đến khi bạn lưu giáo án hoặc đăng xuất. Phiên đăng nhập được giữ trên điện thoại đến khi bạn đăng xuất. Thông tin về lần đồng bộ Apple Health gần nhất được giữ trên điện thoại cả sau khi đăng xuất, đến khi bạn xóa tài khoản trên điện thoại đó.`,
+        body: `Cơ sở dữ liệu nằm trên máy chủ của Supabase tại ${serverRegion}. Nhật ký và dữ liệu kỹ thuật có thể được xử lý ở nơi khác. Mỗi tài khoản chỉ đọc được dữ liệu của chính mình. Khi bạn đang tạo giáo án, mục tiêu, thông tin tập luyện, VDOT và kết quả chạy vừa nhập còn được giữ trên điện thoại đến khi bạn lưu giáo án hoặc đăng xuất. Phiên đăng nhập được giữ trên điện thoại đến khi bạn đăng xuất. Thông tin về lần đồng bộ Apple Health gần nhất được giữ trên điện thoại cả sau khi đăng xuất, đến khi bạn xóa tài khoản trên điện thoại đó.`,
       },
       // Sources: the providers' own documents, read on 2026-12-21; the longest time of their standard plans.
       {
@@ -78,7 +78,7 @@ export const PAGES: Record<PageName, Page> = {
         body: [
           'Dữ liệu trong tài khoản được lưu đến khi bạn xóa tài khoản, kể cả các giáo án cũ đã được thay. Khi bạn xóa tài khoản, dữ liệu bị xóa khỏi cơ sở dữ liệu ngay. Nếu có bản sao lưu, dữ liệu còn trong đó tối đa 30 ngày. Nhật ký máy chủ được giữ tối đa 90 ngày.',
           'Sentry giữ báo cáo lỗi tối đa 90 ngày, rồi xóa bản sao lưu trong 14 ngày tiếp theo.',
-          'PostHog giữ số liệu thống kê tối đa 7 năm, rồi cần thêm tối đa khoảng ba tháng để xóa hết.',
+          'PostHog giữ số liệu thống kê tối đa 7 năm, rồi cần thêm khoảng ba tháng để xóa hết.',
           'Expo xóa nội dung lỗi khi khởi động sau ba ngày. Expo không công bố số ngày giữ địa chỉ IP và mã của lần cài đặt, chỉ cho biết không giữ lâu hơn mức cần thiết.',
           'Supabase, Sentry, PostHog và Expo xử lý dữ liệu theo điều khoản và chính sách riêng mà họ công bố.',
         ].join('\n'),

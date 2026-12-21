@@ -21,7 +21,7 @@ it('every list of what is read from Apple Health names the end of a run too (A78
 
 it('the privacy page says how long each service keeps the data, and promises no equal protection (A2)', () => {
   const text = section('Lưu trong bao lâu');
-  for (const fact of ['đến khi bạn xóa tài khoản', 'Sentry giữ báo cáo lỗi tối đa 90 ngày', 'PostHog giữ số liệu thống kê tối đa 7 năm', 'sau ba ngày', 'điều khoản và chính sách riêng'])
+  for (const fact of ['đến khi bạn xóa tài khoản', 'Sentry giữ báo cáo lỗi tối đa 90 ngày', 'PostHog giữ số liệu thống kê tối đa 7 năm, rồi cần thêm khoảng ba tháng để xóa hết.', 'sau ba ngày', 'điều khoản và chính sách riêng'])
     expect(text).toContain(fact);
   // Publish that only once the agreements with the providers are signed.
   expect(PAGES.privacy.sections.filter(({ body }) => /tương đương|như nhau/.test(body))).toEqual([]);
@@ -29,8 +29,9 @@ it('the privacy page says how long each service keeps the data, and promises no 
 
 it('the privacy page says where each service stores the data and that it may be processed elsewhere', () => {
   expect(section('Lưu ở đâu')).toContain(
-    'Cơ sở dữ liệu và bản sao lưu (nếu có) nằm trên máy chủ của Supabase tại Sydney, Úc. Nhật ký và dữ liệu kỹ thuật có thể được xử lý ở nơi khác.',
+    'Cơ sở dữ liệu nằm trên máy chủ của Supabase tại Sydney, Úc. Nhật ký và dữ liệu kỹ thuật có thể được xử lý ở nơi khác.',
   );
+  expect(section('Lưu ở đâu')).not.toContain('sao lưu'); // a dump made by hand lies elsewhere (docs/release.md, Free plan)
   expect(section('Báo lỗi và thống kê')).toContain(
     'Dữ liệu báo lỗi và thống kê được lưu tại Liên minh châu Âu, nhưng có thể được xử lý ở nước khác, kể cả Mỹ.',
   );
