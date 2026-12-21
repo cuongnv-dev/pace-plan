@@ -35,7 +35,8 @@ export function usePlanReviewScreen() {
   const onCreate = async () => {
     if (busy.current) return;
     // The live draft: a retry must not see a first result that is already stored. Cleared: the account changed.
-    const { personal, profileKnown = data?.profile ?? NO_PROFILE, firstResult = null, tried, planTried, checked: live } = getPlanDraft();
+    const { personal, profileKnown: known, firstResult = null, tried, planTried, checked: live } = getPlanDraft();
+    const profileKnown = known ?? data?.profile ?? NO_PROFILE; // not in the destructuring: the React Compiler skips a hook with that
     if (!session || !input || !checked || live !== checked) return router.replace('/create-plan');
     if (input.today !== toIsoDate(new Date())) return router.replace('/create-plan/generating');
 
