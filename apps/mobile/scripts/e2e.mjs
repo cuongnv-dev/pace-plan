@@ -1,6 +1,6 @@
 // Runs the Maestro flows against a Release simulator build and the LOCAL Supabase stack.
 // Google cannot be automated, so the main flow signs in with an access token passed as a launch argument.
-// Usage: npm run e2e --workspace apps/mobile [-- --no-build]
+// Usage: npm run e2e --workspace apps/mobile [-- --no-build] [--device <udid of a booted iPhone simulator>]
 import { spawnSync, execSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import { readdirSync, rmSync } from 'node:fs';
@@ -11,6 +11,7 @@ import { createClient } from '@supabase/supabase-js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const noBuild = process.argv.includes('--no-build');
+const wanted = process.argv.includes('--device') ? process.argv[process.argv.indexOf('--device') + 1] ?? '' : null;
 
 // Fail before creating a user or building.
 if (spawnSync('maestro', ['--version'], { stdio: 'ignore' }).status !== 0) {
@@ -21,9 +22,13 @@ if (spawnSync('maestro', ['--version'], { stdio: 'ignore' }).status !== 0) {
 // Several simulators can be booted at once (an iPad too): the app and the flows go to the same iPhone.
 const iphone = Object.values(JSON.parse(execSync('xcrun simctl list devices booted -j').toString()).devices)
   .flat()
-  .find((device) => device.name.startsWith('iPhone'));
+  .find((device) => (wanted === null ? device.name.startsWith('iPhone') : device.udid === wanted));
 if (!iphone) {
-  console.error('No iPhone simulator is booted. Boot one (open Simulator, or `xcrun simctl boot <name>`), then run again.');
+  console.error(
+    wanted === null
+      ? 'No iPhone simulator is booted. Boot one (open Simulator, or `xcrun simctl boot <name>`), then run again.'
+      : `No booted simulator has the id "${wanted}".`,
+  );
   process.exit(1);
 }
 

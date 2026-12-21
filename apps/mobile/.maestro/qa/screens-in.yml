@@ -1,0 +1,95 @@
+# QA only, run by path. Signed in as a user in the middle of a plan: tabs, session, run, forms, Apple Health, delete account.
+# maestro test --test-output-dir=<folder> -e E2E_TOKEN=<token> .maestro/qa/screens-in.yml
+appId: com.cuongnv.paceplan
+---
+- launchApp:
+    clearState: true
+    arguments:
+      e2eToken: ${E2E_TOKEN}
+      e2eRunKm: "8"
+- tapOn: "5K"
+- tapOn:
+    text: "Thời gian.*"
+    index: 1
+- inputText: "2000"
+- tapOn:
+    text: "Thời gian.*"
+    index: 0
+- tapOn: "Tính"
+- tapOn: "Tạo giáo án"
+- tapOn: "Tiếp tục với Google"
+- extendedWaitUntil: # a fresh result on the calculator leads straight to the plan form
+    visible: "Mục tiêu.*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 10-create-plan
+- stopApp
+- launchApp:
+    arguments:
+      e2eToken: ${E2E_TOKEN}
+      e2eRunKm: "8"
+- extendedWaitUntil:
+    visible: "Tuần .*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 11-today
+- swipe:
+    direction: UP
+- takeScreenshot: 12-today-end
+- tapOn: "Giáo án"
+- waitForAnimationToEnd
+- takeScreenshot: 13-plan-current-week
+- swipe:
+    direction: UP
+- takeScreenshot: 14-plan-next
+- tapOn: "Pace"
+- waitForAnimationToEnd
+- takeScreenshot: 15-my-pace
+- scrollUntilVisible:
+    element: "Sửa kết quả"
+    centerElement: true
+- takeScreenshot: 16-my-pace-history
+- tapOn: "Sửa kết quả"
+- waitForAnimationToEnd
+- takeScreenshot: 17-edit-result
+- tapOn: "Hủy"
+- tapOn: "Nhập kết quả mới"
+- waitForAnimationToEnd
+- takeScreenshot: 18-new-result
+- tapOn: "5K"
+- tapOn:
+    text: "Thời gian.*"
+    index: 1
+- eraseText
+- inputText: "1900"
+- tapOn:
+    text: "Thời gian.*"
+    index: 0
+- tapOn: "Tính"
+- waitForAnimationToEnd
+- takeScreenshot: 19-new-result-verdict
+- stopApp
+- launchApp:
+    arguments:
+      e2eToken: ${E2E_TOKEN}
+      e2eRunKm: "8"
+- tapOn: "Hồ sơ"
+- waitForAnimationToEnd
+- takeScreenshot: 20-profile
+- swipe:
+    direction: UP
+- takeScreenshot: 21-profile-end
+- scrollUntilVisible:
+    element: "Xóa tài khoản, Forward"
+    centerElement: true
+- tapOn: "Xóa tài khoản, Forward"
+- waitForAnimationToEnd
+- takeScreenshot: 22-delete-account
+- tapOn: "Giữ tài khoản"
+- scrollUntilVisible:
+    element: "Tạo giáo án mới.*"
+    direction: UP
+    centerElement: true
+- tapOn: "Tạo giáo án mới.*"
+- waitForAnimationToEnd
+- takeScreenshot: 23-new-plan-note

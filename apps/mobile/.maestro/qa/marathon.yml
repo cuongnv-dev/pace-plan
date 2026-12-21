@@ -1,0 +1,89 @@
+# QA only, run by path. FM plan: 60 km, 6 runs, another plan than the suggested one, back and forward, save.
+# maestro test -e E2E_TOKEN=<token of a user without data> .maestro/qa/marathon.yml
+appId: com.cuongnv.paceplan
+---
+- launchApp:
+    clearState: true
+    arguments:
+      e2eToken: ${E2E_TOKEN}
+- tapOn: "10K"
+- tapOn:
+    text: "Thời gian.*"
+    index: 1
+- inputText: "4500"
+- assertVisible: "45:00"
+- tapOn:
+    text: "Thời gian.*"
+    index: 0
+- tapOn: "Tính"
+- tapOn: "Tạo giáo án"
+- tapOn: "Tiếp tục với Google"
+- tapOn: "FM"
+- tapOn:
+    text: "Thời gian mục tiêu.*"
+    index: 1
+- inputText: "33000"
+- tapOn:
+    text: "Thời gian mục tiêu.*"
+    index: 0
+- tapOn: "Tiếp tục"
+- tapOn: "6"
+- scrollUntilVisible:
+    element: "Từ 6 tuần"
+- tapOn: "Từ 6 tuần"
+- scrollUntilVisible:
+    element: "Có"
+    direction: UP
+- tapOn: "Có"
+- scrollUntilVisible:
+    element: "Km mỗi tuần, trung bình 6 tuần qua"
+    direction: UP
+- tapOn:
+    text: "Km mỗi tuần, trung bình 6 tuần qua.*"
+    index: 1
+- inputText: "60"
+- tapOn:
+    text: "Km mỗi tuần, trung bình 6 tuần qua.*"
+    index: 0
+- tapOn:
+    text: "Số km.*"
+    index: 1
+- inputText: "20"
+- tapOn:
+    text: "Số km.*"
+    index: 0
+- tapOn: "Tiếp tục"
+- extendedWaitUntil:
+    visible: "Chọn giáo án"
+    timeout: 20000
+- assertVisible: ".*Gợi ý cho bạn.*"
+- takeScreenshot: plans-top
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: plans-scrolled
+- scrollUntilVisible:
+    element: "Chu kỳ 4 tuần.*"
+    centerElement: true
+- tapOn: "Chu kỳ 4 tuần.*"
+- takeScreenshot: plans-picked
+- tapOn: "Tiếp tục"
+- extendedWaitUntil:
+    visible: "Xem lại giáo án"
+    timeout: 30000
+- assertVisible: "Chu kỳ 4 tuần.*"
+- takeScreenshot: review
+- tapOn: "Sửa thông tin"
+- tapOn: "Tiếp tục"
+- tapOn: "Tiếp tục"
+- extendedWaitUntil:
+    visible: "Chọn giáo án"
+    timeout: 20000
+- tapOn: "Tiếp tục"
+- extendedWaitUntil:
+    visible: "Xem lại giáo án"
+    timeout: 30000
+- tapOn: ".*Tôi hiểu giáo án.*"
+- tapOn: "Lưu giáo án"
+- assertVisible: "Tuần 1 · .*"
+- tapOn: "Giáo án"
+- assertVisible: "Marathon · .*"
