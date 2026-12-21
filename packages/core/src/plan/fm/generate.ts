@@ -70,8 +70,8 @@ export const generateTwoQ = (input: PlanInput, program: TwoQProgram): Plan => {
 
 /**
  * P, the longest week the runner runs in the plan (book p320; spec 7.3): the staircase level of the last week that has the table's largest
- * fraction. P chooses the table's band, so it must give itself back; where one band ends on a P of the next one, whose own P is in the
- * first, the lower P holds (owner 2026-12-21).
+ * fraction. P chooses the table's band, so it must give itself back (owner 2026-12-21); near a band's edge it can be that no band holds
+ * its own P (the lower band's lies in the next one, the next one's in the lower): then the lower P holds (chosen).
  */
 const longestWeekKm = (program: FmSource, n: number, level: (i: number) => number): number => {
   const reached = (peak: number): number => {

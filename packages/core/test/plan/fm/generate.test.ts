@@ -49,7 +49,7 @@ describe('generatePlan FM (2Q, Table 14.3)', () => {
     }
   });
 
-  it('takes the lower band when P in one band makes the staircase end in the other', () => {
+  it('takes the lower P when no band holds its own', () => {
     // 13 weeks at 80 km: 88 km in book week 6, 96 in book week 5, the last at 1.0 in the band to 89 km; the next band's last one is book week 6.
     const plan = generatePlan({ ...base, today: addDays(base.raceDate, -7 * 13) });
     expect([levelAt(80, 6, 8), levelAt(80, 6, 9), plan.peakKm]).toEqual([88, 96, 88]);
