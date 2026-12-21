@@ -4,7 +4,7 @@
 
 **Status:** approved by the owner 2026-12-21, with the migration on the local stack and on the cloud, a commit after each task, and one agent per task.
 
-**Goal:** every P1, P2 and P3 finding of the full app test of 2026-12-21 is fixed, except B2, which needs the owner's reading of the book. The 43 questions stay open (owner 2026-12-21: "phần câu hỏi sẽ chốt sau").
+**Goal:** every P1, P2 and P3 finding of the full app test of 2026-12-21 is fixed. The open questions, answered by the owner on 2026-12-21, have their own plan: `2026-12-21-test-question-decisions.md`.
 
 **Architecture:** the causes are fixed where they are shared: km counting in `packages/core`, requests in `src/auth/supabase.ts`, loading and saving in `src/data` and `useSave`. Screens and texts follow. One database migration, applied before the app that needs it.
 
@@ -16,7 +16,7 @@
 
 | # | Decision | Why |
 | --- | --- | --- |
-| D1 | **B2 is not fixed here.** Final 12 week 11 stays without its 4 × 400 m R until the owner has read photo 73 | The printed sentence can be read two ways; a training rule is not ours to guess |
+| D1 | **B2:** Final 12 week 11 Q2 keeps its 4 × 400 m R with both choices of the I part (owner 2026-12-21) | The session is labelled IR in the book, and its printed total fits only with the R block |
 | D2 | **B6, B8:** km now count timed jogs (at the slow E pace), walks (6 km/h) and the recovery after the last rep. The check that hides a plan as "too big" keeps counting as today | Measured on 3,600 marathon profiles: with the new km in that check, 24 of the 2,024 runners who are offered "Hai buổi chính mỗi tuần" (40–50 km a week) would lose it and get "Cơ bản". E runs get a little shorter, because the week's km already holds the jogs. On 3,600 half marathon profiles, 145 plans have fewer runs in total than today (46 with B3 alone, where the printed T session comes back); none becomes invalid and none loses fast km |
 | D3 | **One migration** (A50, A70, A72, A73, A78), see Task 4, pushed to the cloud after its review (owner 2026-12-21). No RLS policy changes | CLAUDE.md: the schema changes only with the owner's word |
 | D4 | **A41** (HM, seen only from VDOT 75): when the hard sessions of a week are longer than its km, the earliest Q besides the long-run day's becomes an E day | Reuses the rule of spec 7.3 for weeks with too many Q |
@@ -94,6 +94,7 @@ Files: as listed in `.superpowers/qa/report.md` section 10. The red files wait f
 | Id | Fix | Proven by |
 | --- | --- | --- |
 | B1 | `TABLE_F12`: week 4 Q2 `T1(3, jg(1))`; week 3 Q2 `T2(4, jg(2))`; week 2 Q1 and Q2 `T2(3, jg(2))`; race week `X(4, T 1200, jg(2))`. Weeks 11 and 5 keep their rest | `tables.test.ts:127` corrected to the print, with the photo and page in its name |
+| B2 | `TABLE_F12` week 11 Q2: 2 E + 6 × 1 km I (2 min E between) + 4 × 400 m R (3 min E between) + 2 E [DANIELS p373; photo 73; owner 2026-12-21] | `tables.test.ts`: the cell and its printed total of 13 miles |
 | B3 | In the `printed` check of a week that is not race week, the numeric race-week codes in its days are the one E run: `minE` is added only when the week holds none. If the week also has a 45-min run, that run stays and is counted once | `printedWeeks`: "a Sunday race keeps the printed week 23"; new: 5 runs, VDOT 50, 33 / 41 / 49 km |
 | A3 | `T5` without printed amounts: reps of exactly 5 min, as many as fit the cap (`timeReps`), rest 1 min; below the T floor an E run | new: every `T5` rep lasts 300 s for VDOT 30–85 |
 | B4 | `abcde` default `D = C`; the cells of weeks 13–10 that name another row stay | new: weeks 18–14, D equals C |
@@ -360,6 +361,6 @@ App and function side:
 
 ## Not in this plan
 
-- B2 and the 43 questions.
+- The answers to the open questions: `2026-12-21-test-question-decisions.md`.
 - The seven rejected findings: A61, A64, A77, A81, B12, B13, B22.
 - Deploying the changed `delete-account` function to the cloud, the store build and the check on a real iPhone: the owner starts them.
