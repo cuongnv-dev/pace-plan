@@ -3,6 +3,7 @@ import { pacesForVdot } from '../paces';
 import { GOAL_GAP, HM_RUNS, LONG_RUN, MINIMUMS } from '../rules';
 import { minEasyRunKm } from './limits';
 import { raceTimeForVdot, vdotFromResult } from '../vdot';
+import { hasTwoRunWeek } from './fm/warnings';
 import { raceCalendar } from './hm/calendar';
 import type { Plan, PlanInput } from './types';
 
@@ -40,7 +41,7 @@ export const hmBlockKm = (vdot: number): number =>
 
 export type MinimumCheck = {
   block: ('hmKmTooLow' | 'fmKmTooLow')[];
-  warn: ('lowKm' | 'lowPeak' | 'threeRuns' | 'hmFewRuns' | 'hmNoPhaseI')[];
+  warn: ('lowKm' | 'lowPeak' | 'threeRuns' | 'twoRunWeek' | 'hmFewRuns' | 'hmNoPhaseI')[];
   /** FM with peak < 60 km: VDOT from shorter races often over-predicts the marathon. */
   fmOverPredicts: boolean;
 };
@@ -66,5 +67,6 @@ export const checkMinimums = (input: PlanInput, plan: Plan | null): MinimumCheck
   if (km < m.warnKm) warn.push('lowKm');
   if (plan && plan.peakKm < m.warnPeakKm) warn.push('lowPeak');
   if (input.runsPerWeek <= m.warnRuns) warn.push('threeRuns');
+  if (plan && hasTwoRunWeek(plan)) warn.push('twoRunWeek');
   return { block, warn, fmOverPredicts: plan !== null && plan.peakKm < GOAL_GAP.fmOverPredictPeakKm };
 };

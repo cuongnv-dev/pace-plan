@@ -407,6 +407,7 @@ export const BASIC = {
  * consistent ≥ 6 weeks (2Q) or ≥ 4 weeks (4-week, Final 12), Final 18 at ≥ 125 km/week and a long run ≥ 120 min
  * [DANIELS p357–358, p364], Final 12 with 12–17 weeks; default Basic below 40 km/week, the 4-week cycle with 19–26
  * weeks, 2Q with 12–18 weeks. Windows are weeks to race, both ends included. [CHOSEN; book p319, p357–358]
+ * `steadyFromKm`: from here a runner steady for 4–5 weeks gets the 4-week cycle, not Basic, at any number of weeks. [CHOSEN; owner 2026-12-21]
  */
 export const FM_SUGGEST = {
   minRuns: 5,
@@ -415,6 +416,7 @@ export const FM_SUGGEST = {
   final18: { km: 125, longMin: 120 },
   final12Weeks: [12, 17],
   basicBelowKm: 40,
+  steadyFromKm: 60,
   cycle4Weeks: [19, 26],
   twoQWeeks: [12, 18],
 } as const;

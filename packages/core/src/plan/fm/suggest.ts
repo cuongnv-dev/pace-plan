@@ -5,17 +5,18 @@ import { planVolume, type PlanVolume } from '../mondayWeeks';
 import type { ConsistentWeeks, FmPlanId, Plan, PlanInput } from '../types';
 import { validatePlan } from '../validate';
 import { fmCalendar } from './calendar';
+import { hasTwoRunWeek } from './warnings';
 
 export type SuggestReason =
   | 'newRunner' | 'lowVolume' | 'highVolume' | 'longRunTwoHours' | 'longWindow' | 'shortWindow'
-  | 'consistent' | 'fiveRuns' | 'fallback';
-export type PickedBy = 'noFast' | 'lowKm' | 'final18' | 'longWindow' | 'shortWindow' | 'fallback';
+  | 'consistent' | 'fiveRuns' | 'steady' | 'fallback';
+export type PickedBy = 'noFast' | 'lowKm' | 'final18' | 'longWindow' | 'shortWindow' | 'steady' | 'fallback';
 export type FmSuggestion = {
   default: FmPlanId;
   /** The rule that chose `default`, in the order they are checked (owner 2026-12-15, D5h). */
   pickedBy: PickedBy;
-  /** Basic first, then book order: 2Q, cycle4, cycle5, final18, final18Time, final12. `volume`: the size of the plan it would give. */
-  offered: { id: FmPlanId; reasons: SuggestReason[]; volume: PlanVolume }[];
+  /** Basic first, then book order: 2Q, cycle4, cycle5, final18, final18Time, final12. `volume`: the size of the plan it would give; `twoRunWeek`: that plan has the warning (spec 7.4). */
+  offered: { id: FmPlanId; reasons: SuggestReason[]; volume: PlanVolume; twoRunWeek?: true }[];
   hidden: { id: FmPlanId; why: 'conditions' | 'cannotFit' }[];
 };
 
@@ -49,6 +50,8 @@ export const suggestFmPlan = (input: PlanInputDraft): FmSuggestion => {
   const final18 = full.currentKmPerWeek >= R.final18.km && (full.longestRunMin ?? 0) >= R.final18.longMin;
   const noFast = !full.fastWorkouts6w;
   const lowKm = full.currentKmPerWeek < R.basicBelowKm;
+  const longWindow = inRange(weeks, R.cycle4Weeks);
+  const steady = full.consistentWeeks === R.consistentOther && full.currentKmPerWeek >= R.steadyFromKm;
 
   // Reasons per program when its conditions hold, null when they do not (Basic: always).
   const basicReasons: SuggestReason[] = noFast || lowKm ? [...(noFast ? ['newRunner' as const] : []), ...(lowKm ? ['lowVolume' as const] : [])] : ['fallback'];
@@ -56,7 +59,7 @@ export const suggestFmPlan = (input: PlanInputDraft): FmSuggestion => {
   const rows: Record<FmPlanId, SuggestReason[] | null> = {
     basic: basicReasons,
     '2Q': runs && consistent2Q ? ['fiveRuns', 'consistent', ...(inRange(weeks, R.twoQWeeks) ? ['shortWindow' as const] : [])] : null,
-    cycle4: runs && consistentOther ? ['fiveRuns', ...(inRange(weeks, R.cycle4Weeks) ? ['longWindow' as const] : [])] : null,
+    cycle4: runs && consistentOther ? ['fiveRuns', ...(longWindow ? ['longWindow' as const] : steady ? ['steady' as const] : [])] : null,
     cycle5: runs ? ['fiveRuns'] : null,
     final18: final18Reasons,
     final18Time: runs ? final18Reasons : null,
@@ -75,7 +78,7 @@ export const suggestFmPlan = (input: PlanInputDraft): FmSuggestion => {
     const i = { ...full, fmPlan: id };
     const plan = generatePlan(i);
     if (id !== 'basic' && !fits(plan, i)) hidden.push({ id, why: 'cannotFit' });
-    else offered.push({ id, reasons, volume: planVolume(plan) });
+    else offered.push({ id, reasons, volume: planVolume(plan), ...(hasTwoRunWeek(plan) ? { twoRunWeek: true as const } : {}) });
   }
 
   const has = (id: FmPlanId) => offered.some((o) => o.id === id);
@@ -83,8 +86,9 @@ export const suggestFmPlan = (input: PlanInputDraft): FmSuggestion => {
     noFast ? ['basic', 'noFast']
       : lowKm ? ['basic', 'lowKm']
         : has('final18') ? ['final18', 'final18']
-          : inRange(weeks, R.cycle4Weeks) && has('cycle4') ? ['cycle4', 'longWindow']
+          : longWindow && has('cycle4') ? ['cycle4', 'longWindow']
             : inRange(weeks, R.twoQWeeks) && consistent2Q && has('2Q') ? ['2Q', 'shortWindow']
-              : ['basic', 'fallback'];
+              : steady && has('cycle4') ? ['cycle4', 'steady']
+                : ['basic', 'fallback'];
   return { default: pick, pickedBy, offered, hidden };
 };

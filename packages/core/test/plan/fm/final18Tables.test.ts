@@ -36,9 +36,9 @@ describe('Final 18 by time (Table 14.8)', () => {
       { z: 'E', min: 10 }, { tMin: [5, 5, 5], restMin: 1 }, { rest: 1 },
       { z: 'I', totalMin: 10, repMin: 2, jogMin: 2 }, { z: 'R', totalMin: 5, repMin: 1, jogMin: 2 }, { z: 'E', min: 10 }]);
   });
-  it('expands 15 min of I into 5 × 3 min (wk 3, 10, 13), 10 min into 5 × 2 min', () => {
+  it('expands 15 min of I into 5 × 3 min (wk 3, 10, 13), 10 min into 5 × 2 min, each jog as long as the rep (p369)', () => {
     const i = (w: number) => FINAL18_TIME[w]?.sessions.flatMap((s) => s.cell.pieces).find((p) => 'z' in p && p.z === 'I');
-    for (const w of [3, 10, 13]) expect(i(w), `week ${w}`).toEqual({ z: 'I', totalMin: 15, repMin: 3, jogMin: 2 });
+    for (const w of [3, 10, 13]) expect(i(w), `week ${w}`).toEqual({ z: 'I', totalMin: 15, repMin: 3, jogMin: 3 });
     for (const w of [1, 5, 8, 12]) expect(i(w), `week ${w}`).toEqual({ z: 'I', totalMin: 10, repMin: 2, jogMin: 2 });
   });
   it('reads EM 60-40 as 60 min E then 40 min M (D18)', () => {

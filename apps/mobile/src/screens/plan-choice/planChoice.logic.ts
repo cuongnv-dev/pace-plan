@@ -13,6 +13,8 @@ export type PlanOptionData = {
   suggested: boolean;
   /** Why this plan is not the main choice (D5h); null for the suggested one. */
   notMain: string | null;
+  /** The plan has a full week of two runs (spec 7.4); the review says the same. */
+  warning: string | null;
 };
 
 /** The offered FM plans for the choice screen: the suggested one first, then the rest in `offered` order. */
@@ -29,14 +31,14 @@ export function planOptions(s: FmSuggestion, input: PlanInput, t: TFunction): Pl
     const p = { km, weeks, plan: suggestedName };
     if (s.pickedBy === 'noFast') return t('planChoice.notMain.noFast');
     if (s.pickedBy === 'lowKm') return t('planChoice.notMain.lowKm', p);
-    // fallback: Basic, as no other plan both suits the runner's base and fits their weeks
-    if (s.pickedBy === 'fallback' || id === 'basic') return t('planChoice.notMain.basic', p);
+    // fallback: Basic, as no other plan both suits the runner's base and fits their weeks; steady: the 4-week cycle, for that base
+    if (s.pickedBy === 'fallback' || s.pickedBy === 'steady' || id === 'basic') return t('planChoice.notMain.basic', p);
     if (id === 'final18Time' && s.default === 'final18') return t('planChoice.notMain.final18Time');
     if (s.pickedBy === 'final18') return t('planChoice.notMain.final18', p);
     return t('planChoice.notMain.window', p); // longWindow, shortWindow
   };
   const ordered = [...s.offered].sort((a, b) => Number(b.id === s.default) - Number(a.id === s.default)); // stable: keeps the rest in order
-  return ordered.map(({ id, reasons, volume }) => {
+  return ordered.map(({ id, reasons, volume, twoRunWeek }) => {
     const suggested = id === s.default;
     return {
       id,
@@ -49,6 +51,7 @@ export function planOptions(s: FmSuggestion, input: PlanInput, t: TFunction): Pl
       reasons: suggested ? reasons.map(reason) : [],
       suggested,
       notMain: suggested ? null : notMain(id),
+      warning: twoRunWeek ? t('planReview.warning.twoRunWeek') : null,
     };
   });
 }

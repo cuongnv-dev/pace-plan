@@ -146,10 +146,10 @@ describe('generatePlan FM (Final 18 by time, Table 14.8)', () => {
     expect(t).toMatchObject({ durationS: 600, repeat: 4, recoveryS: 120 });
   });
 
-  it('runs I 15 as 5 × 3 min (wk 3 TIR 20-15-6, owner 2026-12-21)', () => {
+  it('runs I 15 as 5 × 3 min with jogs as long (wk 3 TIR 20-15-6, owner 2026-12-21)', () => {
     const steps = generatePlan(f18t).weeks[2]?.sessions.find((s) => s.kind === 'quality')?.steps ?? [];
     expect(steps.filter((x) => x.zone !== 'E').map((x) => [x.zone, x.durationS, x.repeat, x.recoveryS])).toEqual([
-      ['T', 300, 4, 60], ['I', 180, 5, 120], ['R', 60, 6, 120],
+      ['T', 300, 4, 60], ['I', 180, 5, 180], ['R', 60, 6, 120],
     ]);
   });
 
