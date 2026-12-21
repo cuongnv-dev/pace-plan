@@ -19,7 +19,7 @@ import RunnerProfileScreen from '@/screens/runner-profile/RunnerProfileScreen';
 jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 const mockRouter = { navigate: jest.fn(), replace: jest.fn(), dismissTo: jest.fn(), dismissAll: jest.fn(), canDismiss: () => true, back: jest.fn(), canGoBack: () => true };
 let mockParams: Record<string, unknown> = {};
-jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => mockParams, useFocusEffect: () => {}, Stack: { Screen: () => null } }));
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useCanGoBack: () => true, useLocalSearchParams: () => mockParams, useFocusEffect: () => {}, Stack: { Screen: () => null } }));
 const mockSession = { user: { id: 'u1' } };
 jest.mock('@/auth/SessionProvider', () => ({ useSession: () => ({ session: mockSession }) }));
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };

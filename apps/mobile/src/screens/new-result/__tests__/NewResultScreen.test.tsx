@@ -17,6 +17,7 @@ const mockScreen = jest.fn<null, [{ options: object }]>(() => null);
 let mockParams: { distance?: string; date?: string; edit?: string };
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
+  useCanGoBack: () => mockRouter.canGoBack(),
   useLocalSearchParams: () => mockParams,
   Stack: { Screen: (props: { options: object }) => mockScreen(props) },
 }));

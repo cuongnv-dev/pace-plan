@@ -6,12 +6,13 @@ import { toIsoDate } from '@/i18n/isoDate';
 
 import CreatePlanScreen from '../CreatePlanScreen';
 
-const mockRouter = { replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn(), canGoBack: jest.fn(() => true) };
+const mockRouter = { replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) };
 let mockFocus: () => void = () => {};
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
     useRouter: () => mockRouter,
+    useCanGoBack: () => mockRouter.canGoBack(),
     useFocusEffect: (onFocus: () => void) => {
       useEffect(() => {
         mockFocus = onFocus;
@@ -41,6 +42,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
   mockPlanData = { ...READY };
+  mockRouter.canGoBack.mockReturnValue(true);
   setPendingResult(null);
   clearPlanDraft();
 });
@@ -190,10 +192,13 @@ describe('CreatePlanScreen', () => {
     const view = await render(<CreatePlanScreen />);
     expect(screen.queryByRole('button', { name: 'Đóng' })).toBeNull();
     await view.unmount();
-    mockRouter.canGoBack.mockReturnValueOnce(false);
+    mockRouter.canGoBack.mockReturnValue(false);
     await render(<CreatePlanScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Đóng' }));
     expect(mockRouter.replace).toHaveBeenCalledWith('/today');
+    mockRouter.canGoBack.mockReturnValue(true); // a screen came below it before the tap
+    await fireEvent.press(screen.getByRole('button', { name: 'Đóng' }));
+    expect([mockRouter.back.mock.calls.length, mockRouter.replace.mock.calls.length]).toEqual([1, 1]);
   });
 
   it('loading shows "Đang tải…", an error offers "Thử lại"', async () => {

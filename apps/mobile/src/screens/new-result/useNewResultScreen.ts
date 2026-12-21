@@ -1,5 +1,5 @@
 import { pacesForVdot, shownVdot, vdotUpdate, type RaceResult, type ResultWarning, type VdotUpdate } from '@paceplan/core';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCanGoBack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Keyboard, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
@@ -37,9 +37,9 @@ export function useNewResultScreen() {
   const editing = params.edit === '1';
   const { session } = useSession();
   const { status, data, reload } = usePlanData();
+  const alone = !useCanGoBack();
   // Kept from the start: the reload after a save changes the newest entry while this screen is still open.
   // A link opened before the data is there has nothing to fill in, and goes to the Pace tab.
-  const [alone] = useState(() => !router.canGoBack());
   const [wrong] = useState(() => (editing && data?.vdotHistory[0]?.result ? data.vdotHistory[0] : null));
   const [badConditions, setBadConditions] = useState(wrong?.result?.badConditions ?? false);
   const [proposal, setProposal] = useState<Proposal | null>(null);

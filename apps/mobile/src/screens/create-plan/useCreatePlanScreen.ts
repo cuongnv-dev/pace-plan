@@ -1,5 +1,5 @@
 import { formatOneDecimal, PLAN_WEEKS } from '@paceplan/core';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useCanGoBack, useFocusEffect, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard } from 'react-native';
@@ -28,7 +28,7 @@ export function useCreatePlanScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const planData = usePlanData();
-  const [alone] = useState(() => !router.canGoBack()); // opened from a link: no screen below, so no way back
+  const canGoBack = useCanGoBack(); // not router.canGoBack(): read while rendering, it does not know this screen yet
   const { values, getValues, edit, showsError } = useFormState<GoalValues>(
     () => getPlanDraft().goal ?? defaultGoal(),
     (goal) => patchPlanDraft({ goal }),
@@ -69,7 +69,8 @@ export function useCreatePlanScreen() {
     hasVdot,
     warning: warning && t(`warnings.${warning}`),
     notes,
-    onClose: alone ? () => router.replace('/today') : null,
+    // Only when opened from a link: no screen below, so no way back.
+    onClose: canGoBack ? null : () => (router.canGoBack() ? router.back() : router.replace('/today')),
     onToPace: () => router.dismissTo('/pace'), // navigate would stack a second set of tabs
     form: {
       goalOptions,
