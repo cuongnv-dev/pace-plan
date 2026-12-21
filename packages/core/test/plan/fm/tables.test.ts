@@ -122,8 +122,19 @@ describe('FM_FINAL12 and TABLE_F12 (Table 14.9)', () => {
     expect(w[6]).toMatchObject({ q1: { pieces: [{ z: 'E', km: 10 }, { z: 'T', km: 6 }, { z: 'E', mi: 2 }] } });
     expect(w[7]).toMatchObject({ q1: { pieces: [{ z: 'L', km: 35 }] } });
   });
-  it('has the race week: 90, 60, Q2, 50, 40, 20, 30 min', () => {
+  it('has the race week: 90, 60, Q2, 50, 40, 20, 30 min; 4 × 1,200 m T with 2 min E between (photo 72, p374)', () => {
     expect(TABLE_F12[0].race.minutes).toEqual({ 7: 90, 6: 60, 4: 50, 3: 40, 2: 20, 1: 30 });
-    expect(TABLE_F12[0].race.q2.pieces).toEqual([{ z: 'E', mi: 2 }, { x: 4, rep: { z: 'T', m: 1200 }, rec: { restMin: 2 } }, { z: 'E', mi: 2 }]);
+    expect(TABLE_F12[0].race.q2.pieces).toEqual([{ z: 'E', mi: 2 }, { x: 4, rep: { z: 'T', m: 1200 }, rec: { jogMin: 2 } }, { z: 'E', mi: 2 }]);
+  });
+  it('runs easy between the T reps of weeks 4, 3 and 2, and rests only in weeks 11 and 5 (photos 73 and 72, p373–374)', () => {
+    const w = TABLE_F12[0].weeks;
+    const t = (x: number, mi: number, rec: object) => ({ x, rep: { z: 'T', mi }, rec });
+    expect(w[4]).toMatchObject({ q2: { pieces: expect.arrayContaining([t(3, 1, { jogMin: 1 })]) } });
+    expect(w[3]).toMatchObject({ q2: { pieces: [{ z: 'E', mi: 2 }, t(4, 2, { jogMin: 2 }), { z: 'E', mi: 2 }] } });
+    expect(w[2]).toMatchObject({
+      q1: { pieces: [{ z: 'E', mi: 2 }, t(3, 2, { jogMin: 2 }), { z: 'E', mi: 10 }] },
+      q2: { pieces: [{ z: 'E', mi: 2 }, t(3, 2, { jogMin: 2 }), { z: 'E', mi: 2 }] },
+    });
+    for (const n of [11, 5]) expect(w[n], `week ${n}`).toMatchObject({ q1: { pieces: expect.arrayContaining([t(2, 2, { restMin: 2 })]) } });
   });
 });
