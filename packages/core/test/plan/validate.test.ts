@@ -239,6 +239,16 @@ describe('validatePlan', () => {
     expect(validatePlan(p, i)).toEqual([{ week: w.index, rule: 'weekOverKm' }]);
   });
 
+  it('5-week cycle: the hard sessions of a week the app sizes may pass its km by 1.5 km, no more; with an E run by 1 (CHOSEN)', () => {
+    const steps = (km: number): Step[] => [{ zone: 'E', distanceM: km * 1000 }];
+    // Week 1 of 5, race and long runs on Mondays: a book week is a calendar week, and the last 3 are the printed ones.
+    const over = (km: number, extra: Day[] = []) =>
+      validatePlan({ ...plan([week(0, 60, [[0, 'quality', steps(30)], [3, 'quality', steps(30 + km)], ...extra]), ...[1, 2, 3, 4].map((i) => week(i, 60, []))], 'FM'), raceDate: addDays(START, 35), fmPlan: 'cycle5' }, { ...input, longRunDay: 0 }).map((v) => v.rule);
+    expect([over(1.5), over(1.6)]).toEqual([[], ['weekOverKm']]);
+    const e: Day[] = [[5, 'easy', easyRun(6, false)]];
+    expect([over(-5, e), over(-4.9, e)]).toEqual([[], ['weekOverKm']]);
+  });
+
   it.each([['2Q', 80], ['cycle4', 80], ['cycle5', 80], ['final12', 100], ['final18', 130]] as const)('%s: finds 30 km of E added to any hard session of a full week, with the E runs of that week or without', (fmPlan, km) => {
     let weeks = 0;
     for (const longRunDay of [6, 5, 3, 0] as const) {
