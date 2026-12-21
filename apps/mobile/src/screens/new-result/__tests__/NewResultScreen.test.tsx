@@ -98,6 +98,7 @@ describe('NewResultScreen: the proposal', () => {
   it('a capped raise shows the paces it would apply, not those of the result', async () => {
     await calculate(T54);
     expect(screen.getByText(formatPace(pacesForVdot(52).T))).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Pace theo vùng' })).toBeOnTheScreen();
   });
 
   it('too soon after the last change: the paces of the result, only "Đóng", and nothing is written', async () => {
@@ -105,6 +106,7 @@ describe('NewResultScreen: the proposal', () => {
     await calculate(T54);
     expect(screen.getByRole('header', { name: 'Giữ VDOT 50,0' })).toBeOnTheScreen();
     expect(screen.getByText(formatPace(pacesForVdot(54).T))).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Pace theo kết quả này (VDOT 54,0), chưa áp dụng' })).toBeOnTheScreen(); // not the runner's own (A8)
     expect(screen.queryByRole('button', { name: UPDATE })).toBeNull();
     await fireEvent.press(button('Đóng'));
     expect(save).not.toHaveBeenCalled();
@@ -472,7 +474,7 @@ describe('NewResultScreen: correcting the newest result', () => {
     expect(screen.getByRole('radio', { name: distance })).toBeChecked();
     expect(screen.getByDisplayValue(time)).toBeOnTheScreen();
     await fireEvent.press(button('Tính'));
-    expect(screen.getByRole('header', { name: 'VDOT 38,0 → 38,0' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'VDOT không đổi: 38,0' })).toBeOnTheScreen();
     await fireEvent.press(button(SAVE));
     const { distanceM, durationS, badConditions = false } = saved;
     expect(correct).toHaveBeenCalledWith(only, { result: { distanceM, durationS, date }, badConditions, vdot: 38 });

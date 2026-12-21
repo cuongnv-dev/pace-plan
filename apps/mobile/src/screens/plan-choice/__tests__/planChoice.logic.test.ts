@@ -46,7 +46,7 @@ describe('planOptions', () => {
       hidden: [],
     };
     expect(planOptions(s, input, t)[1].notMain).toBe('Giống giáo án được gợi ý, nhưng tính theo phút.');
-    expect(planOptions(s, input, t)[0].description).toBe('Cho người chạy từ 125 km mỗi tuần. Các buổi tính theo km.');
+    expect(planOptions(s, input, t)[0].description).toBe('Cho người chạy từ 125 km mỗi tuần. Các buổi tính theo km. Các tuần trước đó chỉ chạy nhẹ.');
   });
 
   it.each([
@@ -56,6 +56,14 @@ describe('planOptions', () => {
   ] as const)('picked by %s, another plan says why it is not the main choice', (pickedBy, suggested, text) => {
     const s: FmSuggestion = { default: suggested, pickedBy, offered: [{ id: suggested, reasons: [], volume }, { id: 'cycle5', reasons: [], volume }], hidden: [] };
     expect(planOptions(s, input, t)[1].notMain).toBe(text);
+  });
+
+  it.each([
+    ['conditions', 'Các giáo án khác cần chạy từ 5 buổi mỗi tuần hoặc chạy đều lâu hơn'],
+    ['cannotFit', 'Hợp với số km hiện tại của bạn'], // more runs or steadier weeks would change nothing
+  ] as const)('Basic as the fallback, 2Q hidden by %s: the reason is the real one (A17)', (why, text) => {
+    const s: FmSuggestion = { default: 'basic', pickedBy: 'fallback', offered: [{ id: 'basic', reasons: ['fallback'], volume }], hidden: [{ id: '2Q', why }] };
+    expect(planOptions(s, input, t)[0].reasons).toEqual([text]);
   });
 
   it('a suggested plan has no notMain line, and the others have none of reasons', () => {

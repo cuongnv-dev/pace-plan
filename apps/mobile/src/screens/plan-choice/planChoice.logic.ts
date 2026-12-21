@@ -21,8 +21,10 @@ export function planOptions(s: FmSuggestion, input: PlanInput, t: TFunction): Pl
   const km = formatKm(input.currentKmPerWeek * 1000);
   const name = (id: FmPlanId) => t(`planChoice.plans.${id}.name`);
   const suggestedName = name(s.default);
+  // The fallback text names the conditions of 2Q. A runner who meets them got Basic because the others do not fit their km.
+  const byConditions = s.hidden.some(({ id, why }) => id === '2Q' && why === 'conditions');
   const reason = (r: SuggestReason) =>
-    t(`planChoice.reason.${r}`, { km, weeks, runs: input.runsPerWeek, duration: formatMinutes(input.longestRunMin ?? 0) });
+    t(`planChoice.reason.${r === 'fallback' && !byConditions ? 'fallbackKm' : r}`, { km, weeks, runs: input.runsPerWeek, duration: formatMinutes(input.longestRunMin ?? 0) });
   const notMain = (id: FmPlanId): string => {
     const p = { km, weeks, plan: suggestedName };
     if (s.pickedBy === 'noFast') return t('planChoice.notMain.noFast');

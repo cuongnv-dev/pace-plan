@@ -650,7 +650,8 @@ async function apply(f: Fault): Promise<boolean> {
   const el = button(t('newResult.update')) ?? button(t('newResult.saveEdit'));
   if (!enabled(el)) return false;
   const words = seen();
-  const change = words.map((w) => /^VDOT (\S+) → (\S+)$/.exec(w)).find(Boolean);
+  // A correction that keeps the VDOT names it once.
+  const change = words.map((w) => /^VDOT (\S+) → (\S+)$/.exec(w) ?? /^VDOT không đổi: ((\S+))$/.exec(w)).find(Boolean);
   const saw = (readVersion === version ? null : m.saw) ?? { vdot: must(newestVdot()).vdot, entries: mine('vdot_history').length };
   const correcting = !button(t('newResult.update'));
   fault = f;

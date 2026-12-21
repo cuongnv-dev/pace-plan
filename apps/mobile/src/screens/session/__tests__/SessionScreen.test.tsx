@@ -156,8 +156,8 @@ describe('SessionScreen', () => {
   });
 });
 
-describe('SessionScreen: "Nhập kết quả"', () => {
-  const ENTER = 'Nhập kết quả';
+describe('SessionScreen: "Nhập kết quả giải"', () => {
+  const ENTER = 'Nhập kết quả giải';
   const openOn = async (date: string, todayOffset: number) => {
     const [y, m, d] = date.split('-').map(Number);
     jest.setSystemTime(new Date(y, m - 1, d + todayOffset, 0, 30)); // just after local midnight: still the day before in UTC
@@ -209,6 +209,7 @@ describe('SessionScreen: "Nhập kết quả"', () => {
 describe('SessionScreen: "Buổi đã chạy"', () => {
   const ID = 7;
   const MATCHED = 'Đã ghép với buổi này';
+  const PICK = 'Chạm vào buổi chạy bạn muốn tính cho bài tập này.';
   const FAILED = 'Không lưu được. Thử lại nhé.';
   const title = () => screen.queryByRole('header', { name: 'Buổi đã chạy' });
   const row = (km: number) => screen.getByRole('button', { name: new RegExp(`^${km} km, `) });
@@ -237,6 +238,15 @@ describe('SessionScreen: "Buổi đã chạy"', () => {
     expect(state(3)).toEqual([false, false]);
     expect(row(8)).toHaveAccessibleName(/Đã ghép với buổi này$/);
     expect(screen.queryByText(/^5 km/)).toBeNull();
+  });
+
+  it.each<[string, Partial<RunLog>[], boolean]>([
+    ['two runs, none matched', [{ uuid: 'a' }, { uuid: 'b' }], true],
+    ['one of them matched', [{ uuid: 'a', sessionId: ID }, { uuid: 'b' }], false],
+    ['only a run that cannot be picked', [{ uuid: 'a', sessionId: 999 }], false],
+  ])('%s: says to pick one: %#', async (_n, runs, says) => {
+    await open(runs);
+    expect(screen.queryByText(PICK) !== null).toBe(says); // A14
   });
 
   it('a tap on another run moves the match; on the matched one it releases it; a released run can be matched again', async () => {
@@ -282,6 +292,7 @@ describe('SessionScreen: "Buổi đã chạy"', () => {
     expect(screen.getByText(formatDate(rest))).toBeOnTheScreen();
     expect(screen.queryByText(EMPTY)).toBeNull();
     expect(screen.queryByText('Xem chi tiết')).toBeNull();
+    expect(screen.queryByText(PICK)).toBeNull();
     expect(screen.getAllByRole('button')).toHaveLength(3); // the two runs and "Đóng"
     await fireEvent.press(row(8));
     expect(mockRouter.navigate.mock.calls).toEqual([['/run/a']]);

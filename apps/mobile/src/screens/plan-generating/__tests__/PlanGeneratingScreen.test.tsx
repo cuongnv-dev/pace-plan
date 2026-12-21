@@ -55,7 +55,7 @@ describe('PlanGeneratingScreen', () => {
     const weeks = plan && mondayWeeks(plan).length;
     expect(weeks).toBeGreaterThan(12);
     expect(screen.getByText('Tính pace 5 vùng từ VDOT 47,3')).toBeOnTheScreen();
-    expect(screen.getByText(`Chia ${weeks} tuần theo khung giáo án`)).toBeOnTheScreen();
+    expect(screen.getByText(`Chia ${weeks} tuần lịch theo khung giáo án`)).toBeOnTheScreen();
   });
 
   it('leaving after 2 seconds cancels it: no timer, no navigation', async () => {

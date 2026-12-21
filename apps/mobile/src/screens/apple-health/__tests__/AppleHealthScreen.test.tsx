@@ -57,7 +57,7 @@ describe('not connected', () => {
     expect(screen.getByRole('header', { name: 'Apple Health' })).toBeOnTheScreen();
     expect(screen.getByText(CONSENT)).toBeOnTheScreen();
     expect(screen.getByText('Dùng Garmin hoặc COROS? Hãy bật ghi vào Apple Health trong ứng dụng của đồng hồ.')).toBeOnTheScreen();
-    expect(screen.getByText('Nếu iOS hỏi khoảng thời gian, hãy chọn toàn bộ dữ liệu để không thiếu buổi chạy cũ.')).toBeOnTheScreen();
+    expect(screen.getByText('Nếu iOS hỏi khoảng thời gian, hãy chọn toàn bộ dữ liệu. PacePlan vẫn chỉ đọc các buổi chạy từ ngày đầu giáo án.')).toBeOnTheScreen();
     expect(screen.getByText(NO_DISTANCE)).toBeOnTheScreen();
     expect(actions.connect).not.toHaveBeenCalled();
     await fireEvent.press(button('Kết nối'));

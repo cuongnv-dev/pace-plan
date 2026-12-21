@@ -53,7 +53,9 @@ export function useSessionScreen() {
         details: { label: t('runs.spokenDetails', { time: toTime(new Date(run.startedAt)) }), onPress: openRun },
       };
     });
-    return runs.length ? { runs, busy, error } : null;
+    // Until one is tied, nothing else says that the runner chooses.
+    const toPick = runs.some((r) => 'selected' in r) && !runs.some((r) => 'selected' in r && r.selected);
+    return runs.length ? { runs, hint: toPick ? t('runs.pick') : null, busy, error } : null;
   };
   const runs = runList();
   const runsOnly = !found && runs !== null;

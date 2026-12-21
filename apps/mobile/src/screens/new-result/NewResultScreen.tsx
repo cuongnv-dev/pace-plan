@@ -42,7 +42,7 @@ export default function NewResultScreen() {
               <AppText key={note}>{note}</AppText>
             ))}
             {proposal.warning ? <AppText tone="warning">{proposal.warning}</AppText> : null}
-            <ZoneTable paces={proposal.paces} />
+            <ZoneTable paces={proposal.paces} title={proposal.zonesTitle} />
           </View>
         ) : null}
       </ScrollView>

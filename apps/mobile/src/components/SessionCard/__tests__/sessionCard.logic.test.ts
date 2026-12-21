@@ -206,7 +206,7 @@ describe('sessionTitle, mainZones and barZone', () => {
 describe('sessionCard', () => {
   it('gives the date in words, km with one decimal at most, and the tags', () => {
     const card = sessionCard(session([{ zone: 'E', distanceM: 16460 }], { date: '2026-12-16', optional: true, raceSlot: true }), p, t);
-    expect(card).toMatchObject({ date: 'Thứ Tư 16 tháng 12', km: '16,5 km', tags: ['Tùy chọn', 'Có thể thay bằng một giải chạy'] });
+    expect(card).toMatchObject({ date: 'Thứ Tư 16 tháng 12', km: '16,5 km', tags: ['Có thể bỏ qua', 'Có thể thay bằng một giải chạy'] });
     expect(sessionCard(session([{ zone: 'E', distanceM: 8000 }]), p, t)).toMatchObject({ km: '8 km', tags: [] });
   });
 });

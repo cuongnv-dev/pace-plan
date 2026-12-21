@@ -220,12 +220,12 @@ describe('RunnerProfileScreen', () => {
     await fireEvent.changeText(screen.getByLabelText(KM), '8');
     await fireEvent.changeText(screen.getByLabelText(LONGEST_KM), '5');
     await pause();
-    expect(screen.getByText(/Giáo án cần ít nhất \d+ km mỗi tuần/)).toBeOnTheScreen();
+    expect(screen.getByText(/cần bạn đang chạy ít nhất \d+ km mỗi tuần\. Hãy tăng dần/)).toBeOnTheScreen();
     expect(nextButton()).toBeDisabled();
     await fireEvent.changeText(screen.getByLabelText('Tên'), 'Lan'); // typing in an unrelated field keeps it
-    expect(screen.getByText(/Giáo án cần ít nhất \d+ km mỗi tuần/)).toBeOnTheScreen();
+    expect(screen.getByText(/cần bạn đang chạy ít nhất \d+ km mỗi tuần\. Hãy tăng dần/)).toBeOnTheScreen();
     await fireEvent.changeText(screen.getByLabelText(KM), '40');
-    expect(screen.queryByText(/Giáo án cần ít nhất/)).toBeNull();
+    expect(screen.queryByText(/cần bạn đang chạy ít nhất/)).toBeNull();
   });
 
   it('going back and returning keeps every value (Review Focus 3)', async () => {

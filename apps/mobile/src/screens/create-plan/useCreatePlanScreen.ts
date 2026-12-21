@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Keyboard } from 'react-native';
 
 import { formatDurationInput, type ChipOption } from '@/components';
+import { goalTimeParams } from '@/data/goalTime.logic';
 import { getPendingResult } from '@/data/pendingResult';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { getPlanDraft, patchPlanDraft, resolveStart, type GoalValues } from '@/data/planDraft';
@@ -67,7 +68,7 @@ export function useCreatePlanScreen() {
     status: planData.status === 'ready' ? null : planData.status,
     onRetry: planData.reload,
     hasVdot,
-    warning: warning && t(`warnings.${warning}`),
+    warning: warning && t(`createPlan.${warning}`),
     notes,
     // Only when opened from a link: no screen below, so no way back.
     onClose: canGoBack ? null : () => (router.canGoBack() ? router.back() : router.replace('/today')),
@@ -83,7 +84,7 @@ export function useCreatePlanScreen() {
       raceDateError: errors.raceDate && t(`errors.${errors.raceDate}`, { weeks: WEEKS[errors.raceDate] }),
       goalTime: values.goalTime,
       onGoalTimeChange: (text: string) => edit({ goalTime: formatDurationInput(text, getValues().goalTime) }, 'goalTime'),
-      goalTimeError: errors.goalTime && showsError('goalTime') ? t(`errors.${errors.goalTime}`) : undefined,
+      goalTimeError: errors.goalTime && showsError('goalTime') ? t(`errors.${errors.goalTime}`, goalTimeParams(values.goal, t)) : undefined,
     },
     canContinue: read.ok,
     onContinue,

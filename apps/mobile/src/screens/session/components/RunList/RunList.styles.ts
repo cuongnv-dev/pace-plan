@@ -6,6 +6,6 @@ export const styles = StyleSheet.create((theme, rt) => {
     run: { flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'stretch' : 'center' },
     choice: stacked ? {} : { flex: 1 },
     details: { paddingLeft: stacked ? theme.space.md : 0, paddingRight: theme.space.md }, // beside the row, whose own padding is the gap
-    error: { padding: theme.space.md },
+    note: { padding: theme.space.md },
   };
 });

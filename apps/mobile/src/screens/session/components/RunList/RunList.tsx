@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { FieldError, ListRow, Section, TextLink } from '@/components';
+import { AppText, FieldError, ListRow, Section, TextLink } from '@/components';
 
 import { styles } from './RunList.styles';
 
@@ -18,13 +18,15 @@ export type RunListProps = {
     /** The way to the run itself, where a tap on the row does not open it. */
     details?: { label: string; onPress: () => void };
   }[];
+  /** What a tap does, while no run is tied to the session. */
+  hint: string | null;
   /** No choice is taken now. */
   busy: boolean;
   error: string | null;
 };
 
 /** The runs of a day. With a session, a tap ties one to it, or releases the one it already has; a run picked for an earlier plan is only shown. Without a session, a tap opens the run. */
-export function RunList({ runs, busy, error }: RunListProps) {
+export function RunList({ runs, hint, busy, error }: RunListProps) {
   const { t } = useTranslation();
   return (
     <Section title={t('runs.ofDay')}>
@@ -40,8 +42,15 @@ export function RunList({ runs, busy, error }: RunListProps) {
           ) : null}
         </View>
       ))}
+      {hint ? (
+        <View style={styles.note}>
+          <AppText variant="caption" tone="muted">
+            {hint}
+          </AppText>
+        </View>
+      ) : null}
       {error ? (
-        <View style={styles.error}>
+        <View style={styles.note}>
           <FieldError text={error} />
         </View>
       ) : null}

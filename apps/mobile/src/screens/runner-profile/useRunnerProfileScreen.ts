@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Keyboard } from 'react-native';
 
 import { parseNumber, personalValues, usePersonalForm, type ChipOption } from '@/components';
+import { goalTimeParams } from '@/data/goalTime.logic';
 import { getPendingResult } from '@/data/pendingResult';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { getPlanDraft, patchPlanDraft, resolveStart, type ProfileValues } from '@/data/planDraft';
@@ -93,13 +94,16 @@ export function useRunnerProfileScreen() {
         return t('errors.longestRunMinTooLong', { maxKm: kmLimits.max });
     }
   };
-  const blockText = (code: ProfileBlock) =>
-    t(`errors.${code}`, {
+  const blockText = (code: ProfileBlock) => {
+    // Only from a draft kept by an older app: the goal step checks it.
+    if (code === 'goalTimeOutOfRange') return t(`errors.${code}`, goalTimeParams(goal?.goal ?? 'HM', t));
+    return t(`errors.${code}`, {
       min: PLAN_INPUT_LIMITS.runsPerWeek.min,
       max: maxRuns,
       km: code === 'fmKmTooLow' ? MINIMUMS.FM.blockKm : hmBlockKm(start?.vdot ?? 0),
       weeks: code === 'raceTooFar' ? PLAN_WEEKS.maxDaysOut / 7 : PLAN_WEEKS.minDaysOut / 7,
     });
+  };
 
   const onContinue = () => {
     if (!goal || !start) return;

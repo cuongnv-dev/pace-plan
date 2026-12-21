@@ -32,7 +32,7 @@ appId: com.cuongnv.paceplan
     centerElement: true
 - tapOn: "Đăng xuất"
 - extendedWaitUntil:
-    visible: "Nhập kết quả từ.*"
+    visible: "Nhập kết quả một giải.*"
     timeout: 20000
 - assertNotVisible: "VDOT ước tính.*" # no result of A on the calculator
 - stopApp

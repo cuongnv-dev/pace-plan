@@ -1,4 +1,4 @@
-import { formatKm, parseDuration, parseKm, RACE_DISTANCE_M, RESULT_LIMITS, validateResult, type RaceResult, type ResultWarning } from '@paceplan/core';
+import { formatKm, parseDuration, parseKm, RACE_DISTANCE_M, RESULT_LIMITS, shownVdot, validateResult, VDOT_LIMITS, type RaceResult, type ResultWarning } from '@paceplan/core';
 
 import { fromIsoDate, toIsoDate } from '@/i18n/isoDate';
 
@@ -10,7 +10,7 @@ export type FormValues = { distance: DistanceChoice; customKm: string; duration:
 export type FormErrors = {
   distance?: 'distanceInvalid' | 'distanceOutOfRange';
   duration?: 'durationInvalid' | 'durationOutOfRange';
-  result?: 'vdotOutOfRange' | 'dateInFuture';
+  result?: 'vdotOutOfRange' | 'vdotTooHigh' | 'dateInFuture';
 };
 
 export type FormRead = { ok: true; result: RaceResult; warnings: ResultWarning[] } | { ok: false; errors: FormErrors };
@@ -47,6 +47,8 @@ export function readForm(values: FormValues, today: Date): FormRead {
       return { ok: false, errors: { distance: check.error } };
     case 'durationOutOfRange':
       return { ok: false, errors: { duration: check.error } };
+    case 'vdotOutOfRange':
+      return { ok: false, errors: { result: shownVdot(distanceM, durationS) > VDOT_LIMITS.max ? 'vdotTooHigh' : check.error } };
     default:
       return { ok: false, errors: { result: check.error } };
   }

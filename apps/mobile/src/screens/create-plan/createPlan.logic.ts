@@ -4,7 +4,7 @@ import type { VdotEntry } from '@/data/planApi';
 import type { GoalValues } from '@/data/planDraft';
 import { toIsoDate } from '@/i18n/isoDate';
 
-export type GoalErrors = { raceDate?: 'raceTooSoon' | 'raceTooFar'; goalTime?: 'durationInvalid' | 'goalTimeOutOfRange' };
+export type GoalErrors = { raceDate?: 'raceTooSoon' | 'raceTooFar'; goalTime?: 'goalTimeInvalid' | 'goalTimeOutOfRange' };
 export type GoalRead = { ok: true; goalTimeS: number } | { ok: false; errors: GoalErrors };
 
 /** Reads the goal step: time syntax, then core's race-date window and goal-time range, each error on its field. */
@@ -16,7 +16,7 @@ export function readGoal(v: GoalValues, today: string): GoalRead {
     if (e === 'goalTimeOutOfRange') errors.goalTime = e;
     else if (e === 'raceTooSoon' || e === 'raceTooFar') errors.raceDate = e;
   }
-  if (goalTimeS === null) errors.goalTime = 'durationInvalid';
+  if (goalTimeS === null) errors.goalTime = 'goalTimeInvalid';
   return goalTimeS !== null && !Object.keys(errors).length ? { ok: true, goalTimeS } : { ok: false, errors };
 }
 

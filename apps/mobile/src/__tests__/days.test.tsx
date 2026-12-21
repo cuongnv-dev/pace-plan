@@ -179,7 +179,7 @@ describe.each(PLANS)('%s, 26 weeks across New Year', (_goal, input) => {
         expect(screen.getAllByText(sessionTitle(found.session, i18n.t)).length).toBeGreaterThan(0);
         expect(shownPaces()).toEqual(found.session.kind === 'race' ? [] : expectedPaces(found));
       } else expect(screen.getByText('Không có buổi tập trong ngày này')).toBeOnTheScreen();
-      expect(screen.queryAllByRole('button', { name: 'Nhập kết quả' })).toHaveLength(date === RACE || found?.session.raceSlot ? 1 : 0);
+      expect(screen.queryAllByRole('button', { name: 'Nhập kết quả giải' })).toHaveLength(date === RACE || found?.session.raceSlot ? 1 : 0);
       expectCleanText();
     });
   });
@@ -213,7 +213,7 @@ describe.each(PLANS)('%s, 26 weeks across New Year', (_goal, input) => {
     await plan.unmount();
     mockDate = RACE;
     await render(<SessionScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Nhập kết quả' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Nhập kết quả giải' }));
     expect(mockRouter.navigate).toHaveBeenCalledWith(`/new-result?date=${RACE}&distance=${input.goal}`);
     expectCleanText();
   });

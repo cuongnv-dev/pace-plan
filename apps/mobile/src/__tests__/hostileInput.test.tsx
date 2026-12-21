@@ -159,18 +159,19 @@ const title = (v: string) => (v.length > 20 ? `${v.slice(0, 3)}… (${v.length})
 const TIME = 'Thời gian';
 const TIME_SYNTAX = 'Nhập đủ phút và giây, ví dụ 2530 thành 25:30';
 const TIME_RANGE = 'Thời gian phải từ 3:30 đến 6:00:00. Từ 1 giờ trở lên, gõ cả giờ, ví dụ 14500 thành 1:45:00';
-const NO_VDOT = 'Chưa tính được VDOT cho thành tích này. Kiểm tra lại cự ly và thời gian.';
-/** Typed into a time field: the text it keeps and the error. `range` is the text for a time out of bounds. */
-const timeCases = (range: string): [Value, string, string | null][] => [
+const TOO_SLOW = 'PacePlan chưa hỗ trợ thành tích này. Nếu cự ly và thời gian đã đúng, hãy thử lại khi có kết quả nhanh hơn.';
+const TOO_FAST = 'PacePlan chưa hỗ trợ thành tích này. Hãy kiểm tra lại cự ly và thời gian.';
+/** Typed into a time field: the text it keeps and the error. `range` is the text for a time out of bounds, `syntax` for missing digits. */
+const timeCases = (range: string, syntax: string): [Value, string, string | null][] => [
   ['', '', null],
   ['   ', '', null],
-  ['0', '0', TIME_SYNTAX],
-  ['-5', '5', TIME_SYNTAX],
-  ['1e9', '19', TIME_SYNTAX],
+  ['0', '0', syntax],
+  ['-5', '5', syntax],
+  ['1e9', '19', syntax],
   ['1000000000', '10:00:00', range],
   ['٣٠', '', null],
-  ['21,0975', '21:09:75', TIME_SYNTAX],
-  ['21.0975', '21:09:75', TIME_SYNTAX],
+  ['21,0975', '21:09:75', syntax],
+  ['21.0975', '21:09:75', syntax],
   ['21,,5', '2:15', range],
   ['1 giờ 45', '1:45', range],
   [LONG_TEXT, '', null],
@@ -197,7 +198,7 @@ describe.each([
     mockPlanData.data = planData({ vdot: 50, vdotHistory: [{ id: 1, vdot: 50, appliedOn: toIsoDate(day(-100)), result }] });
   });
 
-  it.each(timeCases(TIME_RANGE).map((c) => [title(c[0]), ...c] as const))('time %s', async (_, value, kept, error) => {
+  it.each(timeCases(TIME_RANGE, TIME_SYNTAX).map((c) => [title(c[0]), ...c] as const))('time %s', async (_, value, kept, error) => {
     await render(<Screen />);
     await choose('Cự ly', '10K');
     await type(TIME, value);
@@ -228,24 +229,24 @@ describe.each([
     ['42,196', '40000', KM_RANGE, null, null],
     ['1,5', '329', null, TIME_RANGE, null],
     ['1,5', '330', null, null, null],
-    ['FM', '60000', null, null, NO_VDOT], // the time is in range, its VDOT of 22,7 is not
+    ['FM', '60000', null, null, TOO_SLOW], // the time is in range, its VDOT of 22,7 is not
     ['FM', '60001', null, TIME_RANGE, null],
     // VDOT 30,0 and 85,0 as shown: the last whole second on each side.
     ['5K', '3043', null, null, null],
-    ['5K', '3044', null, null, NO_VDOT],
-    ['5K', '1236', null, null, NO_VDOT],
+    ['5K', '3044', null, null, TOO_SLOW],
+    ['5K', '1236', null, null, TOO_FAST],
     ['5K', '1237', null, null, null],
     ['10K', '10354', null, null, null],
-    ['10K', '10355', null, null, NO_VDOT],
-    ['10K', '2618', null, null, NO_VDOT],
+    ['10K', '10355', null, null, TOO_SLOW],
+    ['10K', '2618', null, null, TOO_FAST],
     ['10K', '2619', null, null, null],
     ['HM', '22128', null, null, null],
-    ['HM', '22129', null, null, NO_VDOT],
-    ['HM', '5749', null, null, NO_VDOT],
+    ['HM', '22129', null, null, TOO_SLOW],
+    ['HM', '5749', null, null, TOO_FAST],
     ['HM', '5750', null, null, null],
     ['FM', '45011', null, null, null],
-    ['FM', '45012', null, null, NO_VDOT],
-    ['FM', '20111', null, null, NO_VDOT],
+    ['FM', '45012', null, null, TOO_SLOW],
+    ['FM', '20111', null, null, TOO_FAST],
     ['FM', '20112', null, null, null],
   ])('%s in %s', async (distance, time, kmError, timeError, resultError) => {
     const custom = /,|\./.test(distance);
@@ -255,7 +256,7 @@ describe.each([
     await type(TIME, time);
     if (custom) expect(errorOf(KM)).toBe(kmError);
     expect(errorOf(TIME)).toBe(timeError);
-    expect(screen.queryByText(NO_VDOT) !== null).toBe(resultError !== null);
+    expect([TOO_SLOW, TOO_FAST].filter((text) => screen.queryByText(text))).toEqual(resultError ? [resultError] : []);
     if (kmError ?? timeError ?? resultError) return expect(button('Tính')).toBeDisabled();
     await press('Tính');
     noGarbage();
@@ -340,10 +341,15 @@ describe('a link to the new-result screen with a bad query', () => {
 
 describe('create-plan: the goal', () => {
   const GOAL = 'Thời gian mục tiêu';
-  const RANGE = 'Thời gian chưa hợp lý. Gõ cả giờ, ví dụ 43000 thành 4:30:00';
+  const EXAMPLE = { HM: '14500 thành 1:45:00', FM: '43000 thành 4:30:00' };
+  const RANGE = {
+    HM: `Thời gian mục tiêu phải từ 57:52 đến 6:00:00, ví dụ ${EXAMPLE.HM}`,
+    FM: `Thời gian mục tiêu phải từ 2:01:16 đến 6:00:00, ví dụ ${EXAMPLE.FM}`,
+  };
+  const SYNTAX = `Nhập đủ giờ, phút và giây, ví dụ ${EXAMPLE.HM}`;
   const NEXT = 'Tiếp tục';
 
-  it.each(timeCases(RANGE).map((c) => [title(c[0]), ...c] as const))('goal time %s', async (_, value, kept, error) => {
+  it.each(timeCases(RANGE.HM, SYNTAX).map((c) => [title(c[0]), ...c] as const))('goal time %s', async (_, value, kept, error) => {
     await render(<CreatePlanScreen />);
     await type(GOAL, value);
     expect(field(GOAL).props.value).toBe(kept);
@@ -355,11 +361,11 @@ describe('create-plan: the goal', () => {
   it.each([
     ['HM', '329', false], ['HM', '330', false], ['HM', '5751', false], ['HM', '5752', true], ['HM', '60000', true], ['HM', '60001', false],
     ['FM', '20115', false], ['FM', '20116', true], ['FM', '60000', true], ['FM', '60001', false],
-  ])('%s goal %s: accepted %s', async (goal, time, ok) => {
+  ] as const)('%s goal %s: accepted %s', async (goal, time, ok) => {
     await render(<CreatePlanScreen />);
     await choose('Mục tiêu', goal);
     await type(GOAL, time);
-    expect(errorOf(GOAL)).toBe(ok ? null : RANGE);
+    expect(errorOf(GOAL)).toBe(ok ? null : RANGE[goal]);
     if (ok) expect(button(NEXT)).toBeEnabled();
     else expect(button(NEXT)).toBeDisabled();
   });
@@ -585,7 +591,7 @@ describe('create-plan: the runner profile', () => {
     await open(goal);
     await type(LONGEST_KM, '10');
     await type(KM, below);
-    expect(screen.getByText(`Giáo án cần ít nhất ${enough} km mỗi tuần`)).toBeOnTheScreen();
+    expect(screen.getByText(`Giáo án ${goal === 'FM' ? 'marathon' : 'half marathon'} cần bạn đang chạy ít nhất ${enough} km mỗi tuần. Hãy tăng dần số km rồi quay lại tạo giáo án.`)).toBeOnTheScreen();
     expect(button(NEXT)).toBeDisabled();
     await type(KM, enough);
     expect(button(NEXT)).toBeEnabled();
@@ -646,6 +652,6 @@ describe('create-plan: the runner profile', () => {
     await type(KM, km);
     await type(LONGEST_KM, km);
     expect(button(NEXT)).toBeDisabled();
-    expect(screen.getByText(/Giáo án cần ít nhất \d+ km mỗi tuần/)).toBeOnTheScreen();
+    expect(screen.getByText(/cần bạn đang chạy ít nhất \d+ km mỗi tuần/)).toBeOnTheScreen();
   });
 });

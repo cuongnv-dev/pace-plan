@@ -45,7 +45,7 @@ describe('PaceScreen', () => {
   it('shows the title as a header and the result range', async () => {
     await render(<PaceScreen />);
     expect(screen.getByRole('header', { name: 'Pace' })).toBeOnTheScreen();
-    expect(screen.getByText('Nhập kết quả từ 1,5 km đến 42,195 km')).toBeOnTheScreen();
+    expect(screen.getByText('Nhập kết quả một giải hoặc một lần chạy hết sức, từ 1,5 km đến 42,195 km, để tính pace tập.')).toBeOnTheScreen();
     expect(screen.queryByText('E')).toBeNull();
   });
 
@@ -94,7 +94,7 @@ describe('PaceScreen', () => {
     await calculate({ distance: '5K', time: '32:00' });
     expect(screen.getByRole('button', { name: 'Tính' })).toBeDisabled();
     await pause();
-    expect(screen.getByText(/Chưa tính được VDOT/)).toBeOnTheScreen();
+    expect(screen.getByText(/^PacePlan chưa hỗ trợ thành tích này\./)).toBeOnTheScreen();
     expect(screen.queryByText('T')).toBeNull();
     expect(screen.queryByText(/chạy thử 5K/)).toBeNull();
   });

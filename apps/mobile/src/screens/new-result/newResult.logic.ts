@@ -32,20 +32,28 @@ export function proposalView(
   update: VdotUpdate,
   shown: { from: number; result: number; back?: number; plan?: { vdot: number; canRemake: boolean } },
   t: TFunction,
-): { title: string; notes: string[]; canApply: boolean } {
+): { title: string; notes: string[]; canApply: boolean; zonesTitle?: string } {
   const from = formatOneDecimal(shown.from);
   const to = update.kind === 'keep' ? shown.back : update.vdot;
   const planOutdated = shown.plan !== undefined && to !== undefined && to !== shown.from && to !== shown.plan.vdot;
+  const own = formatOneDecimal(shown.result);
   const note = outcomeNote(update, shown.back !== undefined, t);
+  const changeTitle = () => {
+    if (to === undefined) return t('newResult.keep', { vdot: from });
+    if (to === shown.from) return t('newResult.unchanged', { to: from });
+    return t('newResult.change', { from, to: formatOneDecimal(to) });
+  };
   return {
-    title: to === undefined ? t('newResult.keep', { vdot: from }) : t('newResult.change', { from, to: formatOneDecimal(to) }),
+    title: changeTitle(),
     notes: [
-      t('newResult.ownVdot', { vdot: formatOneDecimal(shown.result) }),
+      t('newResult.ownVdot', { vdot: own }),
       ...(update.kind === 'keep' && to !== undefined ? [t('newResult.comesBack')] : []),
       ...(note ? [note] : []),
       ...(planOutdated ? [[t('newResult.planOutdated'), ...(shown.plan?.canRemake ? [t('newResult.planRemake')] : [])].join(' ')] : []),
     ],
     canApply: to !== undefined,
+    // The table then shows the paces of the result, not the runner's.
+    ...(to === undefined && { zonesTitle: t('newResult.zonesNotApplied', { vdot: own }) }),
   };
 }
 

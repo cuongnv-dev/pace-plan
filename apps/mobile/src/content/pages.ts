@@ -111,7 +111,7 @@ export const PAGES: Record<PageName, Page> = {
       },
       {
         heading: 'E, M, T, I, R là gì?',
-        body: 'Năm vùng pace. E là chạy nhẹ, M là pace marathon, T nặng nhưng vẫn kiểm soát được, I là các đoạn nhanh 3–5 phút, R là các đoạn ngắn để luyện tốc độ.',
+        body: 'Năm vùng pace. E là chạy nhẹ, M là pace marathon, T nặng nhưng vẫn kiểm soát được, I là các đoạn nhanh, thường 3–5 phút, R là các đoạn ngắn để luyện tốc độ.',
       },
       {
         heading: 'Vì sao pace không tính theo mục tiêu của tôi?',
@@ -122,7 +122,7 @@ export const PAGES: Record<PageName, Page> = {
         body: 'Khi có kết quả mới từ một giải hoặc một lần chạy hết sức. VDOT chỉ tăng sau ít nhất 3 tuần, mỗi lần nhiều nhất 2 điểm.',
       },
       {
-        heading: 'Vì sao có tuần pace chậm hơn trong tab Pace?',
+        heading: 'Vì sao có tuần trong giáo án pace chậm hơn so với tab Pace?',
         body: 'Một số giáo án marathon bắt đầu ở mức thấp hơn rồi tăng dần.',
       },
       {
@@ -149,13 +149,13 @@ export const PAGES: Record<PageName, Page> = {
       },
       {
         heading: 'Tập đúng sức, đúng mục đích',
-        body: 'Trước khi chạy, hãy biết buổi đó để làm gì. Với bài T và I, chạy nhanh hơn pace được giao không giúp bài tập hiệu quả hơn. Pace tính từ kết quả chạy gần đây, không phải từ mục tiêu. Giáo án 2Q và chu kỳ 4 tuần bắt đầu với pace chậm hơn một chút rồi tăng dần. Khi có kết quả tốt hơn, nhập vào ứng dụng để cập nhật pace.',
+        body: 'Trước khi chạy, hãy biết buổi đó để làm gì. Với bài T và I, chạy nhanh hơn pace được giao không giúp bài tập hiệu quả hơn. Pace tính từ kết quả chạy gần đây, không phải từ mục tiêu. Giáo án "Hai buổi chính mỗi tuần" và "Chu kỳ 4 tuần" bắt đầu với pace chậm hơn một chút rồi tăng dần. Khi có kết quả tốt hơn, nhập vào ứng dụng để cập nhật pace.',
       },
       {
         heading: 'Năm loại pace',
         body: [
           'E (Easy): xây nền, giúp cơ thể chịu tập tốt hơn và tim khỏe hơn.',
-          'M (Marathon): làm quen với tốc độ ngày đua, thêm tự tin và tập uống nước khi chạy.',
+          'M (Marathon): làm quen với tốc độ ngày đua marathon, thêm tự tin và tập uống nước khi chạy.',
           'T (Threshold): giúp bạn giữ tốc độ khá nhanh được lâu hơn.',
           'I (Interval): nâng khả năng dùng oxy tối đa của cơ thể.',
           'R (Repetition): tăng tốc độ và giúp chạy đỡ tốn sức. Nghỉ đủ giữa các lần để giữ dáng chạy.',

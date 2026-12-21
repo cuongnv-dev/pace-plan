@@ -54,7 +54,7 @@ describe('RunScreen', () => {
 
   it.each([
     ['matched', ID, 'Đã ghép với buổi chạy này'],
-    ['not matched', null, 'Chưa ghép với buổi chạy này'],
+    ['not matched', null, 'Chưa ghép. Mở bài tập để ghép.'],
   ])('%s: says so, and the row opens the session, where the run is chosen', async (_n, sessionId, text) => {
     await open({ sessionId });
     expect(screen.getByText(text)).toBeOnTheScreen();
@@ -69,7 +69,7 @@ describe('RunScreen', () => {
     await open({ sessionId: 999, date });
     expect(screen.getByText('Bài tập trong ngày')).toBeOnTheScreen();
     expect(screen.getByText('Đã ghép với một bài tập của giáo án trước')).toBeOnTheScreen();
-    expect(screen.queryByText('Chưa ghép với buổi chạy này')).toBeNull();
+    expect(screen.queryByText('Chưa ghép. Mở bài tập để ghép.')).toBeNull();
     expect(screen.getAllByRole('button')).toHaveLength(1); // "Đóng"
   });
 

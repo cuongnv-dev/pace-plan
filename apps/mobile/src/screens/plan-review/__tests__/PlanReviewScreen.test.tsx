@@ -74,7 +74,7 @@ describe('PlanReviewScreen: what it shows', () => {
     await render(<PlanReviewScreen />);
     expect(screen.getByRole('header', { name: 'Xem lại giáo án' })).toBeOnTheScreen();
     const longest = formatKm(Math.round(Math.max(...plan.weeks.flatMap((w) => w.sessions).filter((s) => s.kind !== 'race').map(sessionKm)) * 10) * 100);
-    expect(screen.getByText(`${calendar.length} tuần · cao nhất ${peak} km/tuần · chạy dài nhất ${longest} km`)).toBeOnTheScreen();
+    expect(screen.getByText(`${calendar.length} tuần lịch · cao nhất ${peak} km/tuần · chạy dài nhất ${longest} km`)).toBeOnTheScreen();
     expect(screen.getByText('Sách của Jack Daniels khuyên chạy từ 5 buổi mỗi tuần.')).toBeOnTheScreen();
   });
 

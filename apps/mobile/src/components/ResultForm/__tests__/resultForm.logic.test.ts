@@ -63,6 +63,7 @@ describe('readForm', () => {
   it('puts VDOT and date errors on the result', () => {
     expect(vdotFromResult(5000, 32 * 60)).toBeLessThan(30);
     expect(readForm({ ...base, duration: '32:00' }, today)).toEqual({ ok: false, errors: { result: 'vdotOutOfRange' } });
+    expect(readForm({ ...base, duration: '12:00' }, today)).toEqual({ ok: false, errors: { result: 'vdotTooHigh' } }); // over 85 (A6)
     expect(readForm({ ...base, date: new Date(2026, 11, 12) }, today)).toEqual({ ok: false, errors: { result: 'dateInFuture' } });
   });
 

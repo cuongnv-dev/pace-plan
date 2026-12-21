@@ -184,7 +184,7 @@ const told = (): Told => {
     const details = on('session').queryByRole('link', { name: `Xem chi tiết buổi chạy lúc ${String(hour).padStart(2, '0')}:00` });
     expect(details !== null).toBe(sessionId(day) !== null);
     if (earlier) {
-      expect([says, on(`run-${uuid}`).queryByText('Chưa ghép với buổi chạy này')]).toEqual([false, null]);
+      expect([says, on(`run-${uuid}`).queryByText('Chưa ghép. Mở bài tập để ghép.')]).toEqual([false, null]);
       // The session of the new plan lists it, but there is nothing to pick; on a day without a session a tap opens the run.
       expect(row === null).toBe(sessionId(day) !== null);
       if (!row) expect(on('session').getByLabelText(new RegExp(`, 0?${hour}:00, .*, ${EARLIER}$`))).toBeOnTheScreen();
@@ -194,7 +194,7 @@ const told = (): Told => {
       expect(row).toBeOnTheScreen(); // a tap opens the run: there is nothing to choose
       expect(row?.props.accessibilityState.selected).toBeUndefined();
     } else {
-      expect(on(`run-${uuid}`).queryByText('Chưa ghép với buổi chạy này') !== null).toBe(!says);
+      expect(on(`run-${uuid}`).queryByText('Chưa ghép. Mở bài tập để ghép.') !== null).toBe(!says);
       if (!row) throw new Error(`Run ${uuid} says it can be tied to the session of ${day}, but that session does not list it`);
       expect(row.props.accessibilityState.selected).toBe(says);
       expect(String(row.props.accessibilityLabel).endsWith(MATCHED)).toBe(says);
