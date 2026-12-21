@@ -54,6 +54,15 @@ describe('PersonalInfoScreen', () => {
     expect(mockPlanData.reload.mock.invocationCallOrder[0]).toBeLessThan(mockRouter.back.mock.invocationCallOrder[0]);
   });
 
+  it('data loaded again while the form is open does not reset what was typed (A32)', async () => {
+    await render(<PersonalInfoScreen />);
+    await type(NAME, 'Minh Anh');
+    mockPlanData = { ...mockPlanData, data: planData({ profile: { ...minh, displayName: 'Lan', weightKg: 60 } }) };
+    await screen.rerender(<PersonalInfoScreen />);
+    expect(screen.getByDisplayValue('Minh Anh')).toBeOnTheScreen();
+    expect(saveButton()).toBeEnabled();
+  });
+
   it('a runner with nothing saved can add one field', async () => {
     mockPlanData.data = planData();
     await render(<PersonalInfoScreen />);

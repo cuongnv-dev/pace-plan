@@ -1,4 +1,7 @@
-import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, use, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
+
+import { REQUEST_TIMEOUT_MS } from '@/auth/supabase';
 
 import { setPendingResult } from './pendingResult';
 import { loadPlanData, type PlanData } from './planApi';
@@ -13,15 +16,27 @@ type PlanDataState = {
 type Loaded = Omit<PlanDataState, 'reload'>;
 
 const LOADING: Loaded = { status: 'loading', data: null };
-const toState = (res: Awaited<ReturnType<typeof loadPlanData>>): Loaded =>
-  res.ok ? { status: 'ready', data: res.data } : { status: 'error', data: null };
+const RELOAD_AFTER_MS = 5 * 60_000;
+
+/** One load, over after REQUEST_TIMEOUT_MS in all: its requests come in two rounds and wait for the token before that. */
+async function load(): ReturnType<typeof loadPlanData> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const gaveUp = new Promise<{ ok: false; error: 'network' }>((resolve) => {
+    timer = setTimeout(() => resolve({ ok: false, error: 'network' }), REQUEST_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([loadPlanData(), gaveUp]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 const PlanDataContext = createContext<PlanDataState>({
   ...LOADING,
   reload: async () => {},
 });
 
-/** The current VDOT and active plan, loaded once per signed-in user; screens call `reload` after a write. */
+/** The current VDOT and active plan, loaded once per signed-in user and after 5 minutes away; screens call `reload` after a write. */
 export function PlanDataProvider({ userId, children }: { userId: string | null; children: ReactNode }) {
   // Kept with its owner, so one account's data is never shown to another.
   const [loaded, setLoaded] = useState<{ userId: string | null; state: Loaded }>({ userId: null, state: LOADING });
@@ -30,19 +45,40 @@ export function PlanDataProvider({ userId, children }: { userId: string | null; 
   const owner = useRef<string | null>(null);
   const newest = useRef(0);
 
+  const show = (user: string, mine: number, res: Awaited<ReturnType<typeof load>>) => {
+    if (owner.current !== user || mine !== newest.current) return;
+    if (res.ok) setLoaded({ userId: user, state: { status: 'ready', data: res.data } });
+    // Data of this account that is already on screen stays there: old data says more than an error.
+    else setLoaded((prev) => (prev.userId === user && prev.state.data ? prev : { userId: user, state: { status: 'error', data: null } }));
+  };
   const reload = async () => {
     if (userId === null || owner.current !== userId) return; // asked by a screen of the previous account
-    const load = ++newest.current;
     setLoaded((prev) => (prev.state.status === 'error' ? { ...prev, state: LOADING } : prev)); // a retry must be seen; ready data stays on screen
-    const state = toState(await loadPlanData());
-    if (owner.current === userId && load === newest.current) setLoaded({ userId, state });
+    const mine = ++newest.current;
+    show(userId, mine, await load());
   };
+  const showFirst = useEffectEvent(show);
+  const reloadInFront = useEffectEvent(reload);
+
+  // Another phone may have changed the account meanwhile.
+  useEffect(() => {
+    let leftAt: number | null = null;
+    const sub = AppState.addEventListener('change', (next) => {
+      if (next === 'background') leftAt = Date.now();
+      else if (next === 'active' && leftAt !== null) {
+        const away = Date.now() - leftAt;
+        leftAt = null;
+        if (away >= RELOAD_AFTER_MS) void reloadInFront();
+      }
+    });
+    return () => sub.remove();
+  }, []);
 
   useEffect(() => {
     if (!userId) return;
     owner.current = userId;
-    const load = ++newest.current;
-    void loadPlanData().then((res) => owner.current === userId && load === newest.current && setLoaded({ userId, state: toState(res) }));
+    const mine = ++newest.current;
+    void load().then((res) => showFirst(userId, mine, res));
     return () => {
       owner.current = null;
       // The next account must not see this one's typed name and weight, nor its race result.
