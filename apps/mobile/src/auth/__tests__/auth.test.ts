@@ -202,15 +202,10 @@ describe('error reports', () => {
 });
 
 describe('signOut', () => {
-  it('signs out on this phone only, so it works offline', async () => {
-    await signOut();
-    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
-  });
-
-  it('forgets the session first, then ends it on the server with its own token, and a failure there is silent', async () => {
+  it('forgets the session, then ends it on the server for this phone only, with its own token; a failure there is silent', async () => {
     jest.mocked(forgetSession).mockReturnValueOnce({ access_token: 't' } as never);
     jest.mocked(auth.admin.signOut).mockRejectedValueOnce(new Error('offline'));
-    await signOut();
+    signOut();
     expect(auth.admin.signOut).toHaveBeenCalledWith('t', 'local');
   });
 });
@@ -261,7 +256,7 @@ describe('deleteAccount', () => {
     await expect(deleteAccount()).resolves.toEqual({ ok: true });
     expect(invoke).toHaveBeenCalledWith('delete-account', { method: 'POST' });
     // Local sign-out needs no network: the server already removed the user and their sessions (final review #2).
-    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(forgetSession).toHaveBeenCalledTimes(1);
   });
 
   it('forgets the anonymous install id after a deletion, and a throw there does not undo it', async () => {
@@ -277,7 +272,7 @@ describe('deleteAccount', () => {
   it('returns network and stays signed in when the server cannot be reached', async () => {
     invoke.mockResolvedValue({ data: null, error: new FunctionsFetchError('offline') } as never);
     await expect(deleteAccount()).resolves.toEqual({ ok: false, error: 'network' });
-    expect(auth.signOut).not.toHaveBeenCalled();
+    expect(forgetSession).not.toHaveBeenCalled();
     expect(forgetInstall).not.toHaveBeenCalled();
   });
 
@@ -288,14 +283,14 @@ describe('deleteAccount', () => {
     invoke.mockResolvedValue({ data: null, error } as never);
     auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: new AuthApiError('gone', 403, 'user_not_found') } as never);
     await expect(deleteAccount()).resolves.toEqual({ ok: true });
-    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(forgetSession).toHaveBeenCalledTimes(1);
     expect(forgetInstall).toHaveBeenCalledTimes(1);
   });
 
   it('returns failed and stays signed in when the server refuses or errors', async () => {
     invoke.mockResolvedValue({ data: null, error: new FunctionsHttpError(new Response(null, { status: 500 })) } as never);
     await expect(deleteAccount()).resolves.toEqual({ ok: false, error: 'failed' });
-    expect(auth.signOut).not.toHaveBeenCalled();
+    expect(forgetSession).not.toHaveBeenCalled();
     expect(forgetInstall).not.toHaveBeenCalled();
   });
 });

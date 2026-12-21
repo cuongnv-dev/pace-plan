@@ -8,6 +8,9 @@ import type { Session } from '@supabase/supabase-js';
 jest.unmock('@/auth/supabase');
 jest.mock('../webCrypto', () => ({}));
 jest.mock('@/monitoring/analytics', () => ({ forgetInstall: jest.fn() }));
+jest.mock('../e2eToken', () => ({ e2eToken: () => null }));
+const mockBrowser = jest.fn();
+jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: () => mockBrowser() }));
 
 const KEY = 'paceplan-session';
 const realTimeout = setTimeout;
@@ -161,6 +164,42 @@ describe('a token that the server refuses (A74)', () => {
     expect(paths('/auth/v1/token')).toHaveLength(1);
     expect(paths('/rest/v1/plans')).toHaveLength(6);
     expect(stored()).toMatchObject({ access_token: 'access-new', refresh_token: 'refresh-new' });
+
+    // The client itself uses what the app stored.
+    seen = [];
+    const next = app.supabase.from('plans').select('id').then((r) => r);
+    await pass(400);
+    expect((await next).error).toBeNull();
+    expect(seen.map((r) => r.token)).toEqual(['access-new']);
+  });
+
+  it('that expires twice is refreshed twice', async () => {
+    let good = 1;
+    answer = (req, res) => {
+      if (req.path.startsWith('/auth/v1/token')) json(res, 200, session(String(good)));
+      else if (req.token === `access-${good}`) json(res, 200, []);
+      else json(res, 401, { code: 'PGRST303' });
+    };
+    open(session('old'));
+    for (good = 1; good <= 2; good++) {
+      const done = app.supabase.from('plans').select('id').then((r) => r);
+      await pass(400);
+      expect((await done).status).toBe(200);
+      expect(paths('/auth/v1/token')).toHaveLength(good);
+    }
+  });
+
+  it('delete-account is sent again too: it answers 401 before it deletes, and the repeat is for the same account', async () => {
+    answer = (req, res) => {
+      if (req.path.startsWith('/functions/') && req.token === 'access-new') res.writeHead(204).end();
+      else expiredTokenServer(req, res);
+    };
+    open(session('old'));
+    const done = app.deleteAccount();
+    await pass(400);
+    await expect(done).resolves.toEqual({ ok: true });
+    expect(paths('/functions/').map((r) => [r.method, r.token])).toEqual([['POST', 'access-old'], ['POST', 'access-new']]);
+    expect(stored()).toBeNull();
   });
 
   it('a write is sent again as it was, and the server runs it once', async () => {
@@ -258,11 +297,10 @@ describe('signOut (A30)', () => {
     await pass(2_000); // the client is in its start-up refresh
     const told = jest.fn();
     app.onSessionForgotten(told);
-    const done = app.signOut();
+    app.signOut();
     expect(localStorage.getItem(KEY)).toBeNull();
     expect(told).toHaveBeenCalledTimes(1);
     await pass(33_000);
-    await done;
     expect(stored()).toBeNull();
     await start().catch(() => {});
   });
@@ -274,10 +312,9 @@ describe('signOut (A30)', () => {
     const events: string[] = [];
     app.supabase.auth.onAuthStateChange((event, s) => void events.push(`${event} ${s ? 'session' : 'none'}`));
     await pass(400);
-    const done = app.signOut();
+    app.signOut();
     json(late, 200, session('new'));
     await pass(400);
-    await done;
     expect(stored()).toBeNull();
     expect(events.filter((e) => e.endsWith('session'))).toEqual([]);
   });
@@ -291,22 +328,54 @@ describe('signOut (A30)', () => {
     };
     open(session('old', 'u1', -60));
     await pass(400);
-    const done = app.signOut();
+    app.signOut();
     const signIn = app.supabase.auth.signInWithIdToken({ provider: 'apple', token: 't' });
     await pass(400);
     expect((await signIn).error).toBeNull();
     json(late, 200, session('new'));
     await pass(400);
-    await done;
     expect(stored()?.user.id).toBe('u2');
+  });
+
+  it('a Google sign-in started while the client was still starting works', async () => {
+    let late: http.ServerResponse = never;
+    answer = (req, res) => {
+      if (req.path.includes('grant_type=refresh_token')) late = res;
+      else if (req.path.includes('grant_type=pkce')) json(res, 200, session('b', 'u2'));
+      else json(res, 200, {});
+    };
+    open(session('old', 'u1', -60));
+    await pass(400);
+    app.signOut();
+    let back: (result: object) => void = () => {};
+    mockBrowser.mockReturnValueOnce(new Promise((resolve) => (back = resolve)));
+    const signIn = app.signInWithGoogle();
+    await pass(400);
+    json(late, 200, session('new')); // the client's start ends while the browser is open
+    await pass(400);
+    back({ type: 'success', url: 'paceplan://auth/callback?code=c' });
+    await pass(400);
+    await expect(signIn).resolves.toEqual({ ok: true });
+    expect(stored()?.user.id).toBe('u2');
+  });
+
+  it('nothing in the client writes the old session back: its refresh timer runs on and finds none', async () => {
+    answer = (req, res) => (req.path.startsWith('/auth/v1/token') ? json(res, 200, session('new')) : void res.writeHead(204).end());
+    open(session('old'));
+    await pass(400);
+    app.signOut();
+    await pass(400);
+    await jest.advanceTimersByTimeAsync(2 * 3_600_000);
+    await pass(400);
+    expect(stored()).toBeNull();
+    expect(seen.map((r) => r.path)).toEqual(['/auth/v1/logout?scope=local']);
   });
 
   it('ends the session on the server too', async () => {
     answer = (_, res) => void res.writeHead(204).end();
     open(session('old'));
-    const done = app.signOut();
+    app.signOut();
     await pass(400);
-    await done;
     expect(seen.map((r) => [r.path, r.token])).toEqual([['/auth/v1/logout?scope=local', 'access-old']]);
   });
 });

@@ -22,7 +22,7 @@ export const storedSession = (): Session | null => {
 };
 
 const forgotten = new Set<() => void>();
-/** Tells at once when the session is forgotten; the client's own SIGNED_OUT can come much later. Returns the unsubscribe. */
+/** Tells when the session is forgotten: the client sends no event for it. Returns the unsubscribe. */
 export const onSessionForgotten = (listener: () => void) => {
   forgotten.add(listener);
   return () => void forgotten.delete(listener);

@@ -139,6 +139,54 @@ describe('usePlanData', () => {
     expect(result.current.status).toBe('error');
   });
 
+  describe('two reloads at once', () => {
+    type Loaded = Awaited<ReturnType<typeof loadPlanData>>;
+    const FAILED: Loaded = { ok: false, error: 'network' };
+    const ready = (vdot: number): Loaded => ({ ok: true, data: planData({ vdot }) });
+    /** Loaded with VDOT 45, then two reloads, `true` for one after a confirmed write. */
+    const twoReloads = async (first: boolean, second: boolean) => {
+      load.mockResolvedValueOnce(ready(45));
+      const { result } = await renderHook(() => usePlanData(), { wrapper: wrapper('u1') });
+      const finish: ((v: Loaded) => void)[] = [];
+      load.mockImplementation(() => new Promise((r) => finish.push(r)));
+      await act(async () => {
+        void result.current.reload({ saved: first });
+        void result.current.reload({ saved: second });
+      });
+      return { now: () => [result.current.status, result.current.data?.vdot], end: (i: number, v: Loaded) => act(async () => finish[i](v)) };
+    };
+
+    it.each([[true], [false]])('the first (after a write: %s) works and the second fails: the good answer stays', async (saved) => {
+      const { now, end } = await twoReloads(saved, false);
+      await end(0, ready(52));
+      expect(now()).toEqual(['ready', 52]);
+      await end(1, FAILED);
+      expect(now()).toEqual(['ready', 52]);
+    });
+
+    it('the second fails before the first, which was asked after a write, works: the good answer replaces the error', async () => {
+      const { now, end } = await twoReloads(true, false);
+      await end(1, FAILED);
+      expect(now()).toEqual(['error', undefined]);
+      await end(0, ready(52));
+      expect(now()).toEqual(['ready', 52]);
+    });
+
+    it('the first, after a write, fails while the second still runs: no error yet, the second decides', async () => {
+      const { now, end } = await twoReloads(true, false);
+      await end(0, FAILED);
+      expect(now()).toEqual(['ready', 45]);
+      await end(1, ready(52));
+      expect(now()).toEqual(['ready', 52]);
+    });
+
+    it.each([['before', [0, 1]], ['after', [1, 0]]] as const)('a load from before the write, answered %s the failed one after it, does not pass for new', async (_name, order) => {
+      const { now, end } = await twoReloads(false, true);
+      for (const i of order) await end(i, i === 0 ? ready(46) : FAILED);
+      expect(now()).toEqual(['error', undefined]);
+    });
+  });
+
   describe('back in front (A32)', () => {
     const MIN = 60_000;
     let now = 0;
@@ -273,6 +321,17 @@ describe('usePlanData', () => {
       await view.rerender(tree(null));
       load.mockReturnValueOnce(new Promise(() => {}));
       await view.rerender(tree('a'));
+      expect(screen.getByText('loading undefined')).toBeTruthy();
+    });
+
+    it('a load of the earlier sign-in that ends after the same account signed back in is dropped', async () => {
+      let finish: (v: Loaded) => void = () => {};
+      load.mockReturnValueOnce(new Promise((r) => (finish = r)));
+      const view = await render(tree('a'));
+      await view.rerender(tree(null));
+      load.mockReturnValueOnce(new Promise(() => {}));
+      await view.rerender(tree('a'));
+      await act(async () => finish(ready(45)));
       expect(screen.getByText('loading undefined')).toBeTruthy();
     });
 

@@ -152,16 +152,7 @@ describe('routes', () => {
   });
 
   it('signing out from Profile lands on the signed-out calculator, with no way back', async () => {
-    let emit: (e: AuthChangeEvent, s: Session | null) => void = () => {};
-    auth.onAuthStateChange.mockImplementation((cb) => {
-      emit = cb as typeof emit;
-      emit('INITIAL_SESSION', { access_token: 't', user: { id: 'u1' } } as Session);
-      return { data: { subscription: { unsubscribe: jest.fn() } } } as never;
-    });
-    auth.signOut.mockImplementationOnce(async () => {
-      emit('SIGNED_OUT', null);
-      return { error: null };
-    });
+    signedIn({ access_token: 't', user: { id: 'u1' } } as Session);
     await renderRouter(APP_DIR, { initialUrl: '/profile' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Đăng xuất' }));
     await act(async () => {});

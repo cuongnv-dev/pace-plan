@@ -9,7 +9,7 @@ import ProfileScreen from '../ProfileScreen';
 
 const mockRouter = { navigate: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
-jest.mock('@/auth/auth', () => ({ signOut: jest.fn(async () => {}), deleteAccount: jest.fn() }));
+jest.mock('@/auth/auth', () => ({ signOut: jest.fn(), deleteAccount: jest.fn() }));
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
 let mockHealth: { available: boolean; connection: string };

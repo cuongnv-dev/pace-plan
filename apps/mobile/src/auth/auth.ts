@@ -93,14 +93,14 @@ export async function signInWithApple(): Promise<SignInResult> {
   }
 }
 
-/** Signs out this phone only, at once: the session is gone before anything is waited for, also if the app is closed now. */
-export async function signOut(): Promise<void> {
+/**
+ * Signs out this phone only, at once and without the client: its own sign-out waits for its start (up to 30 s without a
+ * network) and would then clear what a new sign-in needs. It reads the session from the storage each time, so it finds none.
+ */
+export function signOut(): void {
   const session = forgetSession();
-  // The client finds no session any more, so the one on the server is ended here. Without a network it stays there, unused.
+  // Ends the session on the server. Without a network it stays there, unused.
   if (session) void supabase.auth.admin.signOut(session.access_token, 'local').catch(() => {});
-  // The client clears what it keeps itself. Its start can wait for the network; a sign-in made meanwhile must stay.
-  await supabase.auth.initialize();
-  if (!storedSession()) await supabase.auth.signOut({ scope: 'local' });
 }
 
 /** Auth answers that the user of the stored session does not exist. */
@@ -113,7 +113,7 @@ async function accountGone(): Promise<boolean> {
 export async function leaveIfAccountGone(): Promise<void> {
   const userId = storedSession()?.user.id;
   if (!(await accountGone()) || storedSession()?.user.id !== userId) return; // signed out meanwhile
-  void signOut();
+  signOut();
   Alert.alert(i18n.t('errors.accountGone'));
 }
 
@@ -131,7 +131,7 @@ export async function deleteAccount(): Promise<DeleteAccountResult> {
     }
   }
   // Local only: the server already removed the user and their sessions, so this must not depend on the network.
-  await signOut();
+  signOut();
   try {
     forgetInstall();
   } catch {

@@ -20,8 +20,15 @@ export function fakeQuery(result: { data?: unknown; error?: unknown; status?: nu
 
 export const REQUEST_TIMEOUT_MS = 15_000;
 export const storedSession = jest.fn(() => null);
-export const forgetSession = jest.fn(() => null);
-export const onSessionForgotten = jest.fn(() => () => {});
+const forgotten = new Set<() => void>();
+export const onSessionForgotten = jest.fn((listener: () => void) => {
+  forgotten.add(listener);
+  return () => void forgotten.delete(listener);
+});
+export const forgetSession = jest.fn(() => {
+  forgotten.forEach((listener) => listener());
+  return null;
+});
 
 export const supabase = {
   auth: {
@@ -33,8 +40,6 @@ export const supabase = {
     exchangeCodeForSession: jest.fn(),
     setSession: jest.fn(),
     getUser: jest.fn(async () => ({ data: { user: { id: 'u1' } }, error: null })),
-    initialize: jest.fn(async () => ({ error: null })),
-    signOut: jest.fn(async () => ({ error: null })),
     admin: { signOut: jest.fn(async () => ({ data: null, error: null })) },
   },
   functions: { invoke: jest.fn() },
