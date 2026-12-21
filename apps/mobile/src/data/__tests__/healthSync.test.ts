@@ -444,19 +444,86 @@ describe('Apple Health errors', () => {
   });
 });
 
+/** The syncs run on an Apple Health and a database in memory; this phone has not synced yet. */
+function memoryFake() {
+  const fake = fakeSync();
+  read.mockImplementation(fake.readRuns);
+  load.mockImplementation(fake.loadRuns);
+  move.mockImplementation(fake.moveAnswers);
+  add.mockImplementation(fake.addRuns);
+  fill.mockImplementation(fake.fillRuns);
+  remove.mockImplementation(fake.deleteRuns);
+  setConnection('u1', { planId: null, anchor: null, syncedAt: null });
+  return fake;
+}
+
+describe('a much longer copy of a stored run (A107)', () => {
+  // 1 minute of a run that another app has from start to end.
+  const stub = run('STUB', 5, { endMs: new Date(2027, 0, 5, 6, 1).getTime(), durationS: 60, distanceM: 200 });
+  const long = stored('long', 5);
+  const answers = [{ sessionId: 7, freeRun: false }, { sessionId: null, freeRun: true }];
+  const withStub = async (answer: Partial<RunLog>) => {
+    const fake = memoryFake();
+    fake.save(stub);
+    await syncHealth('u1', PLAN);
+    fake.rows.set('stub', { ...(fake.rows.get('stub') as RunLog), ...answer });
+    return fake;
+  };
+
+  it.each([{}, ...answers])('takes its place and keeps its answer: %o', async (answer) => {
+    const fake = await withStub(answer);
+    fake.save(run('LONG', 5));
+    expect(await syncHealth('u1', PLAN)).toEqual({ ok: true, changed: true });
+    expect([...fake.rows.values()]).toEqual([{ ...long, ...answer }]);
+    // Read again, the short one does not come back.
+    expect(await syncHealth('u1', PLAN, true)).toEqual({ ok: true, changed: false });
+    expect([...fake.rows.values()]).toEqual([{ ...long, ...answer }]);
+  });
+
+  it.each(CUTS.flatMap((cut) => answers.flatMap((answer) => [false, true].map((full) => ({ ...cut, answer, full })))))(
+    'cut at $at (applied: $applied), then a sync (full: $full), $answer: one run, with the answer',
+    async ({ at, applied, answer, full }) => {
+      const fake = await withStub(answer);
+      fake.save(run('LONG', 5));
+      fake.state.cut = { at, applied };
+      expect(await syncHealth('u1', PLAN)).toEqual({ ok: false, error: 'network' });
+      // At every moment one stored run holds the answer.
+      expect([...fake.rows.values()].filter((r) => r.sessionId === 7 || r.freeRun).length).toBeGreaterThan(0);
+      expect(await syncHealth('u1', PLAN, full)).toMatchObject({ ok: true });
+      expect([...fake.rows.values()]).toEqual([{ ...long, ...answer }]);
+    },
+  );
+
+  it('two phones, one of them with the short copy only: the long one stays, whoever syncs last', async () => {
+    const fake = await withStub(answers[0]);
+    const other = getConnection('u1');
+    fake.save(run('LONG', 5));
+    await syncHealth('u1', PLAN);
+    for (let i = 0; i < 2; i++) {
+      setConnection('u1', other);
+      read.mockResolvedValueOnce({ runs: [stub], deleted: [], anchor: '1' }).mockResolvedValueOnce({ runs: [], deleted: [], anchor: '1' });
+      expect(await syncHealth('u1', PLAN, true)).toEqual({ ok: true, changed: false });
+      expect(await syncHealth('u1', PLAN, true)).toEqual({ ok: true, changed: false }); // the phone with both
+      expect([...fake.rows.values()]).toEqual([{ ...long, ...answers[0] }]);
+    }
+  });
+
+  it('stored by an older app without its end: the end read now counts', async () => {
+    load.mockResolvedValue({ ok: true, runs: [{ ...stored('part', 5), endedAt: null, durationS: 600, sessionId: 7 }] });
+    // The part ran 10 minutes within 40; the other copy lasts 50 minutes, not twice as long.
+    reads([run('PART', 5, { durationS: 600, endMs: new Date(2027, 0, 5, 6, 40).getTime() }), run('LONG', 5)]);
+    await syncHealth('u1', PLAN, true);
+    for (const call of [add, move, remove]) expect(call).not.toHaveBeenCalled();
+    expect(fill).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('a sync cut at any write, then a read of everything', () => {
   const answers = [{ sessionId: 7, freeRun: false }, { sessionId: null, freeRun: true }];
   it.each(CUTS.flatMap((cut) => answers.flatMap((answer) => [false, true].map((full) => ({ ...cut, answer, full })))))(
     'cut at $at (applied: $applied), first sync full: $full, $answer: the deleted run goes and the new one has the answer',
     async ({ at, applied, answer, full }) => {
-      const fake = fakeSync();
-      read.mockImplementation(fake.readRuns);
-      load.mockImplementation(fake.loadRuns);
-      move.mockImplementation(fake.moveAnswers);
-      add.mockImplementation(fake.addRuns);
-      fill.mockImplementation(fake.fillRuns);
-      remove.mockImplementation(fake.deleteRuns);
-      setConnection('u1', { planId: null, anchor: null, syncedAt: null });
+      const fake = memoryFake();
       const old = run('OLD', 5);
       fake.save(old);
       await syncHealth('u1', PLAN);

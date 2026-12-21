@@ -80,14 +80,15 @@ export async function syncHealth(userId: string, plan: { id: number; first: IsoD
       const now = incoming.find((i) => i.uuid === r.uuid);
       return now ? { ...r, avgHr: r.avgHr ?? now.avgHr, endedAt: r.endedAt ?? now.endedAt } : r;
     });
-    const filled = kept.filter((r, i) => r.avgHr !== before[i].avgHr || r.endedAt !== before[i].endedAt);
-    const added = newRuns(kept, incoming);
+    const { added, replaced } = newRuns(kept, incoming);
+    const filled = kept.filter((r, i) => (r.avgHr !== before[i].avgHr || r.endedAt !== before[i].endedAt) && !replaced.includes(r));
+    const gone = [...deleted, ...replaced];
 
-    // A run that an app deleted and wrote again keeps the runner's answer. A stored run can be the new one too: an older
-    // app may have stopped before it deleted the old one.
-    const open = kept.filter((r) => r.sessionId === null && !r.freeRun);
-    const answered = keepAnswers(deleted, [...added, ...open]).filter((r) => r.sessionId !== null || r.freeRun);
-    const givenUp = deleted.filter((r) => r.sessionId !== null && answered.some((a) => a.sessionId === r.sessionId));
+    // A run that an app deleted and wrote again keeps the runner's answer, and so does a much longer copy. A stored run can
+    // be the new one too: a sync may have been cut before it deleted the old one.
+    const open = kept.filter((r) => r.sessionId === null && !r.freeRun && !replaced.includes(r));
+    const answered = keepAnswers(gone, [...added, ...open]).filter((r) => r.sessionId !== null || r.freeRun);
+    const givenUp = gone.filter((r) => r.sessionId !== null && answered.some((a) => a.sessionId === r.sessionId));
 
     // The answers go first and in one request, so at every moment one stored run holds each answer. A stop before the
     // delete leaves the old run without its answer beside the new one that has it.
@@ -95,7 +96,7 @@ export async function syncHealth(userId: string, plan: { id: number; first: IsoD
       [answered, () => moveAnswers(userId, [...givenUp.map((r) => ({ ...r, sessionId: null })), ...answered])],
       [added, () => addRuns(userId, added)],
       [filled, () => fillRuns(userId, filled)],
-      [deleted, () => deleteRuns(deleted.map((r) => r.uuid))],
+      [gone, () => deleteRuns(gone.map((r) => r.uuid))],
     ];
     for (const [runs, write] of steps) {
       if (runs.length === 0) continue;

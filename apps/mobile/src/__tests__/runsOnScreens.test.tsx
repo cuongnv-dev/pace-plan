@@ -233,7 +233,7 @@ type Run = [id: string, hour: number, km: number, answer?: 'picked' | 'released'
 const CASES: [name: string, date: IsoDate, runs: Run[], told: Told][] = [
   ['no run', EASY, [], { tied: null, day: null, week: null }],
   ['the only run is tied by itself', EASY, [['a', 6, 13]], { tied: 'a', day: '13 km', week: done(EASY, 13) }],
-  ['a very short run', EASY, [['a', 6, 0.1]], { tied: 'a', day: '0,1 km', week: done(EASY, 0.1) }],
+  ['a very short run is not tied by itself', EASY, [['a', 6, 0.1]], { tied: null, day: null, week: done(EASY, 0.1) }],
   ['three times the plan', EASY, [['a', 6, 39]], { tied: 'a', day: '39 km', week: done(EASY, 39) }],
   ['the only run, released', EASY, [['a', 6, 13, 'released']], { tied: null, day: null, week: done(EASY, 13) }],
   ['two runs, no answer', EASY, [['a', 6, 13], ['b', 18, 3]], { tied: null, day: null, week: done(EASY, 16) }],

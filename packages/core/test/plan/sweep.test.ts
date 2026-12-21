@@ -197,9 +197,10 @@ describe(`core under random runner profiles (seed ${SEED}, ${N} profiles)`, () =
           distanceM: int(rnd, 500, 42_195), durationS: int(rnd, 60, 4 * 3600), endedAt: null, avgHr: rnd() < 0.5 ? null : int(rnd, 90, 200),
         };
       });
-      const kept = newRuns([], runs);
+      const { added: kept } = newRuns([], runs);
       dropped += runs.length - kept.length;
-      if (newRuns(kept, runs).length && problems.length < 20) problems.push(JSON.stringify(runs));
+      const again = newRuns(kept, runs);
+      if (again.added.length + again.replaced.length && problems.length < 20) problems.push(JSON.stringify(runs));
     }
     expect(problems).toEqual([]);
     expect(dropped).toBeGreaterThan(0);
