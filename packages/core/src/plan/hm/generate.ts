@@ -110,7 +110,9 @@ export const generateHmPlan = (input: PlanInput): Plan => {
       const s = hmSession(code, { ...ctx, printed: true });
       return s.kind === 'easy' ? 0 : printedKm({ date, ...s });
     };
-    const printed = peak >= HM_SESSIONS.printedFromPeakKm && (native === 24 || placed.reduce((sum, p) => sum + codeKm(p), 0) + minE <= km);
+    // Before a Sunday race, week 23 holds race week's first 45-min run: that is its E run.
+    const eRunKm = placed.some((p) => typeof p.code === 'number') ? 0 : minE;
+    const printed = peak >= HM_SESSIONS.printedFromPeakKm && (native === 24 || placed.reduce((sum, p) => sum + codeKm(p), 0) + eRunKm <= km);
 
     for (const { date, code } of placed) {
       if (code === 'race') sessions.push({ date, kind: 'race', steps: [{ zone: 'race', distanceM: RACE_DISTANCE_M.HM }] });

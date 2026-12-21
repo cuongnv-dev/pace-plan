@@ -79,6 +79,18 @@ describe('book order and weekdays', () => {
     expect(zoneKm(on(p, '2027-02-14') as Session, 'T')).toBeCloseTo(t20); // the long run with M and T
   });
 
+  // Three plan lengths, the same 49 km peak and 41 km week 23.
+  it.each([[33, 24], [41, 18], [49, 13]])('a Sunday race at %i km, %i weeks, keeps week 23 as printed: its 45-min run is the one E run the week must hold', (currentKmPerWeek, n) => {
+    const input: PlanInput = { ...base, today: addDays(base.raceDate, 1 - 7 * n), currentKmPerWeek, longestRunKm: 15 };
+    const p = generatePlan(input);
+    expect(p.peakKm).toBe(49);
+    expect(validatePlan(p, input)).toEqual([]);
+    const at = (d: number) => on(p, addDays(base.raceDate, -d))?.steps;
+    expect(at(11)?.slice(1, -1)).toMatchObject([{ zone: 'T', durationS: 600, repeat: 2 }, { zone: 'T', durationS: 300, repeat: 2 }]);
+    expect(at(8)).toEqual([{ zone: 'E', distanceM: 16000 }]); // 90 min
+    expect(at(7)).toEqual([{ zone: 'E', distanceM: kmForMinutes(45, pacesForVdot(50).E.slow) * 1000 }]);
+  });
+
   it('the first long run is 25% of the week, whatever the longest recent run (owner 2026-12-21)', () => {
     const p = generatePlan({ ...base, currentKmPerWeek: 40, longestRunKm: 6 });
     const first = sessions(p).find((s) => s.kind === 'long');
