@@ -1,0 +1,43 @@
+# QA only, run by path. Signed out: calculator (empty, error, result), sign-in, the reading pages.
+# maestro test --test-output-dir=<folder> .maestro/qa/screens-out.yml
+appId: com.cuongnv.paceplan
+---
+- launchApp:
+    clearState: true
+- waitForAnimationToEnd
+- takeScreenshot: 01-pace-empty
+- tapOn: "Khác"
+- takeScreenshot: 02-pace-custom
+- tapOn: "5K"
+- tapOn:
+    text: "Thời gian.*"
+    index: 1
+- inputText: "99"
+- takeScreenshot: 03-pace-keyboard
+- tapOn:
+    text: "Thời gian.*"
+    index: 0
+- takeScreenshot: 04-pace-error
+- tapOn:
+    text: "Thời gian.*"
+    index: 1
+- eraseText
+- inputText: "2000"
+- assertVisible: "20:00"
+- tapOn:
+    text: "Thời gian.*"
+    index: 0
+- tapOn: "Tính"
+- waitForAnimationToEnd
+- takeScreenshot: 05-pace-result
+- scrollUntilVisible:
+    element: "Giới thiệu, Forward"
+    centerElement: true
+- takeScreenshot: 06-pace-result-end
+- tapOn: "Giới thiệu, Forward"
+- waitForAnimationToEnd
+- takeScreenshot: 07-about
+- tapOn: "Đóng"
+- tapOn: "Tạo giáo án"
+- waitForAnimationToEnd
+- takeScreenshot: 08-sign-in

@@ -1,0 +1,156 @@
+# QA only, run by path. Signed in, mid-plan: session, Apple Health, run, personal info, pages, and the marathon form up to the review (nothing is saved).
+# maestro test --test-output-dir=<folder> -e E2E_TOKEN=<token> .maestro/qa/screens-more.yml
+appId: com.cuongnv.paceplan
+---
+- launchApp:
+    clearState: true
+    arguments:
+      e2eToken: ${E2E_TOKEN}
+      e2eRunKm: "8"
+- tapOn: "5K"
+- tapOn:
+    text: "Thời gian.*"
+    index: 1
+- inputText: "2000"
+- tapOn:
+    text: "Thời gian.*"
+    index: 0
+- tapOn: "Tính"
+- tapOn: "Tạo giáo án"
+- tapOn: "Tiếp tục với Google"
+- extendedWaitUntil:
+    visible: "Mục tiêu.*"
+    timeout: 20000
+- stopApp
+- launchApp:
+    arguments:
+      e2eToken: ${E2E_TOKEN}
+      e2eRunKm: "8"
+- extendedWaitUntil:
+    visible: "Tuần .*"
+    timeout: 20000
+- tapOn:
+    text: ".* tháng .*"
+    below: "Bài hôm nay|Buổi tiếp theo"
+- assertVisible: "Buổi tập"
+- waitForAnimationToEnd
+- takeScreenshot: 30-session
+- scrollUntilVisible:
+    element: "Lời khuyên cho buổi này.*"
+    centerElement: true
+- tapOn: "Lời khuyên cho buổi này.*"
+- waitForAnimationToEnd
+- takeScreenshot: 31-session-advice
+- tapOn: "Đóng"
+- scrollUntilVisible:
+    element: "Kết nối Apple Health.*"
+    centerElement: true
+- tapOn: "Kết nối Apple Health.*"
+- waitForAnimationToEnd
+- takeScreenshot: 32-health-off
+- tapOn: "Kết nối"
+- assertVisible: ".*Đồng bộ lần cuối.*"
+- waitForAnimationToEnd
+- takeScreenshot: 33-health-on
+- tapOn: "Đóng"
+- scrollUntilVisible:
+    element: "8 km, .*"
+    centerElement: true
+- takeScreenshot: 34-today-with-run
+- tapOn: "8 km, .*"
+- assertVisible: "Quãng đường, 8 km"
+- waitForAnimationToEnd
+- takeScreenshot: 35-run
+- tapOn: "Đóng"
+- tapOn: "Hồ sơ"
+- scrollUntilVisible:
+    element: "Thêm thông tin cá nhân.*"
+    direction: UP
+- tapOn: "Thêm thông tin cá nhân.*"
+- waitForAnimationToEnd
+- takeScreenshot: 36-personal-info
+- stopApp
+- launchApp:
+    arguments:
+      e2eToken: ${E2E_TOKEN}
+      e2eRunKm: "8"
+- tapOn: "Hồ sơ"
+- scrollUntilVisible:
+    element: "Phương pháp tập, Forward"
+    centerElement: true
+- tapOn: "Phương pháp tập, Forward"
+- waitForAnimationToEnd
+- takeScreenshot: 37-page-method
+- tapOn: "Đóng"
+- tapOn: "Hướng dẫn và câu hỏi thường gặp, Forward"
+- waitForAnimationToEnd
+- takeScreenshot: 38-page-help
+- tapOn: "Đóng"
+- scrollUntilVisible:
+    element: "Chính sách quyền riêng tư, Forward"
+    centerElement: true
+- tapOn: "Chính sách quyền riêng tư, Forward"
+- waitForAnimationToEnd
+- takeScreenshot: 39-page-privacy
+- tapOn: "Đóng"
+- scrollUntilVisible:
+    element: "Tạo giáo án mới.*"
+    direction: UP
+    centerElement: true
+- tapOn: "Tạo giáo án mới.*"
+- tapOn: "Tiếp tục"
+- tapOn: "FM"
+- tapOn:
+    text: "Thời gian mục tiêu.*"
+    index: 1
+- inputText: "33000"
+- takeScreenshot: 40-goal-keyboard
+- tapOn:
+    text: "Thời gian mục tiêu.*"
+    index: 0
+- tapOn: "Tiếp tục"
+- waitForAnimationToEnd
+- takeScreenshot: 41-runner-profile
+- tapOn: "6"
+- scrollUntilVisible:
+    element: "Từ 6 tuần"
+- tapOn: "Từ 6 tuần"
+- takeScreenshot: 42-runner-profile-middle
+- scrollUntilVisible:
+    element: "Có"
+    direction: UP
+- tapOn: "Có"
+- scrollUntilVisible:
+    element: "Km mỗi tuần, trung bình 6 tuần qua"
+    direction: UP
+- tapOn:
+    text: "Km mỗi tuần, trung bình 6 tuần qua.*"
+    index: 1
+- eraseText
+- inputText: "60"
+- tapOn:
+    text: "Km mỗi tuần, trung bình 6 tuần qua.*"
+    index: 0
+- tapOn:
+    text: "Số km.*"
+    index: 1
+- eraseText
+- inputText: "20"
+- tapOn:
+    text: "Số km.*"
+    index: 0
+- tapOn: "Tiếp tục"
+- extendedWaitUntil:
+    visible: "Chọn giáo án"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: 43-plan-choice
+- swipe:
+    direction: UP
+- takeScreenshot: 44-plan-choice-end
+- tapOn: "Tiếp tục"
+- extendedWaitUntil:
+    visible: "Xem lại giáo án"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 45-plan-review

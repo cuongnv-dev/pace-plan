@@ -1,0 +1,63 @@
+# QA only, run by path. A has a plan and signs out; B has no data and signs in on the same phone: nothing of A may show.
+# maestro test -e TOKEN_A=<token> -e TOKEN_B=<token> .maestro/qa/two-accounts.yml
+appId: com.cuongnv.paceplan
+---
+- launchApp:
+    clearState: true
+    arguments:
+      e2eToken: ${TOKEN_A}
+      e2eRunKm: "8"
+- tapOn: "5K"
+- tapOn:
+    text: "Thời gian.*"
+    index: 1
+- inputText: "2000"
+- tapOn:
+    text: "Thời gian.*"
+    index: 0
+- tapOn: "Tính"
+- tapOn: "Tạo giáo án"
+- tapOn: "Tiếp tục với Google"
+- stopApp
+- launchApp:
+    arguments:
+      e2eToken: ${TOKEN_A}
+      e2eRunKm: "8"
+- extendedWaitUntil:
+    visible: "Tuần .*"
+    timeout: 20000
+- tapOn: "Hồ sơ"
+- scrollUntilVisible:
+    element: "Đăng xuất"
+    centerElement: true
+- tapOn: "Đăng xuất"
+- extendedWaitUntil:
+    visible: "Nhập kết quả từ.*"
+    timeout: 20000
+- assertNotVisible: "VDOT ước tính.*" # no result of A on the calculator
+- stopApp
+- launchApp:
+    arguments:
+      e2eToken: ${TOKEN_B}
+- tapOn: "5K"
+- tapOn:
+    text: "Thời gian.*"
+    index: 1
+- inputText: "2500"
+- tapOn:
+    text: "Thời gian.*"
+    index: 0
+- tapOn: "Tính"
+- tapOn: "Tạo giáo án"
+- tapOn: "Tiếp tục với Google"
+- stopApp
+- launchApp:
+    arguments:
+      e2eToken: ${TOKEN_B}
+- extendedWaitUntil:
+    visible: "Chưa có giáo án"
+    timeout: 20000
+- assertNotVisible: "Tuần .*"
+- tapOn: "Hồ sơ"
+- assertVisible: "Thêm thông tin cá nhân.*"
+- assertNotVisible: ".*Đồng bộ lần cuối.*"
