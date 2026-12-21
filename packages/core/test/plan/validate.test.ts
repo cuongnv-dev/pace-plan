@@ -197,6 +197,8 @@ describe('validatePlan', () => {
     const days: Day[] = [[2, 'quality', jogs], [4, 'easy', easyRun(8, false)], [6, 'long', easyRun(12, false)]];
     const p = plan([week(0, 25, days)], 'FM'); // 25 km, and 2 km of jogs
     expect(rules({ ...p, fmPlan: '2Q' })).toEqual([]);
+    const hm = (peakKm: number) => rules({ ...plan([week(0, 25, days)]), peakKm }).filter((r) => r === 'weekOverKm');
+    expect([hm(48), hm(47)]).toEqual([[], ['weekOverKm']]); // HM: printed from a 48 km peak
     expect(rules({ ...p, fmPlan: 'cycle5', weeks: [...p.weeks, week(1, 44), week(2, 44), week(3, 44)] })).toContain('weekOverKm');
   });
 
@@ -205,6 +207,15 @@ describe('validatePlan', () => {
     const p = generatePlan(i);
     expect(p.weeks.some((w) => w.days === 7 && w.sessions.reduce((a, s) => a + sessionKm(s), 0) > w.km + 1)).toBe(true);
     expect(validatePlan(p, i)).toEqual([]);
+  });
+
+  it('finds such a week more than 1.5 km over: VDOT 45, 60 km, its E runs gone and 60 km of E in one Q', () => {
+    const i: PlanInput = { ...input, goal: 'FM', fmPlan: 'cycle5', today: '2026-12-21', raceDate: '2027-06-20', goalTimeS: 14000, currentKmPerWeek: 60, longestRunKm: 25 };
+    const p = generatePlan(i);
+    const w = p.weeks.find((x) => x.days === 7 && x.sessions.some((s) => s.kind === 'quality')) as Week;
+    w.sessions = w.sessions.filter((s) => s.kind !== 'easy');
+    w.sessions.find((s) => s.kind === 'quality')?.steps.push({ zone: 'E', distanceM: 60_000 });
+    expect(validatePlan(p, i)).toEqual([{ week: w.index, rule: 'weekOverKm' }]);
   });
 
   it('finds an E run under 30 min at the slow E pace; a run with walks is the book\'s (B17)', () => {
@@ -221,6 +232,10 @@ describe('validatePlan', () => {
     expect(at(10.5)).toEqual(['easyLongerThanLong']);
     expect(at(12, 'FM')).toEqual([]); // FM: the last long run, before the first one the runner's longest run
     expect(at(12.5, 'FM')).toEqual(['easyLongerThanLong']);
+    // HM Phase I allows a long run of 150 min, later 120 (about 19 km at VDOT 45): 21 km in a 100 km week.
+    const big = week(0, 100, [[2, 'easy', easyRun(21, false)]]);
+    expect(rules(plan([{ ...big, phase: 'I' }]))).toEqual([]);
+    expect(rules(plan([big]))).toEqual(['easyLongerThanLong']);
     const after = plan([week(0, 40), week(1, 40, [[2, 'easy', easyRun(9.5, false)]])], 'FM'); // the week before holds a 9 km long run
     expect(rules(after)).toEqual(['easyLongerThanLong']);
   });

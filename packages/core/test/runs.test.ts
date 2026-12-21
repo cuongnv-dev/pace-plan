@@ -29,6 +29,11 @@ describe('newRuns', () => {
     expect(newRuns([], [second, run(paused)]).map((r) => r.uuid)).toEqual(['a']);
     expect(newRuns([run(paused)], [{ ...second, endedAt: '2027-01-05T00:10:00.000Z' }])).toEqual([]);
   });
+  it('the pauses of the shorter run count in its length: 20 shared minutes of 60, 20 of them run, are two runs', () => {
+    const long = run({ durationS: 5400 }); // 23:00–00:30
+    const short = run({ uuid: 'b', startedAt: '2027-01-05T00:10:00.000Z', durationS: 1200, endedAt: '2027-01-05T01:10:00.000Z' });
+    expect(newRuns([long], [short])).toEqual([short]);
+  });
   it('without an end, as in runs stored before, the run lasts its duration', () =>
     expect(newRuns([run({ ...paused, endedAt: null })], [second])).toHaveLength(1));
 });
@@ -82,6 +87,11 @@ describe('keepAnswers', () => {
   it('two deleted parts that come back as one: the answered part counts', () => {
     const parts = [run({ uuid: 'p1', durationS: 1300 }), run({ uuid: 'p2', startedAt: at('23:22'), durationS: 1300, sessionId: 7 })];
     expect(keepAnswers(parts, [again])).toEqual([{ ...again, sessionId: 7 }]);
+  });
+  it('a pick wins over a release when both parts come back as one, in either order', () => {
+    const released = run({ uuid: 'p1', durationS: 1300, freeRun: true });
+    const tied = run({ uuid: 'p2', startedAt: at('23:22'), durationS: 1300, sessionId: 7 });
+    for (const deleted of [[released, tied], [tied, released]]) expect(keepAnswers(deleted, [again])).toEqual([{ ...again, sessionId: 7 }]);
   });
 });
 
