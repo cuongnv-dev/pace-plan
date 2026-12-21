@@ -1,7 +1,7 @@
 import { pacesForVdot } from '../../paces';
 import { FM_2Q, FM_CYCLE4, FM_CYCLE5, FM_FINAL12 } from '../../rules';
 import { addDays, daysBetween, sessionKm } from '../dates';
-import { addStridesNear, bookEasyRun, buildWeek0, easyCapKm, easyDays, easyFill, type EDay } from '../fill';
+import { addStridesNear, bookEasyRun, buildWeek0, easyCapKm, easyFill, weekEasyDays, type EDay } from '../fill';
 import { kmForMinutes, longestRecentKm, longRunKm, minEasyRunKm } from '../limits';
 import type { FmPlanId, IsoDate, Phase, Plan, PlanInput, Session, Week } from '../types';
 import { levelAt } from '../volume';
@@ -129,14 +129,13 @@ export const generateFm = (input: PlanInput, program: FmSource): Plan => {
       const out: Session[] = [];
       const eRuns: EDay[] = [];
       for (const [date, { cell, raceSlot }] of qs) {
+        if (date === input.today) continue; // `weekEasyDays`
         const ctx: FmCtx = { weekKm: km, paces, longCapKm: longCap(date, km) };
         const s = typeof cell === 'function' ? cell(ctx) : fmSession(cell, ctx);
         if (s.kind === 'easy') eRuns.push(eDay(date, strides));
         else out.push({ date, kind: s.kind, steps: s.steps, ...(s.optional ? { optional: true as const } : {}), ...(raceSlot ? { raceSlot } : {}) });
       }
-      const taken = new Set(qs.map(([d]) => d));
-      const free = Array.from({ length: cw.days }, (_, i) => addDays(cw.start, i)).filter((d) => !taken.has(d));
-      easyDays(free, q1Date, runs - qs.length).forEach((d) => eRuns.push(eDay(d, false)));
+      weekEasyDays(cw, qs.map(([d]) => d), q1Date, input).forEach((d) => eRuns.push(eDay(d, false)));
       // Strides on the E days nearest Q1 + 1 and Q1 + 6 of each book week [DANIELS p320, p355].
       for (const { b, q1, cells: c } of books) {
         if (b <= FM_2Q.strides.noneFromWeek || c?.noStrides) continue;

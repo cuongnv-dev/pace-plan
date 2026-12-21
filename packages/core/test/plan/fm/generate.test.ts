@@ -22,10 +22,11 @@ describe('generatePlan FM (2Q, Table 14.3)', () => {
   });
 
   it('follows 2Q: Q1 Sundays at race − 7w, Q2 three days later, valid', () => {
-    const plan = generatePlan(base);
+    const input = { ...base, today: '2026-12-26' }; // the day before book week 18, as a plan's first day is never hard
+    const plan = generatePlan(input);
     expect(plan.fmPlan).toBe('2Q');
-    expect(validatePlan(plan, base)).toEqual([]);
-    expect(hardDates(plan.weeks[0])).toEqual(['2026-12-27', '2026-12-30']);
+    expect(validatePlan(plan, input)).toEqual([]);
+    expect(hardDates(plan.weeks[1])).toEqual(['2026-12-27', '2026-12-30']);
   });
 
   it('uses VDOT − 2, − 1, 0 by block (DANIELS p321)', () => {

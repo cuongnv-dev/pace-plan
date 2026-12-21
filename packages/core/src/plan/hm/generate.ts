@@ -1,8 +1,8 @@
 import { RACE_DISTANCE_M } from '../../distances';
 import { pacesForVdot } from '../../paces';
 import { HM_Q_PER_WEEK, HM_RUNS, HM_SESSIONS, HM_WEEKS, type HmDayCode, type HmWeekSpec } from '../../rules';
-import { addDays, lastWeekday, printedKm, sessionKm, weekday } from '../dates';
-import { addStridesNear, buildWeek0, easyCapKm, easyDays, easyFill, type EDay } from '../fill';
+import { addDays, daysBetween, lastWeekday, printedKm, sessionKm, weekday } from '../dates';
+import { addStridesNear, buildWeek0, easyCapKm, easyDays, easyFill, weekEasyDays, type EDay } from '../fill';
 import { KM_EPS, kmForMinutes, longRunKm, minEasyRunKm } from '../limits';
 import { easyRun } from '../templates';
 import type { IsoDate, Plan, PlanInput, Session, Week } from '../types';
@@ -45,6 +45,10 @@ const placeCodes = (n: number, input: PlanInput): Placed[] => {
           code, native, long: (HM_RUNS.raceAnchorCodes as readonly HmDayCode[]).includes(code),
         }))
       : spec.fromLong.map(([o, code], j) => ({ date: addDays(longDate, runs === 4 && spec.phase === 'III' && o === from ? to : o), code, native, long: j === 0 }));
+    if (native === 24 && runs <= HM_RUNS.raceWeekFew.maxRuns) {
+      const days = HM_RUNS.raceWeekFew[sunday ? 'sundayRace' : 'otherRace'].slice(0, runs - 2);
+      return [...codes.filter((p) => typeof p.code !== 'number'), ...days.map((d) => ({ date: addDays(input.raceDate, -d), code: HM_RUNS.raceWeekFew.min, native, long: false }))];
+    }
     if (native === 24) {
       // Race week: T and the race, then E days in the book order until the runs are used.
       const keepE = HM_RUNS.raceWeekEasyOrder.slice(0, runs - 1).map((d) => addDays(input.raceDate, -d - sunday));
@@ -52,6 +56,18 @@ const placeCodes = (n: number, input: PlanInput): Placed[] => {
     }
     return runs === 3 ? codes.filter((p) => p.long || isTType(p.code)) : codes;
   }).sort((a, b) => a.date.localeCompare(b.date));
+};
+
+/** E days of week 23 with 3–4 runs: each on the free day with the fewest `runDays` next to it (a day listed twice counts double). */
+const spreadDays = (free: IsoDate[], runDays: IsoDate[], anchor: IsoDate, count: number): IsoDate[] => {
+  const days: IsoDate[] = [];
+  while (days.length < Math.min(count, free.length)) {
+    const near = (d: IsoDate) => [...runDays, ...days].filter((r) => Math.abs(daysBetween(r, d)) === 1).length;
+    const left = free.filter((d) => !days.includes(d));
+    const least = Math.min(...left.map(near));
+    days.push(...easyDays(left.filter((d) => near(d) === least), anchor, 1));
+  }
+  return days;
 };
 
 /** A Q that goes first when a week holds too much: not the long-run day's. */
@@ -86,7 +102,8 @@ export const generateHmPlan = (input: PlanInput): Plan => {
     const native = hmNativeWeek(n, cw.index);
     const spec = weekSpec(native);
     const end = addDays(cw.start, cw.days - 1);
-    let placed = weekCodes(timeline, cw.start, end, input.runsPerWeek);
+    const codes = weekCodes(timeline, cw.start, end, input.runsPerWeek);
+    let placed = codes.filter((p) => p.date !== input.today); // nothing hard on the day the plan is made (`weekEasyDays`)
 
     let km = cw.index <= lastII ? hmLevelAt(input.currentKmPerWeek, input.runsPerWeek, cw.index) : peak;
     if (native === 23) km = Math.floor(HM_RUNS.week23Share * peak);
@@ -140,9 +157,13 @@ export const generateHmPlan = (input: PlanInput): Plan => {
 
     // E days up to the runs/week; strides on the first `strides.days` of them (Phase I) or on the days the book marks.
     if (native !== 24) {
-      const taken = new Set(placed.map((p) => p.date));
-      const free = Array.from({ length: cw.days }, (_, i) => addDays(cw.start, i)).filter((d) => !taken.has(d));
-      const days = easyDays(free, anchor, input.runsPerWeek - placed.length).sort();
+      const taken = [...placed, ...codes.filter((p) => p.date === input.today)].map((p) => p.date);
+      const free = Array.from({ length: cw.days }, (_, i) => addDays(cw.start, i)).filter((d) => !taken.includes(d));
+      // The last run of week 22 counts too, and the 90 min E double: the days next to it are the last choice.
+      const near = [...taken, ...placed.filter((p) => p.long).map((p) => p.date), ...(weeks.at(-1)?.sessions.slice(-1) ?? []).map((x) => x.date)];
+      const days = (native === 23 && input.runsPerWeek <= HM_RUNS.raceWeekFew.maxRuns
+        ? spreadDays(free, near, anchor, input.runsPerWeek - placed.length)
+        : weekEasyDays(cw, taken, anchor, input)).sort();
       days.forEach((date, i) => eRuns.push({ date, strides: i < (spec.strides?.days ?? 0), count: spec.strides?.count, ...stride }));
       for (const { date, count } of stridesOn.filter((x) => x.date >= cw.start && x.date <= end)) addStridesNear(eRuns, date, count);
       const used = sessions.reduce((sum, s) => sum + sessionKm(s), 0);

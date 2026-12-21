@@ -286,7 +286,8 @@ export const HM_FIT = { phaseWeeks: 6 } as const;
 /**
  * HM plan by runs/week (owner 3–4 runs rule): 3 runs keep the long-run-day code and the week's T-type code; 4 runs
  * move Phase III's +4 code to +5; race week with fewer than 6 runs keeps T and the race, then E days in
- * `raceWeekEasyOrder` (days before the race). Week 23 = 85% of the peak. The last long run (week 22) is on the long-run
+ * `raceWeekEasyOrder` (days before the race); with 3–4 runs only 30 min E on the `raceWeekFew` days before the race, so no two
+ * runs stand on consecutive days [CHOSEN; owner 2026-12-21]. Week 23 = 85% of the peak. The last long run (week 22) is on the long-run
  * day ≥ 20 days before the race (Table 13.3); weeks 1–21 count back from it. No strides from week 22 on, also not on an E
  * run that stands for a Q (p310). [CHOSEN; DANIELS Ch.13 table order] spec 7.3
  */
@@ -296,6 +297,7 @@ export const HM_RUNS = {
   plainLongCodes: ['L', 'L90', 'L22', 'E90'],
   phaseIIIFourRunsShift: { from: 4, to: 5 },
   raceWeekEasyOrder: [6, 5, 3, 1, 2],
+  raceWeekFew: { maxRuns: 4, min: 30, sundayRace: [3, 1], otherRace: [2] },
   week23Share: 0.85,
   noStridesFromWeek: 22,
   lastLongMinDaysBeforeRace: 20,

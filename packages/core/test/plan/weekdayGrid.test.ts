@@ -67,7 +67,7 @@ describe('HM: every race weekday × long-run day', () => {
       const all = daysOf(plan);
       const weeks = trainingWeeks(plan);
       const first = daysBetween(weeks[0]?.start ?? '', input.raceDate);
-      const book = hmBookDays(weeks.length, input).filter((b) => b.before <= first);
+      const book = hmBookDays(weeks.length, input).filter((b) => b.before <= first && b.before < daysBetween(input.today, input.raceDate)); // nothing hard on the day the plan is made
       for (const [k, b] of book.entries()) {
         const prev = book[k - 1];
         if (prev && prev.before <= b.before) problems.push(`order ${prev.week}/${b.week} ${label(input)}`);
@@ -124,11 +124,11 @@ describe('FM: every race weekday × long-run day', () => {
           const tThenFast = fmPlan === 'cycle5' && !!prev && zonesOf(prev) === 'T' && ['I', 'R', 'IR'].includes(zonesOf(s));
           if (gap < 3 && !(tThenFast && gap === 1)) problems.push(`hard on day -${prev?.before} and -${s.before} ${label(input)}`);
         }
-        // Race week counts back from the race; the book weeks before it move together.
+        // Race week counts back from the race; the book weeks before it move together. The day the plan is made is never hard.
         const week1 = trainingWeeks(p)[0] as Plan['weeks'][number];
         const first = daysBetween(week1.start, input.raceDate); // week 0 before it is E only
         const partial = (before: number) => week1.days < 7 && before > daysBetween(addDays(week1.start, week1.days), input.raceDate);
-        const book = hard(sameDay).map((s) => ({ ...s, before: s.before > 7 ? s.before + earlier : s.before })).filter((s) => s.before <= first);
+        const book = hard(sameDay).map((s) => ({ ...s, before: s.before > 7 ? s.before + earlier : s.before })).filter((s) => s.before <= first && s.before < days);
         const seen = (s: Session) => (fmPlan === 'cycle5' || fmPlan === 'basic' ? `${s.kind} ${zonesOf(s)}` : shape(s));
         for (const b of book) {
           const s = all.find((x) => x.before === b.before);
@@ -137,6 +137,7 @@ describe('FM: every race weekday × long-run day', () => {
           if (!s || seen(s) !== seen(b)) problems.push(`day -${b.before}: ${s ? seen(s) : 'nothing'} instead of ${seen(b)} ${label(input)}`);
         }
         for (const s of hard(all)) {
+          if (s.before === days) problems.push(`hard on the day the plan is made ${label(input)}`);
           if (!book.some((b) => b.before === s.before) && !partial(s.before)) problems.push(`not in the book: ${seen(s)} on day -${s.before} ${label(input)}`);
         }
       }

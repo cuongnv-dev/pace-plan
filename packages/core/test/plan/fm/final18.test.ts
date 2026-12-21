@@ -12,12 +12,13 @@ const f18 = { ...base, fmPlan: 'final18' as const, currentKmPerWeek: 130, longes
 
 describe('generatePlan FM (Final 18 by km, Table 14.7)', () => {
   it('puts L / M on the long-run day and T on day 4, valid', () => {
-    const plan = generatePlan(f18);
+    const input = { ...f18, today: '2026-12-26' }; // the day before book week 18, as a plan's first day is never hard
+    const plan = generatePlan(input);
     expect(plan.fmPlan).toBe('final18');
-    expect(validatePlan(plan, f18)).toEqual([]);
-    const wk2 = plan.weeks[1]; // only a T session, on Sunday + 3
+    expect(validatePlan(plan, input)).toEqual([]);
+    const wk2 = plan.weeks[2]; // only a T session, on Sunday + 3
     expect(wk2?.sessions.filter((s) => s.kind !== 'easy').map((s) => s.date)).toEqual(['2027-01-06']);
-    const wk1 = plan.weeks[0]; // L 30 on Sunday, M 18 on Wednesday
+    const wk1 = plan.weeks[1]; // L 30 on Sunday, M 18 on Wednesday
     expect(wk1?.sessions.filter((s) => s.kind !== 'easy').map((s) => [s.date, s.kind])).toEqual([['2026-12-27', 'long'], ['2026-12-30', 'quality']]);
   });
 
@@ -43,10 +44,10 @@ describe('generatePlan FM (Final 18 by km, Table 14.7)', () => {
   });
 
   it('takes the last 14 weeks for a 14-week plan, and adds E-only base weeks before a 22-week plan', () => {
-    const short = generatePlan({ ...f18, today: '2027-01-24' });
+    const short = generatePlan({ ...f18, today: '2027-01-23' }); // a day more: the first day is never hard
     // First week = week 5 from the start (14 weeks to race): L 30 + M 15, p 1.0.
-    expect(short.weeks[0]?.km).toBe(Math.floor(Math.min(1 * short.peakKm, levelAt(130, 6, 1))));
-    expect(short.weeks[0]?.sessions.filter((s) => s.kind !== 'easy').map((s) => s.kind)).toEqual(['long', 'quality']);
+    expect(short.weeks[1]?.km).toBe(Math.floor(Math.min(1 * short.peakKm, levelAt(130, 6, 1))));
+    expect(short.weeks[1]?.sessions.filter((s) => s.kind !== 'easy').map((s) => s.kind)).toEqual(['long', 'quality']);
     const long = generatePlan({ ...f18, today: '2026-11-29' });
     expect(long.weeks.slice(0, 4).every((w) => w.phase === 'I' && w.sessions.every((s) => s.kind === 'easy'))).toBe(true);
     expect(long.weeks[4]?.sessions.filter((s) => s.kind !== 'easy')).toHaveLength(2); // week 1 from the start: L + M
@@ -134,9 +135,9 @@ describe('generatePlan FM (Final 18 by time, Table 14.8)', () => {
   });
 
   it('runs L 150 at 150 min', () => {
-    const plan = generatePlan(f18t);
-    const cap = longRunKm({ goal: 'FM', fmPlan: 'final18Time', weekKm: plan.weeks[0]?.km ?? 0, eSlowSecPerKm: pacesForVdot(50).E.slow, longestRecentKm: 32 });
-    expect(plan.weeks[0]?.sessions.find((s) => s.kind === 'long')?.steps).toEqual([{ zone: 'E', distanceM: cap * 1000 }]);
+    const plan = generatePlan({ ...f18t, today: '2026-12-26' }); // a day more: the first day is never hard
+    const cap = longRunKm({ goal: 'FM', fmPlan: 'final18Time', weekKm: plan.weeks[1]?.km ?? 0, eSlowSecPerKm: pacesForVdot(50).E.slow, longestRecentKm: 32 });
+    expect(plan.weeks[1]?.sessions.find((s) => s.kind === 'long')?.steps).toEqual([{ zone: 'E', distanceM: cap * 1000 }]);
   });
 
   it('wk 4: MT on the long-run day, L 150 three days later, no hard days in a row', () => {

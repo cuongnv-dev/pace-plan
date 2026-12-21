@@ -105,8 +105,9 @@ export const generateBasic = (input: PlanInput): Plan => {
       }
     }
 
-    // A partial first week keeps only its own days (as generateFm).
-    sessions.splice(0, sessions.length, ...sessions.filter((s) => s.date >= cw.start && s.date <= end));
+    // A partial first week keeps only its own days (as generateFm); the day the plan is made is never hard (owner 2026-12-21).
+    sessions.splice(0, sessions.length, ...sessions.filter((s) => s.date >= cw.start && s.date <= end)
+      .map((s) => (s.date === input.today && s.kind !== 'easy' ? easy(s.date, BASIC.sixthRunMin, paces) : s)));
     done.push(...sessions);
     const km = Math.floor(sessions.reduce((a, s) => a + sessionKm(s), 0));
     if (w === 1) sessions.push(fmRaceSession(input.raceDate));
