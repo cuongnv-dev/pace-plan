@@ -81,6 +81,23 @@ describe('suggestFmPlan (spec 7.3)', () => {
     for (const answer of ['<4', undefined] as const) expect([12, 18, 26].map((w) => pick(w, answer)[0]), String(answer)).toEqual(['basic', 'basic', 'basic']);
   });
 
+  // Owner 2026-12-21, question 4 (B34).
+  it('marks the offered plans that have a full week of two runs: at 40 and 50 km a week, none at 60', () => {
+    const marked = (currentKmPerWeek: number) =>
+      [12, 18, 26].map((weeks) => {
+        const i = { ...fit, currentKmPerWeek, longestRunKm: 20, longestRunMin: undefined, today: addDays(fit.raceDate, -7 * weeks) };
+        const { offered } = suggestFmPlan(i);
+        for (const { id, twoRunWeek } of offered) {
+          const runs = generatePlan({ ...completeLongestRun(i), fmPlan: id }).weeks.slice(0, -1).map((w) => w.sessions.length);
+          expect(twoRunWeek ?? false, `${currentKmPerWeek} km, ${weeks} weeks, ${id}: ${runs.join()}`).toBe(Math.min(...runs) < 3);
+        }
+        return offered.filter((o) => o.twoRunWeek).map((o) => o.id);
+      });
+    expect(marked(40)).toEqual([[], ['cycle5'], ['cycle4']]);
+    expect(marked(50)).toEqual([['2Q'], ['2Q', 'cycle4'], []]);
+    expect(marked(60)).toEqual([[], [], []]);
+  });
+
   it('keeps the other rules before the steady one: no fast workouts, under 60 km, a 4-week cycle not on offer', () => {
     const steady = { ...fit, consistentWeeks: '4-5' as const };
     expect(suggestFmPlan(steady).offered.find((o) => o.id === 'cycle4')?.reasons).toEqual(['fiveRuns', 'steady']);

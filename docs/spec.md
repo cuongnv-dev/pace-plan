@@ -182,6 +182,7 @@ Status (Plan 2d, 2026-12-14): shared book rules are in code (12–26 weeks, step
 - If VDOT < 40, multiply both thresholds by 1.5.
 - HM "no Phase I" warning (plans of ≤ 18 weeks): skipped only with ≥ 5 runs, ≥ 48 km/week **and** consistent running ≥ 4 weeks; a missing answer counts as < 4 (owner 2026-12-15).
 - FM: if peak km < 60, add "VDOT from shorter races often over-predicts the marathon".
+- FM: if a full training week (not a first week under 7 days, not the race week) holds only its two hard sessions, because they leave less km than the 30-min E minimum, add "Có tuần chỉ còn 2 buổi, vì hai bài chính đã chiếm gần hết số km của tuần." (owner 2026-12-21). The plan stays on offer; the line stands on its card on the choice screen and in the review.
 - All paces come from VDOT_now, never from the goal time.
 
 **Minimums** [CHOSEN]:

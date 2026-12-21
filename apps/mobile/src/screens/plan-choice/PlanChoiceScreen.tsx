@@ -28,6 +28,7 @@ export default function PlanChoiceScreen() {
                   tag={o.suggested ? t('planChoice.tag') : undefined}
                   reasons={o.reasons}
                   notMain={o.notMain}
+                  warning={o.warning}
                 />
               ))}
             </View>

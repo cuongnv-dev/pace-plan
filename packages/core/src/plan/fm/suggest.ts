@@ -5,6 +5,7 @@ import { planVolume, type PlanVolume } from '../mondayWeeks';
 import type { ConsistentWeeks, FmPlanId, Plan, PlanInput } from '../types';
 import { validatePlan } from '../validate';
 import { fmCalendar } from './calendar';
+import { hasTwoRunWeek } from './warnings';
 
 export type SuggestReason =
   | 'newRunner' | 'lowVolume' | 'highVolume' | 'longRunTwoHours' | 'longWindow' | 'shortWindow'
@@ -14,8 +15,8 @@ export type FmSuggestion = {
   default: FmPlanId;
   /** The rule that chose `default`, in the order they are checked (owner 2026-12-15, D5h). */
   pickedBy: PickedBy;
-  /** Basic first, then book order: 2Q, cycle4, cycle5, final18, final18Time, final12. `volume`: the size of the plan it would give. */
-  offered: { id: FmPlanId; reasons: SuggestReason[]; volume: PlanVolume }[];
+  /** Basic first, then book order: 2Q, cycle4, cycle5, final18, final18Time, final12. `volume`: the size of the plan it would give; `twoRunWeek`: that plan has the warning (spec 7.4). */
+  offered: { id: FmPlanId; reasons: SuggestReason[]; volume: PlanVolume; twoRunWeek?: true }[];
   hidden: { id: FmPlanId; why: 'conditions' | 'cannotFit' }[];
 };
 
@@ -77,7 +78,7 @@ export const suggestFmPlan = (input: PlanInputDraft): FmSuggestion => {
     const i = { ...full, fmPlan: id };
     const plan = generatePlan(i);
     if (id !== 'basic' && !fits(plan, i)) hidden.push({ id, why: 'cannotFit' });
-    else offered.push({ id, reasons, volume: planVolume(plan) });
+    else offered.push({ id, reasons, volume: planVolume(plan), ...(hasTwoRunWeek(plan) ? { twoRunWeek: true as const } : {}) });
   }
 
   const has = (id: FmPlanId) => offered.some((o) => o.id === id);
