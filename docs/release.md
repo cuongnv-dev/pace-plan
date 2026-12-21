@@ -128,9 +128,9 @@ npx eas-cli@latest build --platform ios --profile production
 npx eas-cli@latest submit --platform ios --latest --profile production
 ```
 
-The app starts at once with the bundle it has, also offline. It checks for an update at every launch, downloads it in the background, and runs it at the next start.
+The app starts at once with the bundle it has, also offline. It looks for an update at launch and when it comes back to the front (see "What the app sends to Expo"), and downloads it in the background. Then Today shows "Có bản mới"; its button "Cập nhật" restarts the app into the update. An update nobody taps runs at the next start.
 
-EAS raises the build number by itself (`appVersionSource: remote`). The `node` version in `eas.json` is pinned because EAS does not read `.nvmrc`; keep it on the same major version.
+EAS raises the build number by itself (`appVersionSource: remote`). The `node` version in `eas.json` is pinned because EAS does not read `.nvmrc`; keep it on the same major version as `.nvmrc` (which CI reads) and `engines` in the root `package.json`.
 
 ### The first release with Apple Health
 
@@ -194,7 +194,7 @@ The target is 70% or more. Days with several runs are left out: there the runner
 
 ### What the app sends to Expo
 
-Every launch of a release build asks `https://u.expo.dev/<project id>` for an update. The request holds the platform, the runtime version (the fingerprint), the id of the running update and of the embedded one, the ids of updates that failed to start, a random id of this install (`EAS-Client-ID`, kept in the app's settings, gone when the app is deleted), the channel, and, after a crash at start, the text of the fatal error (a JavaScript error or a native exception) cut to 1024 characters. Expo also sees the IP address. That error text is not scrubbed: never put entered values in an error message (`assertIsoDate` names no date for this reason).
+A release build asks `https://u.expo.dev/<project id>` for an update at every launch, and, while the runner is signed in, when the app comes back to the front an hour or more after the last look (after a failed look: at the next return). The request holds the platform, the runtime version (the fingerprint), the id of the running update and of the embedded one, the ids of updates that failed to start, a random id of this install (`EAS-Client-ID`, kept in the app's settings, gone when the app is deleted), the channel, and, after a crash at start, the text of the fatal error (a JavaScript error or a native exception) cut to 1024 characters. Expo also sees the IP address. That error text is not scrubbed: never put entered values in an error message (`assertIsoDate` names no date for this reason).
 
 `updates.requestHeaders` in `app.json` is applied after `EAS-Client-ID` and `Expo-Fatal-Error`, so an app can override them. We keep the defaults: it is untested against Expo's server, and the id drives gradual rollouts. Debug builds (`npm run ios`) send nothing: expo-updates is off in them.
 

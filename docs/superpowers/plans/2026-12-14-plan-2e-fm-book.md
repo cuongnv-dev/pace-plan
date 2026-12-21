@@ -1,5 +1,7 @@
 # Plan 2e: FM plans from Daniels Ch.14 + plan suggestion (overview for approval)
 
+**Replaced later (spec 7.3 is right):** D2, D10 and D13, the cuts of printed sessions, by Plan 2f (owner 2026-12-20). D3 and D4: P is the longest week really run, and week km = min(fraction × staircase peak, staircase level, P) (owner 2026-12-21, question 7). D5: Q1 and Q2 keep their days, but the book weeks lie on one line of dates counted back from the last long run (owner 2026-12-21, question 2).
+
 > **Approved by the owner 2026-12-14** (D1–D19 as proposed, week patterns of section 4). This is the approval document: the split, the decisions, and the week pattern of every program. After the owner approves it, each sub-plan gets a detailed TDD plan (writing-plans format), written and approved one at a time. No code before that.
 
 **Goal:** FM plans follow the book's six Chapter 14 programs cell by cell, fitted to the runner's input with the shared rules of Plan 2d; the app suggests one program and shows the other offered ones with the reason they are not suggested. Unsuitable programs are hidden (owner 2026-12-14).

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** waiting for the owner's approval. Revised 2026-12-21 after the owner asked to stay as close to the book as possible.
+**Status:** built 2026-12-21, approved by the owner the same day. Revised 2026-12-21 after the owner asked to stay as close to the book as possible.
 
 **Goal:** the half marathon plan follows Tables 13.1–13.3 day by day: the book's order, the book's weekdays, and the printed amounts uncut; a runner can choose 7 runs a week, as the tables have.
 

@@ -5,8 +5,9 @@ import { mOverCap } from './warnings';
 import { FINAL18_KM, FINAL18_RACE_KM, FINAL18_RACE_TIME, FINAL18_TIME } from './final18Tables';
 
 /**
- * Daniels' Final 18 weeks (Tables 14.7 km, 14.8 time; plan 2e-c): one or two printed sessions a week, the first on the
- * long-run day when L / M, else on day 4; week km = p × P (time: p = 1), VDOT now. Tables are keyed by week from the start.
+ * Daniels' Final 18 weeks (Tables 14.7 km, 14.8 time; plan 2e-c): one or two printed sessions a week, two in
+ * printed order: the first on the long-run day, the second 3 days later. Week km = p × P; by time p = 1, but 0.7 and 0.65 in the last
+ * two full weeks. VDOT now. Tables are keyed by week from the start.
  */
 export const generateFinal18 = (input: PlanInput, mode: 'km' | 'time'): Plan => {
   const [table, race] = mode === 'km' ? [FINAL18_KM, FINAL18_RACE_KM] : [FINAL18_TIME, FINAL18_RACE_TIME];

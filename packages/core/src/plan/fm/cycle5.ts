@@ -29,7 +29,7 @@ const fast = (code: Fast) => ({ weekKm, paces }: FmCtx): FmSession => {
 };
 
 /**
- * Daniels' 5-week cycle (Table 14.5; plan 2e-c): cycles counted back from race day so book week 4 is cycle week 5
+ * Daniels' 5-week cycle (Table 14.5; plan 2e-c): cycles counted back from the end of the plan so book week 4 is cycle week 5
  * (a cut first cycle loses its start), week km = staircase, VDOT now; the last 3 weeks are 2Q's weeks 3–1, no strides.
  */
 export const generateCycle5 = (input: PlanInput): Plan =>
