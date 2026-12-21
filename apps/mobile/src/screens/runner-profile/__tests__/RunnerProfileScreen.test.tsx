@@ -19,6 +19,7 @@ const KM = 'Km mỗi tuần, trung bình 6 tuần qua';
 const LONGEST = 'Lần chạy dài nhất trong 6 tuần qua'; // the Km / Phút chips
 const LONGEST_KM = 'Số km';
 const LONGEST_MIN = 'Số phút';
+const RUNS = 'Số buổi mỗi tuần';
 const FAST = '6 tuần qua có tập bài tốc độ không?';
 const CONSISTENT = 'Bạn đã chạy đều được bao lâu?';
 const choose = (group: string, option: string) => fireEvent.press(within(screen.getByLabelText(group)).getByRole('radio', { name: option }));
@@ -51,6 +52,27 @@ describe('RunnerProfileScreen', () => {
     patchPlanDraft({ goal: goal('FM') });
     await render(<RunnerProfileScreen />);
     expect(screen.getByLabelText(FAST)).toBeOnTheScreen();
+  });
+
+  it('offers 3–7 runs for HM and 3–6 for FM; 7 kept from an HM draft becomes 6', async () => {
+    patchPlanDraft({ goal: goal('HM') });
+    const hm = await render(<RunnerProfileScreen />);
+    await fillHm();
+    await choose(RUNS, '7');
+    expect(within(screen.getByLabelText(RUNS)).getAllByRole('radio')).toHaveLength(5);
+    await next();
+    expect(getPlanDraft().input?.runsPerWeek).toBe(7);
+    await hm.unmount();
+
+    patchPlanDraft({ goal: goal('FM') });
+    await render(<RunnerProfileScreen />);
+    expect(within(screen.getByLabelText(RUNS)).getAllByRole('radio')).toHaveLength(4);
+    expect(within(screen.getByLabelText(RUNS)).getByRole('radio', { name: '6' })).toBeChecked();
+    await fireEvent.changeText(screen.getByLabelText(KM), '60');
+    await choose(FAST, 'Có');
+    await next();
+    expect(mockRouter.navigate).toHaveBeenLastCalledWith('/create-plan/plans');
+    expect(getPlanDraft().input).toMatchObject({ goal: 'FM', runsPerWeek: 6 });
   });
 
   it('a valid HM form goes to generating and keeps input, personal and no first result', async () => {

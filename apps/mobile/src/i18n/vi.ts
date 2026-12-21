@@ -360,7 +360,6 @@ const vi = {
     longestMin: 'Nhập từ {{min}} đến {{max}} phút. Quãng đường ước tính không được quá số km mỗi tuần',
     hmKmTooLow: 'Giáo án cần ít nhất {{km}} km mỗi tuần',
     fmKmTooLow: 'Giáo án cần ít nhất {{km}} km mỗi tuần',
-    hmLongRunTooShort: 'Lần chạy dài nhất còn ngắn. Hãy tăng dần trước khi bắt đầu giáo án.',
     runsOutOfRange: 'Chọn từ {{min}} đến {{max}} buổi mỗi tuần',
     birthYear: 'Nhập năm từ {{min}} đến {{max}}',
     weight: 'Nhập từ {{min}} đến {{max}} kg',

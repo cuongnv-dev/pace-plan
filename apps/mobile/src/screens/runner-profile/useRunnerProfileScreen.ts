@@ -14,7 +14,7 @@ import { toIsoDate } from '@/i18n/isoDate';
 
 import { readProfile, type ProfileBlock, type ProfileErrors } from './runnerProfile.logic';
 
-const RUNS: RunsPerWeek[] = [3, 4, 5, 6];
+const RUNS: RunsPerWeek[] = [3, 4, 5, 6, 7];
 const DAYS: Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 const CONSISTENT = [
   ['<4', 'profile.consistentShort'],
@@ -44,8 +44,12 @@ export function useRunnerProfileScreen() {
   // Read once: saving clears the draft and the pending result while this screen is still under the next ones (Task 7).
   const [{ goal, pending }] = useState(() => ({ goal: getPlanDraft().goal, pending: getPendingResult() }));
   const start = planData.status === 'ready' ? resolveStart(planData.data?.vdot ?? null, pending) : null;
+  const maxRuns = PLAN_INPUT_LIMITS.runsPerWeek.max[goal?.goal ?? 'HM'];
   const state = useFormState<ProfileValues>(
-    () => getPlanDraft().profile ?? initialValues(planData.data),
+    () => {
+      const v = getPlanDraft().profile ?? initialValues(planData.data);
+      return { ...v, runsPerWeek: Math.min(v.runsPerWeek, maxRuns) as RunsPerWeek }; // 7 from an HM draft, now FM
+    },
     (profile) => patchPlanDraft({ profile }),
   );
   const { values, getValues, edit, showsError, isTyping } = state;
@@ -80,7 +84,8 @@ export function useRunnerProfileScreen() {
   };
   const blockText = (code: ProfileBlock) =>
     t(`errors.${code}`, {
-      ...PLAN_INPUT_LIMITS.runsPerWeek, // min and max
+      min: PLAN_INPUT_LIMITS.runsPerWeek.min,
+      max: maxRuns,
       km: code === 'fmKmTooLow' ? MINIMUMS.FM.blockKm : hmBlockKm(start?.vdot ?? 0),
       weeks: code === 'raceTooFar' ? PLAN_WEEKS.maxDaysOut / 7 : PLAN_WEEKS.minDaysOut / 7,
     });
@@ -118,7 +123,7 @@ export function useRunnerProfileScreen() {
     longestHint: minutes !== null && minutes >= 60 ? formatMinutes(minutes) : undefined,
     longestError: fieldError('longest', 'km'),
     onLongestChange: (longest: string) => edit({ longest }, 'longest'),
-    runsOptions: RUNS.map((n) => ({ value: String(n), label: String(n) })),
+    runsOptions: RUNS.filter((n) => n <= maxRuns).map((n) => ({ value: String(n), label: String(n) })),
     runsPerWeek: String(values.runsPerWeek),
     onRunsChange: (n: string) => edit({ runsPerWeek: Number(n) as RunsPerWeek }),
     dayOptions: DAYS.map((d) => ({ value: String(d), label: t(`profile.day${d}`) })),

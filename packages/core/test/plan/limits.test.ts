@@ -9,10 +9,11 @@ describe('longRunKm', () => {
     expect(cap('cycle5', 64, 330, 40)).toBe(16); // Table 14.5 prints no size: 25%
   });
 
-  it('HM: 25% of the week and 120 min at E slow, ≤ 110% of the recent longest (DANIELS Ch.13 p303)', () => {
+  it('HM: 25% of the week and 120 min at E slow (150 min in Phase I), whatever the longest recent run (DANIELS Ch.13 p301, p303)', () => {
     expect(longRunKm({ goal: 'HM', weekKm: 50, eSlowSecPerKm: 360, longestRecentKm: 30 })).toBe(12.5);
-    expect(longRunKm({ goal: 'HM', weekKm: 100, eSlowSecPerKm: 360, longestRecentKm: 30 })).toBe(20);
-    expect(longRunKm({ goal: 'HM', weekKm: 100, eSlowSecPerKm: 360, longestRecentKm: 10 })).toBe(11);
+    expect(longRunKm({ goal: 'HM', weekKm: 50, eSlowSecPerKm: 360, longestRecentKm: 6 })).toBe(12.5);
+    expect(longRunKm({ goal: 'HM', weekKm: 120, eSlowSecPerKm: 360, longestRecentKm: 10 })).toBe(20);
+    expect(longRunKm({ goal: 'HM', weekKm: 120, eSlowSecPerKm: 360, longestRecentKm: 10, hmPhaseI: true })).toBe(25);
   });
 
   it('caps the long run at 30% of a week under 64 km', () => {

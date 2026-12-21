@@ -1,7 +1,7 @@
 import { RACE_DISTANCE_M } from '../distances';
 import { pacesForVdot } from '../paces';
 import { GOAL_GAP, HM_RUNS, LONG_RUN, MINIMUMS } from '../rules';
-import { floorTo, minEasyRunKm } from './limits';
+import { minEasyRunKm } from './limits';
 import { raceTimeForVdot, vdotFromResult } from '../vdot';
 import { raceCalendar } from './hm/calendar';
 import type { Plan, PlanInput } from './types';
@@ -39,7 +39,7 @@ export const hmBlockKm = (vdot: number): number =>
   Math.max(MINIMUMS.HM.blockKm, Math.ceil(minEasyRunKm(pacesForVdot(vdot).E.slow) / (LONG_RUN.hm.maxShare * HM_RUNS.week23Share) - 1e-9));
 
 export type MinimumCheck = {
-  block: ('hmKmTooLow' | 'hmLongRunTooShort' | 'fmKmTooLow')[];
+  block: ('hmKmTooLow' | 'fmKmTooLow')[];
   warn: ('lowKm' | 'lowPeak' | 'threeRuns' | 'hmFewRuns' | 'hmNoPhaseI')[];
   /** FM with peak < 60 km: VDOT from shorter races often over-predicts the marathon. */
   fmOverPredicts: boolean;
@@ -53,9 +53,6 @@ export const checkMinimums = (input: PlanInput, plan: Plan | null): MinimumCheck
   if (input.goal === 'HM') {
     const m = MINIMUMS.HM;
     if (km < hmBlockKm(input.vdot)) block.push('hmKmTooLow');
-    // The first long runs are ≤ 110% of the longest run; under 30 min of E every E run (≤ the long run) drops (owner 2026-12-14).
-    const firstLong = floorTo(LONG_RUN.maxOfRecentLongest * input.longestRunKm, LONG_RUN.roundKm);
-    if (firstLong < minEasyRunKm(pacesForVdot(input.vdot).E.slow)) block.push('hmLongRunTooShort');
     if (km < m.warnKm) warn.push('lowKm');
     if (plan && plan.peakKm < m.warnPeakKm) warn.push('lowPeak');
     if (input.runsPerWeek < m.fewRunsBelow) warn.push('hmFewRuns');

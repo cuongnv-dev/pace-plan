@@ -1,4 +1,4 @@
-import { BASIC, FM_2Q, FM_CYCLE5, HM_Q_PER_WEEK, QUALITY_LIMITS } from '../rules';
+import { BASIC, FM_2Q, FM_CYCLE5, HM_Q_PER_WEEK, HM_SESSIONS, QUALITY_LIMITS } from '../rules';
 import { pacesForVdot } from '../paces';
 import { daysBetween, HARD_KINDS, sessionKm, zoneKm } from './dates';
 import { KM_EPS, longestRecentKm, longRunKm, recentLongCapKm, zoneLimitKm } from './limits';
@@ -60,33 +60,40 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
     // The 5-week cycle ends with 2Q's printed weeks.
     const printed = PRINTED_PLANS.includes(plan.fmPlan as FmPlanId) || (plan.fmPlan === 'cycle5' && plan.weeks.length - i <= FM_CYCLE5.tailWeeks);
 
+    // HM from a 48 km peak: up to the most the tables print in one session stands over the limits (owner 2026-12-21).
+    const hmPrinted = plan.goal === 'HM' && plan.peakKm >= HM_SESSIONS.printedFromPeakKm;
+    const { tS, mS, iS, rKm } = HM_SESSIONS.printedMax;
+    const printedKm = hmPrinted ? { T: tS / paces.T, M: mS / paces.M, I: iS / paces.I, R: rKm } : { T: 0, M: 0, I: 0, R: 0 };
+    // The HM race week's T is sized by the peak week.
+    const capKm = plan.goal === 'HM' && w.sessions.some((s) => s.kind === 'race') ? plan.peakKm : w.km;
     // Fast km per session against this week's caps; a continuous T run ≤ 20 min. Sessions the book prints stand.
     for (const s of w.sessions) {
       // Time plans keep the book's minutes over the zone caps (D19); the 20-min continuous T rule still holds.
-      const tooFast = !printed && !TIME_PLANS.includes(plan.fmPlan as FmPlanId) && (['T', 'I', 'R', 'M'] as const).some((zone) => zoneKm(s, zone) > zoneLimitKm(zone, w.km, paces[zone]) + KM_EPS);
+      const tooFast = !printed && !TIME_PLANS.includes(plan.fmPlan as FmPlanId) && (['T', 'I', 'R', 'M'] as const).some((zone) => zoneKm(s, zone) > Math.max(zoneLimitKm(zone, capKm, paces[zone]), printedKm[zone]) + KM_EPS);
       const tooLongT = !printed && s.steps.some(
-        (st) => st.zone === 'T' && !st.repeat && ((st.distanceM ?? 0) / 1000) * paces.T > QUALITY_LIMITS.T.maxContinuousMinutes * 60 + KM_EPS,
+        (st) => st.zone === 'T' && !st.repeat && !(hmPrinted && (st.distanceM ?? 0) <= HM_SESSIONS.t.t56Km.min * 1000) && ((st.distanceM ?? 0) / 1000) * paces.T > QUALITY_LIMITS.T.maxContinuousMinutes * 60 + KM_EPS,
       );
       if (tooFast || tooLongT) out.push({ week: w.index, date: s.date, rule: 'qualityLimit' });
     }
 
     // The printed Q and long sessions of a full week fit in its km; else the plan is too big for the runner (owner 2026-12-20).
     const hardKm = w.sessions.filter((s) => s.kind === 'quality' || s.kind === 'long').reduce((a, s) => a + sessionKm(s), 0);
-    if (printed && w.days === 7 && !w.sessions.some((s) => s.kind === 'race') && hardKm > w.km + KM_EPS) out.push({ week: w.index, rule: 'sessionsOverWeek' });
+    if ((printed || hmPrinted) && w.days === 7 && !w.sessions.some((s) => s.kind === 'race') && hardKm > w.km + KM_EPS) out.push({ week: w.index, rule: 'sessionsOverWeek' });
 
     // Q per week by runs/week and phase.
     const q = w.sessions.filter((s) => isQ(s, plan.goal)).length;
     if (q > maxQualityPerWeek(w, input.runsPerWeek, plan.goal, plan.fmPlan)) out.push({ week: w.index, rule: 'qualityPerWeek' });
 
-    // A week with a long run and two Q sessions: one Q sits 2–3 days from a long run (before or after).
+    // FM: a week with a long run and two Q sessions: one Q sits 2–3 days from a long run (before or after).
     const long = w.sessions.find((s) => s.kind === 'long');
     const qs = w.sessions.filter((s) => s.kind === 'quality');
     const nearLong = (s: Session) =>
       all.some(({ s: o }) => o.kind === 'long' && [2, 3].includes(Math.abs(daysBetween(s.date, o.date))));
-    if (long && qs.length === 2 && !qs.some(nearLong)) out.push({ week: w.index, rule: 'q2Spacing' });
+    if (plan.goal === 'FM' && long && qs.length === 2 && !qs.some(nearLong)) out.push({ week: w.index, rule: 'q2Spacing' });
 
-    // No E run longer than this week's long run (owner 2026-12-11).
-    for (const s of w.sessions.filter((x) => x.kind === 'easy' && long && sessionKm(x) > sessionKm(long) + KM_EPS)) {
+    // No E run longer than this week's long run (owner 2026-12-11); the HM race week's E runs are the book's minutes.
+    const bookEasy = (s: Session) => plan.goal === 'HM' && daysBetween(s.date, plan.raceDate) <= 7;
+    for (const s of w.sessions.filter((x) => x.kind === 'easy' && long && !bookEasy(x) && sessionKm(x) > sessionKm(long) + KM_EPS)) {
       out.push({ week: w.index, date: s.date, rule: 'easyLongerThanLong' });
     }
 
@@ -96,7 +103,9 @@ export const validatePlan = (plan: Plan, input: PlanInput): Violation[] => {
       const longest = longestRecentKm(plan.fmPlan === 'basic' ? all.map(({ s: o }) => o).filter((o) => o.kind !== 'race') : longRuns, s.date, input);
       const cap = plan.fmPlan === 'basic'
         ? recentLongCapKm(longest)
-        : longRunKm({ goal: plan.goal, fmPlan: plan.fmPlan, weekKm: w.km, eSlowSecPerKm: paces.E.slow, longestRecentKm: longest });
+        : longRunKm({ goal: plan.goal, fmPlan: plan.fmPlan, weekKm: w.km, eSlowSecPerKm: paces.E.slow, longestRecentKm: longest, hmPhaseI: w.phase === 'I' });
+      // The printed M long runs, and up to 90 min of E (week 23), stand.
+      if (hmPrinted && (zoneKm(s, 'M') > 0 || sessionKm(s) <= (HM_SESSIONS.e90.minutes * 60) / paces.E.slow)) continue;
       if (sessionKm(s) > cap + KM_EPS) out.push({ week: w.index, date: s.date, rule: 'longRunCap' });
     }
   }

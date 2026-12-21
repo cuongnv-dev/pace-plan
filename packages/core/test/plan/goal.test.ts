@@ -60,10 +60,9 @@ describe('checkMinimums', () => {
     expect(checkMinimums({ ...hm, vdot: 30, currentKmPerWeek: 19 }, null).block).toEqual([]);
   });
 
-  it('blocks HM when the first long run (110% of the longest run) is under 30 min at E slow', () => {
+  it('does not block HM for a short longest run: the book has no 110% rule (owner 2026-12-21)', () => {
     const hm: PlanInput = { ...input, raceDate: '2027-05-30', runsPerWeek: 5, vdot: 70, currentKmPerWeek: 40 };
-    expect(checkMinimums({ ...hm, longestRunKm: 6.5 }, null).block).toEqual(['hmLongRunTooShort']); // 7 km < 7.5 km
-    expect(checkMinimums({ ...hm, longestRunKm: 7 }, null).block).toEqual([]); // 7.5 km
+    expect(checkMinimums({ ...hm, longestRunKm: 6.5 }, null).block).toEqual([]);
   });
 
   it('blocks HM under 10 km/week at any VDOT', () => {

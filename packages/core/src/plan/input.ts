@@ -42,7 +42,8 @@ export const validatePlanInput = (input: PlanInput): PlanInputError[] => {
   }
   if (goalErrors.includes('goalTimeOutOfRange')) errors.push('goalTimeOutOfRange'); // keeps the error order
   if (!within(input.vdot, VDOT_LIMITS)) errors.push('vdotOutOfRange');
-  if (!Number.isInteger(input.runsPerWeek) || !within(input.runsPerWeek, PLAN_INPUT_LIMITS.runsPerWeek)) {
+  const { min, max } = PLAN_INPUT_LIMITS.runsPerWeek;
+  if (!Number.isInteger(input.runsPerWeek) || !within(input.runsPerWeek, { min, max: max[input.goal] })) {
     errors.push('runsOutOfRange');
   }
   return errors;
