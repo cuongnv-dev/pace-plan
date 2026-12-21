@@ -1,6 +1,6 @@
 # Full App Test Implementation Plan
 
-**Status:** waiting for the owner's approval. Nothing here has been run except the baseline below.
+**Status:** run 2026-12-21. Its findings are fixed in `2026-12-21-fix-test-findings.md`; its questions are answered in `2026-12-21-test-question-decisions.md`.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

@@ -1,6 +1,6 @@
 # Plan 2d-b: HM sessions follow the book's week-by-week shapes
 
-> Status: draft, waiting for owner OK. Branch: `feat/plan-2d-shared-rules-hm` (adds to PR #30).
+> Status: built 2026-12-14 (PR #30). Replaced later by Plan 2g (owner 2026-12-21): printed amounts run uncut from a 48 km peak, repeated T with R uses the full 10%, 3–7 runs a week, and book weeks count back from the last long run.
 
 **Goal:** each HM week uses the workout shape the book prints for that week (Tables 13.1–13.3), not one fixed shape per session type. Sizes still come from the book's caps (R 5%, T 10%, I 8% / 10 km, H time rule, M 10% / 20%, L 25% / 120 min).
 

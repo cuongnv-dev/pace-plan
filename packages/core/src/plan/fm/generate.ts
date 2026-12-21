@@ -51,7 +51,7 @@ type RaceDay = keyof RaceWeek2Q['minutes'];
 const isEDay = (d: number): d is RaceDay => d !== FM_2Q.raceWeekQ2Day;
 
 /**
- * FM plan from a 2Q program (spec 7.3, Plan 2e-a): book weeks counted back from race day, the band chosen by the
+ * FM plan from a 2Q program (spec 7.3, Plan 2e-a): calendar weeks counted back from race day, the band chosen by the
  * longest week P, week km min(p × staircase peak, staircase, P), the book's Q cells as printed, E runs fill the week.
  */
 export const generateTwoQ = (input: PlanInput, program: TwoQProgram): Plan => {

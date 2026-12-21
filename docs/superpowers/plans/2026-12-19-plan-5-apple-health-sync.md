@@ -29,8 +29,8 @@
 | D3 | **Schema change** (Task 2, full SQL there) | `run_logs` gets `health_uuid`, `started_at`, `avg_hr`, `free_run`; `feel` becomes optional. No table and no RLS policy changes |
 | D4 | The runner's feel and "bad conditions" | Not asked in this plan. The evaluation plan decides it; the columns stay |
 | D5 | Two workouts for one run | Same run when they overlap by more than half of the shorter one. A stored run stays; among new ones, keep the one with a heart rate, then the longer one [CHOSEN] |
-| D6 | Several runs on a session's day | Suggest the longest one [CHOSEN]. The runner can pick another on the session screen. One run per session, as the database already says; joining split runs goes to the backlog |
-| D7 | First connection in the middle of a plan | Read runs from the plan's first day. Confirm them one by one, or all with one button |
+| D6 | Several runs on a session's day | Suggest the longest one [CHOSEN]. The runner can pick another on the session screen. One run per session, as the database already says; joining split runs goes to the backlog. **Replaced (owner 2026-12-20): with several runs none is tied until the runner picks one (spec 7.6)** |
+| D7 | First connection in the middle of a plan | Read runs from the plan's first day. Confirm them one by one, or all with one button. **The confirming is replaced (owner 2026-12-20): the only run of a session's day is tied by itself (spec 7.6)** |
 | D8 | A run deleted in Apple Health | Deleted in PacePlan too, when Apple Health reports the deletion. A run that is only missing is never deleted: it could be a refused permission or a new phone |
 | D9 | When to sync | When the app opens, when it returns to the front, and with a button. No background sync |
 

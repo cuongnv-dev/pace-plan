@@ -1,5 +1,7 @@
 # Plan 2e-c: FM Final 18 (km and time, Tables 14.7 and 14.8) and 5-week cycle (Table 14.5) Implementation Plan
 
+**Replaced later (spec 7.3 is right):** the cuts of printed sessions by Plan 2f (owner 2026-12-20); by `2026-12-21-test-question-decisions.md`: the session days of Final 18 (question 2: printed order, the first on the long-run day), its week km by time (question 8), the warm-up of M + T (question 12) and the 15 min of I (question 13).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Three more FM programs: Final 18 by km (one Q on day 4–5 plus an L or M day), Final 18 by time (minutes per zone), and the repeatable 5-week cycle.

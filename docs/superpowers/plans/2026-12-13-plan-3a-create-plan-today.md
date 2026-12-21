@@ -24,7 +24,7 @@
 | c | The Pace result travels in `src/data/pendingResult.ts` (memory only). |
 | d | No `vdot_history` row: creating a plan first saves the pending result, then its VDOT rounded to 1 decimal, then calls `create_plan`. The plan input uses the rounded VDOT. |
 | e | With a `vdot_history` row, create-plan uses the latest VDOT and ignores a pending result. |
-| f | Paces of a logged session come from the VDOT in force when it was logged (3b). |
+| f | Paces of a logged session come from the VDOT in force when it was logged (3b). **Replaced 2026-12-17:** there is no log; a session takes the VDOT applied on or before its date (spec 7.5). |
 | g | The writes are not atomic. A retry after the VDOT was saved calls only the RPC. |
 | h | Neither a pending result nor a VDOT: a notice and a button to the Pace tab. |
 | k, l | Generating screen: 5 honest steps, one every 1000 ms, nothing saved, back cancels; then review with goal label, warnings and the disclaimer. |
@@ -35,10 +35,10 @@ D4i (book gate) is closed: the book check is done. D4j (form defaults) is replac
 
 | # | Decision | Why |
 | --- | --- | --- |
-| a | **Plan screen weeks are the plan's own weeks, not Mon–Sun.** The book weeks end on race day (HM) or start on the race weekday (FM, race week 8 days). Each week shows its date range. | Spec 6 says Mon–Sun. Regrouping would split book weeks, so week km, "tuần hồi phục" and phase would no longer match the days shown. Spec 6 is updated. |
+| a | **Plan screen weeks are the plan's own weeks, not Mon–Sun.** The book weeks end on race day (HM) or start on the race weekday (FM, race week 8 days). Each week shows its date range. **Replaced (owner 2026-12-16): the screen shows Monday–Sunday weeks (spec 6).** | Spec 6 says Mon–Sun. Regrouping would split book weeks, so week km, "tuần hồi phục" and phase would no longer match the days shown. Spec 6 is updated. |
 | b | **"Fast workouts in the last 6 weeks" is asked for FM only.** Consistent running is asked for both. | Only the FM suggestion uses the first answer. HM uses the second one (D5e). |
 | c | Defaults: HM, race date today + 126 days (18 weeks), 4 runs, long run on Sunday. Fast workouts, consistent running and 5K start unset and must be answered. The disclaimer starts unticked every time. | 18 weeks is the native length of the Basic, 2Q and Final 18 plans. Safety and fitness answers are never pre-filled. |
-| d | **An FM plan with a training week that has no session is still offered.** The Plan screen shows that week, empty, with "Không có buổi chạy" and no km figure. | Owner's choice. Checked on 2026-12-15 over about 22,000 inputs: no error and no rule violation, but at 20 km/week with 5–6 runs, 2Q, 4-week and Final 12 can have 1–11 empty weeks. Never the default. |
+| d | **An FM plan with a training week that has no session is still offered.** The Plan screen shows that week, empty, with "Không có buổi chạy" and no km figure. **Replaced (owner 2026-12-19): such a plan is hidden (spec 7.3).** | Owner's choice. Checked on 2026-12-15 over about 22,000 inputs: no error and no rule violation, but at 20 km/week with 5–6 runs, 2Q, 4-week and Final 12 can have 1–11 empty weeks. Never the default. |
 | e | HM warning "no Phase I" is also shown when consistent running is `<4` weeks or missing. | Book p300; `goal.ts` left this for Plan 3a. |
 | f | **A goal time faster than VDOT 85 is an input error.** | Typing `430` gives `4:30`, which core reads as 4 min 30 s and accepts today (≥ 3.5 min). The runner meant 4 hours 30. |
 | g | Optional fields: name, birth year, sex (Nam / Nữ / Không nêu), weight, height. Form bounds: year 1920 to this year − 10, weight 30–200 kg, height 120–220 cm. They are saved when the runner taps "Tạo giáo án", before the plan, and pre-filled next time. | One save point. The upsert can be repeated safely, so a retry loses nothing. |
