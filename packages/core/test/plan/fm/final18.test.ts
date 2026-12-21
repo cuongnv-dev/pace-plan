@@ -36,7 +36,7 @@ describe('generatePlan FM (Final 18 by km, Table 14.7)', () => {
     expect(plan.weeks.flatMap((w) => w.sessions).filter((s) => s.raceSlot)).toHaveLength(1);
   });
 
-  it('runs two sessions in the printed order, so an L may fall on the long-run day + 3; no two hard sessions closer than 3 days (owner 2026-12-21)', () => {
+  it('runs two sessions in the printed order, so an L may fall on the long-run day + 3; no two hard sessions closer than 3 days (CHOSEN)', () => {
     const week = (i: PlanInput, n: number) => generatePlan(i).weeks[n - 1]?.sessions.filter((s) => s.kind !== 'easy').map((s) => [s.date, s.kind]);
     expect(week(f18, 3)).toEqual([['2027-01-10', 'quality'], ['2027-01-13', 'long']]); // T 4 × 3 km, then L 30
     expect(week({ ...f18, fmPlan: 'final18Time' }, 10)).toEqual([['2027-02-28', 'quality'], ['2027-03-03', 'long']]); // TIR, then L 150

@@ -144,7 +144,7 @@ describe('validatePlan', () => {
     expect(check(week(0, 40, big), 'basic')).toEqual([]);
   });
 
-  it('FM: that check counts the sessions of a book week, also when the calendar cuts it; an E run must still fit (owner 2026-12-21)', () => {
+  it('FM: that check counts the sessions of a book week, also when the calendar cuts it; an E run must still fit (CHOSEN)', () => {
     // Long run on Saturday, race on Monday: a calendar week holds the Q2 of one book week and the Q1 of the next.
     const t15 = (km: number): Step[] => [{ zone: 'E', distanceM: (km - 10) * 1000 }, { zone: 'T', distanceM: 10000 }];
     const weeks = (q2Km: number, extra: Day[] = []) => [week(0, 60, [[5, 'long', easyRun(23, false)]]), week(1, 37, [[1, 'quality', t15(q2Km)], ...extra, [5, 'long', easyRun(23, false)]]), week(2, 60, [[1, 'quality', t15(14)]]), week(3, 60, [])];
@@ -154,7 +154,7 @@ describe('validatePlan', () => {
     expect(found(weeks(14, [[3, 'easy', easyRun(6, false)]]))).toEqual([[2, 'weekOverKm']]);
   });
 
-  it('FM: a recovery week may end with the next Q1, and holds no other Q (owner 2026-12-21)', () => {
+  it('FM: a recovery week may end with the next Q1, and holds no other Q (CHOSEN)', () => {
     const recovery = (o: number, longRunDay: Weekday) =>
       validatePlan({ ...plan([{ ...week(0, 80, [[o, 'quality', [{ zone: 'T', distanceM: 5000 }]]]), recovery: true }], 'FM'), fmPlan: 'cycle4' }, { ...input, longRunDay }).map((v) => v.rule);
     expect(recovery(5, 5)).toEqual([]);

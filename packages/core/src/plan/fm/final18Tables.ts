@@ -2,7 +2,7 @@ import type { Cell, Piece, RaceWeek2Q, Rec, Rep } from './tables';
 
 /**
  * One printed session: `long` = on the long-run day, `day4` = long-run day + 3 (session-days rule). Two sessions stand in the printed
- * order, so an L may fall on `day4` (owner 2026-12-21).
+ * order, so an L may fall on `day4` [CHOSEN].
  */
 export type F18Session = { cell: Cell; slot: 'long' | 'day4'; raceSlot?: true };
 export type F18Week = { p: number; sessions: F18Session[] };
