@@ -90,7 +90,7 @@ const vi = {
       shortWindow: 'Còn {{weeks}} tuần đến ngày đua',
       consistent: 'Đã chạy đều từ 4 tuần trở lên',
       fiveRuns: 'Chạy {{runs}} buổi mỗi tuần',
-      steady: 'Bạn đã chạy đều từ 4 tuần',
+      steady: 'Đã chạy đều từ 4 tuần trở lên',
       fallback: 'Các giáo án khác cần chạy từ 5 buổi mỗi tuần hoặc chạy đều lâu hơn',
       fallbackKm: 'Hợp với số km hiện tại của bạn', // the others are too big for the week's km
     },
@@ -130,7 +130,7 @@ const vi = {
       lowKm: 'Số km mỗi tuần hiện tại còn thấp so với cự ly này.',
       lowPeak: 'Tuần cao nhất của giáo án còn ít km so với cự ly này.',
       threeRuns: '3 buổi mỗi tuần là ít cho marathon.',
-      twoRunWeek: 'Có tuần chỉ còn 2 buổi, vì hai bài chính đã chiếm gần hết số km của tuần.',
+      twoRunWeek: 'Có đợt 7 ngày chỉ có 2 buổi, vì hai bài chính đã chiếm gần hết số km của 7 ngày đó.',
       hmFewRuns: 'Sách của Jack Daniels khuyên chạy từ 5 buổi mỗi tuần.',
       hmNoPhaseI: 'Giáo án này bỏ qua giai đoạn xây nền. Hãy chạy nhẹ nếu thấy quá sức.',
       mOverCap: 'Có bài tập pace marathon dài hơn 110 phút, đúng như sách in cho giáo án này.',

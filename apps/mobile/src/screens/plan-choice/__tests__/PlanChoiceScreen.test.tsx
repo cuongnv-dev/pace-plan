@@ -70,14 +70,14 @@ describe('PlanChoiceScreen', () => {
     patchPlanDraft({ input: fm({ consistentWeeks: '4-5' }) });
     await render(<PlanChoiceScreen />);
     expect(checked()).toEqual(['Chu kỳ 4 tuần']);
-    expect(within(card('Chu kỳ 4 tuần')).getByText('Bạn đã chạy đều từ 4 tuần')).toBeOnTheScreen();
+    expect(within(card('Chu kỳ 4 tuần')).getByText('Đã chạy đều từ 4 tuần trở lên')).toBeOnTheScreen();
     expect(within(card('Chu kỳ 5 tuần')).getByText('Với nền tập hiện tại, "Chu kỳ 4 tuần" hợp hơn.')).toBeOnTheScreen();
   });
 
   it('warns on the cards whose plan has a full week of two runs, the suggested one too', async () => {
     patchPlanDraft({ input: fm({ raceDate: day(84), currentKmPerWeek: 50, longestRunKm: 20, longestRunMin: undefined }) });
     await render(<PlanChoiceScreen />);
-    const line = 'Có tuần chỉ còn 2 buổi, vì hai bài chính đã chiếm gần hết số km của tuần.';
+    const line = 'Có đợt 7 ngày chỉ có 2 buổi, vì hai bài chính đã chiếm gần hết số km của 7 ngày đó.';
     expect(checked()).toEqual([TWO_Q]);
     expect(within(card(TWO_Q)).getByText(line)).toBeOnTheScreen();
     expect(within(card('Cơ bản')).queryByText(line)).toBeNull();

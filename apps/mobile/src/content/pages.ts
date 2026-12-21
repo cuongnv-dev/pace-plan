@@ -62,7 +62,7 @@ export const PAGES: Record<PageName, Page> = {
       },
       {
         heading: 'Báo lỗi và thống kê',
-        body: 'Khi ứng dụng gặp lỗi, Sentry nhận báo cáo gồm nội dung lỗi, vị trí lỗi trong ứng dụng, phiên bản ứng dụng, loại máy, phiên bản iOS, ngôn ngữ, múi giờ, tình trạng máy (bộ nhớ trống, pin, hướng màn hình, nhiệt độ) và địa chỉ các yêu cầu mạng ngay trước đó, không kèm dữ liệu được gửi hay nhận. PostHog đếm số lần mở ứng dụng, lưu giáo án, cập nhật VDOT, đồng bộ và ghép buổi chạy, kèm loại máy, phiên bản iOS và kích thước màn hình. Hai dịch vụ này phân biệt các máy bằng mã riêng của máy hoặc của lần cài đặt, không gắn với tài khoản của bạn; vì vậy dữ liệu này không bị xóa khi bạn xóa tài khoản. Chúng không nhận tên, email, kết quả chạy, chỉ số VDOT, dữ liệu từ Apple Health hay thông tin cá nhân trong hồ sơ của bạn, và được cài đặt để không lưu địa chỉ IP. Dữ liệu báo lỗi và thống kê được lưu tại Liên minh châu Âu.',
+        body: 'Khi ứng dụng gặp lỗi, Sentry nhận báo cáo gồm nội dung lỗi, vị trí lỗi trong ứng dụng, phiên bản ứng dụng, loại máy, phiên bản iOS, ngôn ngữ, múi giờ, tình trạng máy (bộ nhớ trống, pin, hướng màn hình, nhiệt độ) và địa chỉ các yêu cầu mạng ngay trước đó, không kèm dữ liệu được gửi hay nhận. PostHog đếm số lần mở ứng dụng, lưu giáo án, cập nhật VDOT, đồng bộ và ghép buổi chạy, kèm loại máy, phiên bản iOS và kích thước màn hình. Hai dịch vụ này phân biệt các máy bằng mã riêng của máy hoặc của lần cài đặt, không gắn với tài khoản của bạn; vì vậy dữ liệu này không bị xóa khi bạn xóa tài khoản. Chúng không nhận tên, email, kết quả chạy, chỉ số VDOT, dữ liệu từ Apple Health hay thông tin cá nhân trong hồ sơ của bạn, và được cài đặt để không lưu địa chỉ IP. Dữ liệu báo lỗi và thống kê được lưu tại Liên minh châu Âu, nhưng có thể được xử lý ở nước khác, kể cả Mỹ.',
       },
       {
         heading: 'Cập nhật ứng dụng',
@@ -70,7 +70,7 @@ export const PAGES: Record<PageName, Page> = {
       },
       {
         heading: 'Lưu ở đâu',
-        body: `Trên máy chủ của Supabase tại ${serverRegion}. Mỗi tài khoản chỉ đọc được dữ liệu của chính mình. Khi bạn đang tạo giáo án, mục tiêu, thông tin tập luyện, VDOT và kết quả chạy vừa nhập còn được giữ trên điện thoại đến khi bạn lưu giáo án hoặc đăng xuất. Phiên đăng nhập được giữ trên điện thoại đến khi bạn đăng xuất. Thông tin về lần đồng bộ Apple Health gần nhất được giữ trên điện thoại cả sau khi đăng xuất, đến khi bạn xóa tài khoản trên điện thoại đó.`,
+        body: `Cơ sở dữ liệu và bản sao lưu (nếu có) nằm trên máy chủ của Supabase tại ${serverRegion}. Nhật ký và dữ liệu kỹ thuật có thể được xử lý ở nơi khác. Mỗi tài khoản chỉ đọc được dữ liệu của chính mình. Khi bạn đang tạo giáo án, mục tiêu, thông tin tập luyện, VDOT và kết quả chạy vừa nhập còn được giữ trên điện thoại đến khi bạn lưu giáo án hoặc đăng xuất. Phiên đăng nhập được giữ trên điện thoại đến khi bạn đăng xuất. Thông tin về lần đồng bộ Apple Health gần nhất được giữ trên điện thoại cả sau khi đăng xuất, đến khi bạn xóa tài khoản trên điện thoại đó.`,
       },
       // Sources: the providers' own documents, read on 2026-12-21; the longest time of their standard plans.
       {

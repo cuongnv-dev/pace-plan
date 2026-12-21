@@ -1,10 +1,12 @@
 import { addDays, daysBetween, generatePlan, mondayWeeks, type Plan, type PlanInput } from '@paceplan/core';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { AppState, ScrollView } from 'react-native';
 
 import { barZone } from '@/components';
+import { styles as textStyles } from '@/components/AppText/AppText.styles';
 import { planData, runLog } from '@/data/testData';
 import { formatDate } from '@/i18n/formatDate';
+import { dark } from '@/theme/themes';
 
 import PlanScreen from '../PlanScreen';
 
@@ -103,6 +105,21 @@ describe('PlanScreen', () => {
     expect(screen.getByRole('button', { name: new RegExp(`${formatDate(date)}, .*, đã chạy 8,2 km$`) })).toBeOnTheScreen();
     expect(screen.getByText(/^Đã chạy 8,2\/\d+ km \(\d+%\)$/)).toBeOnTheScreen();
     expect(mockSymbol).toHaveBeenCalledWith(expect.objectContaining({ name: 'checkmark' }));
+  });
+
+  it('the planned km are grey and the run km white, as in the header of the week', async () => {
+    const plan = load(hm);
+    const [{ date }] = plan.weeks[0].sessions;
+    mockPlanData.data = planData({ active: { id: 1, input: hm, plan, sessionIds: { [date]: 7 } }, runs: [runLog({ date, sessionId: 7 })] });
+    // The Unistyles mock drops the variants: give each text the color of its tone.
+    const tones = jest.spyOn(textStyles, 'useVariants').mockImplementation(((v: { tone?: string }) => ({ text: { color: v.tone === 'muted' ? dark.color.textMuted : dark.color.text } })) as never);
+    await render(<PlanScreen />);
+    tones.mockRestore();
+    const row = within(screen.getByRole('button', { name: new RegExp(`${formatDate(date)}, .*, đã chạy 8,2 km$`) }));
+    const [planned, run] = row.getAllByText(/ km$/);
+    expect(planned).toHaveStyle({ color: dark.color.textMuted });
+    expect(run).toHaveTextContent('8,2 km');
+    expect(run).toHaveStyle({ color: dark.color.text });
   });
 
   it('the checkmark needs the run of the session; a day without a session but with a run opens too (B46, B47)', async () => {

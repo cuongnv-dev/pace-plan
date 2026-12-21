@@ -4,7 +4,7 @@ import { dark } from '../themes';
 
 // The Unistyles mock always gives a screen of 0 pt at scale 1: here the sheets stay functions, called with a screen of our own.
 jest.spyOn(StyleSheet, 'create').mockImplementation((sheet) => sheet as never);
-type Flat = { flexDirection?: string; paddingHorizontal?: number };
+type Flat = { flexDirection?: string; flexGrow?: number; paddingHorizontal?: number };
 const at = (file: string, width: number, fontScale: number) =>
   jest.requireActual<{ styles: (theme: typeof dark, rt: object) => Record<string, Flat> }>(file).styles(dark, { fontScale, screen: { width } });
 
@@ -23,6 +23,15 @@ describe.each([
   ])('%d pt wide at text %d: %s', (width, fontScale, direction) => {
     expect(at(file, width, fontScale)[part].flexDirection).toBe(direction);
   });
+});
+
+it.each([
+  ['ListRow', '@/components/ListRow/ListRow.styles', 'text'],
+  ['DayRow', '@/screens/plan/components/DayRow/DayRow.styles', 'title'],
+])('%s: a stacked text takes its own height only, so a single line stays in the middle of the row', (_name, file, part) => {
+  expect(at(file, 360, 1)[part].flexGrow).toBe(1);
+  expect(at(file, 320, 1)[part].flexGrow).toBe(0);
+  expect(at(file, 375, 1.5)[part].flexGrow).toBe(0);
 });
 
 const strip = '@/screens/today/components/WeekStrip/WeekStrip.styles';
