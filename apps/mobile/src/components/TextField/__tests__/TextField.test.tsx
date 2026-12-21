@@ -51,6 +51,16 @@ describe('TextField', () => {
     expect(announce).toHaveBeenCalledWith('Thời gian không hợp lệ');
   });
 
+  it('says the times in its hint and its error in words', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    const { rerender } = await render(<TextField label="Thời gian" hint="ví dụ 14500 thành 1:45:00" value="1" onChangeText={jest.fn()} />);
+    expect(screen.getByLabelText('Thời gian')).toHaveProp('accessibilityHint', 'ví dụ 14500 thành 1 giờ 45 phút');
+    await rerender(<TextField label="Thời gian" error="Từ 3:30" value="1" onChangeText={jest.fn()} />);
+    expect(screen.getByText('Từ 3:30')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Thời gian, Từ 3 phút 30 giây')).toBeOnTheScreen();
+    expect(announce).toHaveBeenLastCalledWith('Từ 3 phút 30 giây');
+  });
+
   it('caps typed text at 1.5x Dynamic Type like all text', async () => {
     await render(<TextField label="Thời gian" value="19:17" onChangeText={() => {}} />);
     expect(screen.getByLabelText('Thời gian')).toHaveProp('maxFontSizeMultiplier', 1.5);

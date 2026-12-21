@@ -1,6 +1,6 @@
 import { generatePlan, type PlanInput } from '@paceplan/core';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { AccessibilityInfo, Alert } from 'react-native';
 
 import { planData, runLog } from '@/data/testData';
 
@@ -14,6 +14,7 @@ const actions = { connect: jest.fn(async () => {}), later: jest.fn(), stop: jest
 let mockHealth: object;
 jest.mock('@/data/HealthSyncProvider', () => ({ useHealthSync: () => mockHealth }));
 const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
 
 const CONSENT =
   'PacePlan đọc các buổi chạy từ ngày đầu giáo án: quãng đường, thời gian, giờ bắt đầu, giờ kết thúc và nhịp tim trung bình. Dữ liệu được lưu trên máy chủ của PacePlan tại Sydney, Úc, chỉ để đối chiếu với giáo án. PacePlan không ghi gì vào Apple Health.';
@@ -107,6 +108,30 @@ describe('connected', () => {
     expect(actions.syncNow).toHaveBeenCalledTimes(1);
     await fireEvent.press(button('Đóng'));
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['its time', [run], ON, LAST_SYNC],
+    ['its time and where to turn access on', [], { ...ON, empty: true }, `${LAST_SYNC}. ${NO_RUNS}`],
+  ])('the end of a sync is announced once, with %s; an open screen says nothing by itself', async (_n, runs, after, said) => {
+    mockPlanData.data = planData({ active, runs });
+    const view = await render(<AppleHealthScreen />);
+    expect(announce).not.toHaveBeenCalled();
+    mockHealth = { ...ON, syncing: true };
+    await view.rerender(<AppleHealthScreen />);
+    expect(announce).not.toHaveBeenCalled();
+    mockHealth = after;
+    await view.rerender(<AppleHealthScreen />);
+    await view.rerender(<AppleHealthScreen />);
+    expect(announce.mock.calls).toEqual([[said]]);
+  });
+
+  it('a sync that fails announces only its error', async () => {
+    mockHealth = { ...ON, syncing: true };
+    const view = await render(<AppleHealthScreen />);
+    mockHealth = { ...ON, error: 'failed' };
+    await view.rerender(<AppleHealthScreen />);
+    expect(announce.mock.calls).toEqual([['Không đồng bộ được. Thử lại nhé.']]);
   });
 
   it('stopping asks first and says that the stored runs stay', async () => {
@@ -203,8 +228,10 @@ describe('connected', () => {
     const view = await render(<AppleHealthScreen />);
     expect(screen.getByText('Đang tải…')).toBeOnTheScreen();
     expect(screen.queryByText(NO_PLAN)).toBeNull();
+    expect(announce).not.toHaveBeenCalled();
     mockPlanData = { ...mockPlanData, status: 'error' };
     await view.rerender(<AppleHealthScreen />);
+    expect(announce.mock.calls).toEqual([['Không tải được dữ liệu. Kiểm tra mạng rồi thử lại.']]);
     expect(screen.queryByText(NO_PLAN)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: /Thử lại/ }));
     expect(mockPlanData.reload).toHaveBeenCalledTimes(1);

@@ -70,10 +70,10 @@ describe('PaceScreen', () => {
   });
 
   it('1:45 for an HM is an error near the time field, with no table (Review Focus 1)', async () => {
-    await calculate({ distance: 'HM', time: '1:45' });
+    await calculate({ distance: 'Half marathon', time: '1:45' });
     expect(screen.getByRole('button', { name: 'Tính' })).toBeDisabled();
     await pause();
-    expect(screen.getByLabelText(/^Thời gian, Thời gian phải từ 3:30 đến 6:00:00.*1:45:00/)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Thời gian, Thời gian phải từ 3 phút 30 giây đến 6 giờ\..*1 giờ 45 phút$/)).toBeOnTheScreen();
     expect(screen.queryByText('T')).toBeNull();
   });
 
@@ -119,12 +119,12 @@ describe('PaceScreen', () => {
   it('hides the result as soon as the form changes, so it never sits next to other inputs', async () => {
     await calculate({ distance: '5K', time: '19:17' });
     await pressCalculate();
-    await fireEvent.press(screen.getByRole('radio', { name: 'HM' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Half marathon' }));
     expect(screen.queryByText('52,0')).toBeNull();
   });
 
   it('formats the time while typing digits only: 14500 for an HM is 1:45:00', async () => {
-    await calculate({ distance: 'HM', time: '14500' });
+    await calculate({ distance: 'Half marathon', time: '14500' });
     expect(screen.getByDisplayValue('1:45:00')).toBeOnTheScreen();
     await pressCalculate();
     expect(screen.getByText('T')).toBeOnTheScreen();

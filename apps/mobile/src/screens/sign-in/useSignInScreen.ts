@@ -28,6 +28,7 @@ export function useSignInScreen() {
     if (running.current) return;
     running.current = true;
     setBusy(true);
+    AccessibilityInfo.announceForAccessibility(t('signIn.busy'));
     setError(null);
     const result = await flow();
     running.current = false;

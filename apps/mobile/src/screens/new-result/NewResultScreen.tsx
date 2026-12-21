@@ -35,7 +35,7 @@ export default function NewResultScreen() {
         </View>
         {proposal ? (
           <View style={styles.proposal} onLayout={onProposalLayout}>
-            <AppText variant="headline" accessibilityRole="header">
+            <AppText variant="headline" accessibilityRole="header" accessibilityLabel={proposal.spokenTitle}>
               {proposal.title}
             </AppText>
             {proposal.notes.map((note) => (

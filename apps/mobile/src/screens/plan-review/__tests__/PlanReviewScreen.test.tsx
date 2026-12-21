@@ -84,6 +84,7 @@ describe('PlanReviewScreen: what it shows', () => {
     const time = formatDuration(checkPlan(input).goal.suggestedTimeS as number);
     await render(<PlanReviewScreen />);
     expect(screen.getByText(`Mục tiêu khó đạt. Gợi ý: ${time}`)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Mục tiêu khó đạt\. Gợi ý: \d giờ( \d+ phút)?( \d+ giây)?$/)).toBeOnTheScreen();
   });
 
   it('an FM Basic plan shows its name', async () => {

@@ -18,7 +18,7 @@ appId: com.cuongnv.paceplan
 - tapOn: "Tính"
 - tapOn: "Tạo giáo án"
 - tapOn: "Tiếp tục với Google"
-- tapOn: "FM"
+- tapOn: "Marathon"
 - tapOn:
     text: "Thời gian mục tiêu.*"
     index: 1

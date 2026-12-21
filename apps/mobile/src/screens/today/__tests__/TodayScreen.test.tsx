@@ -1,7 +1,7 @@
 import { addDays, formatPace, generatePlan, pacesForVdot, type Plan, type PlanInput, type RunLog } from '@paceplan/core';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { reloadAsync, useUpdates } from 'expo-updates';
-import { AppState } from 'react-native';
+import { AccessibilityInfo, AppState } from 'react-native';
 
 import { sessionTitle } from '@/components';
 import { planData, runLog } from '@/data/testData';
@@ -146,12 +146,17 @@ describe('TodayScreen', () => {
   it('a downloaded new version shows a banner, and its button restarts the app into it (owner 2026-12-20)', async () => {
     const plan = load(hm);
     goTo(plan.weeks[0].sessions[0].date);
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    announce.mockClear();
     const view = await render(<TodayScreen />);
     expect(screen.queryByText('Có bản mới')).toBeNull();
+    expect(announce).not.toHaveBeenCalled(); // a quiet load
 
     jest.mocked(useUpdates).mockReturnValue({ isUpdatePending: true } as never);
     await view.rerender(<TodayScreen />);
     expect(screen.getByText('Có bản mới')).toBeOnTheScreen();
+    await view.rerender(<TodayScreen />);
+    expect(announce.mock.calls).toEqual([['Có bản mới']]);
     expect(reloadAsync).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Cập nhật' }));
     expect(reloadAsync).toHaveBeenCalledTimes(1);
@@ -275,6 +280,7 @@ describe('TodayScreen', () => {
       const day = screen.getByRole('button', { name: new RegExp(`${formatDate(date)}, .*, đã ghép với một buổi chạy, đã chạy 10 km$`) });
       expect(within(day).getByText('10')).toBeOnTheScreen(); // the number alone: " km" does not fit the column at large text
       expect(screen.getByText(/^Đã chạy 10\/\d+ km \(\d+%\)$/)).toBeOnTheScreen();
+      expect(screen.getByLabelText(/^Đã chạy 10 trên \d+ km \(\d+ phần trăm\)$/)).toBeOnTheScreen();
     });
 
     it('a day of the strip without a session opens too once it has a run', async () => {

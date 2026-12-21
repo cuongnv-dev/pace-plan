@@ -21,6 +21,11 @@ const show = (name: string) => {
 const EMAIL = 'Gửi email góp ý';
 
 beforeEach(() => jest.clearAllMocks());
+
+it('says a range in words', async () => {
+  await show('help');
+  expect(screen.getByLabelText(/thường 3 đến 5 phút/)).toHaveTextContent(/thường 3–5 phút/);
+});
 const { email } = CONTACT;
 afterEach(() => {
   CONTACT.email = email;

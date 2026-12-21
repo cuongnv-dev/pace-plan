@@ -78,6 +78,12 @@ describe('PlanScreen', () => {
     expect(mockSymbol.mock.calls.filter(([{ name }]) => name === 'flag.checkered')).toHaveLength(1);
   });
 
+  it('says the goal time in words', async () => {
+    load(hm);
+    await render(<PlanScreen />);
+    expect(screen.getByLabelText('Ngày đua 21/04/2027, Mục tiêu 1 giờ 45 phút')).toHaveTextContent('Ngày đua 21/04/2027 · Mục tiêu 1:45:00');
+  });
+
   it('a week with no session says so (D5d)', async () => {
     const plan = load({ ...fm, raceDate: addDays(fm.today, 154), currentKmPerWeek: 5, longestRunKm: 5, vdot: 70 });
     await render(<PlanScreen />);

@@ -44,6 +44,13 @@ describe('PersonalInfoScreen', () => {
     expect(saveButton()).toBeDisabled();
   });
 
+  it('the name and the birth year state their purpose, so iOS can fill them in (A89)', async () => {
+    await render(<PersonalInfoScreen />);
+    expect(screen.getByLabelText(NAME)).toHaveProp('textContentType', 'name');
+    expect(screen.getByLabelText('Năm sinh')).toHaveProp('textContentType', 'birthdateYear');
+    expect(screen.getByLabelText(WEIGHT)).not.toHaveProp('textContentType');
+  });
+
   it('emptying the name saves null and sends no other field, then reloads and goes back (A32)', async () => {
     await render(<PersonalInfoScreen />);
     await type(NAME, '');

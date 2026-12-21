@@ -22,7 +22,7 @@ appId: com.cuongnv.paceplan
 - tapOn: "Tiếp tục với Google"
 
 # Goal: half marathon, default race date
-- tapOn: "HM"
+- tapOn: "Half marathon"
 - tapOn:
     text: "Thời gian mục tiêu.*"
     index: 1

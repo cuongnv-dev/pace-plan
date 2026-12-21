@@ -24,5 +24,4 @@ export { StatValue, type StatValueProps } from './StatValue/StatValue';
 export { TextLink, type TextLinkProps } from './TextLink/TextLink';
 export { TextField, type TextFieldProps } from './TextField/TextField';
 export { ZoneBadge, type Zone } from './ZoneBadge/ZoneBadge';
-export { paceParts } from './ZoneTable/zoneTable.logic';
 export { ZoneTable, type ZoneTableProps } from './ZoneTable/ZoneTable';

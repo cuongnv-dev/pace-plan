@@ -25,7 +25,9 @@ export default function PlanScreen() {
         {summary ? (
           <View style={styles.summary}>
             <AppText variant="headline">{summary.name}</AppText>
-            <AppText tone="muted">{summary.race}</AppText>
+            <AppText tone="muted" accessibilityLabel={summary.spokenRace}>
+              {summary.race}
+            </AppText>
             <AppText tone="muted">{summary.volume}</AppText>
           </View>
         ) : null}

@@ -85,10 +85,11 @@ describe('NewResultScreen: the proposal', () => {
   it('a higher result proposes its VDOT with the new paces, and saves nothing yet', async () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     await calculate(T51_3);
-    expect(screen.getByRole('header', { name: 'VDOT 50,0 → 51,3' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'VDOT từ 50,0 lên 51,3' })).toBeOnTheScreen();
     expect(screen.getByText('VDOT của kết quả này: 51,3 (ước tính)')).toBeOnTheScreen();
     expect(screen.getByText(formatPace(pacesForVdot(51.3).T))).toBeOnTheScreen();
-    expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^VDOT 50,0 → 51,3\. /));
+    expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^VDOT từ 50,0 lên 51,3\. /));
+    expect(screen.getByRole('header', { name: 'VDOT từ 50,0 lên 51,3' })).toHaveTextContent('VDOT 50,0 → 51,3');
     // The last button stays in its place: a second tap on it must not land on another one (A37).
     expect(button('Tính')).toBeDisabled();
     expect(screen.getAllByRole('button').slice(-3)).toEqual([UPDATE, 'Giữ VDOT cũ', 'Tính'].map(button));
@@ -118,7 +119,7 @@ describe('NewResultScreen: the proposal', () => {
     current(80);
     mockParams = { date: day(-50) };
     await calculate(T51_3);
-    expect(screen.getByRole('header', { name: 'VDOT 50,0 → 51,3' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'VDOT từ 50,0 lên 51,3' })).toBeOnTheScreen();
     expect(screen.getByText(AGING)).toBeOnTheScreen();
     expect(announce).toHaveBeenLastCalledWith(expect.stringContaining(AGING));
   });
@@ -133,7 +134,7 @@ describe('NewResultScreen: the proposal', () => {
   it('scrolls to the proposal, its title in view', async () => {
     const scrollTo = jest.mocked(ScrollView.prototype.scrollTo);
     await calculate(T51_3);
-    await fireEvent(screen.getByRole('header', { name: 'VDOT 50,0 → 51,3' }), 'layout', { nativeEvent: { layout: { x: 0, y: 600, width: 300, height: 500 } } });
+    await fireEvent(screen.getByRole('header', { name: 'VDOT từ 50,0 lên 51,3' }), 'layout', { nativeEvent: { layout: { x: 0, y: 600, width: 300, height: 500 } } });
     expect(scrollTo).toHaveBeenCalledTimes(1);
     expect(scrollTo).toHaveBeenCalledWith({ y: 584, animated: false }); // a gap of space.md above the title
   });
@@ -199,7 +200,7 @@ describe('NewResultScreen: the form', () => {
     const date = day(-4);
     mockParams = { distance: 'HM', date };
     await render(<NewResultScreen />);
-    expect(screen.getByRole('radio', { name: 'HM' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Half marathon' })).toBeChecked();
     await type('1:30:00');
     await fireEvent.press(button('Tính'));
     await fireEvent.press(button(UPDATE));
@@ -395,7 +396,7 @@ describe('NewResultScreen: correcting the newest result', () => {
     await edit(wrong, good);
     expect(screen.getByRole('header', { name: 'Sửa kết quả' })).toBeOnTheScreen();
     await recalculate('19:47');
-    expect(screen.getByRole('header', { name: 'VDOT 38,0 → 50,4' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'VDOT từ 38,0 lên 50,4' })).toBeOnTheScreen();
     expect(screen.getByText(formatPace(pacesForVdot(50.4).T))).toBeOnTheScreen();
     expect(correct).not.toHaveBeenCalled();
     await fireEvent.press(button(SAVE));
@@ -415,7 +416,7 @@ describe('NewResultScreen: correcting the newest result', () => {
     mockPlanData = { ...mockPlanData, data: planData({ vdot: 45, vdotHistory: [entry(3, 45, 0), wrong, good] }) };
     await screen.rerender(<NewResultScreen />);
     await recalculate('20:06');
-    expect(screen.getByRole('header', { name: 'VDOT 38,0 → 50,0' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'VDOT từ 38,0 lên 50,0' })).toBeOnTheScreen();
   });
 
   it('offers no race day after the day the corrected VDOT applied', async () => {
@@ -432,7 +433,7 @@ describe('NewResultScreen: correcting the newest result', () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     await edit(wrong, good);
     await recalculate('20:06');
-    expect(screen.getByRole('header', { name: 'VDOT 38,0 → 50,0' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'VDOT từ 38,0 lên 50,0' })).toBeOnTheScreen();
     for (const text of [BACK, 'Kết quả gần bằng VDOT trước đó.', 'VDOT của kết quả này: 49,5 (ước tính)']) expect(screen.getByText(text)).toBeOnTheScreen();
     expect(announce).toHaveBeenLastCalledWith(expect.stringContaining(BACK));
     expect(screen.getByText(formatPace(pacesForVdot(50).T))).toBeOnTheScreen();
@@ -459,14 +460,14 @@ describe('NewResultScreen: correcting the newest result', () => {
   it('the only entry takes the corrected VDOT directly', async () => {
     await edit(good);
     await recalculate('21:48');
-    expect(screen.getByRole('header', { name: 'VDOT 50,0 → 45,0' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'VDOT từ 50,0 xuống 45,0' })).toBeOnTheScreen();
     await fireEvent.press(button(SAVE));
     expect(correct).toHaveBeenCalledWith(good, expect.objectContaining({ vdot: 45 }));
   });
 
   it.each<[string, Partial<NonNullable<VdotEntry['result']>>, string, string]>([
     ['a custom distance to half a metre', { distanceM: 10555.5, durationS: 3317, badConditions: true }, 'Khác', '55:17'],
-    ['a half marathon over an hour', { distanceM: 21097.5, durationS: 6944 }, 'HM', '1:55:44'],
+    ['a half marathon over an hour', { distanceM: 21097.5, durationS: 6944 }, 'Half marathon', '1:55:44'],
   ])('starts with the saved result, and gives the same VDOT unchanged: %s', async (_name, saved, distance, time) => {
     const date = day(-25);
     const only = entry(2, 38, 20, { ...saved, date });
@@ -514,7 +515,7 @@ describe('NewResultScreen: correcting the newest result', () => {
   it('a new result says nothing about the plan (B43)', async () => {
     mockPlanData.data = { ...(mockPlanData.data as PlanData), active: plan(50) };
     await calculate(T51_3);
-    expect(screen.getByRole('header', { name: 'VDOT 50,0 → 51,3' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'VDOT từ 50,0 lên 51,3' })).toBeOnTheScreen();
     expect(screen.queryByText(/Giáo án hiện tại/)).toBeNull();
   });
 

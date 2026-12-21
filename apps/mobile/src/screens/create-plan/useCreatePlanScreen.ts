@@ -50,8 +50,8 @@ export function useCreatePlanScreen() {
   };
 
   const goalOptions: ChipOption<'HM' | 'FM'>[] = [
-    { value: 'HM', label: 'HM' },
-    { value: 'FM', label: 'FM' },
+    { value: 'HM', label: 'HM', spoken: t('plan.hm') },
+    { value: 'FM', label: 'FM', spoken: t('pace.marathon') },
   ];
   const ready = planData.status === 'ready';
   const { data } = planData;

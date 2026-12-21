@@ -9,8 +9,10 @@ import { setConnection } from '@/data/healthConnection';
 import { HealthSyncProvider } from '@/data/HealthSyncProvider';
 import { PlanDataProvider } from '@/data/PlanDataProvider';
 import { toPlanRows } from '@/data/planRows.logic';
+import i18n from '@/i18n';
 import { formatDate } from '@/i18n/formatDate';
 import { fromIsoDate } from '@/i18n/isoDate';
+import { spokenText } from '@/i18n/spoken.logic';
 import PlanScreen from '@/screens/plan/PlanScreen';
 import RunScreen from '@/screens/run/RunScreen';
 import SessionScreen from '@/screens/session/SessionScreen';
@@ -168,10 +170,12 @@ const told = (): Told => {
   }
 
   const [weekLabel] = spoken('plan', /^Tuần \d+, Tuần này, /);
-  const week = /Đã chạy [^)]+ km( \(\d+%\))?/.exec(weekLabel)?.[0] ?? null;
-  for (const id of ['today', 'plan']) {
-    expect(on(id).queryAllByText(/^Đã chạy /).map((n) => n.props.children)).toEqual(week ? [week] : []);
-  }
+  const spokenWeek = /Đã chạy [^()]+ km( \(\d+ phần trăm\))?/.exec(weekLabel)?.[0] ?? null;
+  const shownWeek = (id: string): string[] => on(id).queryAllByText(/^Đã chạy /).map((n) => n.props.children);
+  const [week = null] = shownWeek('plan');
+  expect(shownWeek('today')).toEqual(shownWeek('plan'));
+  expect(shownWeek('plan').map((text) => spokenText(text, i18n.t))).toEqual(spokenWeek ? [spokenWeek] : []);
+  expect(spoken('today', /^Đã chạy /)).toEqual(spokenWeek ? [spokenWeek] : []);
 
   const ofDay = health.filter((r) => r.startMs >= fromIsoDate(day).getTime() && r.startMs < fromIsoDate(addDays(day, 1)).getTime());
   const tied = ofDay.filter(({ uuid, startMs }) => {

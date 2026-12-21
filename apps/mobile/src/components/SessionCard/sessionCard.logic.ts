@@ -5,6 +5,7 @@ import type { TFunction } from 'i18next';
 
 import { formatDate } from '@/i18n/formatDate';
 import { formatMinutes } from '@/i18n/formatMinutes';
+import { spokenText } from '@/i18n/spoken.logic';
 
 import type { Zone } from '../ZoneBadge/ZoneBadge';
 import type { SessionCardProps } from './SessionCard';
@@ -182,15 +183,10 @@ export const lineLabel = ({ zone, text }: SessionLine, t: TFunction): string => 
 /** The line as VoiceOver reads it: no "×", "4:47", "–" or "/km", which it reads badly. */
 export function spokenLine(line: SessionLine, t: TFunction): string {
   const { zone, name, rest, pace } = line;
-  const words = (text: string) =>
-    text
-      .replace('×', t('session.spokenTimes'))
-      .replace(/(\d+):(\d\d)/g, (_, min: string, sec: string) => t('zones.spokenPace', { min, sec: Number(sec) }));
-  const [from, to] = (pace ?? '').replace('/km', '').split('–').map(words);
   return [
     ...(name ? [zone, name] : []),
-    words(lineLabel(line, t)),
+    lineLabel(line, t).replace('×', t('session.spokenTimes')),
     ...(rest ? [rest] : []),
-    ...(pace ? [t('session.spokenPace', { pace: to ? t('zones.spokenRange', { from, to }) : from })] : []),
+    ...(pace ? [spokenText(pace, t)] : []),
   ].join(', ');
 }

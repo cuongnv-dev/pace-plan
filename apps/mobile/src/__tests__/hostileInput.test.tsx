@@ -5,7 +5,9 @@ import { supabase } from '@/auth/supabase';
 import { setPendingResult } from '@/data/pendingResult';
 import { clearPlanDraft, getPlanDraft, patchPlanDraft } from '@/data/planDraft';
 import { planData } from '@/data/testData';
+import i18n from '@/i18n';
 import { toIsoDate } from '@/i18n/isoDate';
+import { spokenText } from '@/i18n/spoken.logic';
 import CreatePlanScreen from '@/screens/create-plan/CreatePlanScreen';
 import NewResultScreen from '@/screens/new-result/NewResultScreen';
 import PaceScreen from '@/screens/pace/PaceScreen';
@@ -72,7 +74,8 @@ const type = async (label: string, text: string) => {
   await pause();
   noGarbage();
 };
-const choose = (group: string, option: string) => fireEvent.press(within(screen.getByLabelText(group)).getByRole('radio', { name: option }));
+const SPOKEN: Record<string, string> = { HM: 'Half marathon', FM: 'Marathon' }; // the chips are found by what VoiceOver says
+const choose = (group: string, option: string) => fireEvent.press(within(screen.getByLabelText(group)).getByRole('radio', { name: SPOKEN[option] ?? option }));
 const button = (name: string) => screen.getByRole('button', { name });
 const press = (name: string) => fireEvent.press(button(name));
 const pick = (testID: string, date: Date) => fireEvent(screen.getByTestId(testID), 'dateChange', { nativeEvent: { date: date.toISOString() } });
@@ -84,11 +87,12 @@ const noGarbage = () => {
   const bad = texts(screen.toJSON() as Node).filter((s) => /undefined|NaN|Infinity|\{\{|\[object/.test(s));
   expect(bad).toEqual([]);
 };
-/** The error a field shows, read from its label (what VoiceOver says) and found as text too; null when there is none. */
+/** The error a field shows; its label (what VoiceOver says) has the same in words. Null when there is none. */
 const errorOf = (label: string): string | null => {
   const spoken = String(field(label).props.accessibilityLabel);
   if (spoken === label) return null;
-  const text = spoken.slice(label.length + 2);
+  const said = spoken.slice(label.length + 2);
+  const [text] = texts(screen.toJSON() as Node).filter((s) => spokenText(s, i18n.t) === said);
   expect(screen.getByText(text)).toBeOnTheScreen();
   return text;
 };
@@ -504,7 +508,7 @@ describe('create-plan: the runner profile', () => {
   const open = async (goal: 'HM' | 'FM' = 'HM', days?: number) => {
     patchPlanDraft({ goal: goalOf(goal, days) });
     const view = await render(<RunnerProfileScreen />);
-    await choose('Bạn đã chạy đều được bao lâu?', '4–5 tuần');
+    await choose('Bạn đã chạy đều được bao lâu?', '4 đến 5 tuần');
     if (goal === 'FM') await choose('6 tuần qua bạn có tập chạy nhanh không (tempo, interval, biến tốc)?', 'Có');
     return view;
   };

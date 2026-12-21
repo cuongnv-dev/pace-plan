@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
 
+import { spokenText } from '@/i18n/spoken.logic';
+
 import { AppText } from '../AppText/AppText';
 import { ListRow } from '../ListRow/ListRow';
 import { Section } from '../Section/Section';
@@ -43,7 +45,7 @@ export function SessionCard({ title, date, km, time, tags, parts, onPress }: Ses
       <View
         accessible
         accessibilityRole={onPress ? 'button' : 'header'}
-        accessibilityLabel={[title, date, km, ...(time ? [time] : []), ...tags].join(', ')}
+        accessibilityLabel={spokenText([title, date, km, ...(time ? [time] : []), ...tags].join(', '), t)}
         style={styles.header}
       >
         <View style={styles.headerText}>

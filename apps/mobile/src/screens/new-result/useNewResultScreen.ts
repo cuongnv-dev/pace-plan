@@ -15,6 +15,7 @@ import { addTried, clearTried, getTried } from '@/data/triedResults';
 import { correctVdot, removeVdot, saveVdot, type EnteredResult } from '@/data/vdotApi';
 import { useSave } from '@/hooks/useSave';
 import { fromIsoDate, toIsoDate } from '@/i18n/isoDate';
+import { spokenText } from '@/i18n/spoken.logic';
 import { track } from '@/monitoring/analytics';
 
 import { initialValues, proposalView } from './newResult.logic';
@@ -92,7 +93,7 @@ export function useNewResultScreen() {
     clearError(); // of a save the form was edited during
     // Tell VoiceOver what happened.
     const { title, notes } = proposalView(update, shown, t);
-    AccessibilityInfo.announceForAccessibility([`${title}.`, ...notes, ...(warning ? [t(`warnings.${warning}`)] : [])].join(' '));
+    AccessibilityInfo.announceForAccessibility(spokenText([`${title}.`, ...notes, ...(warning ? [t(`warnings.${warning}`)] : [])].join(' '), t));
   };
 
   const onUpdate = async () => {
@@ -115,6 +116,7 @@ export function useNewResultScreen() {
     router.dismissTo('/pace');
   };
 
+  const view = proposal && proposalView(proposal.update, proposal.shown, t);
   return {
     status: status === 'ready' ? null : status,
     onRetry: reload,
@@ -128,8 +130,9 @@ export function useNewResultScreen() {
     },
     canCalculate: valid && !saving && !proposal,
     onCalculate,
-    proposal: proposal && {
-      ...proposalView(proposal.update, proposal.shown, t),
+    proposal: proposal && view && {
+      ...view,
+      spokenTitle: spokenText(view.title, t),
       warning: proposal.warning && t(`warnings.${proposal.warning}`),
       paces: pacesForVdot(proposal.update.kind === 'keep' ? (proposal.shown.back ?? proposal.shown.result) : proposal.update.vdot),
     },

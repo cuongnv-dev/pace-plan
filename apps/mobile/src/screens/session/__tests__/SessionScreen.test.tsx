@@ -2,6 +2,7 @@ import { formatPace, generatePlan, pacesForVdot, type Plan, type PlanInput, type
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { ScrollView } from 'react-native';
 
+import { isStrides } from '@/components';
 import { linkRuns } from '@/data/runsApi';
 import { planData, runLog } from '@/data/testData';
 import { formatDate } from '@/i18n/formatDate';
@@ -84,13 +85,22 @@ describe('SessionScreen', () => {
     mockDate = session.date;
     await render(<SessionScreen />);
     const toggle = () => screen.getByRole('button', { name: 'Lời khuyên cho bài này' });
-    expect(toggle()).toBeCollapsed();
+    expect(toggle()).toHaveAccessibilityValue({ text: 'đang đóng' });
     expect(screen.queryByText(/Nặng nhưng vẫn kiểm soát được/)).toBeNull();
     await fireEvent.press(toggle());
-    expect(toggle()).toBeExpanded();
+    expect(toggle()).toHaveAccessibilityValue({ text: 'đang mở' });
     expect(screen.getByText(/Nặng nhưng vẫn kiểm soát được/)).toBeOnTheScreen();
     await fireEvent.press(toggle());
     expect(screen.queryByText(/Nặng nhưng vẫn kiểm soát được/)).toBeNull();
+  });
+
+  it('says the seconds of the strides advice as a range in words', async () => {
+    const session = load().weeks.flatMap((w) => w.sessions).find((s) => s.steps.some(isStrides));
+    if (!session) throw new Error('no strides');
+    mockDate = session.date;
+    await render(<SessionScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Lời khuyên cho bài này' }));
+    expect(screen.getByLabelText('Strides. Nhanh, nhẹ và thả lỏng, 10 đến 20 giây mỗi lần.')).toHaveTextContent(/10–20 giây/);
   });
 
   it('scrolls to the advice when it opens, and only then', async () => {

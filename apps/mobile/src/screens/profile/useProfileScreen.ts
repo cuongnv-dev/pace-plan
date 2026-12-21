@@ -6,7 +6,9 @@ import { signOut } from '@/auth/auth';
 import { PAGES, type PageName } from '@/content/pages';
 import { useHealthSync } from '@/data/HealthSyncProvider';
 import { usePlanData } from '@/data/PlanDataProvider';
+import { useAnnounce } from '@/hooks/useAnnounce';
 import { useListKey } from '@/hooks/useListKey';
+import { spokenText } from '@/i18n/spoken.logic';
 
 import { goalView, personalLines } from './profile.logic';
 
@@ -21,6 +23,9 @@ export function useProfileScreen() {
   const pageLinks = (names: PageName[]) => names.map((name) => ({ label: PAGES[name].title, onPress: () => router.navigate(`/page/${name}`) }));
   const toCreatePlan = () => router.navigate('/create-plan');
 
+  useAnnounce(status === 'error' ? t('status.error') : null);
+  const goal = goalView(data?.active ?? null, t);
+
   const personalCard = () => {
     const lines = personalLines(data?.profile ?? null, t);
     if (!lines.length) return { label: t('profileTab.addPersonal') };
@@ -32,7 +37,7 @@ export function useProfileScreen() {
     status: status === 'ready' ? null : status,
     onRetry: reload,
     personal: { ...personalCard(), onPress: () => router.navigate('/personal-info') },
-    goal: goalView(data?.active ?? null, t),
+    goal: { ...goal, accessibilityLabel: spokenText([goal.label, goal.detail].filter(Boolean).join(', '), t) },
     onNewPlan: () => {
       if (!data?.active) return toCreatePlan();
       Alert.alert(t('profileTab.newPlan'), t('profileTab.newPlanNote'), [

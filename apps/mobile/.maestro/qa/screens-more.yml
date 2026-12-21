@@ -99,7 +99,7 @@ appId: com.cuongnv.paceplan
     centerElement: true
 - tapOn: "Tạo giáo án mới.*"
 - tapOn: "Tiếp tục"
-- tapOn: "FM"
+- tapOn: "Marathon"
 - tapOn:
     text: "Thời gian mục tiêu.*"
     index: 1

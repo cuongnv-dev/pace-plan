@@ -3,6 +3,7 @@ import type { TFunction } from 'i18next';
 
 import { barZone, sessionKmText, sessionTitle, type Zone } from '@/components';
 import { formatDate, formatDayMonth } from '@/i18n/formatDate';
+import { spokenText } from '@/i18n/spoken.logic';
 
 /** `session` null = rest day; its `zone` null = race. `outside`: the first or last week's days before the plan starts or after the race.
  *  `run`: the km of all runs of the day; `runKm`: its number alone. `tied`: the session has its run. `opens`: the day has a detail to open. */
@@ -114,7 +115,7 @@ export const spokenWeek = (week: SpokenWeek, t: TFunction): string =>
     ...(week.isCurrent ? [t('plan.thisWeek')] : []),
     t('zones.spokenRange', { from: formatDate(week.days[0].date), to: formatDate(week.days[week.days.length - 1].date) }),
     week.total,
-    ...(week.done ? [week.done] : []),
+    ...(week.done ? [spokenText(week.done, t)] : []),
     ...week.tags,
   ].join(', ');
 

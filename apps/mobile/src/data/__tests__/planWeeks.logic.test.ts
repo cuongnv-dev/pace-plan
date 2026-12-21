@@ -107,7 +107,7 @@ describe('what was run', () => {
     const view = shown([matched(first.date, 8200), run(second.date, 10060), run(restDay, 6000, { freeRun: true }), run(addDays(week.start, -1), 5000)]);
     const done = `Đã chạy 24,3/${planned} km (${Math.round((24.26 / sessionsKm(week)) * 100)}%)`;
     expect(view).toMatchObject({ total: `Tổng: ${planned} km`, done });
-    expect(view.label).toContain(`Tổng: ${planned} km, ${done}`);
+    expect(view.label).toContain(`Tổng: ${planned} km, Đã chạy 24,3 trên ${planned} km (${Math.round((24.26 / sessionsKm(week)) * 100)} phần trăm)`);
   });
 
   it('more than planned is shown as it is', () => {

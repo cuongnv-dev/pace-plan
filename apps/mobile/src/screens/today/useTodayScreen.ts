@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { sessionCard } from '@/components';
 import { useHealthSync } from '@/data/HealthSyncProvider';
 import { usePlanData } from '@/data/PlanDataProvider';
+import { useAnnounce } from '@/hooks/useAnnounce';
 import { useAppUpdate } from '@/hooks/useAppUpdate';
 import { useListKey } from '@/hooks/useListKey';
 import { planWeeks } from '@/data/planWeeks.logic';
@@ -25,6 +26,8 @@ export function useTodayScreen() {
   const onUpdate = useAppUpdate();
   const active = data?.active ?? null;
   const view = todayView(active?.plan ?? null, today);
+
+  useAnnounce(onUpdate && status === 'ready' ? t('today.update') : null);
 
   const openHealth = () => router.navigate('/apple-health');
   const openDay = (date: IsoDate) => router.navigate(`/session/${date}`); // not push: a double tap must not open it twice

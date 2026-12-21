@@ -11,6 +11,7 @@ import { planSummary } from '@/data/planSummary.logic';
 import { planWeeks } from '@/data/planWeeks.logic';
 import { useListKey } from '@/hooks/useListKey';
 import { useToday } from '@/hooks/useToday';
+import { spokenText } from '@/i18n/spoken.logic';
 
 /** Plan: the active plan by week, opened at the current week. */
 export function usePlanScreen() {
@@ -25,13 +26,14 @@ export function usePlanScreen() {
   // The list and the week already scrolled to: a new plan or a reload mounts a new list, and a new week can begin while it is open.
   const scrolled = useRef<{ list: ScrollViewInstance; week: number }>(null);
   const active = data?.active ?? null;
+  const summary = active && planSummary(active, t);
   const weeks = data && active ? planWeeks(active.plan, today, t, { runs: data.runs, sessionIds: active.sessionIds, pastRaces: data.pastRaces }) : [];
 
   return {
     status: status === 'ready' ? null : status,
     onRetry: reload,
     listKey: `${active?.id}-${listKey}`, // a new plan gets a new list too, back at the top
-    summary: active && planSummary(active, t),
+    summary: summary && { ...summary, spokenRace: spokenText(summary.race, t) },
     weeks,
     scrollRef,
     insets,

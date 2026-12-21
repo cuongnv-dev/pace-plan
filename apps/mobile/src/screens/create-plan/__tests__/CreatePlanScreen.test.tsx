@@ -53,7 +53,7 @@ describe('CreatePlanScreen', () => {
   it('shows the goal form with HM chosen and no VDOT notice', async () => {
     await render(<CreatePlanScreen />);
     expect(screen.getByRole('header', { name: 'Tạo giáo án' })).toBeOnTheScreen();
-    expect(screen.getByRole('radio', { name: 'HM' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Half marathon' })).toBeChecked();
     expect(screen.queryByText('Về Pace')).toBeNull();
   });
 
@@ -76,11 +76,11 @@ describe('CreatePlanScreen', () => {
 
   it('430 for a marathon asks for the hours after a pause, "Tiếp tục" stays disabled (Review Focus 1)', async () => {
     await render(<CreatePlanScreen />);
-    await fireEvent.press(screen.getByRole('radio', { name: 'FM' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Marathon' }));
     await typeTime('430');
     expect(screen.getByLabelText('Thời gian mục tiêu')).toBeOnTheScreen(); // no error while typing
     await pause();
-    expect(screen.getByLabelText('Thời gian mục tiêu, Thời gian mục tiêu phải từ 2:01:16 đến 6:00:00, ví dụ 43000 thành 4:30:00')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Thời gian mục tiêu, Thời gian mục tiêu phải từ 2 giờ 1 phút 16 giây đến 6 giờ, ví dụ 43000 thành 4 giờ 30 phút')).toBeOnTheScreen();
     expect(nextButton()).toBeDisabled();
   });
 
@@ -91,7 +91,7 @@ describe('CreatePlanScreen', () => {
     ['HM', '61500', 'Thời gian mục tiêu phải từ 57:52 đến 6:00:00, ví dụ 14500 thành 1:45:00'],
   ])('%s, %s typed: the error names the mistake, with an example of that race (A18)', async (goal, digits, error) => {
     await render(<CreatePlanScreen />);
-    await fireEvent.press(screen.getByRole('radio', { name: goal }));
+    await fireEvent.press(screen.getByRole('radio', { name: goal === 'HM' ? 'Half marathon' : 'Marathon' }));
     await typeTime(digits);
     await pause();
     expect(screen.getByText(error.replace(/^\d+, /, ''))).toBeOnTheScreen();
@@ -130,12 +130,12 @@ describe('CreatePlanScreen', () => {
 
   it('comes back with what was typed', async () => {
     const first = await render(<CreatePlanScreen />);
-    await fireEvent.press(screen.getByRole('radio', { name: 'FM' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Marathon' }));
     await typeTime('34500');
     await next();
     await first.unmount();
     await render(<CreatePlanScreen />);
-    expect(screen.getByRole('radio', { name: 'FM' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Marathon' })).toBeChecked();
     expect(screen.getByDisplayValue('3:45:00')).toBeOnTheScreen();
   });
 

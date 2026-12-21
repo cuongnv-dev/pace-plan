@@ -13,6 +13,7 @@ import { NO_PROFILE } from '@/data/profile.logic';
 import { useFormState } from '@/hooks/useFormState';
 import { formatMinutes } from '@/i18n/formatMinutes';
 import { toIsoDate } from '@/i18n/isoDate';
+import { spokenText } from '@/i18n/spoken.logic';
 
 import { readProfile, type ProfileBlock, type ProfileErrors } from './runnerProfile.logic';
 
@@ -154,7 +155,7 @@ export function useRunnerProfileScreen() {
     yesNo,
     fastWorkouts: toYesNo(values.fastWorkouts),
     onFastChange: (v: YesNo) => edit({ fastWorkouts: v === 'yes' }),
-    consistentOptions: CONSISTENT.map(([value, key]) => ({ value: value as ConsistentWeeks, label: t(key) })),
+    consistentOptions: CONSISTENT.map(([value, key]) => ({ value: value as ConsistentWeeks, label: t(key), spoken: spokenText(t(key), t) })),
     consistentWeeks: values.consistentWeeks,
     onConsistentChange: (consistentWeeks: ConsistentWeeks) => edit({ consistentWeeks }),
   };

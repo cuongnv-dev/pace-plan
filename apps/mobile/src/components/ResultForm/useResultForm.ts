@@ -30,7 +30,7 @@ export function useResultForm({ onEdit, initial, maxDate }: { onEdit?: () => voi
   const errors: FormErrors = read.ok ? {} : read.errors;
 
   const distanceOptions: ChipOption<DistanceChoice>[] = [
-    ...RACES.map((race) => ({ value: race, label: race })),
+    ...RACES.map((race) => ({ value: race, label: race, ...(race === 'HM' && { spoken: t('plan.hm') }), ...(race === 'FM' && { spoken: t('pace.marathon') }) })),
     { value: 'custom', label: t('form.custom') },
   ];
   const kmRange = resultKmRange();

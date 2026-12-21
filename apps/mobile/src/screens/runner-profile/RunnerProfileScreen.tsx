@@ -43,7 +43,9 @@ export default function RunnerProfileScreen() {
           value={form.consistentWeeks}
           onChange={form.onConsistentChange}
         />
-        <AppText variant="headline">{t('profile.optional')}</AppText>
+        <AppText variant="headline" accessibilityRole="header">
+          {t('profile.optional')}
+        </AppText>
         <PersonalFields form={personalForm} />
       </FormScrollView>
       <ActionBar>

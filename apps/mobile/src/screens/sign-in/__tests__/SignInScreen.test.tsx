@@ -70,7 +70,7 @@ describe('SignInScreen', () => {
     await render(<SignInScreen />);
     await pressGoogle();
     expect(screen.queryByText(/Không/)).toBeNull();
-    expect(announce).not.toHaveBeenCalled();
+    expect(announce.mock.calls).toEqual([['Đang đăng nhập…']]); // and nothing after it
     expect(mockRouter.back).not.toHaveBeenCalled();
   });
 
@@ -80,7 +80,7 @@ describe('SignInScreen', () => {
     await render(<SignInScreen />);
     await pressGoogle();
     expect(screen.getByText('Không đăng nhập được. Thử lại nhé.')).toBeOnTheScreen();
-    expect(announce).toHaveBeenCalledWith('Không đăng nhập được. Thử lại nhé.');
+    expect(announce.mock.calls).toEqual([['Đang đăng nhập…'], ['Không đăng nhập được. Thử lại nhé.']]);
   });
 
   it('lets the runner try again after sign-in fails', async () => {

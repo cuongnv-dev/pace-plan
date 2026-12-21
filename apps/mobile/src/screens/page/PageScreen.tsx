@@ -3,6 +3,8 @@ import { FlatList, View } from 'react-native';
 
 import { ActionBar, AppText, Button, FieldError, ListRow, ScreenHeader, Section } from '@/components';
 
+import { spokenText } from '@/i18n/spoken.logic';
+
 import { styles } from './PageScreen.styles';
 import { usePageScreen } from './usePageScreen';
 
@@ -24,7 +26,7 @@ export default function PageScreen() {
                 {item.heading}
               </AppText>
             ) : null}
-            <AppText>{item.body}</AppText>
+            <AppText accessibilityLabel={spokenText(item.body, t)}>{item.body}</AppText>
           </View>
         )}
         ListFooterComponent={

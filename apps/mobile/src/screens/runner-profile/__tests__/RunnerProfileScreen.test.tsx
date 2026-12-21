@@ -30,7 +30,7 @@ const pause = () => act(() => jest.advanceTimersByTime(1000)); // the typing pau
 async function fillHm() {
   await fireEvent.changeText(screen.getByLabelText(KM), '40');
   await fireEvent.changeText(screen.getByLabelText(LONGEST_KM), '15');
-  await choose(CONSISTENT, '4–5 tuần');
+  await choose(CONSISTENT, '4 đến 5 tuần');
 }
 
 beforeEach(() => {
@@ -44,6 +44,12 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe('RunnerProfileScreen', () => {
+  it('the optional part has a heading (A88)', async () => {
+    patchPlanDraft({ goal: goal('HM') });
+    await render(<RunnerProfileScreen />);
+    expect(screen.getByRole('header', { name: 'Thông tin thêm (không bắt buộc)' })).toBeOnTheScreen();
+  });
+
   it('asks the fast-workout question for FM only', async () => {
     patchPlanDraft({ goal: goal('HM') });
     const hm = await render(<RunnerProfileScreen />);
@@ -125,7 +131,7 @@ describe('RunnerProfileScreen', () => {
     await fireEvent.changeText(screen.getByLabelText(KM), '40');
     await fireEvent.changeText(screen.getByLabelText(LONGEST_KM), '15');
     expect(nextButton()).toBeDisabled();
-    await choose(CONSISTENT, '4–5 tuần');
+    await choose(CONSISTENT, '4 đến 5 tuần');
     expect(nextButton()).toBeEnabled();
   });
 
@@ -239,7 +245,7 @@ describe('RunnerProfileScreen', () => {
     expect(screen.getByDisplayValue('40')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('15')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Lan')).toBeOnTheScreen();
-    expect(within(screen.getByLabelText(CONSISTENT)).getByRole('radio', { name: '4–5 tuần' })).toBeChecked();
+    expect(within(screen.getByLabelText(CONSISTENT)).getByRole('radio', { name: '4 đến 5 tuần' })).toBeChecked();
     expect(within(screen.getByLabelText('Giới tính')).getByRole('radio', { name: 'Nữ' })).toBeChecked();
   });
 

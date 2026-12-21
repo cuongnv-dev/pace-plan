@@ -1,10 +1,12 @@
 import { planDays } from '@paceplan/core';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
 
 import { useHealthSync } from '@/data/HealthSyncProvider';
 import { usePlanData } from '@/data/PlanDataProvider';
+import { useAnnounce } from '@/hooks/useAnnounce';
 import { formatDate } from '@/i18n/formatDate';
 import { useToday } from '@/hooks/useToday';
 import { toIsoDate, toTime } from '@/i18n/isoDate';
@@ -16,6 +18,8 @@ export function useAppleHealthScreen() {
   const { status, data, reload } = usePlanData();
   const { connection, syncing, error, syncedAt, empty, connect, later, stop, syncNow } = useHealthSync();
   const today = useToday();
+  const [synced, setSynced] = useState(false); // a sync ran while this screen was open
+  if (syncing && !synced) setSynced(true);
   const hasPlan = !!data?.active;
   // Opened from a link there is nothing to go back to.
   const onClose = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
@@ -37,13 +41,17 @@ export function useAppleHealthScreen() {
     return empty ? t('appleHealth.empty') : null;
   };
 
+  const texts = { lastSync: lastSync(), hint: hint() };
+  const connected = connection === 'on'; // the texts below are only on the screen then
+  useAnnounce(connected && synced && !syncing && !error ? [texts.lastSync, texts.hint].filter(Boolean).join('. ') : null);
+  useAnnounce(connected && status === 'error' ? t('status.error') : null);
+
   return {
-    connected: connection === 'on',
+    connected,
     planStatus: status === 'ready' ? null : status,
     onRetry: reload,
-    lastSync: lastSync(),
-    hint: hint(),
-    error: error && t(error === 'network' ? 'errors.saveNetwork' : connection === 'on' ? 'appleHealth.syncFailed' : 'appleHealth.connectFailed'),
+    ...texts,
+    error: error && t(error === 'network' ? 'errors.saveNetwork' : connected ? 'appleHealth.syncFailed' : 'appleHealth.connectFailed'),
     syncing,
     onConnect: connect,
     onLater: () => {

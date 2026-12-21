@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
 
 import { AppText, Section } from '@/components';
+import { spokenText } from '@/i18n/spoken.logic';
 
 import { styles } from './AdviceNote.styles';
 
@@ -18,7 +19,7 @@ export function AdviceNote({ items, open, onToggle }: AdviceNoteProps) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('session.advice.title')}
-        accessibilityState={{ expanded: open }}
+        accessibilityValue={{ text: t(open ? 'session.advice.open' : 'session.advice.closed') }} // not accessibilityState: iOS says only "expanded", in the phone's language
         onPress={onToggle}
         style={({ pressed }) => styles.toggle(pressed)}
       >
@@ -29,7 +30,7 @@ export function AdviceNote({ items, open, onToggle }: AdviceNoteProps) {
       </Pressable>
       {open
         ? items.map(({ name, text }) => (
-            <View key={name} accessible style={styles.item}>
+            <View key={name} accessible accessibilityLabel={spokenText(`${name}. ${text}`, t)} style={styles.item}>
               <AppText variant="caption" tone="muted">
                 {name}
               </AppText>

@@ -24,7 +24,7 @@ const card: SessionCardProps = {
 describe('SessionCard', () => {
   it('reads the heading as one phrase', async () => {
     await render(<SessionCard {...card} />);
-    expect(screen.getByRole('header', { name: 'Repetition (R), Thứ Hai 4 tháng 1, 8 km, Khoảng 45 phút – 55 phút, Có thể bỏ qua' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Repetition (R), Thứ Hai 4 tháng 1, 8 km, Khoảng 45 phút đến 55 phút, Có thể bỏ qua' })).toBeOnTheScreen();
   });
 
   it('keeps a number and its unit on one line', async () => {

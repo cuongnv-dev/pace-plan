@@ -191,10 +191,11 @@ const vi = {
     repeat: 'Chạy tổng cộng {{times}} lượt',
     spokenRepeat: 'Chạy tổng cộng {{times}} lượt, mỗi lượt gồm {{lines}} dòng tiếp theo',
     spokenTimes: 'lần',
-    spokenPace: '{{pace}} mỗi km',
     // Daniels' Running Formula in our own words; the page of each text is beside it.
     advice: {
       title: 'Lời khuyên cho bài này',
+      closed: 'đang đóng',
+      open: 'đang mở',
       easy: { name: 'Easy', text: 'Chạy ở mức vẫn nói chuyện được. Giữ dáng chạy tốt, nhất là khi chạy rất chậm. Quá mệt hoặc thấy sải chân không ổn thì thà nghỉ còn hơn cố.' }, // p. 84–85
       long: { name: 'Chạy dài', text: 'Giữ tốc độ Easy. Hôm nào không khỏe hoặc điều kiện xấu, cứ chạy ngắn lại.' }, // p. 85
       M: { name: 'Marathon', text: 'Làm quen với tốc độ marathon và tập uống nước khi đang chạy.' }, // p. 88
@@ -397,9 +398,10 @@ const vi = {
     resultAging: 'Kết quả đã hơn 6 tuần nên pace có thể không còn đúng.',
     resultStale: 'Kết quả đã hơn 12 tuần. Nên nhập một kết quả mới hơn.',
   },
+  // What VoiceOver says in place of a sign (spokenText).
+  spoken: { up: 'từ {{from}} lên {{to}}', down: 'từ {{from}} xuống {{to}}', to: 'đến', of: 'trên', percent: 'phần trăm', perKm: 'mỗi km' },
   zones: {
-    spoken: '{{zone}}, {{name}}, {{pace}} mỗi km, {{speed}} km/h. {{purpose}}',
-    spokenPace: '{{min}} phút {{sec}} giây',
+    spoken: '{{zone}}, {{name}}, {{pace}}, {{speed}} km/h. {{purpose}}',
     spokenRange: '{{from}} đến {{to}}',
     detail: '{{speed}} km/h · {{purpose}}',
     E: { name: 'Easy', purpose: 'Chạy nhẹ, xây nền aerobic và hồi phục.' },
