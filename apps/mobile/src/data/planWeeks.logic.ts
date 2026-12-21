@@ -34,6 +34,10 @@ export type PlanWeekView = {
 export const sessionOn = (plan: Plan, date: string) =>
   plan.weeks.flatMap((week) => week.sessions.map((session) => ({ session, week }))).find(({ session }) => session.date === date) ?? null;
 
+/** The runner picked the run for a session of a plan that is archived now: it stays there (spec 7.2). */
+export const ofEarlierPlan = (run: RunLog, sessionIds: Record<IsoDate, number>) =>
+  run.sessionId !== null && !Object.values(sessionIds).includes(run.sessionId);
+
 /** A week with only the race says so: the race is not in the week km. */
 const weekTotal = (sessions: Session[], t: TFunction) =>
   !sessions.length

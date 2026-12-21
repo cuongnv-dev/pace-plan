@@ -46,6 +46,7 @@ public class HealthRunsModule: Module {
       runs.append(HealthRun(
         uuid: workout.uuid.uuidString,
         startMs: workout.startDate.timeIntervalSince1970 * 1000,
+        endMs: workout.endDate.timeIntervalSince1970 * 1000,
         durationS: workout.duration,
         distanceM: distance?.doubleValue(for: .meter()),
         avgHr: await averageHeartRate(of: workout)
@@ -89,6 +90,7 @@ public class HealthRunsModule: Module {
 struct HealthRun: Record {
   @Field var uuid: String = ""
   @Field var startMs: Double = 0
+  @Field var endMs: Double = 0
   @Field var durationS: Double = 0
   @Field var distanceM: Double? = nil
   @Field var avgHr: Double? = nil

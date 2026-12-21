@@ -170,6 +170,18 @@ describe('TodayScreen', () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith('/create-plan');
   });
 
+  it('a finished plan with Apple Health connected says why new runs do not come (B25)', async () => {
+    mockHealth.connection = 'on';
+    load(hm);
+    goTo(hm.raceDate);
+    const view = await render(<TodayScreen />);
+    expect(screen.queryByText(/Giáo án đã kết thúc/)).toBeNull(); // the race itself is synced
+    await view.unmount();
+    goTo(addDays(hm.raceDate, 1));
+    await render(<TodayScreen />);
+    expect(screen.getByText('Giáo án đã kết thúc. Buổi chạy mới sẽ được đồng bộ khi bạn tạo giáo án mới.')).toBeOnTheScreen();
+  });
+
   describe('the offer to connect Apple Health', () => {
     const offer = () => screen.queryByRole('button', { name: /Kết nối Apple Health/ });
 

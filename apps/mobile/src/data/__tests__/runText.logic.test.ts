@@ -19,9 +19,10 @@ describe('runText', () => {
   });
 
   it.each([
-    [21137, 6330, '21,1 km · 1 giờ 46 phút'],
-    [9970, 3600, '10 km · 1 giờ'],
-  ])('%i m in %i s: one decimal at most', (distanceM, durationS, title) => {
+    [21137, 6330, '21,14 km · 1 giờ 45 phút 30 giây'],
+    [9970, 3600, '9,97 km · 1 giờ'],
+    [10000, 3582, '10 km · 59 phút 42 giây'], // not "1 giờ" (B23)
+  ])('%i m in %i s: two decimals and the seconds, as the Run screen says it', (distanceM, durationS, title) => {
     expect(runText(runLog({ distanceM, durationS }), i18n.t).title).toBe(title);
   });
 });

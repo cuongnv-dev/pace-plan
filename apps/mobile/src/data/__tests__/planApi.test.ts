@@ -202,7 +202,7 @@ describe('loadPlanData', () => {
     });
     const sessions = fakeQuery({ data: rows.p_sessions.map((r, i) => ({ ...r, id: 100 + i })) });
     const runRows = fakeQuery({
-      data: [{ health_uuid: 'a', started_at: '2026-12-15T07:00:00+00:00', run_date: rows.p_sessions[0].session_date, distance_m: 8000, duration_s: 2700, avg_hr: 150, session_id: null, free_run: false }],
+      data: [{ health_uuid: 'a', started_at: '2026-12-15T07:00:00+00:00', run_date: rows.p_sessions[0].session_date, distance_m: 8000, duration_s: 2700, ended_at: null, avg_hr: 150, session_id: null, free_run: false }],
     });
     const profiles = fakeQuery({ data: profileRow });
     db.from.mockImplementation(((t: string) => ({ vdot_history: vdots, plans, planned_sessions: sessions, run_logs: runRows, profiles })[t]) as never);

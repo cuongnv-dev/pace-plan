@@ -223,6 +223,7 @@ Runs come from sync only; there is no manual log (owner 2026-12-17). Kept as inp
 - Free runs on days without a session are allowed. They count toward weekly km but not toward adherence.
 - A run that differs from the planned session still counts for that session.
 - Two workouts of one run (a watch app and Strava, both writing to Apple Health) count once: they are the same run when they overlap by more than half of the shorter one, each from its start to its end, pauses included (start + duration when the end is not known). A stored run stays; among new ones, keep the one with a heart rate, then the longer one. [CHOSEN, owner 2026-12-19]
+- A run picked for a session of an earlier plan stays with that plan (7.2): its own screen says so and opens no session, and no session of the new plan lists it. Its km count in the week.
 - One run on a session's day belongs to that session by itself, on race day too. Several runs: none is tied until the runner picks one in the session detail. A tap on the tied run releases it, and it is not tied again by itself. A run that gives its session to another pick is not released: left alone on that day, it is tied by itself again. A run that an app deletes and writes again keeps the runner's answer. One run per session. The app does not ask. [CHOSEN, owner 2026-12-20]
 - The automatic tie is worked out when the data loads and is not stored, so a second run that day opens the choice again. Only the runner's own picks are in the database.
 - A run deleted in Apple Health is deleted in PacePlan when Apple Health reports the deletion. Only runs from the active plan's first day on: an older one stays stored (owner 2026-12-20). A run that is only missing is never deleted: it could be a refused permission or a new phone. [CHOSEN, owner 2026-12-19]
@@ -285,11 +286,14 @@ Computed over the last 3 weeks (week 0 excluded). [CHOSEN unless noted] Completi
 ## 8. Run data sources
 
 - **M1:** none.
-- **M2: Apple HealthKit.** It reads running workouts: distance, duration, start time, average HR. Garmin, COROS and Apple Watch all sync to Apple Health. No km splits (backlog).
+- **M2: Apple HealthKit.** It reads running workouts: distance, duration, start and end time, average HR. Garmin, COROS and Apple Watch all sync to Apple Health. No km splits (backlog).
   - Matching: the only run of a session's day is tied to it; with several the runner picks one (7.6). Other runs are free runs.
   - First connection in the middle of a plan: read runs from the plan's first day (owner 2026-12-19).
   - When: when the app opens, when it returns to the front, and with a button. No background sync (owner 2026-12-19).
-  - "Đồng bộ ngay" reads everything again from the plan's first day; automatic syncs read only what changed.
+  - "Đồng bộ ngay" reads everything again from the plan's first day, and the deletions since the last sync; automatic syncs read only what changed.
+  - A return to the front while a sync runs is not lost: one more sync follows.
+  - iOS never says that access is off. When a sync that read everything finds no run, the Apple Health screen says where to look, also when runs are stored.
+  - After race day new runs are not stored until the next plan. Today and the Apple Health screen say so.
   - A connection belongs to one phone: a phone restored from a backup asks again.
   - No manual fallback (owner 2026-12-17).
 - **Strava: not used.** The Strava API Policy (effective 2026-06-01) forbids putting Strava data in an LLM context window (§5.3) and caps storage at 7 days (§6.2, §6.4). Per-user analysis is a gray area (§5.4). Revisit only if Strava confirms in writing that a stored training log and per-user evaluation are allowed (section 13).

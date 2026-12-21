@@ -1,4 +1,4 @@
-import { generatePlan, planDays, type PlanInput } from '@paceplan/core';
+import { generatePlan, planDays, type PlanInput, type RunLog } from '@paceplan/core';
 import { act, render } from '@testing-library/react-native';
 import { useEffect } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
@@ -14,11 +14,12 @@ import { isAvailable, readRuns, requestAccess } from '../health';
 import { getConnection, setConnection } from '../healthConnection';
 import { loadPlanData, type PlanData } from '../planApi';
 import { PlanDataProvider, usePlanData } from '../PlanDataProvider';
-import { addRuns, loadRuns } from '../runsApi';
+import { addRuns, deleteRuns, loadRuns, moveAnswers } from '../runsApi';
 import { planData } from '../testData';
+import { CUTS, fakeSync } from '../testHealth';
 
 jest.mock('../health', () => ({ ...jest.requireActual('../health'), readRuns: jest.fn(), requestAccess: jest.fn() }));
-jest.mock('../runsApi', () => ({ loadRuns: jest.fn(), addRuns: jest.fn(), deleteRuns: jest.fn() }));
+jest.mock('../runsApi', () => ({ loadRuns: jest.fn(), addRuns: jest.fn(), deleteRuns: jest.fn(), moveAnswers: jest.fn() }));
 jest.mock('../planApi', () => ({ loadPlanData: jest.fn() }));
 jest.mock('@/monitoring/errors', () => ({ reportFailure: jest.fn() }));
 jest.mock('@/monitoring/analytics', () => ({ track: jest.fn() }));
@@ -29,7 +30,7 @@ const add = jest.mocked(addRuns);
 
 type Read = Awaited<ReturnType<typeof readRuns>>;
 const NOTHING: Read = { runs: [], deleted: [], anchor: 'a2' };
-const ON = { planId: 1, anchor: 'a1', syncedAt: '2027-01-05T00:00:00.000Z' };
+const ON = { planId: 1, anchor: 'a1', syncedAt: '2027-01-05T00:00:00.000Z', version: 1 };
 const OFF = { connection: 'none', syncing: false, error: null, syncedAt: null };
 
 const input: PlanInput = {
@@ -38,7 +39,7 @@ const input: PlanInput = {
 };
 const plan = generatePlan(input);
 const start = fromIsoDate(planDays(plan).first).getTime();
-const RUN: HealthRun = { uuid: 'A', startMs: start + 6 * 3600_000, durationS: 3000, distanceM: 10000, avgHr: 150 };
+const RUN: HealthRun = { uuid: 'A', startMs: start + 6 * 3600_000, endMs: start + 6 * 3600_000 + 3000_000, durationS: 3000, distanceM: 10000, avgHr: 150 };
 const withPlan = (id = 1): { ok: true; data: PlanData } => ({ ok: true, data: planData({ active: { id, input, plan, sessionIds: {} } }) });
 
 let health: ReturnType<typeof useHealthSync>;
@@ -152,24 +153,85 @@ describe('connected, with a plan', () => {
     expect(read).toHaveBeenCalledTimes(1);
   });
 
-  it('automatic triggers at the same time give one read', async () => {
+  it('returns to the front during a sync: one more sync when it ends, however many there were (A33)', async () => {
     const finish = hold(read);
     await open('a');
     await returnToFront();
-    expect(health.syncing).toBe(true);
-    await finish(NOTHING);
+    await returnToFront();
     expect(read).toHaveBeenCalledTimes(1);
+    expect(health.syncing).toBe(true);
+    const finishSecond = hold(read);
+    await finish(NOTHING);
+    expect(read.mock.calls).toEqual([[start, 'a1'], [start, 'a1']]);
+    expect(health.syncing).toBe(true);
+    await finishSecond(NOTHING);
+    expect(read).toHaveBeenCalledTimes(2);
     expect(health.syncing).toBe(false);
+  });
+
+  const LOCKED = () => Object.assign(new Error('locked'), { code: 'ERR_HEALTH_LOCKED' });
+
+  it('back in front while a sync that the lock cut still runs: the next one follows by itself (A33)', async () => {
+    const finish = hold(read);
+    await open('a');
+    await returnToFront();
+    await finish(Promise.reject(LOCKED()) as never);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(health).toMatchObject({ syncing: false, error: null });
+    expect(health.syncedAt).not.toBe(ON.syncedAt);
+  });
+
+  it('back in front while a sync without a network still runs: the next one follows by itself (A33)', async () => {
+    read.mockResolvedValueOnce({ ...NOTHING, runs: [RUN] }).mockResolvedValueOnce({ ...NOTHING, runs: [RUN] });
+    const finish = hold(add);
+    await open('a');
+    await returnToFront();
+    await finish({ ok: false, error: 'network' });
+    expect(add).toHaveBeenCalledTimes(2);
+    expect(health).toMatchObject({ syncing: false, error: null });
+  });
+
+  it('"sync now" cut by a lock: the next sync still reads everything, the one after it does not (A33)', async () => {
+    await open('a');
+    read.mockRejectedValueOnce(LOCKED());
+    await act(() => health.syncNow());
+    read.mockResolvedValueOnce({ ...NOTHING, runs: [RUN] });
+    await returnToFront();
+    await returnToFront();
+    expect(read.mock.calls).toEqual([[start, 'a1'], [start, null], [start, null], [start, 'a1'], [start, 'a2']]);
+  });
+
+  it('"sync now" during a sync, then a new plan: the sync that follows is for the new plan (A76)', async () => {
+    const finish = hold(read);
+    await open('a');
+    await act(async () => void health.syncNow());
+    const later = generatePlan({ ...input, today: '2027-01-11' });
+    loadPlan.mockResolvedValue({ ok: true, data: planData({ active: { id: 2, input, plan: later, sessionIds: {} } }) });
+    await act(() => planState.reload());
+    await finish(NOTHING);
+    expect(read.mock.calls).toEqual([[start, 'a1'], [fromIsoDate(planDays(later).first).getTime(), null]]);
+    expect(getConnection('a')).toMatchObject({ planId: 2 });
+    expect(health.syncing).toBe(false);
+  });
+
+  it('says when a read of everything found no run, until one is found (A80)', async () => {
+    await open('a');
+    expect(health.empty).toBe(false); // it only read what changed
+    await act(() => health.syncNow());
+    expect(health.empty).toBe(true);
+    read.mockResolvedValueOnce({ ...NOTHING, runs: [RUN] });
+    await returnToFront();
+    expect(health.empty).toBe(false);
   });
 
   it('"sync now" reads everything again; the automatic syncs use the anchor', async () => {
     await open('a');
     await act(() => health.syncNow());
-    expect(read.mock.calls).toEqual([[start, 'a1'], [start, null]]);
+    expect(read.mock.calls).toEqual([[start, 'a1'], [start, null], [start, 'a1']]); // the last one for the deletions
     read.mockResolvedValueOnce({ ...NOTHING, runs: [RUN] });
     await act(() => health.syncNow());
     await returnToFront();
-    expect(read.mock.calls.slice(2)).toEqual([[start, null], [start, 'a2']]);
+    expect(read.mock.calls.slice(3)).toEqual([[start, null], [start, 'a1'], [start, 'a2']]);
   });
 
   it('"sync now" during an automatic sync: the full read follows it, once', async () => {
@@ -184,7 +246,28 @@ describe('connected, with a plan', () => {
     expect(health.syncing).toBe(true);
     await finishFull(NOTHING);
     expect(health.syncing).toBe(false);
-    expect(read).toHaveBeenCalledTimes(2);
+    expect(read.mock.calls.slice(2)).toEqual([[start, 'a1']]);
+  });
+
+  it.each(CUTS)('"sync now" cut at $at (applied: $applied), then tapped again: the rewritten run is stored once, with its answer', async (cut) => {
+    const fake = fakeSync();
+    read.mockImplementation(fake.readRuns);
+    jest.mocked(loadRuns).mockImplementation(fake.loadRuns);
+    jest.mocked(moveAnswers).mockImplementation(fake.moveAnswers);
+    add.mockImplementation(fake.addRuns);
+    jest.mocked(deleteRuns).mockImplementation(fake.deleteRuns);
+    setConnection('a', { planId: null, anchor: null, syncedAt: null });
+    fake.save(RUN);
+    await open('a');
+    fake.rows.set('a', { ...(fake.rows.get('a') as RunLog), sessionId: 5 });
+    fake.remove(RUN);
+    fake.save({ ...RUN, uuid: 'B' });
+    fake.state.cut = cut;
+    await act(() => health.syncNow());
+    expect(health.error).toBe('network');
+    await act(() => health.syncNow());
+    expect(health.error).toBeNull();
+    expect([...fake.rows.values()]).toEqual([expect.objectContaining({ uuid: 'b', sessionId: 5 })]);
   });
 
   it('"sync now", then the account changes: no full read follows for the next account', async () => {
@@ -352,7 +435,7 @@ describe('connect', () => {
     await allow(undefined);
     expect(read.mock.calls).toEqual([[start, null]]);
     expect(health.connection).toBe('on');
-    expect(getConnection('a')).toEqual({ planId: 1, anchor: null, syncedAt: health.syncedAt });
+    expect(getConnection('a')).toEqual({ planId: 1, anchor: null, syncedAt: health.syncedAt, version: 1, empty: true });
   });
 
   it('without a plan it only connects; the sync starts once a plan exists', async () => {

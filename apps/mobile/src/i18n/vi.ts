@@ -27,6 +27,7 @@ const vi = {
     session: 'Bài tập trong ngày',
     sessionMatched: 'Đã ghép với buổi chạy này',
     sessionOpen: 'Chưa ghép với buổi chạy này',
+    sessionEarlier: 'Đã ghép với một bài tập của giáo án trước',
     close: 'Đóng',
   },
   plan: {
@@ -261,7 +262,10 @@ const vi = {
     on: 'Đã kết nối',
     lastSync: 'Đồng bộ lần cuối: {{time}}, {{date}}',
     noRuns:
-      'Chưa thấy buổi chạy nào. Nếu bạn đã chạy, hãy kiểm tra Cài đặt > Quyền riêng tư & Bảo mật > Sức khỏe > PacePlan và bật tất cả các mục.',
+      'Chưa thấy buổi chạy nào từ {{date}}, ngày đầu giáo án. Nếu bạn đã chạy từ ngày đó, hãy kiểm tra Cài đặt > Quyền riêng tư & Bảo mật > Sức khỏe > PacePlan và bật tất cả các mục.',
+    empty:
+      'Lần đồng bộ này không thấy buổi chạy nào trong Apple Health. Hãy kiểm tra Cài đặt > Quyền riêng tư & Bảo mật > Sức khỏe > PacePlan.',
+    finished: 'Giáo án đã kết thúc. Buổi chạy mới sẽ được đồng bộ khi bạn tạo giáo án mới.',
     noPlan: 'Đồng bộ sẽ bắt đầu khi bạn có giáo án.',
     syncNow: 'Đồng bộ ngay',
     connectFailed: 'Không kết nối được Apple Health. Thử lại nhé.',

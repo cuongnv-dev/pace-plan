@@ -1,13 +1,13 @@
-import { newRuns, type IsoDate } from '@paceplan/core';
+import { keepAnswers, newRuns, type IsoDate } from '@paceplan/core';
 
 import { storedSession } from '@/auth/supabase';
 import { fromIsoDate } from '@/i18n/isoDate';
 import { reportFailure } from '@/monitoring/errors';
 
-import type { DataError } from './failure';
+import type { DataError, Write } from './failure';
 import { readRuns, toSyncedRuns } from './health';
 import { getConnection, setConnection } from './healthConnection';
-import { addRuns, deleteRuns, fillHeartRates, loadRuns } from './runsApi';
+import { addRuns, deleteRuns, fillRuns, loadRuns, moveAnswers } from './runsApi';
 
 export type SyncResult = { ok: true; changed: boolean } | { ok: false; error: DataError | 'locked' };
 
@@ -17,9 +17,32 @@ function current(userId: string) {
   return connection === 'later' || storedSession()?.user.id !== userId ? null : connection;
 }
 
+/** The version of what a sync stores. 1: the end of a run. A connection of an older app reads everything once more. */
+const VERSION = 1;
+
+type Read = Awaited<ReturnType<typeof readRuns>>;
+const isLocked = (e: unknown) => (e as { code?: string }).code === 'ERR_HEALTH_LOCKED';
+
+/**
+ * Every run, with the deletions since `anchor`: iOS does not promise any in a read without one. The anchor is read last
+ * and gives its new runs too, so a run written again between the two reads is not lost.
+ */
+async function readEverything(sinceMs: number, anchor: string | null): Promise<Read> {
+  const all = await readRuns(sinceMs, null);
+  if (anchor === null) return all;
+  try {
+    const recent = await readRuns(sinceMs, anchor);
+    return { runs: [...all.runs, ...recent.runs], deleted: [...all.deleted, ...recent.deleted], anchor: recent.anchor };
+  } catch (e) {
+    if (isLocked(e)) throw e;
+    reportFailure('health', { code: 'ERR_HEALTH' }); // an anchor that iOS refuses must not stop the runner's own sync
+    return all;
+  }
+}
+
 /**
  * Brings the plan's runs from Apple Health to the database. The anchor is stored last, so whatever fails is read again;
- * a stop or an account change during a wait ends it there.
+ * a stop or an account change during a wait ends it there. The next sync gets the same changes and does what is left.
  * `full` reads everything again: the runner may have given access to older runs or to heart rate, which iOS does not report.
  * shortcut: if the kept copy of a run is deleted in Health, its other copy does not come back; read without the anchor if runners report it
  */
@@ -27,19 +50,22 @@ export async function syncHealth(userId: string, plan: { id: number; first: IsoD
   const connection = current(userId);
   if (!connection) return { ok: true, changed: false };
   // The sync of another plan may have skipped a run of this one.
-  const anchor = !full && connection.planId === plan.id ? connection.anchor : null;
+  const anchor = connection.planId === plan.id ? connection.anchor : null;
+  const everything = full || anchor === null || connection.empty === true || connection.version !== VERSION;
 
-  let read: Awaited<ReturnType<typeof readRuns>>;
+  let read: Read;
   try {
-    read = await readRuns(fromIsoDate(plan.first).getTime(), anchor);
+    const sinceMs = fromIsoDate(plan.first).getTime();
+    read = await (everything ? readEverything(sinceMs, anchor) : readRuns(sinceMs, anchor));
   } catch (e) {
-    if ((e as { code?: string }).code === 'ERR_HEALTH_LOCKED') return { ok: false, error: 'locked' };
+    if (isLocked(e)) return { ok: false, error: 'locked' };
     reportFailure('health', { code: 'ERR_HEALTH' });
     return { ok: false, error: 'failed' };
   }
   if (!current(userId)) return { ok: true, changed: false };
 
-  const incoming = toSyncedRuns(read.runs).filter((r) => r.date <= plan.last);
+  // Deleted between the two reads of `readEverything`: listed by the first one only.
+  const incoming = toSyncedRuns(read.runs).filter((r) => r.date <= plan.last && !read.deleted.includes(r.uuid));
   let changed = false;
   if (incoming.length > 0 || read.deleted.length > 0) {
     const stored = await loadRuns(plan.first);
@@ -48,26 +74,32 @@ export async function syncHealth(userId: string, plan: { id: number; first: IsoD
 
     const deleted = stored.runs.filter((r) => read.deleted.includes(r.uuid));
     // A deleted run must not hide the copy that replaces it.
-    const kept = stored.runs.filter((r) => !deleted.includes(r));
-    const added = newRuns(kept, incoming);
-    if (added.length > 0) {
-      const res = await addRuns(userId, added);
-      if (!res.ok) return res;
-      changed = true;
-      if (!current(userId)) return { ok: true, changed };
-    }
-    const filled = kept.flatMap((r) => {
-      const avgHr = r.avgHr === null ? incoming.find((i) => i.uuid === r.uuid)?.avgHr : null;
-      return avgHr ? [{ ...r, avgHr }] : [];
+    const before = stored.runs.filter((r) => !deleted.includes(r));
+    // An older app stored no end, and the runner may allow heart rate later.
+    const kept = before.map((r) => {
+      const now = incoming.find((i) => i.uuid === r.uuid);
+      return now ? { ...r, avgHr: r.avgHr ?? now.avgHr, endedAt: r.endedAt ?? now.endedAt } : r;
     });
-    if (filled.length > 0) {
-      const res = await fillHeartRates(userId, filled);
-      if (!res.ok) return res;
-      changed = true;
-      if (!current(userId)) return { ok: true, changed };
-    }
-    if (deleted.length > 0) {
-      const res = await deleteRuns(deleted.map((r) => r.uuid));
+    const filled = kept.filter((r, i) => r.avgHr !== before[i].avgHr || r.endedAt !== before[i].endedAt);
+    const added = newRuns(kept, incoming);
+
+    // A run that an app deleted and wrote again keeps the runner's answer. A stored run can be the new one too: an older
+    // app may have stopped before it deleted the old one.
+    const open = kept.filter((r) => r.sessionId === null && !r.freeRun);
+    const answered = keepAnswers(deleted, [...added, ...open]).filter((r) => r.sessionId !== null || r.freeRun);
+    const givenUp = deleted.filter((r) => r.sessionId !== null && answered.some((a) => a.sessionId === r.sessionId));
+
+    // The answers go first and in one request, so at every moment one stored run holds each answer. A stop before the
+    // delete leaves the old run without its answer beside the new one that has it.
+    const steps: [unknown[], () => Promise<Write>][] = [
+      [answered, () => moveAnswers(userId, [...givenUp.map((r) => ({ ...r, sessionId: null })), ...answered])],
+      [added, () => addRuns(userId, added)],
+      [filled, () => fillRuns(userId, filled)],
+      [deleted, () => deleteRuns(deleted.map((r) => r.uuid))],
+    ];
+    for (const [runs, write] of steps) {
+      if (runs.length === 0) continue;
+      const res = await write();
       if (!res.ok) return res;
       changed = true;
       if (!current(userId)) return { ok: true, changed };
@@ -75,8 +107,14 @@ export async function syncHealth(userId: string, plan: { id: number; first: IsoD
   }
 
   // Only a run with a distance shows that workouts and distance are allowed: iOS never reports a refusal. Without one the
-  // old anchor stays, so the old runs still come once the runner allows them.
+  // old anchor stays, so the old runs, and the deletions since, still come once the runner allows them.
   const allowed = read.runs.some((r) => r.distanceM !== null);
-  setConnection(userId, { planId: plan.id, anchor: allowed ? read.anchor : anchor, syncedAt: new Date().toISOString() });
+  setConnection(userId, {
+    planId: plan.id,
+    anchor: allowed ? read.anchor : anchor,
+    syncedAt: new Date().toISOString(),
+    version: VERSION,
+    ...(everything && !allowed ? { empty: true } : {}),
+  });
   return { ok: true, changed };
 }
