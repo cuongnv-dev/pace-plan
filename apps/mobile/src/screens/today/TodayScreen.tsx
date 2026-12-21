@@ -10,7 +10,7 @@ import { useTodayScreen } from './useTodayScreen';
 
 export default function TodayScreen() {
   const { t } = useTranslation();
-  const { listKey, status, onRetry, onUpdate, kind, card, week, runs, onOpenDay, onConnectHealth, onCreatePlan } = useTodayScreen();
+  const { listKey, status, onRetry, onUpdate, kind, note, card, week, runs, onOpenDay, onConnectHealth, onCreatePlan } = useTodayScreen();
   if (status) {
     return (
       <View style={styles.screen}>
@@ -24,7 +24,7 @@ export default function TodayScreen() {
       {/* "automatic" clears the floating tab bar: without an ActionBar the content scrolls behind it.
           The key: see useListKey. */}
       <ScrollView key={listKey} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
-        <ScreenHeader title={t(kind === 'rest' ? 'today.rest' : 'today.title')} description={noSession ? t(`today.${kind}`) : undefined} />
+        <ScreenHeader title={t(kind === 'rest' ? 'today.rest' : 'today.title')} description={note} />
         {onUpdate ? <UpdateBanner onUpdate={onUpdate} /> : null}
         {week ? <WeekStrip week={week} onOpenDay={onOpenDay} /> : null}
         {card ? (

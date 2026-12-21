@@ -55,12 +55,22 @@ describe('RunScreen', () => {
   it.each([
     ['matched', ID, 'Đã ghép với buổi chạy này'],
     ['not matched', null, 'Chưa ghép với buổi chạy này'],
-    ["tied to another plan's session", 999, 'Chưa ghép với buổi chạy này'],
   ])('%s: says so, and the row opens the session, where the run is chosen', async (_n, sessionId, text) => {
     await open({ sessionId });
     expect(screen.getByText(text)).toBeOnTheScreen();
     await fireEvent.press(sessionRow());
     expect(mockRouter.navigate).toHaveBeenCalledWith(`/session/${session.date}`);
+  });
+
+  it.each([
+    ['a day with a session', session.date],
+    ['a rest day of this plan', '2026-12-01'],
+  ])("tied to a session of an earlier plan, on %s: says so, and there is nothing to open (B7)", async (_n, date) => {
+    await open({ sessionId: 999, date });
+    expect(screen.getByText('Bài tập trong ngày')).toBeOnTheScreen();
+    expect(screen.getByText('Đã ghép với một bài tập của giáo án trước')).toBeOnTheScreen();
+    expect(screen.queryByText('Chưa ghép với buổi chạy này')).toBeNull();
+    expect(screen.getAllByRole('button')).toHaveLength(1); // "Đóng"
   });
 
   it('on a day without a session there is no session row', async () => {

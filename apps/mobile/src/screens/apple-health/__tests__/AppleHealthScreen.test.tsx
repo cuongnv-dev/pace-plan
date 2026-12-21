@@ -18,7 +18,10 @@ const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 const CONSENT =
   'PacePlan đọc các buổi chạy từ ngày đầu giáo án: quãng đường, thời gian, giờ bắt đầu và nhịp tim trung bình. Dữ liệu được lưu trên máy chủ của PacePlan tại Sydney, Úc, chỉ để đối chiếu với giáo án. PacePlan không ghi gì vào Apple Health.';
 const NO_RUNS =
-  'Chưa thấy buổi chạy nào. Nếu bạn đã chạy, hãy kiểm tra Cài đặt > Quyền riêng tư & Bảo mật > Sức khỏe > PacePlan và bật tất cả các mục.';
+  'Chưa thấy buổi chạy nào từ Thứ Hai 4 tháng 1, ngày đầu giáo án. Nếu bạn đã chạy từ ngày đó, hãy kiểm tra Cài đặt > Quyền riêng tư & Bảo mật > Sức khỏe > PacePlan và bật tất cả các mục.';
+const EMPTY =
+  'Lần đồng bộ này không thấy buổi chạy nào trong Apple Health. Hãy kiểm tra Cài đặt > Quyền riêng tư & Bảo mật > Sức khỏe > PacePlan.';
+const FINISHED = 'Giáo án đã kết thúc. Buổi chạy mới sẽ được đồng bộ khi bạn tạo giáo án mới.';
 const NO_PLAN = 'Đồng bộ sẽ bắt đầu khi bạn có giáo án.';
 const LAST_SYNC = 'Đồng bộ lần cuối: 06:52, Thứ Hai 4 tháng 1';
 
@@ -28,7 +31,7 @@ const input: PlanInput = {
 const active = { id: 1, input, plan: generatePlan(input), sessionIds: {} };
 const run = { id: 1 } as never; // the screen only asks whether there is one
 
-const OFF = { available: true, connection: 'none', syncing: false, error: null, syncedAt: null, ...actions };
+const OFF = { available: true, connection: 'none', syncing: false, error: null, syncedAt: null, empty: false, ...actions };
 const ON = { ...OFF, connection: 'on', syncedAt: new Date(2027, 0, 4, 6, 52).toISOString() };
 const button = (name: string) => screen.getByRole('button', { name });
 const queryButton = (name: string) => screen.queryByRole('button', { name });
@@ -37,6 +40,10 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockPlanData = { status: 'ready', data: planData({ active, runs: [run] }), reload: jest.fn() };
   mockHealth = ON;
+  jest.useFakeTimers({ now: new Date(2027, 0, 4, 9) });
+});
+afterEach(() => {
+  jest.useRealTimers();
 });
 
 describe('not connected', () => {
@@ -91,7 +98,7 @@ describe('connected', () => {
     await render(<AppleHealthScreen />);
     expect(screen.getByText('Đã kết nối')).toBeOnTheScreen();
     expect(screen.getByText(LAST_SYNC)).toBeOnTheScreen();
-    for (const text of [CONSENT, NO_RUNS, NO_PLAN]) expect(screen.queryByText(text)).toBeNull();
+    for (const text of [CONSENT, NO_RUNS, EMPTY, FINISHED, NO_PLAN]) expect(screen.queryByText(text)).toBeNull();
     expect(queryButton('Kết nối')).toBeNull();
     await fireEvent.press(button('Đồng bộ ngay'));
     expect(actions.syncNow).toHaveBeenCalledTimes(1);
@@ -112,10 +119,31 @@ describe('connected', () => {
     expect(actions.stop).toHaveBeenCalledTimes(1);
   });
 
-  it('synced but no run in this plan: says where to turn access on (Review Focus 1)', async () => {
+  it('synced but no run in this plan: says from which day runs count and where to turn access on (A12)', async () => {
     mockPlanData.data = planData({ active });
+    mockHealth = { ...ON, empty: true };
     await render(<AppleHealthScreen />);
     expect(screen.getByText(NO_RUNS)).toBeOnTheScreen();
+  });
+
+  it('runs are stored, but a sync that read everything found none: says where access is (A80)', async () => {
+    mockHealth = { ...ON, empty: true };
+    await render(<AppleHealthScreen />);
+    expect(screen.getByText(EMPTY)).toBeOnTheScreen();
+    expect(screen.queryByText(NO_RUNS)).toBeNull();
+  });
+
+  it('from the day after the race on it says that the plan has ended, not that access is missing (B25)', async () => {
+    mockPlanData.data = planData({ active });
+    mockHealth = { ...ON, empty: true };
+    jest.setSystemTime(new Date(2027, 4, 9, 23));
+    const view = await render(<AppleHealthScreen />);
+    expect(screen.queryByText(FINISHED)).toBeNull();
+    await view.unmount();
+    jest.setSystemTime(new Date(2027, 4, 10, 0, 1));
+    await render(<AppleHealthScreen />);
+    expect(screen.getByText(FINISHED)).toBeOnTheScreen();
+    for (const text of [NO_RUNS, EMPTY]) expect(screen.queryByText(text)).toBeNull();
   });
 
   it.each([
@@ -123,10 +151,13 @@ describe('connected', () => {
     ['after an error', { error: 'network' }],
     ['before the first sync', { syncedAt: null }],
   ])('%s it does not claim that there are no runs', async (_n, patch) => {
-    mockPlanData.data = planData({ active });
-    mockHealth = { ...ON, ...patch };
-    await render(<AppleHealthScreen />);
-    expect(screen.queryByText(NO_RUNS)).toBeNull();
+    for (const runs of [[], [run]]) {
+      mockPlanData.data = planData({ active, runs });
+      mockHealth = { ...ON, empty: true, ...patch };
+      const view = await render(<AppleHealthScreen />);
+      for (const text of [NO_RUNS, EMPTY]) expect(screen.queryByText(text)).toBeNull();
+      await view.unmount();
+    }
   });
 
   it('while syncing the button is busy; before the first sync there is no time to show', async () => {

@@ -201,7 +201,7 @@ describe.each(PLANS)('%s, 26 weeks across New Year', (_goal, input) => {
     await load(input);
     const today = await openToday(date);
     expect(screen.getByRole('header', { name: 'Hôm nay' })).toBeOnTheScreen();
-    expect(screen.getByText('Giáo án đã kết thúc.')).toBeOnTheScreen();
+    expect(screen.getByText('Giáo án đã kết thúc. Buổi chạy mới sẽ được đồng bộ khi bạn tạo giáo án mới.')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Tạo giáo án' })).toBeOnTheScreen();
     expect(screen.queryByText(/^Tuần \d/)).toBeNull();
     expectCleanText();

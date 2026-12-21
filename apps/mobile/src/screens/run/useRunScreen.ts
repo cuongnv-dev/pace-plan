@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { sessionTitle } from '@/components';
 import { usePlanData } from '@/data/PlanDataProvider';
-import { sessionOn } from '@/data/planWeeks.logic';
+import { ofEarlierPlan, sessionOn } from '@/data/planWeeks.logic';
 import { formatDate } from '@/i18n/formatDate';
 
 import { runRows } from './run.logic';
@@ -18,7 +18,10 @@ export function useRunScreen() {
   const run = data?.runs.find((r) => r.uuid === id);
 
   const session = () => {
-    const planned = run && active && sessionOn(active.plan, run.date)?.session;
+    if (!run || !active) return null;
+    // Not the session of the day: that one belongs to the new plan, and its screen does not list this run.
+    if (ofEarlierPlan(run, active.sessionIds)) return { title: t('runs.sessionEarlier') };
+    const planned = sessionOn(active.plan, run.date)?.session;
     if (!planned) return null;
     const matched = run.sessionId !== null && run.sessionId === active.sessionIds[run.date];
     return {
