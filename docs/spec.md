@@ -132,16 +132,17 @@ Status (Plan 2d, 2026-12-14): shared book rules are in code (12–26 weeks, step
 
 **HM printed amounts** [DANIELS Tables 13.1–13.3; owner 2026-12-21]: from a 48 km peak, the book's bar for Phase II (p300), the sessions whose cells print their amounts (weeks 9, 14, 16, 18, 19, 20 Thursday, 21, 22's 60 min M, 23, 24) run uncut. A calendar week whose printed Q and long sessions plus one 30-min E run are longer than its km, and any plan under that peak, uses the limits below instead [CHOSEN]. Before a Sunday race, week 23 holds race week's first 45-min E run: that run stays and is the one E run counted. Race week's T is sized by the peak week.
 
-**Quality limits per session** where the app sizes the session: HM cells with an open amount and the 5-week cycle before its last 3 weeks (fast portion only) [DANIELS Fig 4.1, p303–308, p353–354]:
+**Quality limits per session** where the app sizes the session: HM cells with an open amount, all HM cells under a 48 km peak, and the 5-week cycle before its last 3 weeks (fast portion only) [DANIELS Fig 4.1, p303–308, p353–354]:
 
 | Zone | Limit | Reps | Recovery |
 | --- | --- | --- | --- |
-| M | week ≥ 64 km: < min(20%, 29 km); else < 30%; always ≤ 110 min. HM M days ≤ 10% and ≥ 6 km | continuous or segments | — |
+| M | week ≥ 64 km: < min(20%, 29 km); else < 30%; always ≤ 110 min. HM M days ≤ 10% and ≥ 6 km, but the 60 min M of week 22 uses the general limit, so under a 48 km peak it is up to 30% of the week (owner 2026-12-21) | continuous or segments | — |
 | T | ≤ 10% and ≤ 24 km; continuous ≤ 20 min | cruise reps 5–20 min; HM week 22: exactly 5 min, as many as fit | 1 min per 5 min of the rep, whole minutes, at least 1 min (owner 2026-12-21); HM cells keep their printed rests |
 | I | ≤ min(8%, 10 km); H by time ≤ time of min(10 km, 8%) at 5K pace | ≤ 5 min (1000 m, or 400 m when 1000 m > 5 min) | jog ≤ rep time |
 | R | ≤ min(5%, 8 km) | ≤ 2 min (400 m, or 200 m when 400 m > 2 min) | jog of the rep's distance, 400 m after 400 m, as the 2Q cells print it (owner 2026-12-21) |
 
-- Combos [DANIELS p308, p354]: T with L or R → ½ each; T + I + R → ⅓ each; I with R → ½ each. HM weeks 8, 11 and 17 (repeated T, then 4 × 200 R) run at least 6 km of T within the 10% (p303): p308's halves stand in the Phase IV text (owner 2026-12-21).
+- HM reps keep the length the cell prints at every VDOT, also where the pace makes them pass the times of the "Reps" column (owner 2026-12-21): 1000 m I lasts over 5 min below VDOT 37 (5:54 at 30), 400 m R over 2 min below about VDOT 34 (2:14 at 30), and one 3200 m T is 20:29 at VDOT 30. Only the 5-week cycle changes to the short rep.
+- Combos [DANIELS p308, p354]: I with R → ½ each (5-week cycle); E + M + T of HM week 21 → T ½. The other HM sessions that mix T, I and R (weeks 7–12, 14, 16–18, 21) use each zone's full limit, not ½ or ⅓, and never more than the cell prints, also under a 48 km peak (owner 2026-12-21). HM weeks 8, 11 and 17 (repeated T, then 4 × 200 R) run at least 6 km of T within the 10% (p303): p308's halves stand in the Phase IV text (owner 2026-12-21).
 - Limits use that week's km. Floors [CHOSEN]: T 3 km, I 2.4 km, R 1.6 km. When a cap is below a floor or below a book minimum, the session becomes E + strides (owner 2026-12-14).
 - No "≥ 80% easy" rule (not in the book; owner 2026-12-14).
 
@@ -187,8 +188,10 @@ Status (Plan 2d, 2026-12-14): shared book rules are in code (12–26 weeks, step
 
 | Goal | Block | Warn (plan still created) |
 | --- | --- | --- |
-| HM | km/week < 10 | km/week < 20, or peak < 30 |
+| HM | km/week under the VDOT's minimum below, never under 10 | km/week < 20, or peak < 30 |
 | FM | km/week < 20 (race dates under 12 weeks are already blocked, 7.2) | km/week < 40, or peak < 50, or 3 runs/week |
+
+HM block by VDOT (owner 2026-12-14, 2026-12-21): the least km at which the long run of week 23 (25% of 85% of the runner's km) still lasts the 30-min E minimum; under it the plan would lose its E runs. It is 19 km at VDOT 30, 22 at 35, 24 at 40–45, 26 at 50, 29 at 55, 31 at 60, 36 at 70 and 40 at 85. So the "km/week < 20" warning shows only near VDOT 30.
 
 No warning about a short long run and no "finish goal" label (owner 2026-12-20): they also showed on plans whose longest run is a quality session.
 
