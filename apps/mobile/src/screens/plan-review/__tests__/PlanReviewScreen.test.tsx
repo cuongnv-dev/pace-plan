@@ -95,7 +95,7 @@ describe('PlanReviewScreen: what it shows', () => {
   });
 
   it('an FM plan with a full week of two runs says so', async () => {
-    const line = 'Có đợt 7 ngày chỉ có 2 buổi, vì hai bài chính đã chiếm gần hết số km của 7 ngày đó.';
+    const line = 'Có lúc 7 ngày liền chỉ có 2 buổi, vì hai bài chính đã chiếm gần hết số km.';
     draft(hm({ goal: 'FM', goalTimeS: 14400, raceDate: day(84), runsPerWeek: 6, currentKmPerWeek: 50, longestRunKm: 20, fmPlan: '2Q' }));
     await render(<PlanReviewScreen />);
     expect(screen.getByText(line)).toBeOnTheScreen();

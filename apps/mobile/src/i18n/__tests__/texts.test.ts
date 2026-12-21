@@ -180,11 +180,18 @@ describe('facts in the texts', () => {
   it('an I rep usually takes 3–5 minutes', () => {
     expect(vi.zones.I.purpose).toContain('mỗi lần thường 3–5 phút');
     expect(section('help', 'E, M, T, I, R là gì?')).toContain('I là các đoạn nhanh, thường 3–5 phút');
-    const reps = eachSession((session, week, { vdot }) =>
-      session.steps.filter(({ zone }) => zone === 'I').flatMap((step) => Array<number>(step.repeat ?? 1).fill(minutesOf(step, week.vdot ?? vdot))));
-    // A quarter minute of play: the text speaks in whole minutes. The book prints reps of 2 minutes and of a mile too (A54).
-    const inside = reps.filter((minutes) => minutes >= 2.75 && minutes <= 5.25);
-    expect(inside.length / reps.length).toBeGreaterThan(0.5);
+    const reps = eachSession((session, week, { plan, vdot }) =>
+      session.steps.filter(({ zone }) => zone === 'I').flatMap((step) =>
+        Array.from({ length: step.repeat ?? 1 }, () => ({ runner: `${plan.fmPlan ?? plan.goal}, VDOT ${vdot}`, minutes: minutesOf(step, week.vdot ?? vdot) }))));
+    const share = (runner: string) => {
+      const own = reps.filter((rep) => rep.runner === runner);
+      // A quarter minute of play: the text speaks in whole minutes. The book prints reps of 2 minutes and of a mile too (A54).
+      return own.filter(({ minutes }) => minutes >= 2.75 && minutes <= 5.25).length / own.length;
+    };
+    const runners = [...new Set(reps.map(({ runner }) => runner))];
+    expect(new Set(runners.map((runner) => runner.split(',')[0]))).toEqual(new Set(['HM', '2Q', 'cycle4', 'cycle5', 'final12', 'final18Time']));
+    // For most reps of every plan, but for the slowest runners: their 5-week cycle has 2.4-min reps, Final 12 miles of 6 minutes, HM many of 2 minutes.
+    expect(runners.filter((runner) => share(runner) <= 0.5).sort()).toEqual(['HM, VDOT 30', 'cycle5, VDOT 30', 'final12, VDOT 30']);
   });
 
   it('strides take 10–20 seconds in every plan', () => {
@@ -228,7 +235,7 @@ describe('facts in the texts', () => {
     expect(plans.final18Time.name).toMatch(new RegExp(`^${FM_FINAL18.nativeWeeks} tuần cuối`));
     expect(plans.final12.name).toBe(`${FM_FINAL12.nativeWeeks} tuần cuối`);
     expect(plans.cycle5.name).toBe(`Chu kỳ ${FM_CYCLE5.longDay.length} tuần`);
-    expect(plans.cycle4).toMatchObject({ name: 'Chu kỳ 4 tuần', description: expect.stringContaining('Ba tuần có buổi chính, rồi một tuần chỉ chạy nhẹ') });
+    expect(plans.cycle4).toMatchObject({ name: 'Chu kỳ 4 tuần', description: expect.stringContaining('Ba tuần có bài chính, rồi một tuần chỉ chạy nhẹ') });
     FM_CYCLE4.noQWeeks.slice(1).forEach((week, i) => expect(FM_CYCLE4.noQWeeks[i] - week).toBe(4));
   });
 

@@ -16,7 +16,7 @@ raceDate.setDate(raceDate.getDate() + 126);
 const goal = (g: 'HM' | 'FM') => ({ goal: g, raceDate, goalTime: g === 'HM' ? '1:45:00' : '3:45:00' });
 
 const KM = 'Km mỗi tuần, trung bình 6 tuần qua';
-const LONGEST = 'Lần chạy dài nhất trong 6 tuần qua'; // the Km / Phút chips
+const LONGEST = 'Buổi chạy dài nhất trong 6 tuần qua'; // the Km / Phút chips
 const LONGEST_KM = 'Số km';
 const LONGEST_MIN = 'Số phút';
 const RUNS = 'Số buổi mỗi tuần';

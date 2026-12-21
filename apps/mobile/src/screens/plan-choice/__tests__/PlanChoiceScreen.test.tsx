@@ -77,7 +77,7 @@ describe('PlanChoiceScreen', () => {
   it('warns on the cards whose plan has a full week of two runs, the suggested one too', async () => {
     patchPlanDraft({ input: fm({ raceDate: day(84), currentKmPerWeek: 50, longestRunKm: 20, longestRunMin: undefined }) });
     await render(<PlanChoiceScreen />);
-    const line = 'Có đợt 7 ngày chỉ có 2 buổi, vì hai bài chính đã chiếm gần hết số km của 7 ngày đó.';
+    const line = 'Có lúc 7 ngày liền chỉ có 2 buổi, vì hai bài chính đã chiếm gần hết số km.';
     expect(checked()).toEqual([TWO_Q]);
     expect(within(card(TWO_Q)).getByText(line)).toBeOnTheScreen();
     expect(within(card('Cơ bản')).queryByText(line)).toBeNull();

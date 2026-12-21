@@ -63,8 +63,8 @@ const vi = {
     toPace: 'Về Pace',
     exampleHM: '14500 thành 1:45:00',
     exampleFM: '43000 thành 4:30:00',
-    resultAging: 'Kết quả đã lưu đã hơn 6 tuần nên pace có thể không còn đúng.',
-    resultStale: 'Kết quả đã lưu đã hơn 12 tuần. Nên nhập một kết quả mới hơn.',
+    resultAging: 'Kết quả đang dùng đã hơn 6 tuần nên pace có thể không còn đúng.',
+    resultStale: 'Kết quả đang dùng đã hơn 12 tuần. Nên nhập một kết quả mới hơn.',
     savedVdotUsed: 'Giáo án dùng VDOT {{vdot}} đã lưu, không dùng kết quả vừa nhập. Muốn đổi, hãy vào Pace > Nhập kết quả mới.',
   },
   planChoice: {
@@ -74,12 +74,12 @@ const vi = {
     longest: 'Bài dài nhất {{longKm}} km',
     plans: {
       basic: { name: 'Cơ bản', description: 'Tập theo phút, giai đoạn đầu xen kẽ chạy và đi bộ. Hợp với người mới hoặc vừa quay lại tập.' },
-      '2Q': { name: 'Hai buổi chính mỗi tuần', description: 'Ngoài hai buổi chính, các ngày còn lại đều chạy nhẹ.' },
-      cycle4: { name: 'Chu kỳ 4 tuần', description: 'Ba tuần có buổi chính, rồi một tuần chỉ chạy nhẹ.' },
+      '2Q': { name: 'Hai buổi chính mỗi tuần', description: 'Ngoài hai bài chính, các ngày còn lại đều chạy nhẹ.' },
+      cycle4: { name: 'Chu kỳ 4 tuần', description: 'Ba tuần có bài chính, rồi một tuần chỉ chạy nhẹ.' },
       cycle5: { name: 'Chu kỳ 5 tuần', description: 'Xen kẽ chạy dài, pace marathon, Threshold, Interval và Repetition. Có hai ngày nặng liền nhau.' },
       final18: { name: '18 tuần cuối, theo km', description: 'Cho người chạy từ {{final18Km}} km mỗi tuần. Các bài tính theo km. Các tuần trước đó chỉ chạy nhẹ.' },
       final18Time: { name: '18 tuần cuối, theo thời gian', description: 'Cho người chạy từ {{final18Km}} km mỗi tuần. Các bài tính theo phút. Các tuần trước đó chỉ chạy nhẹ.' },
-      final12: { name: '12 tuần cuối', description: 'Hai buổi chính dài mỗi tuần. Cho người đã có nền tốt. Các tuần trước đó chỉ chạy nhẹ.' },
+      final12: { name: '12 tuần cuối', description: 'Hai bài chính dài mỗi tuần. Cho người đã có nền tốt. Các tuần trước đó chỉ chạy nhẹ.' },
     },
     reason: {
       newRunner: '6 tuần qua chưa tập chạy nhanh',
@@ -91,8 +91,10 @@ const vi = {
       consistent: 'Đã chạy đều từ 4 tuần trở lên',
       fiveRuns: 'Chạy {{runs}} buổi mỗi tuần',
       steady: 'Đã chạy đều từ 4 tuần trở lên',
-      fallback: 'Các giáo án khác cần chạy từ 5 buổi mỗi tuần hoặc chạy đều lâu hơn',
-      fallbackKm: 'Hợp với số km hiện tại của bạn', // the others are too big for the week's km
+      // Why Basic: what the runner lacks for the plan they would get otherwise.
+      fallbackRuns: 'Hầu hết giáo án khác cần chạy từ {{minRuns}} buổi mỗi tuần',
+      fallbackSteady: 'Chưa chạy đều đủ lâu cho giáo án "{{plan}}"',
+      fallbackKm: 'Số km hiện tại chưa đủ cho giáo án "{{plan}}"',
     },
     notMain: {
       noFast: '6 tuần qua bạn chưa tập chạy nhanh nên giáo án này có thể nặng.',
@@ -130,10 +132,10 @@ const vi = {
       lowKm: 'Số km mỗi tuần hiện tại còn thấp so với cự ly này.',
       lowPeak: 'Tuần cao nhất của giáo án còn ít km so với cự ly này.',
       threeRuns: '3 buổi mỗi tuần là ít cho marathon.',
-      twoRunWeek: 'Có đợt 7 ngày chỉ có 2 buổi, vì hai bài chính đã chiếm gần hết số km của 7 ngày đó.',
+      twoRunWeek: 'Có lúc 7 ngày liền chỉ có 2 buổi, vì hai bài chính đã chiếm gần hết số km.',
       hmFewRuns: 'Sách của Jack Daniels khuyên chạy từ 5 buổi mỗi tuần.',
       hmNoPhaseI: 'Giáo án này bỏ qua giai đoạn xây nền. Hãy chạy nhẹ nếu thấy quá sức.',
-      mOverCap: 'Có bài tập pace marathon dài hơn 110 phút, đúng như sách in cho giáo án này.',
+      mOverCap: 'Có bài tập pace marathon dài hơn 110 phút, đúng như trong sách.',
     },
     disclaimer:
       'Tôi hiểu giáo án chỉ mang tính tham khảo, dựa trên phương pháp Jack Daniels, không thay lời khuyên y tế. Tôi tự chịu trách nhiệm khi tập luyện.',
@@ -209,7 +211,7 @@ const vi = {
   profile: {
     title: 'Hồ sơ người chạy',
     km: 'Km mỗi tuần, trung bình 6 tuần qua',
-    longest: 'Lần chạy dài nhất trong 6 tuần qua',
+    longest: 'Buổi chạy dài nhất trong 6 tuần qua',
     longestKm: 'Số km',
     longestMin: 'Số phút',
     unitKm: 'Km',
@@ -379,7 +381,7 @@ const vi = {
     dateInFuture: 'Ngày chạy không được sau hôm nay',
     raceTooSoon: 'Ngày đua phải cách hôm nay ít nhất {{weeks}} tuần',
     raceTooFar: 'Ngày đua không được cách hôm nay quá {{weeks}} tuần',
-    goalTimeInvalid: 'Nhập đủ giờ, phút và giây, ví dụ {{example}}',
+    goalTimeInvalid: 'Nhập đủ giờ, phút và giây (phút và giây dưới 60), ví dụ {{example}}',
     goalTimeOutOfRange: 'Thời gian mục tiêu phải từ {{min}} đến {{max}}, ví dụ {{example}}',
     notNumber: 'Nhập một số, ví dụ {{example}}',
     kmOutOfRange: 'Nhập từ {{min}} đến {{max}} km',
