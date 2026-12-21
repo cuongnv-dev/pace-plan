@@ -1,11 +1,10 @@
 import { StyleSheet } from 'react-native-unistyles';
 
-import type { Zone } from '@/components';
 import { maxFontScale } from '@/theme/themes';
 
 const WEEKDAY = 24;
 const DAY = 30;
-const BAR = 4;
+const BADGE = 32; // a ZoneBadge's width
 
 export const styles = StyleSheet.create((theme, rt) => {
   const scale = Math.min(rt.fontScale, maxFontScale); // the date columns grow with their text
@@ -29,20 +28,16 @@ export const styles = StyleSheet.create((theme, rt) => {
       justifyContent: 'center',
       backgroundColor: today ? theme.color.accent : 'transparent',
     }),
-    // A race has no zone: its bar is in the text color.
-    bar: (zone: Zone | null) => ({
-      width: BAR,
-      alignSelf: 'stretch',
-      borderRadius: BAR / 2,
-      backgroundColor: zone ? theme.zone[zone].bg : theme.color.text,
-    }),
-    noBar: { width: BAR },
-    // Large text: the km goes under the title, as in ListRow.
+    badge: { minWidth: BADGE },
+    // Large text: the km goes under the title, as in ListRow. Else it goes there, on the right, only when it does not fit beside the title: no word is ever split.
     body: {
       flex: 1,
       flexDirection: stacked ? 'column' : 'row',
+      flexWrap: stacked ? 'nowrap' : 'wrap',
+      justifyContent: stacked ? 'flex-start' : 'flex-end',
       alignItems: stacked ? 'flex-start' : 'center',
-      gap: stacked ? theme.space.xs : theme.space.md,
+      columnGap: theme.space.md,
+      rowGap: theme.space.xs,
     },
     title: { flexShrink: 1, flexGrow: 1 },
     km: { alignItems: stacked ? 'flex-start' : 'flex-end' },

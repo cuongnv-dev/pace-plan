@@ -147,7 +147,7 @@ export function mainZones({ kind, steps }: Session): MainZone[] {
   return [...new Set(fast.filter((z) => z !== 'E' && z !== 'W' && z !== 'race'))];
 }
 
-/** The zone of the session's color bar: the main zone with the most km (the first on a tie), else E; none for a race. */
+/** The zone of the session's badge in the week strip and the plan: the main zone with the most km (the first on a tie), else E; none for a race. */
 export function barZone(session: Session): Zone | null {
   if (session.kind === 'race') return null;
   const zones = mainZones(session);

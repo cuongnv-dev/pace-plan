@@ -29,6 +29,5 @@ export const styles = StyleSheet.create((theme, rt) => {
     mark: { minHeight: MARK, justifyContent: 'center' },
     check: { minHeight: CHECK },
     done: { paddingHorizontal: theme.space.md, paddingVertical: theme.space.sm },
-    race: { width: MARK, height: MARK, borderRadius: theme.radius.sm, backgroundColor: theme.color.text },
   };
 });

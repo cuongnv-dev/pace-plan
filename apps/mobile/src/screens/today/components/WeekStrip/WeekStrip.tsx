@@ -9,7 +9,7 @@ import { CHECK, styles } from './WeekStrip.styles';
 
 export type WeekStripProps = { week: PlanWeekView; onOpenDay: (date: string) => void };
 
-/** The current week, Monday to Sunday: a zone badge on each day with a session; below it, the km run that day and a check mark when the session has its run. A day with either opens. */
+/** The current week, Monday to Sunday: a zone badge on each day with a session, a flag on the race; below it, the km run that day and a check mark when the session has its run. A day with either opens. */
 export function WeekStrip({ week, onOpenDay }: WeekStripProps) {
   const { theme } = useUnistyles(); // the symbol takes a color prop, not a style
   const cell = ({ weekday, day, isToday, outside, session, runKm, tied }: PlanDayView) => (
@@ -22,8 +22,8 @@ export function WeekStrip({ week, onOpenDay }: WeekStripProps) {
           {day}
         </AppText>
       </View>
-      {/* The race has no zone; a rest day keeps the space, so the columns line up. */}
-      <View style={styles.mark}>{session?.zone ? <ZoneBadge zone={session.zone} /> : session ? <View style={styles.race} /> : null}</View>
+      {/* A rest day keeps the space, so the columns line up. */}
+      <View style={styles.mark}>{session ? <ZoneBadge zone={session.zone} /> : null}</View>
       {runKm ? (
         <>
           {/* Without the mark its space stays, so the km line up. */}

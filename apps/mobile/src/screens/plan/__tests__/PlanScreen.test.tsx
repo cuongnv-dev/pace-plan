@@ -2,6 +2,7 @@ import { addDays, daysBetween, generatePlan, mondayWeeks, type Plan, type PlanIn
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ScrollView } from 'react-native';
 
+import { barZone } from '@/components';
 import { planData, runLog } from '@/data/testData';
 import { formatDate } from '@/i18n/formatDate';
 
@@ -68,6 +69,15 @@ describe('PlanScreen', () => {
     expect(mockRouter.navigate).not.toHaveBeenCalled();
   });
 
+  it('every session shows its zone letter, the race its flag, a rest day neither (A91, S8)', async () => {
+    const sessions = load(fm).weeks.flatMap((w) => w.sessions);
+    await render(<PlanScreen />);
+    for (const zone of ['E', 'M', 'T', 'I', 'R'] as const) {
+      expect(screen.queryAllByText(zone)).toHaveLength(sessions.filter((s) => barZone(s) === zone).length);
+    }
+    expect(mockSymbol.mock.calls.filter(([{ name }]) => name === 'flag.checkered')).toHaveLength(1);
+  });
+
   it('a week with no session says so (D5d)', async () => {
     const plan = load({ ...fm, raceDate: addDays(fm.today, 154), currentKmPerWeek: 5, longestRunKm: 5, vdot: 70 });
     await render(<PlanScreen />);
@@ -80,7 +90,7 @@ describe('PlanScreen', () => {
     const active = { id: 1, input: hm, plan, sessionIds: { [date]: 7 } };
     mockPlanData.data = planData({ active });
     const view = await render(<PlanScreen />);
-    expect(mockSymbol).not.toHaveBeenCalled();
+    expect(mockSymbol).not.toHaveBeenCalledWith(expect.objectContaining({ name: 'checkmark' }));
     mockPlanData = { ...mockPlanData, data: planData({ active, runs: [runLog({ date, sessionId: 7 })] }) };
     await view.rerender(<PlanScreen />);
     expect(screen.getByText('8,2 km')).toBeOnTheScreen();
@@ -96,7 +106,7 @@ describe('PlanScreen', () => {
     mockPlanData.data = planData({ active: { id: 1, input: hm, plan, sessionIds: { [date]: 7 } }, runs: [runLog({ date }), runLog({ uuid: 'b', date: before })] });
     await render(<PlanScreen />);
     expect(screen.getAllByText('8,2 km')).toHaveLength(2);
-    expect(mockSymbol).not.toHaveBeenCalled();
+    expect(mockSymbol).not.toHaveBeenCalledWith(expect.objectContaining({ name: 'checkmark' }));
     await fireEvent.press(screen.getByRole('button', { name: `${formatDate(before)}, Ngoài giáo án, đã chạy 8,2 km` }));
     expect(mockRouter.navigate).toHaveBeenCalledWith(`/session/${before}`);
     expect(screen.queryByRole('button', { name: new RegExp(`^${formatDate(addDays(before, 1))}, `) })).toBeNull();

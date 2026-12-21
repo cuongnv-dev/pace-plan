@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useUnistyles } from 'react-native-unistyles';
 
-import { AppText } from '@/components';
+import { AppText, ZoneBadge } from '@/components';
 import type { PlanDayView } from '@/data/planWeeks.logic';
 
 import { styles } from './DayRow.styles';
@@ -27,7 +27,8 @@ export function DayRow({ day, onOpenDay }: DayRowProps) {
           {day.day}
         </AppText>
       </View>
-      <View style={session ? styles.bar(session.zone) : styles.noBar} />
+      {/* A rest day keeps the space, so the titles line up. */}
+      <View style={styles.badge}>{session ? <ZoneBadge zone={session.zone} /> : null}</View>
       <View style={styles.body}>
         <View style={styles.title}>
           <AppText tone={session ? undefined : 'muted'}>{session ? session.title : outside ? '–' : t('plan.rest')}</AppText>
