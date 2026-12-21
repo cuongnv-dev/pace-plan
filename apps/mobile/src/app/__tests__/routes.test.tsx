@@ -55,7 +55,7 @@ describe('routes', () => {
     expect(screen).toHavePathname('/today');
   });
 
-  it('signing in with a pace result opens create-plan on top of Today, so there is a way out', async () => {
+  it('signing in to create a plan opens create-plan on top of Today, so there is a way out', async () => {
     let emit: (e: AuthChangeEvent, s: Session | null) => void = () => {};
     auth.onAuthStateChange.mockImplementation((cb) => {
       emit = cb as typeof emit;
@@ -68,7 +68,7 @@ describe('routes', () => {
     });
     await renderRouter(APP_DIR, { initialUrl: '/pace' });
     setPendingResult({ distanceM: 5000, durationS: 1200, date: toIsoDate(new Date()) });
-    await act(async () => router.navigate('/sign-in'));
+    await act(async () => router.navigate('/sign-in?next=create-plan'));
     await fireEvent.press(await screen.findByRole('button', { name: /Google/ }));
     await act(async () => {});
     expect(screen).toHavePathname('/create-plan');

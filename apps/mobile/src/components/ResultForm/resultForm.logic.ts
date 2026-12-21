@@ -1,6 +1,6 @@
 import { formatKm, parseDuration, parseKm, RACE_DISTANCE_M, RESULT_LIMITS, validateResult, type RaceResult, type ResultWarning } from '@paceplan/core';
 
-import { toIsoDate } from '@/i18n/isoDate';
+import { fromIsoDate, toIsoDate } from '@/i18n/isoDate';
 
 export const RACES = ['5K', '10K', 'HM', 'FM'] as const;
 export type DistanceChoice = (typeof RACES)[number] | 'custom';
@@ -50,6 +50,18 @@ export function readForm(values: FormValues, today: Date): FormRead {
     default:
       return { ok: false, errors: { result: check.error } };
   }
+}
+
+/** The form values that read back as exactly this saved result. */
+export function resultValues({ distanceM, durationS, date }: RaceResult): FormValues {
+  const distance = RACES.find((d) => RACE_DISTANCE_M[d] === distanceM) ?? 'custom';
+  return {
+    distance,
+    // Not formatKm: it rounds to whole metres, and the form takes millimetres.
+    customKm: distance === 'custom' ? String(Number((distanceM / 1000).toFixed(6))).replace('.', ',') : '',
+    duration: formatDuration(durationS),
+    date: fromIsoDate(date),
+  };
 }
 
 /**

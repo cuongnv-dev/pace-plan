@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUnistyles } from 'react-native-unistyles';
 
 import { useSession } from '@/auth/SessionProvider';
-import { useResultForm } from '@/components';
+import { resultValues, useResultForm } from '@/components';
 import type { Write } from '@/data/failure';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { correctVdot, removeVdot, saveVdot } from '@/data/vdotApi';
@@ -15,7 +15,7 @@ import { useSave } from '@/hooks/useSave';
 import { fromIsoDate, toIsoDate } from '@/i18n/isoDate';
 import { track } from '@/monitoring/analytics';
 
-import { initialValues, proposalView, resultValues } from './newResult.logic';
+import { initialValues, proposalView } from './newResult.logic';
 
 type Proposal = {
   result: RaceResult;

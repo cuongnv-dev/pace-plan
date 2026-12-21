@@ -1,7 +1,7 @@
-import { formatOneDecimal, RACE_DISTANCE_M, RESULT_AGE, VDOT_UPDATE, type RaceResult, type VdotUpdate } from '@paceplan/core';
+import { formatOneDecimal, RESULT_AGE, VDOT_UPDATE, type VdotUpdate } from '@paceplan/core';
 import type { TFunction } from 'i18next';
 
-import { formatDuration, RACES, type FormValues } from '@/components';
+import { RACES, type FormValues } from '@/components';
 import { formatFullDate } from '@/i18n/formatDate';
 import { fromIsoDate, toIsoDate } from '@/i18n/isoDate';
 
@@ -52,17 +52,5 @@ export function initialValues({ distance = '', date = '' }: { distance?: string;
   return {
     ...(choice && { distance: choice }),
     ...(toIsoDate(day) === date && { date: day }), // "2026-02-30" reads back as another day
-  };
-}
-
-/** The form values that read back as exactly this saved result. */
-export function resultValues({ distanceM, durationS, date }: RaceResult): FormValues {
-  const distance = RACES.find((d) => RACE_DISTANCE_M[d] === distanceM) ?? 'custom';
-  return {
-    distance,
-    // Not formatKm: it rounds to whole metres, and the form takes millimetres.
-    customKm: distance === 'custom' ? String(Number((distanceM / 1000).toFixed(6))).replace('.', ',') : '',
-    duration: formatDuration(durationS),
-    date: fromIsoDate(date),
   };
 }

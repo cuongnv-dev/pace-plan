@@ -1,9 +1,9 @@
 import { RACE_DISTANCE_M, type VdotUpdate } from '@paceplan/core';
 
-import { readForm } from '@/components/ResultForm/resultForm.logic';
+import { readForm, resultValues } from '@/components/ResultForm/resultForm.logic';
 import i18n from '@/i18n';
 
-import { initialValues, proposalView, resultValues } from '../newResult.logic';
+import { initialValues, proposalView } from '../newResult.logic';
 
 const KEEP = 'Giữ VDOT 50,0';
 const NEAR = 'Kết quả gần bằng VDOT hiện tại.';

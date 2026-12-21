@@ -16,7 +16,8 @@ jest.mock('expo-apple-authentication', () => ({
     jest.requireActual('react').createElement(jest.requireActual('react-native').Pressable, { accessibilityRole: 'button', accessibilityLabel: 'Continue with Apple', onPress }),
 }));
 const mockRouter = { back: jest.fn(), replace: jest.fn(), navigate: jest.fn(), canGoBack: jest.fn(() => true) };
-jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+let mockParams: { next?: string } = {};
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useLocalSearchParams: () => mockParams }));
 
 const google = jest.mocked(signInWithGoogle);
 const apple = jest.mocked(signInWithApple);
@@ -26,6 +27,7 @@ const pressGoogle = () => fireEvent.press(screen.getByRole('button', { name: 'Ti
 beforeEach(() => {
   jest.clearAllMocks();
   setPendingResult(null);
+  mockParams = {};
   jest.mocked(appleSignInAvailable).mockResolvedValue(true);
 });
 
@@ -38,17 +40,19 @@ describe('SignInScreen', () => {
     expect(screen.getByText('Dựa trên phương pháp Jack Daniels')).toBeOnTheScreen();
   });
 
-  it('once signed in with a pending result, opens create-plan on top of Today', async () => {
+  it('opened by "Tạo giáo án", it goes on to create-plan on top of Today', async () => {
     google.mockResolvedValue({ ok: true });
-    setPendingResult({ distanceM: 5000, durationS: 1157, date: '2026-12-01' });
+    mockParams = { next: 'create-plan' };
     await render(<SignInScreen />);
     await pressGoogle();
     expect(mockRouter.replace).toHaveBeenCalledWith('/today');
     expect(mockRouter.navigate).toHaveBeenCalledWith('/create-plan');
   });
 
-  it('once signed in without a pending result, opens Today', async () => {
+  it.each([[{}], [{ next: '/delete-account' }]])('opened with %j it goes to Today, also with a result on the calculator', async (params) => {
     google.mockResolvedValue({ ok: true });
+    mockParams = params;
+    setPendingResult({ distanceM: 5000, durationS: 1157, date: '2026-12-01' });
     await render(<SignInScreen />);
     await pressGoogle();
     expect(mockRouter.replace).toHaveBeenCalledWith('/today');
@@ -108,9 +112,9 @@ describe('SignInScreen', () => {
       expect(mockRouter.replace).toHaveBeenCalledWith('/today');
     });
 
-    it('once signed in with a pending result, opens create-plan on top of Today, as Google does', async () => {
+    it('opened by "Tạo giáo án", it goes on to create-plan on top of Today, as Google does', async () => {
       apple.mockResolvedValue({ ok: true });
-      setPendingResult({ distanceM: 5000, durationS: 1157, date: '2026-12-01' });
+      mockParams = { next: 'create-plan' };
       await render(<SignInScreen />);
       await screen.findByRole('button', { name: 'Continue with Apple' });
       await pressApple();

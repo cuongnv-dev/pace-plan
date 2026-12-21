@@ -2,6 +2,7 @@ import { formatPace, pacesForVdot, vdotFromResult } from '@paceplan/core';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { getPendingResult, setPendingResult } from '@/data/pendingResult';
+import { toIsoDate } from '@/i18n/isoDate';
 
 import PaceScreen from '../PaceScreen';
 
@@ -124,7 +125,7 @@ describe('PaceScreen', () => {
     expect(screen.queryByRole('button', { name: 'Tạo giáo án' })).toBeNull();
     await pressCalculate();
     await fireEvent.press(screen.getByRole('button', { name: 'Tạo giáo án' }));
-    expect(mockRouter.navigate).toHaveBeenCalledWith('/sign-in');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/sign-in?next=create-plan');
   });
 
   it('signed in, "Tạo giáo án" carries the result into create-plan (spec 5 step 2)', async () => {
@@ -136,11 +137,34 @@ describe('PaceScreen', () => {
     expect(mockRouter.navigate).toHaveBeenCalledWith('/create-plan');
   });
 
-  it('signed out, the result is kept for after sign-in', async () => {
-    await calculate({ distance: '5K', time: '19:17' });
+  it('a calculated result is the one a plan starts from, wherever the plan is begun; an edit takes it back (A1, B5)', async () => {
+    await calculate({ distance: '10K', time: '40:00' });
+    expect(getPendingResult()).toBeNull();
     await pressCalculate();
-    await fireEvent.press(screen.getByRole('button', { name: 'Tạo giáo án' }));
-    expect(getPendingResult()).toMatchObject({ distanceM: 5000 });
+    expect(getPendingResult()).toMatchObject({ distanceM: 10000, durationS: 2400 });
+    await fireEvent.changeText(screen.getByLabelText(DURATION), '50:00');
+    expect(getPendingResult()).toBeNull();
+    await pressCalculate();
+    expect(getPendingResult()).toMatchObject({ distanceM: 10000, durationS: 3000 });
+  });
+
+  it('signed in, it opens with the result carried through sign-in, so the plan starts from what it shows', async () => {
+    mockSession = { user: { id: 'u1' } };
+    setPendingResult({ distanceM: 10000, durationS: 3000, date: toIsoDate(new Date()) });
+    await render(<PaceScreen />);
+    expect(screen.getByRole('radio', { name: '10K' })).toBeChecked();
+    expect(screen.getByDisplayValue('50:00')).toBeOnTheScreen();
+    expect(screen.getByText('40,0')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText(DURATION), '');
+    expect(screen.queryByText('40,0')).toBeNull();
+    expect(getPendingResult()).toBeNull();
+  });
+
+  it('signed out, it opens empty: a result still there is of the account that just left', async () => {
+    setPendingResult({ distanceM: 10000, durationS: 3000, date: toIsoDate(new Date()) });
+    await render(<PaceScreen />);
+    expect(screen.queryByDisplayValue('50:00')).toBeNull();
+    expect(screen.queryByText('40,0')).toBeNull();
   });
 
   it('"Giới thiệu" opens the about page', async () => {
