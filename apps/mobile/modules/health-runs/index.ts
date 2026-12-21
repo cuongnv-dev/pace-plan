@@ -1,6 +1,7 @@
 import { requireNativeModule } from 'expo';
 
-export type HealthRun = { uuid: string; startMs: number; durationS: number; distanceM: number | null; avgHr: number | null };
+/** `durationS` leaves pauses out; `endMs` does not. */
+export type HealthRun = { uuid: string; startMs: number; endMs: number; durationS: number; distanceM: number | null; avgHr: number | null };
 
 type HealthRunsModule = {
   isAvailable(): boolean;

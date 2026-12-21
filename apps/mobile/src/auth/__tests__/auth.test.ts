@@ -2,13 +2,14 @@ import { AuthApiError, AuthRetryableFetchError, FunctionsFetchError, FunctionsHt
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
+import { Alert } from 'react-native';
 
 import { forgetInstall } from '@/monitoring/analytics';
 import { reportFailure } from '@/monitoring/errors';
 
-import { appleSignInAvailable, deleteAccount, signInWithApple, signInWithGoogle, signOut } from '../auth';
+import { appleSignInAvailable, deleteAccount, leaveIfAccountGone, signInWithApple, signInWithGoogle, signOut } from '../auth';
 import { e2eToken } from '../e2eToken';
-import { supabase } from '../supabase';
+import { forgetSession, storedSession, supabase } from '../supabase';
 
 jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn() }));
 jest.mock('expo-apple-authentication', () => ({
@@ -176,6 +177,13 @@ describe('error reports', () => {
     expect(reportFailure).toHaveBeenCalledWith('delete-account', { status: 500 });
   });
 
+  it.each([500, 503, 522])('a server error (%s) is not a missing network: it is failed, and reported (A22)', async (status) => {
+    auth.signInWithIdToken.mockResolvedValue({ data: {}, error: new AuthRetryableFetchError('down', status) } as never);
+    await expect(signInWithApple()).resolves.toEqual({ ok: false, error: 'failed' });
+    expect(reportFailure).toHaveBeenCalledTimes(1);
+    expect(reportFailure).toHaveBeenCalledWith('auth', { status });
+  });
+
   it('does not report no network or a closed browser', async () => {
     auth.signInWithOAuth.mockResolvedValue({ data: {}, error: new AuthRetryableFetchError('offline', 0) } as never);
     await signInWithGoogle();
@@ -194,9 +202,51 @@ describe('error reports', () => {
 });
 
 describe('signOut', () => {
-  it('signs out on this phone only, so it works offline', async () => {
-    await signOut();
-    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+  it('forgets the session, then ends it on the server for this phone only, with its own token; a failure there is silent', async () => {
+    jest.mocked(forgetSession).mockReturnValueOnce({ access_token: 't' } as never);
+    jest.mocked(auth.admin.signOut).mockRejectedValueOnce(new Error('offline'));
+    signOut();
+    expect(auth.admin.signOut).toHaveBeenCalledWith('t', 'local');
+  });
+});
+
+describe('leaveIfAccountGone (A68)', () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const gone = { data: { user: null }, error: new AuthApiError('gone', 403, 'user_not_found') } as never;
+  const stored = jest.mocked(storedSession);
+  beforeEach(() => stored.mockReturnValue({ user: { id: 'u1' } } as never));
+  afterAll(() => {
+    stored.mockReturnValue(null as never);
+    alert.mockRestore();
+  });
+
+  it('signs out and says why when Auth does not know the user any more', async () => {
+    auth.getUser.mockResolvedValueOnce(gone);
+    await leaveIfAccountGone();
+    expect(forgetSession).toHaveBeenCalledTimes(1);
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(alert).toHaveBeenCalledWith('Tài khoản này không còn tồn tại, nên bạn đã được đăng xuất.');
+  });
+
+  it.each([
+    ['the user exists', { data: { user: { id: 'u1' } }, error: null }],
+    ['Auth cannot be reached', { data: { user: null }, error: new AuthRetryableFetchError('offline', 0) }],
+    ['Auth is down', { data: { user: null }, error: new AuthRetryableFetchError('down', 503) }],
+  ])('does nothing when %s', async (_name, answer) => {
+    auth.getUser.mockResolvedValueOnce(answer as never);
+    await leaveIfAccountGone();
+    expect(forgetSession).not.toHaveBeenCalled();
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it('does nothing when the account changed while Auth was asked', async () => {
+    auth.getUser.mockImplementationOnce(async () => {
+      stored.mockReturnValue({ user: { id: 'u2' } } as never);
+      return gone;
+    });
+    await leaveIfAccountGone();
+    expect(forgetSession).not.toHaveBeenCalled();
+    expect(alert).not.toHaveBeenCalled();
   });
 });
 
@@ -206,7 +256,7 @@ describe('deleteAccount', () => {
     await expect(deleteAccount()).resolves.toEqual({ ok: true });
     expect(invoke).toHaveBeenCalledWith('delete-account', { method: 'POST' });
     // Local sign-out needs no network: the server already removed the user and their sessions (final review #2).
-    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(forgetSession).toHaveBeenCalledTimes(1);
   });
 
   it('forgets the anonymous install id after a deletion, and a throw there does not undo it', async () => {
@@ -222,7 +272,7 @@ describe('deleteAccount', () => {
   it('returns network and stays signed in when the server cannot be reached', async () => {
     invoke.mockResolvedValue({ data: null, error: new FunctionsFetchError('offline') } as never);
     await expect(deleteAccount()).resolves.toEqual({ ok: false, error: 'network' });
-    expect(auth.signOut).not.toHaveBeenCalled();
+    expect(forgetSession).not.toHaveBeenCalled();
     expect(forgetInstall).not.toHaveBeenCalled();
   });
 
@@ -233,14 +283,15 @@ describe('deleteAccount', () => {
     invoke.mockResolvedValue({ data: null, error } as never);
     auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: new AuthApiError('gone', 403, 'user_not_found') } as never);
     await expect(deleteAccount()).resolves.toEqual({ ok: true });
-    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(forgetSession).toHaveBeenCalledTimes(1);
     expect(forgetInstall).toHaveBeenCalledTimes(1);
   });
 
-  it('returns failed and stays signed in when the server refuses or errors', async () => {
-    invoke.mockResolvedValue({ data: null, error: new FunctionsHttpError(new Response(null, { status: 500 })) } as never);
+  it.each([500, 503])('returns failed and stays signed in when the server answers %i', async (status) => {
+    invoke.mockResolvedValue({ data: null, error: new FunctionsHttpError(new Response(null, { status })) } as never);
+    if (status === 503) auth.getUser.mockResolvedValueOnce({ data: { user: null }, error: new AuthRetryableFetchError('sign-in is down', 503) } as never);
     await expect(deleteAccount()).resolves.toEqual({ ok: false, error: 'failed' });
-    expect(auth.signOut).not.toHaveBeenCalled();
+    expect(forgetSession).not.toHaveBeenCalled();
     expect(forgetInstall).not.toHaveBeenCalled();
   });
 });

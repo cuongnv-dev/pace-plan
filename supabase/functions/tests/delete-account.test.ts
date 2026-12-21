@@ -1,5 +1,8 @@
 // Integration test against the local stack (`npx supabase start`): run with `npm run test:functions`.
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { admin, env, qaUser } from './local';
 
@@ -15,8 +18,8 @@ async function userWithData() {
   if (vdot.error) throw vdot.error;
   const plan = await db.rpc('create_plan', {
     p_input: {},
-    p_weeks: [],
-    p_sessions: [{ week_index: 0, session_date: '2027-01-04', kind: 'easy', steps: [] }],
+    p_weeks: [{}],
+    p_sessions: [{ week_index: 0, session_date: '2027-01-04', kind: 'easy', steps: [{}] }],
     p_peak_km: 40,
     p_max_long_run_km: 20,
     p_disclaimer_accepted: true,
@@ -75,3 +78,50 @@ describe('delete-account', () => {
     expect(await rowCounts(b.id)).toEqual(one);
   });
 });
+
+// The local Auth cannot be made to fail for one test, so here the function itself runs in Node against an Auth that answers as told.
+vi.mock('jsr:@supabase/supabase-js@2', () => import('@supabase/supabase-js'));
+
+describe('delete-account when sign-in answers something else', () => {
+  it.each([
+    [401, { code: 'no_authorization', msg: 'no token' }, 401],
+    [403, { code: 'bad_jwt', msg: 'expired' }, 401],
+    [403, { code: 'user_not_found', msg: 'gone' }, 401],
+    [403, { code: 'session_not_found', msg: 'signed out' }, 401],
+    [429, { code: 'over_request_rate_limit', msg: 'slow down' }, 503],
+    [500, { code: 'unexpected_failure', msg: 'database' }, 503],
+    [503, {}, 503],
+  ])('%i %o gives %i', async (status, body, expected) => {
+    const asked: string[] = [];
+    const auth = createServer((req, res) => {
+      asked.push(`${req.method} ${req.url}`);
+      res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
+    });
+    await new Promise<void>((done) => auth.listen(0, '127.0.0.1', done));
+    try {
+      const handle = await loadFunction(`http://127.0.0.1:${(auth.address() as AddressInfo).port}`);
+      const res = await handle(new Request('http://function', { method: 'POST', headers: { Authorization: 'Bearer token' } }));
+      expect(res.status).toBe(expected);
+      expect(new Set(asked)).toEqual(new Set(['GET /auth/v1/user'])); // nobody was deleted
+    } finally {
+      auth.close();
+    }
+  });
+
+  it('no answer at all gives 503', async () => {
+    const handle = await loadFunction('http://127.0.0.1:9'); // nothing listens there
+    const res = await handle(new Request('http://function', { method: 'POST', headers: { Authorization: 'Bearer token' } }));
+    expect(res.status).toBe(503);
+  });
+});
+
+/** The request handler of index.ts, started as the Edge Function runtime does, with Supabase at `url`. */
+async function loadFunction(url: string) {
+  let handler: ((req: Request) => Promise<Response>) | undefined;
+  vi.stubGlobal('Deno', { env: { get: (name: string) => (name === 'SUPABASE_URL' ? url : 'key') }, serve: (h: typeof handler) => (handler = h) });
+  vi.resetModules();
+  await import('../delete-account/index');
+  vi.unstubAllGlobals();
+  if (!handler) throw new Error('index.ts did not start a server');
+  return handler;
+}

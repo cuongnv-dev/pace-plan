@@ -1,3 +1,4 @@
+import { planDays } from '@paceplan/core';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
@@ -5,6 +6,7 @@ import { Alert } from 'react-native';
 import { useHealthSync } from '@/data/HealthSyncProvider';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { formatDate } from '@/i18n/formatDate';
+import { useToday } from '@/hooks/useToday';
 import { toIsoDate, toTime } from '@/i18n/isoDate';
 
 /** Apple Health: what is read before connecting; then the last sync, "sync now" and "stop". */
@@ -12,7 +14,8 @@ export function useAppleHealthScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { status, data, reload } = usePlanData();
-  const { connection, syncing, error, syncedAt, connect, later, stop, syncNow } = useHealthSync();
+  const { connection, syncing, error, syncedAt, empty, connect, later, stop, syncNow } = useHealthSync();
+  const today = useToday();
   const hasPlan = !!data?.active;
   // Opened from a link there is nothing to go back to.
   const onClose = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
@@ -24,9 +27,13 @@ export function useAppleHealthScreen() {
   };
   const hint = () => {
     if (status !== 'ready') return null;
-    if (!hasPlan) return t('appleHealth.noPlan');
-    // iOS never says that access was refused: it looks like no runs.
-    return syncedAt && !syncing && !error && !data.runs.length ? t('appleHealth.noRuns') : null;
+    if (!data?.active) return t('appleHealth.noPlan');
+    const { first, last } = planDays(data.active.plan);
+    if (today > last) return t('appleHealth.finished');
+    // iOS never says that access was refused or taken away: it looks like no runs.
+    if (!syncedAt || syncing || error) return null;
+    if (!data.runs.length) return t('appleHealth.noRuns', { date: formatDate(first) });
+    return empty ? t('appleHealth.empty') : null;
   };
 
   return {

@@ -49,7 +49,7 @@ export function useProfileScreen() {
       : null,
     help: pageLinks(['help', 'method', 'health', 'about']),
     legal: pageLinks(['terms', 'privacy']),
-    onSignOut: () => void signOut(),
+    onSignOut: signOut,
     onDeleteAccount: () => router.navigate('/delete-account'),
   };
 }

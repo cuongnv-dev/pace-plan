@@ -53,7 +53,8 @@ export function useNewResultScreen() {
     // A correction keeps the day the VDOT applied, so a later race cannot be behind it.
     maxDate: wrong ? fromIsoDate(wrong.appliedOn) : undefined,
   });
-  const before = data?.vdotHistory[wrong ? 1 : 0];
+  // By its place, not the second one: a reload may bring a newer entry from another phone while the form is open.
+  const before = data?.vdotHistory[wrong ? data.vdotHistory.findIndex((e) => e.id === wrong.id) + 1 : 0];
   const nothingToUpdate = status === 'ready' && (editing ? !wrong : !before);
 
   useEffect(() => {

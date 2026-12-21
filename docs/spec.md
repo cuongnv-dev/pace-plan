@@ -214,7 +214,9 @@ Owner 2026-12-17:
 - The first VDOT counts as a change: a higher one waits 3 weeks after it. A lower one never waits.
 - A result more than 12 weeks old, or not run after the result behind the current VDOT, cannot change the VDOT. So a result cut at +2 cannot be used again.
 - Only a result that changes the VDOT is saved. The illness question is one line of text; no answer is stored.
-- **Correction:** the newest VDOT entry can be corrected. The rules run again from the entry before it, on the day the wrong one was applied; the entry is replaced, or removed when the corrected result would not have changed the VDOT. The first entry takes the corrected VDOT directly.
+- **Correction:** the newest VDOT entry can be corrected. The rules run again from the entry before it, on the day the wrong one was applied; the entry is replaced, or removed when the corrected result would not have changed the VDOT. The first entry takes the corrected VDOT directly. When another entry already counts the corrected result (saved on a second phone), the corrected entry is removed.
+- The day a VDOT applies is the runner's calendar day when they confirm it. It is stored, so a flight to another time zone does not move it.
+- The same result counts once, however often or from however many phones it is saved.
 
 The user always confirms. A session uses the latest VDOT applied on or before its date, or the first one if there is none: past sessions keep their paces, today's and later ones change. Training-block offsets (7.3) keep applying on top of it. There is no heat-correction formula (backlog).
 
@@ -225,6 +227,7 @@ Runs come from sync only; there is no manual log (owner 2026-12-17). Kept as inp
 - Free runs on days without a session are allowed. They count toward weekly km but not toward adherence.
 - A run that differs from the planned session still counts for that session.
 - Two workouts of one run (a watch app and Strava, both writing to Apple Health) count once: they are the same run when they overlap by more than half of the shorter one, each from its start to its end, pauses included (start + duration when the end is not known). A stored run stays; among new ones, keep the one with a heart rate, then the longer one. [CHOSEN, owner 2026-12-19]
+- A run picked for a session of an earlier plan stays with that plan (7.2): its own screen says so and opens no session, and no session of the new plan lists it. Its km count in the week.
 - One run on a session's day belongs to that session by itself, on race day too. Several runs: none is tied until the runner picks one in the session detail. A tap on the tied run releases it, and it is not tied again by itself. A run that gives its session to another pick is not released: left alone on that day, it is tied by itself again. A run that an app deletes and writes again keeps the runner's answer. One run per session. The app does not ask. [CHOSEN, owner 2026-12-20]
 - The automatic tie is worked out when the data loads and is not stored, so a second run that day opens the choice again. Only the runner's own picks are in the database.
 - A run deleted in Apple Health is deleted in PacePlan when Apple Health reports the deletion. Only runs from the active plan's first day on: an older one stays stored (owner 2026-12-20). A run that is only missing is never deleted: it could be a refused permission or a new phone. [CHOSEN, owner 2026-12-19]
@@ -287,11 +290,14 @@ Computed over the last 3 weeks (week 0 excluded). [CHOSEN unless noted] Completi
 ## 8. Run data sources
 
 - **M1:** none.
-- **M2: Apple HealthKit.** It reads running workouts: distance, duration, start time, average HR. Garmin, COROS and Apple Watch all sync to Apple Health. No km splits (backlog).
+- **M2: Apple HealthKit.** It reads running workouts: distance, duration, start and end time, average HR. Garmin, COROS and Apple Watch all sync to Apple Health. No km splits (backlog).
   - Matching: the only run of a session's day is tied to it; with several the runner picks one (7.6). Other runs are free runs.
   - First connection in the middle of a plan: read runs from the plan's first day (owner 2026-12-19).
   - When: when the app opens, when it returns to the front, and with a button. No background sync (owner 2026-12-19).
-  - "Đồng bộ ngay" reads everything again from the plan's first day; automatic syncs read only what changed.
+  - "Đồng bộ ngay" reads everything again from the plan's first day, and the deletions since the last sync; automatic syncs read only what changed.
+  - A return to the front while a sync runs is not lost: one more sync follows.
+  - iOS never says that access is off. When a sync that read everything finds no run, the Apple Health screen says where to look, also when runs are stored.
+  - After race day new runs are not stored until the next plan. Today and the Apple Health screen say so.
   - A connection belongs to one phone: a phone restored from a backup asks again.
   - No manual fallback (owner 2026-12-17).
 - **Strava: not used.** The Strava API Policy (effective 2026-06-01) forbids putting Strava data in an LLM context window (§5.3) and caps storage at 7 days (§6.2, §6.4). Per-user analysis is a gray area (§5.4). Revisit only if Strava confirms in writing that a stored training log and per-user evaluation are allowed (section 13).
@@ -311,6 +317,8 @@ Computed over the last 3 weeks (week 0 excluded). [CHOSEN unless noted] Completi
 
 - **App:** Expo (React Native, TypeScript, Expo Router). HealthKit through a config plugin (dev build).
 - **Backend:** Supabase (Postgres, Auth, RLS). Each user reads and writes only their own data. Edge Functions for the AI coach.
+- **Requests:** one request ends after 15 s without an answer, and so does a whole load; the screen then offers "Thử lại". A data request that the server refuses with 401 gets a fresh token and is sent once more. A failed reload keeps the data already on screen, except after a saved plan, result or profile: then the screen shows the load error with "Thử lại", since the old data is known to be wrong. The app reads the account again when it comes back to the front after 5 minutes or more; an open form keeps what was typed.
+- **Signing out** removes the session from the phone at once, also without a network. When a write is refused because its account no longer exists (deleted on another phone), the app signs out and says so.
 - **Core:** `packages/core`, pure TypeScript, no UI or Supabase. VDOT, paces, plan generation, evaluation, feasibility, proposal validation, `rules.ts`. Tests first.
 - **Tests:** core unit tests, component tests, Maestro E2E.
 - **Release:** EAS Build, EAS Update (OTA), TestFlight. The app looks for an update at launch, and when it comes back to the front an hour or more after the last look; it downloads in the background and asks on Today, never with a popup (owner 2026-12-20). An update nobody taps runs at the next launch.

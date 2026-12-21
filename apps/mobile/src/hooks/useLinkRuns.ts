@@ -9,7 +9,7 @@ import { useSave } from './useSave';
 
 /**
  * Stores the runner's answers: which session each of these runs belongs to, or none. `busy`: no answer is taken, also
- * during a sync, since an answer writes the whole run and would bring back one that the sync has just deleted.
+ * during a sync, which may be deleting this run or moving its answer to the run that replaces it.
  */
 export function useLinkRuns() {
   const { session } = useSession();

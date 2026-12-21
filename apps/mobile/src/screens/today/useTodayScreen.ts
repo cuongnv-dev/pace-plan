@@ -45,6 +45,9 @@ export function useTodayScreen() {
     onRetry: reload,
     onUpdate,
     kind: view.kind,
+    // Connected, but new runs do not come any more: say why.
+    note:
+      view.kind === 'noPlan' ? t('today.noPlan') : view.kind === 'finished' ? t(connection === 'on' ? 'appleHealth.finished' : 'today.finished') : undefined,
     runs,
     card: view.kind === 'session' ? card(view.session, view.week) : view.kind === 'rest' ? card(view.next, view.week) : null,
     week: data && active ? (planWeeks(active.plan, today, t, { runs: data.runs, sessionIds: active.sessionIds }).find((w) => w.isCurrent) ?? null) : null,

@@ -17,6 +17,8 @@ type HealthSync = {
   syncing: boolean;
   error: DataError | null;
   syncedAt: string | null;
+  /** The last sync read everything and found no run: access may be off. */
+  empty: boolean;
   connect: () => Promise<void>;
   later: () => void;
   stop: () => void;
@@ -30,6 +32,7 @@ const HealthSyncContext = createContext<HealthSync>({
   syncing: false,
   error: null,
   syncedAt: null,
+  empty: false,
   connect: async () => {},
   later: () => {},
   stop: () => {},
@@ -52,19 +55,31 @@ export function HealthSyncProvider({ userId, children }: { userId: string | null
   const connected = on !== null;
 
   const running = useRef<Promise<SyncResult> | null>(null);
-  // A sync that failed may have stored runs without hearing back; the next good one finds nothing new.
+  // Stored runs may not be on screen: a sync failed without hearing back, or its reload failed. The next good sync finds
+  // nothing new.
   const needsReload = useRef(false);
-  // The runner asked for everything while a sync ran: that sync does it when it ends.
+  // Asked for while a sync ran, by the runner or by a return to the front: it follows when that one ends.
+  const again = useRef(false);
+  // The next sync reads everything: the runner asked for it, and no sync has done it yet.
   const fullNext = useRef(false);
 
+  // What follows a sync is for the plan of now, not the one that sync began with.
+  const plan = useRef(active);
+  useEffect(() => {
+    plan.current = active;
+  }, [active]);
+
   const run = async (full: boolean) => {
-    if (userId === null || !active || !connected) return;
+    if (userId === null || !plan.current || !connected) return;
+    if (full) fullNext.current = true;
     if (running.current) {
-      if (full) fullNext.current = true;
+      if (full) again.current = true;
       await running.current;
       return;
     }
-    const job = syncHealth(userId, { id: active.id, ...planDays(active.plan) }, full).catch((): SyncResult => {
+    const everything = fullNext.current;
+    fullNext.current = false;
+    const job = syncHealth(userId, { id: plan.current.id, ...planDays(plan.current.plan) }, everything).catch((): SyncResult => {
       reportFailure('health', { code: 'ERR_SYNC' }); // the phone's storage can throw
       return { ok: false, error: 'failed' };
     });
@@ -73,6 +88,7 @@ export function HealthSyncProvider({ userId, children }: { userId: string | null
     const res = await job;
     if (running.current !== job) return; // the account changed
     running.current = null;
+    if (everything && !res.ok) fullNext.current = true;
     const stored = getConnection(userId);
     const error = res.ok || res.error === 'locked' ? null : res.error;
     // Stopped meanwhile: an error of that sync says nothing to the runner.
@@ -81,11 +97,11 @@ export function HealthSyncProvider({ userId, children }: { userId: string | null
     if (res.ok && res.changed) track('health_synced');
     if (res.ok && (res.changed || needsReload.current)) {
       needsReload.current = false; // before the wait: a newer sync may fail during it
-      await reload();
+      if (!(await reload())) needsReload.current = true;
     }
-    if (fullNext.current && !running.current) {
-      fullNext.current = false;
-      await run(true);
+    if (again.current && !running.current) {
+      again.current = false;
+      await run(false);
     }
     if (!running.current) patch({ syncing: false }); // else a newer sync is at work
   };
@@ -96,6 +112,7 @@ export function HealthSyncProvider({ userId, children }: { userId: string | null
     () => () => {
       running.current = null;
       needsReload.current = false;
+      again.current = false;
       fullNext.current = false;
     },
     [userId],
@@ -120,6 +137,7 @@ export function HealthSyncProvider({ userId, children }: { userId: string | null
       if (next === 'background') wasInBackground = true;
       else if (next === 'active' && wasInBackground) {
         wasInBackground = false;
+        again.current = running.current !== null; // that sync may have been cut, or have read too early
         void sync();
       }
     });
@@ -155,6 +173,7 @@ export function HealthSyncProvider({ userId, children }: { userId: string | null
     syncing: connected && state.syncing,
     error: state.error,
     syncedAt: on?.syncedAt ?? null,
+    empty: on?.empty ?? false,
     connect,
     later: () => store('later'),
     stop: () => store(null),

@@ -322,6 +322,14 @@ describe('NewResultScreen: correcting the newest result', () => {
     expect(mockRouter.dismissTo.mock.calls).toEqual([['/pace']]);
   });
 
+  it('a newer entry from another phone, loaded while the form is open, does not take the place of the one before the correction (A32)', async () => {
+    await edit(wrong, good);
+    mockPlanData = { ...mockPlanData, data: planData({ vdot: 45, vdotHistory: [entry(3, 45, 0), wrong, good] }) };
+    await screen.rerender(<NewResultScreen />);
+    await recalculate('20:06');
+    expect(screen.getByRole('header', { name: 'VDOT 38,0 → 50,0' })).toBeOnTheScreen();
+  });
+
   it('offers no race day after the day the corrected VDOT applied', async () => {
     const lastDay = () => toIsoDate(new Date(screen.getByTestId('result-date').props.range.end));
     await edit(entry(2, 38, 10), good);

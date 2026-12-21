@@ -20,10 +20,37 @@ The project ref is in the dashboard's URL.
 
 1. `npm run test:db` and `npm run test:functions` pass on the local stack.
 2. `npx supabase db push --remote --dry-run` lists only the new files.
-3. `npx supabase db push --remote`
-4. `npx supabase migration list --remote` shows every migration on both sides.
-5. `npx supabase db diff --remote` shows only `rls_auto_enable` and its event trigger `ensure_rls`. They come with the cloud project: Supabase turns RLS on for new tables.
-6. `npx supabase db advisors --remote --type security` reports no table without RLS. Three warnings are known: two for `rls_auto_enable`, and one for `create_plan`, which is `security definer` on purpose and only for signed-in users.
+3. A migration with new checks or unique indexes: look for stored rows that break them (for `20261221142110_value_checks.sql`, the two queries below).
+4. `npx supabase db push --remote`
+5. `npx supabase migration list --remote` shows every migration on both sides.
+6. `npx supabase db diff --remote` shows only `rls_auto_enable` and its event trigger `ensure_rls`. They come with the cloud project: Supabase turns RLS on for new tables.
+7. `npx supabase db advisors --remote --type security` reports no table without RLS. Three warnings are known: two for `rls_auto_enable`, and one for `create_plan`, which is `security definer` on purpose and only for signed-in users.
+
+Before `20261221142110_value_checks.sql`, both queries must return no row in the SQL editor of the cloud project. They only read. With such a row the push fails and changes nothing: stop and ask the owner what happens to the row.
+
+```sql
+-- Results stored twice, and results that two VDOT entries point to.
+select 'result' as what, min(id) as id, count(*) from public.results
+group by user_id, distance_m, duration_s, result_date, source, bad_conditions having count(*) > 1
+union all
+select 'vdot of result', result_id, count(*) from public.vdot_history
+where result_id is not null group by result_id having count(*) > 1;
+```
+
+```sql
+-- Values the new checks refuse: NaN, Infinity, and days without end.
+select 'results' as what, id::text from public.results where not (distance_m < 'Infinity' and isfinite(result_date))
+union all
+select 'run_logs', id::text from public.run_logs where not (distance_m < 'Infinity' and isfinite(run_date) and isfinite(started_at))
+union all
+select 'plans', id::text from public.plans where not (peak_km < 'Infinity' and max_long_run_km < 'Infinity')
+union all
+select 'planned_sessions', id::text from public.planned_sessions where not isfinite(session_date)
+union all
+select 'vdot_history', id::text from public.vdot_history where not vdot < 1000
+union all
+select 'profiles', user_id::text from public.profiles where not weight_kg < 1000;
+```
 
 ### The `delete-account` function
 
@@ -36,6 +63,8 @@ A call without a token must answer 401:
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<project ref>.supabase.co/functions/v1/delete-account
 ```
+
+It answers 401 only when Supabase Auth refuses the token, and 503 when Auth itself fails: then the runner stays signed in and can try again.
 
 ### Sign-in settings
 
@@ -132,6 +161,7 @@ Before external testers get this build, the legal reader sees the new privacy te
 - [ ] Record or import a run and open the app again: it is in the list of Today and, alone that day, tied to the session. Delete it in Health: it leaves PacePlan after the next sync.
 - [ ] Two runs on a session's day: none is tied. Pick one in the session detail; it stays after the next sync.
 - [ ] A run that both the watch app and Strava wrote appears once.
+- [ ] The same with a pause of 30 minutes or more in the run: still once, and its time leaves the pause out.
 - [ ] Turn on airplane mode during a sync, then go online: nothing is missing or doubled.
 - [ ] Sentry and PostHog show no km, time, heart rate or date.
 

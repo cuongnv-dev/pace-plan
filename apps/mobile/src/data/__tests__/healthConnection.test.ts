@@ -36,3 +36,9 @@ it('belongs to one account, and null removes it', () => {
   setConnection('a', null);
   expect(getConnection('a')).toBeNull();
 });
+
+it('a stored value that cannot be read counts as not connected and is removed (A75)', () => {
+  localStorage.setItem('health:phone-1:a', '{"planId":1,');
+  expect(getConnection('a')).toBeNull();
+  expect(localStorage.getItem('health:phone-1:a')).toBeNull();
+});
