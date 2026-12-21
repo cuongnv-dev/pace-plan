@@ -118,6 +118,34 @@ describe('savePlan', () => {
     expect(db.rpc).not.toHaveBeenCalled();
   });
 
+  describe('when an earlier try lost its answer', () => {
+    /** As jsonb gives it back: the keys in another order. */
+    const stored = (over: Partial<PlanInput> = {}) => Object.fromEntries(Object.entries({ ...input, ...over }).reverse());
+
+    it('a plan it stored is not created a second time', async () => {
+      const plans = fakeQuery({ data: { id: 5, input: stored() } });
+      db.from.mockReturnValue(plans as never);
+      expect(await savePlan({ userId: 'u1', input, plan, firstResult: null, planTried: true })).toEqual({ ok: true, planId: 5 });
+      expect(db.from.mock.calls).toEqual([['plans']]);
+      expect(plans.calls).toContainEqual(['eq', ['status', 'active']]);
+      expect(db.rpc).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['no plan', null],
+      ['another plan', { id: 5, input: stored({ goalTimeS: 6600 }) }],
+    ])('%s is active: it is created', async (_name, data) => {
+      db.from.mockReturnValue(fakeQuery({ data }) as never);
+      db.rpc.mockReturnValue(fakeQuery({ data: 99 }) as never);
+      expect(await savePlan({ userId: 'u1', input, plan, firstResult: null, planTried: true })).toEqual({ ok: true, planId: 99 });
+    });
+
+    it('not known: it stops there', async () => {
+      db.from.mockReturnValue(fakeQuery(NETWORK) as never);
+      expect(await savePlan({ userId: 'u1', input, plan, firstResult: null, planTried: true })).toEqual({ ok: false, error: 'network', firstResultSaved: false });
+      expect(db.rpc).not.toHaveBeenCalled();
+    });
+  });
 });
 
 describe('loadPlanData', () => {
@@ -269,6 +297,17 @@ describe('saveProfile', () => {
         { onConflict: 'user_id' },
       ],
     ]);
+  });
+
+  it('sends only the fields it is given, an emptied one as null, and nothing at all without one', async () => {
+    const q = fakeQuery({});
+    db.from.mockReturnValue(q as never);
+    expect(await saveProfile('u1', { weightKg: 60, displayName: null })).toEqual({ ok: true });
+    expect(q.calls[0][1][0]).toEqual({ user_id: 'u1', weight_kg: 60, display_name: null });
+    expect(Object.keys(q.calls[0][1][0] as object)).toHaveLength(3); // toEqual does not see an undefined column
+    db.from.mockClear();
+    expect(await saveProfile('u1', {})).toEqual({ ok: true });
+    expect(db.from).not.toHaveBeenCalled();
   });
 
   it('status 0 is a network error, anything else failed', async () => {

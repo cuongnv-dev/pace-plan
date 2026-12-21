@@ -201,3 +201,39 @@ describe('removeVdot', () => {
     expect(await removeVdot(entry)).toEqual({ ok: false, error: 'network' });
   });
 });
+
+describe('saveVdot after a try without an answer', () => {
+  const wrong = { result: { distanceM: 10000, durationS: 2400, date: '2026-12-09' }, badConditions: false };
+  const args = { userId: 'u1', result, badConditions: false, vdot: 52 };
+  const SAVE = ['results.select', 'results.insert', 'vdot_history.insert'];
+
+  it('removes what that try stored, then saves the corrected result (A67, B19)', async () => {
+    const { sent, names } = inOrder({ data: { id: 9, vdot_history: [{ id: 4 }] } }, {}, { data: [] }, {}, {}, { data: { id: 7 } }, {});
+    expect(await saveVdot({ ...args, tried: [wrong] })).toEqual({ ok: true });
+    expect(names()).toEqual(['results.select', 'vdot_history.delete', 'vdot_history.select', 'results.delete', ...SAVE]);
+    expect(sent[0][1].calls).toContainEqual(['match', [{ distance_m: 10000, duration_s: 2400, result_date: '2026-12-09', source: 'pace', bad_conditions: false }]]);
+    expect(sent[1][1].calls).toContainEqual(['eq', ['id', 4]]);
+    expect(sent[3][1].calls).toContainEqual(['eq', ['id', 9]]);
+  });
+
+  it('that try stored the result only: the result goes', async () => {
+    const { names } = inOrder({ data: { id: 9, vdot_history: [] } }, { data: [] }, {}, {}, { data: { id: 7 } }, {});
+    expect(await saveVdot({ ...args, tried: [wrong] })).toEqual({ ok: true });
+    expect(names()).toEqual(['results.select', 'vdot_history.select', 'results.delete', ...SAVE]);
+  });
+
+  it('that try stored nothing, or it is the same result: nothing is removed', async () => {
+    const first = inOrder({}, {}, { data: { id: 7 } }, {});
+    expect(await saveVdot({ ...args, tried: [wrong, { result, badConditions: false }] })).toEqual({ ok: true });
+    expect(first.names()).toEqual(['results.select', ...SAVE]);
+  });
+
+  it.each([
+    ['looked up', [NETWORK]],
+    ['removed', [{ data: { id: 9, vdot_history: [{ id: 4 }] } }, NETWORK]],
+  ])('it cannot be %s: nothing is saved, or both would count', async (_name, given) => {
+    const { names } = inOrder(...given);
+    expect(await saveVdot({ ...args, tried: [wrong] })).toEqual({ ok: false, error: 'network' });
+    expect(names()).not.toContain('results.insert');
+  });
+});

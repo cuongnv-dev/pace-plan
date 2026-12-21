@@ -10,7 +10,7 @@ import { useSession } from '@/auth/SessionProvider';
 import { resultValues, useResultForm } from '@/components';
 import type { Write } from '@/data/failure';
 import { usePlanData } from '@/data/PlanDataProvider';
-import { correctVdot, removeVdot, saveVdot } from '@/data/vdotApi';
+import { correctVdot, removeVdot, saveVdot, type EnteredResult } from '@/data/vdotApi';
 import { useSave } from '@/hooks/useSave';
 import { fromIsoDate, toIsoDate } from '@/i18n/isoDate';
 import { track } from '@/monitoring/analytics';
@@ -42,6 +42,7 @@ export function useNewResultScreen() {
   const [badConditions, setBadConditions] = useState(wrong?.result?.badConditions ?? false);
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const { save, saving, error, clearError } = useSave();
+  const tried = useRef<EnteredResult[]>(undefined); // of saves that failed: they may be stored
   const scrollRef = useRef<ScrollViewInstance>(null);
   const onEdit = () => {
     setProposal(null);
@@ -89,10 +90,11 @@ export function useNewResultScreen() {
     const { result, update } = proposal;
     const write = async (): Promise<Write> => {
       if (update.kind === 'keep') return wrong ? removeVdot(wrong) : { ok: true }; // a new result that changes nothing has no button
-      const next = { result, badConditions: proposal.badConditions, vdot: update.vdot };
-      if (wrong) return correctVdot(wrong, next);
-      const saved = await saveVdot({ userId: session.user.id, ...next });
+      const entered = { result, badConditions: proposal.badConditions };
+      if (wrong) return correctVdot(wrong, { ...entered, vdot: update.vdot });
+      const saved = await saveVdot({ userId: session.user.id, ...entered, vdot: update.vdot, tried: tried.current });
       if (saved.ok) track('vdot_updated'); // counts new results only: a correction is not one
+      else tried.current = [...(tried.current ?? []), entered];
       return saved;
     };
     if (await save(write)) router.dismissTo('/pace');
@@ -109,7 +111,7 @@ export function useNewResultScreen() {
       setBadConditions((v) => !v);
       onEdit();
     },
-    canCalculate: valid && !saving,
+    canCalculate: valid && !saving && !proposal,
     onCalculate,
     proposal: proposal && {
       ...proposalView(proposal.update, proposal.shown, t),

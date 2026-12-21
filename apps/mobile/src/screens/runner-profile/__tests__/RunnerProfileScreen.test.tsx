@@ -179,6 +179,20 @@ describe('RunnerProfileScreen', () => {
     expect(screen.queryByText(/không quá số km mỗi tuần/)).toBeNull();
   });
 
+  it('left open until the race is too close, "Tiếp tục" says so instead of doing nothing (B20)', async () => {
+    const closest = new Date();
+    closest.setDate(closest.getDate() + 84);
+    patchPlanDraft({ goal: { ...goal('HM'), raceDate: closest } });
+    await render(<RunnerProfileScreen />);
+    await fillHm();
+    jest.setSystemTime(Date.now() + 86_400_000);
+    await fireEvent.changeText(screen.getByLabelText(KM), '45'); // and at once, before the typing pause
+    await next();
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
+    expect(screen.getByText(/ít nhất 12 tuần/)).toBeOnTheScreen();
+    expect(nextButton()).toBeDisabled();
+  });
+
   it('stays put when the draft is cleared under it (saving, Task 7)', async () => {
     patchPlanDraft({ goal: goal('HM') });
     const view = await render(<RunnerProfileScreen />);

@@ -1,5 +1,6 @@
 import { PLAN_WEEKS } from '@paceplan/core';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard } from 'react-native';
 
@@ -31,12 +32,17 @@ export function useCreatePlanScreen() {
     () => getPlanDraft().goal ?? defaultGoal(),
     (goal) => patchPlanDraft({ goal }),
   );
-  const read = readGoal(values, toIsoDate(new Date()));
+  // Read again when the runner comes back or continues: the race may have come too close since the form was opened.
+  const [today, setToday] = useState(() => toIsoDate(new Date()));
+  useFocusEffect(() => setToday(toIsoDate(new Date())));
+  const read = readGoal(values, today);
   const errors: GoalErrors = read.ok ? {} : read.errors;
 
   const onContinue = () => {
     Keyboard.dismiss();
-    if (!readGoal(getValues(), toIsoDate(new Date())).ok) return; // the latest values, not this render's
+    const now = toIsoDate(new Date());
+    setToday(now);
+    if (!readGoal(getValues(), now).ok) return; // the latest values, not this render's
     patchPlanDraft({ goal: getValues() });
     router.navigate('/create-plan/profile'); // not push: a double tap must not stack the step twice
   };

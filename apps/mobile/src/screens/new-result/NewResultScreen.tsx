@@ -48,18 +48,17 @@ export default function NewResultScreen() {
         {error ? <FieldError text={error} /> : null}
         {proposal ? (
           <>
-            {proposal.canApply ? <Button label={t(editing ? 'newResult.saveEdit' : 'newResult.update')} onPress={onUpdate} loading={saving} /> : null}
+            {proposal.canApply ? <Button key="update" label={t(editing ? 'newResult.saveEdit' : 'newResult.update')} onPress={onUpdate} loading={saving} /> : null}
             {editing ? null : (
-              <Button label={t(proposal.canApply ? 'newResult.keepOld' : 'newResult.close')} onPress={onClose} variant="secondary" disabled={saving} />
+              <Button key="keep" label={t(proposal.canApply ? 'newResult.keepOld' : 'newResult.close')} onPress={onClose} variant="secondary" disabled={saving} />
             )}
           </>
-        ) : (
-          <>
-            {form.resultError ? <FieldError text={form.resultError} /> : null}
-            <Button label={t('newResult.calculate')} onPress={onCalculate} disabled={!canCalculate} />
-          </>
-        )}
-        {editing ? <Button label={t('newResult.cancel')} onPress={onClose} variant="secondary" disabled={saving} /> : null}
+        ) : form.resultError ? (
+          <FieldError text={form.resultError} />
+        ) : null}
+        {editing ? <Button key="cancel" label={t('newResult.cancel')} onPress={onClose} variant="secondary" disabled={saving} /> : null}
+        {/* Always here and last: the button under the finger must not turn into another one between two taps. */}
+        <Button key="calculate" label={t('newResult.calculate')} onPress={onCalculate} disabled={!canCalculate} />
       </ActionBar>
     </KeyboardAvoidingView>
   );

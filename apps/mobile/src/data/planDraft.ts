@@ -1,9 +1,11 @@
 import { shownVdot, type ConsistentWeeks, type Goal, type goalCheck, type MinimumCheck, type Plan, type PlanInput, type RaceResult, type RunsPerWeek, type Weekday } from '@paceplan/core';
 
 import type { Profile } from './planApi';
+import type { KnownProfile } from './profile.logic';
 
 export type GoalValues = { goal: Goal; raceDate: Date; goalTime: string };
-export type ProfileValues = {
+/** What the profile step asks about training. */
+export type AnswerValues = {
   km: string;
   longestUnit: 'km' | 'min';
   longest: string;
@@ -11,6 +13,8 @@ export type ProfileValues = {
   longRunDay: Weekday;
   fastWorkouts: boolean | null;
   consistentWeeks: ConsistentWeeks | null;
+};
+export type ProfileValues = AnswerValues & {
   name: string;
   birthYear: string;
   sex: 'male' | 'female' | null;
@@ -20,15 +24,20 @@ export type ProfileValues = {
 export type PlanDraft = {
   /** Typed values, kept across steps so going back loses nothing. */
   goal?: GoalValues;
-  profile?: ProfileValues;
+  /** Without the personal fields once "Thông tin cá nhân" tried to save its own: the step then reads them from the saved data. */
+  profile?: AnswerValues & Partial<ProfileValues>;
+  /** What is stored of the personal fields, as far as known: from when the step was opened, then after each try to save them. */
+  profileKnown?: KnownProfile;
   /** Set when the profile step is valid. */
   input?: PlanInput;
   personal?: Profile;
   firstResult?: RaceResult | null;
   /** Set by the generating step: the plan of `input` and what the review says about it. */
   checked?: { plan: Plan; goal: ReturnType<typeof goalCheck>; minimums: MinimumCheck };
-  /** A failed save may have stored the profile: the retry writes it again, emptied fields too. */
-  profileTried?: boolean;
+  /** The first results of saves without an answer: they may be stored. */
+  tried?: RaceResult[];
+  /** The plan of such a save may be stored too. */
+  planTried?: boolean;
 };
 
 // Create-plan state across the steps. Memory only: it holds a name and a weight, so PlanDataProvider clears it on sign-out.
@@ -40,6 +49,13 @@ export const patchPlanDraft = (patch: Partial<PlanDraft>) => {
 };
 export const clearPlanDraft = () => {
   draft = {};
+};
+const answersOf = ({ km, longestUnit, longest, runsPerWeek, longRunDay, fastWorkouts, consistentWeeks }: AnswerValues): AnswerValues => ({
+  km, longestUnit, longest, runsPerWeek, longRunDay, fastWorkouts, consistentWeeks,
+});
+/** Leaves the typed copy of the personal fields behind, for the saved ones. */
+export const dropDraftPersonal = () => {
+  patchPlanDraft({ personal: undefined, profileKnown: undefined, profile: draft.profile && answersOf(draft.profile) });
 };
 
 /**

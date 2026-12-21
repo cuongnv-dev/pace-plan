@@ -6,7 +6,19 @@ import { setPendingResult } from '@/data/pendingResult';
 import CreatePlanScreen from '../CreatePlanScreen';
 
 const mockRouter = { replace: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn() };
-jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+let mockFocus: () => void = () => {};
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  return {
+    useRouter: () => mockRouter,
+    useFocusEffect: (onFocus: () => void) => {
+      useEffect(() => {
+        mockFocus = onFocus;
+        onFocus();
+      }, [onFocus]);
+    },
+  };
+});
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock } = { status: 'ready', data: null, reload: jest.fn() };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
 
@@ -75,6 +87,29 @@ describe('CreatePlanScreen', () => {
     await next();
     expect(mockRouter.navigate).toHaveBeenCalledWith('/create-plan/profile');
     expect(getPlanDraft().goal).toMatchObject({ goal: 'HM', goalTime: '1:45:00' });
+  });
+
+  const TOO_SOON = 'Ngày đua phải cách hôm nay ít nhất 12 tuần';
+  const nextDay = () => jest.setSystemTime(Date.now() + 86_400_000);
+
+  it('left open until the race is too close, "Tiếp tục" says so instead of doing nothing (B20)', async () => {
+    await render(<CreatePlanScreen />);
+    await pickDate(84);
+    await typeTime('14500');
+    nextDay();
+    await next();
+    expect(mockRouter.navigate).not.toHaveBeenCalled();
+    expect(screen.getByText(TOO_SOON)).toBeOnTheScreen();
+    expect(nextButton()).toBeDisabled();
+  });
+
+  it('back on this step on a later day, it says at once that the race is too close (B21)', async () => {
+    await render(<CreatePlanScreen />);
+    await pickDate(84);
+    await typeTime('14500');
+    nextDay();
+    await act(() => mockFocus());
+    expect(screen.getByText(TOO_SOON)).toBeOnTheScreen();
   });
 
   it('comes back with what was typed', async () => {

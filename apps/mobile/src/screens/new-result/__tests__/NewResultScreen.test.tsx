@@ -84,7 +84,9 @@ describe('NewResultScreen: the proposal', () => {
     expect(screen.getByText('VDOT của kết quả này: 51,3 (ước tính)')).toBeOnTheScreen();
     expect(screen.getByText(formatPace(pacesForVdot(51.3).T))).toBeOnTheScreen();
     expect(announce).toHaveBeenCalledWith(expect.stringMatching(/^VDOT 50,0 → 51,3\. /));
-    expect(screen.queryByRole('button', { name: 'Tính' })).toBeNull();
+    // The last button stays in its place: a second tap on it must not land on another one (A37).
+    expect(button('Tính')).toBeDisabled();
+    expect(screen.getAllByRole('button').slice(-3)).toEqual([UPDATE, 'Giữ VDOT cũ', 'Tính'].map(button));
     expect(save).not.toHaveBeenCalled();
   });
 
@@ -233,8 +235,27 @@ describe('NewResultScreen: saving', () => {
     expect(screen.getByDisplayValue(T51_3)).toBeOnTheScreen();
     expect(mockRouter.dismissTo).not.toHaveBeenCalled();
     await fireEvent.press(button(UPDATE));
-    expect(save.mock.calls[1]).toEqual(save.mock.calls[0]);
+    const [{ userId, vdot, ...entered }] = save.mock.calls[0];
+    expect(save.mock.calls[1]).toEqual([{ userId, vdot, ...entered, tried: [entered] }]); // the api skips the tried one that is the same
     expect(mockRouter.dismissTo).toHaveBeenCalledWith('/pace');
+  });
+
+  it('another result after failed saves names those that were tried, which may be stored (B19)', async () => {
+    save.mockResolvedValueOnce({ ok: false, error: 'network' }).mockResolvedValueOnce({ ok: false, error: 'network' });
+    await calculate(T51_3);
+    await fireEvent.press(button(UPDATE));
+    await tickBadConditions();
+    await fireEvent.press(button('Tính'));
+    await fireEvent.press(button(UPDATE));
+    await type('19:31');
+    await fireEvent.press(button('Tính'));
+    await fireEvent.press(button(UPDATE));
+    const first = { distanceM: 5000, durationS: 1170, date: day(0) };
+    expect(save.mock.calls[0][0].tried).toBeUndefined();
+    expect(save.mock.calls[2][0]).toMatchObject({
+      result: { durationS: 1171 },
+      tried: [{ result: first, badConditions: false }, { result: first, badConditions: true }],
+    });
   });
 
   it('editing the form after that failure drops the error', async () => {

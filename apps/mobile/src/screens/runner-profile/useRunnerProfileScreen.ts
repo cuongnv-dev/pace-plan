@@ -8,6 +8,7 @@ import { parseNumber, personalValues, usePersonalForm, type ChipOption } from '@
 import { getPendingResult } from '@/data/pendingResult';
 import { usePlanData } from '@/data/PlanDataProvider';
 import { getPlanDraft, patchPlanDraft, resolveStart, type ProfileValues } from '@/data/planDraft';
+import { NO_PROFILE } from '@/data/profile.logic';
 import { useFormState } from '@/hooks/useFormState';
 import { formatMinutes } from '@/i18n/formatMinutes';
 import { toIsoDate } from '@/i18n/isoDate';
@@ -45,15 +46,19 @@ export function useRunnerProfileScreen() {
   const [{ goal, pending }] = useState(() => ({ goal: getPlanDraft().goal, pending: getPendingResult() }));
   const start = planData.status === 'ready' ? resolveStart(planData.data?.vdot ?? null, pending) : null;
   const maxRuns = PLAN_INPUT_LIMITS.runsPerWeek.max[goal?.goal ?? 'HM'];
+  // What the personal fields are compared with when they are saved: the data this form was filled from, not a later load.
+  const [known] = useState(() => planData.data?.profile ?? NO_PROFILE);
+  const keep = (profile: ProfileValues) => patchPlanDraft({ profile, profileKnown: getPlanDraft().profileKnown ?? known });
   const state = useFormState<ProfileValues>(
     () => {
-      const v = getPlanDraft().profile ?? initialValues(planData.data);
+      const v = { ...initialValues(planData.data), ...getPlanDraft().profile };
       return { ...v, runsPerWeek: Math.min(v.runsPerWeek, maxRuns) as RunsPerWeek }; // 7 from an HM draft, now FM
     },
-    (profile) => patchPlanDraft({ profile }),
+    keep,
   );
-  const { values, getValues, edit, showsError, isTyping } = state;
-  const read = goal && start ? readProfile(values, goal, start.vdot, toIsoDate(new Date())) : null;
+  const [today, setToday] = useState(() => toIsoDate(new Date()));
+  const { values, getValues, edit, showsError, isTyping, endTyping } = state;
+  const read = goal && start ? readProfile(values, goal, start.vdot, today) : null;
   const errors: ProfileErrors = !read || read.ok ? {} : read.errors;
   const personalForm = usePersonalForm(state, errors);
   // Typing in another field (name, weight) keeps the block: hiding it would make the button jump.
@@ -97,8 +102,12 @@ export function useRunnerProfileScreen() {
   const onContinue = () => {
     if (!goal || !start) return;
     Keyboard.dismiss();
-    const latest = readProfile(getValues(), goal, start.vdot, toIsoDate(new Date())); // not this render's values
+    const now = toIsoDate(new Date());
+    setToday(now); // open since yesterday: an error of today must show
+    endTyping();
+    const latest = readProfile(getValues(), goal, start.vdot, now); // not this render's values
     if (!latest.ok) return;
+    keep(getValues());
     // Same answers as before: keep the FM plan chosen then. Other answers start from their own suggestion.
     const { fmPlan, ...before } = getPlanDraft().input ?? {};
     const same = fmPlan && JSON.stringify(before) === JSON.stringify(latest.input);

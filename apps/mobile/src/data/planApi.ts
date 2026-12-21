@@ -96,37 +96,56 @@ export async function loadPlanData(): Promise<{ ok: true; data: PlanData } | { o
   };
 }
 
-/** Upserts the optional personal fields (spec 7.10); safe to repeat. */
-export async function saveProfile(userId: string, profile: Profile): Promise<Write> {
-  const res = await supabase.from('profiles').upsert(
-    {
-      user_id: userId,
-      display_name: profile.displayName,
-      birth_year: profile.birthYear,
-      sex: profile.sex,
-      weight_kg: profile.weightKg,
-      height_cm: profile.heightCm,
-    },
-    { onConflict: 'user_id' },
-  );
+const PROFILE_COLUMNS = {
+  displayName: 'display_name',
+  birthYear: 'birth_year',
+  sex: 'sex',
+  weightKg: 'weight_kg',
+  heightCm: 'height_cm',
+} as const satisfies Record<keyof Profile, string>;
+
+/** Upserts the given personal fields (spec 7.10) and leaves the others as they are: another phone may have changed them. Safe to repeat. */
+export async function saveProfile(userId: string, changes: Partial<Profile>): Promise<Write> {
+  const fields = Object.entries(changes);
+  if (!fields.length) return { ok: true };
+  const columns = Object.fromEntries(fields.map(([key, value]) => [PROFILE_COLUMNS[key as keyof Profile], value]));
+  const res = await supabase.from('profiles').upsert({ user_id: userId, ...columns }, { onConflict: 'user_id' });
   return res.error ? failure(res) : { ok: true };
 }
+
+/** The database gives the keys of a stored input back in its own order. */
+const sameInput = (a: PlanInput, b: PlanInput) => {
+  const text = (input: PlanInput) => JSON.stringify(input, Object.keys(input).sort());
+  return text(a) === text(b);
+};
 
 /**
  * Saves a new plan. With `firstResult` (no VDOT yet, D4d) the result and its VDOT go first; they are true facts even
  * if the plan write fails, so a retry passes `firstResult: null` once the VDOT exists (D4g).
+ * After a try without an answer: `tried` are the first results it may have stored, `planTried` says that it may have stored
+ * the plan. A result of it that is no longer the one entered is removed, and its plan is not created twice.
  */
 export async function savePlan(args: {
   userId: string;
   input: PlanInput;
   plan: Plan;
   firstResult: RaceResult | null;
+  tried?: RaceResult[];
+  planTried?: boolean;
 }): Promise<{ ok: true; planId: number } | { ok: false; error: DataError; firstResultSaved: boolean }> {
-  const { userId, input, plan, firstResult } = args;
+  const { userId, input, plan, firstResult, tried = [], planTried } = args;
   const fail = (res: Parameters<typeof failure>[0], firstResultSaved: boolean) => ({ ...failure(res), firstResultSaved });
   if (firstResult) {
-    const saved = await saveVdot({ userId, result: firstResult, badConditions: false, vdot: input.vdot });
+    const saved = await saveVdot({
+      userId, result: firstResult, badConditions: false, vdot: input.vdot,
+      tried: tried.map((result) => ({ result, badConditions: false })),
+    });
     if (!saved.ok) return { ...saved, firstResultSaved: false };
+  }
+  if (planTried) {
+    const active = await supabase.from('plans').select('id, input').eq('status', 'active').maybeSingle();
+    if (active.error) return fail(active, firstResult !== null);
+    if (active.data && sameInput(active.data.input as unknown as PlanInput, input)) return { ok: true, planId: active.data.id };
   }
   const rows = toPlanRows(plan) as unknown as {
     p_weeks: Json;

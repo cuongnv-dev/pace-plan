@@ -15,14 +15,34 @@ const toValues = (result: RaceResult, badConditions: boolean) => ({
   result_date: result.date,
   bad_conditions: badConditions,
 });
+const sameValues = (a: ReturnType<typeof toValues>, b: ReturnType<typeof toValues>) =>
+  (Object.keys(a) as (keyof typeof a)[]).every((key) => a[key] === b[key]);
 /** The stored result with these values and the entry that counts it. The database keeps one of each (unique indexes). */
 const findResult = (values: ReturnType<typeof toValues>) =>
   supabase.from('results').select('id, vdot_history(id)').match({ ...values, source: 'pace' }).maybeSingle();
 
-/** Stores a result and the VDOT it gives. Safe to repeat, also at the same time: what another try stored is found again by its values. */
-export async function saveVdot(args: { userId: string; result: RaceResult; badConditions: boolean; vdot: number }): Promise<Write> {
-  const { userId, badConditions, vdot } = args;
+export type EnteredResult = { result: RaceResult; badConditions: boolean };
+
+/**
+ * Stores a result and the VDOT it gives. Safe to repeat, also at the same time: what another try stored is found again by its values.
+ * `tried`: the results of earlier tries that had no answer. The runner has corrected them since, so what those stored goes first.
+ */
+export async function saveVdot(args: EnteredResult & { userId: string; vdot: number; tried?: EnteredResult[] }): Promise<Write> {
+  const { userId, badConditions, vdot, tried = [] } = args;
   const values = toValues(args.result, badConditions);
+  for (const old of tried) {
+    const oldValues = toValues(old.result, old.badConditions);
+    if (sameValues(oldValues, values)) continue;
+    const left = await findResult(oldValues);
+    if (left.error) return failure(left);
+    if (!left.data) continue;
+    const [counted] = left.data.vdot_history;
+    if (counted) {
+      const removed = await supabase.from('vdot_history').delete().eq('id', counted.id);
+      if (removed.error) return failure(removed);
+    }
+    await dropResult(left.data.id);
+  }
   // A failed try may have stored the result, or its entry too, and lost only the answer. The same result never counts twice
   // (core: "old"), so an entry found here is that try's.
   let stored = await findResult(values);
