@@ -36,7 +36,7 @@ export const styles = StyleSheet.create((theme, rt) => {
       alignItems: stacked ? 'flex-start' : 'center',
       gap: stacked ? theme.space.xs : theme.space.md,
     },
-    title: { flexShrink: 1, flexGrow: 1 },
+    title: { flexShrink: 1, flexGrow: stacked ? 0 : 1 }, // as in ListRow
     km: { alignItems: stacked ? 'flex-start' : 'flex-end' },
     run: { flexDirection: 'row', alignItems: 'center', gap: theme.space.xs },
   };

@@ -33,15 +33,23 @@ export function DayRow({ day, onOpenDay }: DayRowProps) {
         <View style={styles.title}>
           <AppText tone={session ? undefined : 'muted'}>{session ? session.title : outside ? '–' : t('plan.rest')}</AppText>
         </View>
-        <View style={styles.km}>
-          {session ? <AppText variant="number">{session.km}</AppText> : null}
-          {run ? (
-            <View style={styles.run}>
-              {tied ? <SymbolView name="checkmark" size={14} weight="bold" tintColor={theme.color.text} /> : null}
-              <AppText variant="number">{run}</AppText>
-            </View>
-          ) : null}
-        </View>
+        {/* Not empty: its gap would push a lone title off centre. */}
+        {session || run ? (
+          <View style={styles.km}>
+            {/* Planned km grey, run km white, as in the header of the week. */}
+            {session ? (
+              <AppText variant="number" tone="muted">
+                {session.km}
+              </AppText>
+            ) : null}
+            {run ? (
+              <View style={styles.run}>
+                {tied ? <SymbolView name="checkmark" size={14} weight="bold" tintColor={theme.color.text} /> : null}
+                <AppText variant="number">{run}</AppText>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
       </View>
     </>
   );

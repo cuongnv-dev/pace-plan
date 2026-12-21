@@ -19,6 +19,6 @@ export const styles = StyleSheet.create((theme, rt) => {
       alignItems: stacked ? 'flex-start' : 'center',
       gap: stacked ? theme.space.xs : theme.space.md,
     },
-    text: { flexShrink: 1, flexGrow: 1, gap: 2 },
+    text: { flexShrink: 1, flexGrow: stacked ? 0 : 1, gap: 2 }, // in a column it would take the height of the row and leave its line at the top
   };
 });

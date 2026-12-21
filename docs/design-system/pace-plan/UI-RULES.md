@@ -21,6 +21,7 @@ The owner's reference screens decide the look. `MASTER.md` (ui-ux-pro-max) is ke
 | Brand color | Lime `accent`, black `onAccent` | Owner choice; red rejected |
 | Fonts | Bai Jamjuree (Regular, SemiBold, Bold) for text, embedded with the `expo-font` config plugin; DIN Condensed Bold (ships with iOS) for big numbers and units only | Owner picked Bai Jamjuree from a side-by-side trial with SF Pro, Space Mono (Vietnamese marks fall back) and Noto Sans; DIN may lack Vietnamese marks, so never for words |
 | Zones | One distinct hue each, letter always shown (`ZoneBadge`, also in the week strip and the plan rows): E cyan, M purple, T yellow, I orange, R pink. The race has no zone: a checkered flag on white | Tell zones apart; no lime (brand) or red (danger) |
+| Planned and run km | Planned km `muted`, run km `text` (white), in the week's header and in the plan rows | Two numbers under each other, or one on a rest day, say which they are |
 | Danger | Coral red, always with text | Errors |
 | Warning | Yellow, same family as zone T, always with its text and never inside a zone row | No free hue left; accepted overlap |
 | Selection | Lime pill with black text; a large card (plan choice) gets a 2pt lime border and a filled radio mark | Not shown by weight alone |
