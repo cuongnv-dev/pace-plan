@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** the answers are the owner's (2026-12-21: option A for all 36 questions). This plan of how to build them waits for the owner's approval.
+**Status:** the answers are the owner's (2026-12-21: option A for all 36 questions). This plan of how to build them was approved the same day, with a commit after each task.
 
 **Goal:** the app and the spec follow the 36 answers.
 
