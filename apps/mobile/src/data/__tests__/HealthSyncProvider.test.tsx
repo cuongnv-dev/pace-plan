@@ -1,4 +1,4 @@
-import { generatePlan, planDays, type PlanInput } from '@paceplan/core';
+import { generatePlan, planDays, type PlanInput, type RunLog } from '@paceplan/core';
 import { act, render } from '@testing-library/react-native';
 import { useEffect } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
@@ -14,11 +14,12 @@ import { isAvailable, readRuns, requestAccess } from '../health';
 import { getConnection, setConnection } from '../healthConnection';
 import { loadPlanData, type PlanData } from '../planApi';
 import { PlanDataProvider, usePlanData } from '../PlanDataProvider';
-import { addRuns, loadRuns } from '../runsApi';
+import { addRuns, deleteRuns, loadRuns, moveAnswers } from '../runsApi';
 import { planData } from '../testData';
+import { CUTS, fakeSync } from '../testHealth';
 
 jest.mock('../health', () => ({ ...jest.requireActual('../health'), readRuns: jest.fn(), requestAccess: jest.fn() }));
-jest.mock('../runsApi', () => ({ loadRuns: jest.fn(), addRuns: jest.fn(), deleteRuns: jest.fn() }));
+jest.mock('../runsApi', () => ({ loadRuns: jest.fn(), addRuns: jest.fn(), deleteRuns: jest.fn(), moveAnswers: jest.fn() }));
 jest.mock('../planApi', () => ({ loadPlanData: jest.fn() }));
 jest.mock('@/monitoring/errors', () => ({ reportFailure: jest.fn() }));
 jest.mock('@/monitoring/analytics', () => ({ track: jest.fn() }));
@@ -29,7 +30,7 @@ const add = jest.mocked(addRuns);
 
 type Read = Awaited<ReturnType<typeof readRuns>>;
 const NOTHING: Read = { runs: [], deleted: [], anchor: 'a2' };
-const ON = { planId: 1, anchor: 'a1', syncedAt: '2027-01-05T00:00:00.000Z' };
+const ON = { planId: 1, anchor: 'a1', syncedAt: '2027-01-05T00:00:00.000Z', version: 1 };
 const OFF = { connection: 'none', syncing: false, error: null, syncedAt: null };
 
 const input: PlanInput = {
@@ -197,7 +198,7 @@ describe('connected, with a plan', () => {
     read.mockResolvedValueOnce({ ...NOTHING, runs: [RUN] });
     await returnToFront();
     await returnToFront();
-    expect(read.mock.calls).toEqual([[start, 'a1'], [start, null], [start, null], [start, 'a2']]);
+    expect(read.mock.calls).toEqual([[start, 'a1'], [start, null], [start, null], [start, 'a1'], [start, 'a2']]);
   });
 
   it('"sync now" during a sync, then a new plan: the sync that follows is for the new plan (A76)', async () => {
@@ -226,11 +227,11 @@ describe('connected, with a plan', () => {
   it('"sync now" reads everything again; the automatic syncs use the anchor', async () => {
     await open('a');
     await act(() => health.syncNow());
-    expect(read.mock.calls).toEqual([[start, 'a1'], [start, null]]);
+    expect(read.mock.calls).toEqual([[start, 'a1'], [start, null], [start, 'a1']]); // the last one for the deletions
     read.mockResolvedValueOnce({ ...NOTHING, runs: [RUN] });
     await act(() => health.syncNow());
     await returnToFront();
-    expect(read.mock.calls.slice(2)).toEqual([[start, null], [start, 'a2']]);
+    expect(read.mock.calls.slice(3)).toEqual([[start, null], [start, 'a1'], [start, 'a2']]);
   });
 
   it('"sync now" during an automatic sync: the full read follows it, once', async () => {
@@ -245,7 +246,28 @@ describe('connected, with a plan', () => {
     expect(health.syncing).toBe(true);
     await finishFull(NOTHING);
     expect(health.syncing).toBe(false);
-    expect(read).toHaveBeenCalledTimes(2);
+    expect(read.mock.calls.slice(2)).toEqual([[start, 'a1']]);
+  });
+
+  it.each(CUTS)('"sync now" cut at $at (applied: $applied), then tapped again: the rewritten run is stored once, with its answer', async (cut) => {
+    const fake = fakeSync();
+    read.mockImplementation(fake.readRuns);
+    jest.mocked(loadRuns).mockImplementation(fake.loadRuns);
+    jest.mocked(moveAnswers).mockImplementation(fake.moveAnswers);
+    add.mockImplementation(fake.addRuns);
+    jest.mocked(deleteRuns).mockImplementation(fake.deleteRuns);
+    setConnection('a', { planId: null, anchor: null, syncedAt: null });
+    fake.save(RUN);
+    await open('a');
+    fake.rows.set('a', { ...(fake.rows.get('a') as RunLog), sessionId: 5 });
+    fake.remove(RUN);
+    fake.save({ ...RUN, uuid: 'B' });
+    fake.state.cut = cut;
+    await act(() => health.syncNow());
+    expect(health.error).toBe('network');
+    await act(() => health.syncNow());
+    expect(health.error).toBeNull();
+    expect([...fake.rows.values()]).toEqual([expect.objectContaining({ uuid: 'b', sessionId: 5 })]);
   });
 
   it('"sync now", then the account changes: no full read follows for the next account', async () => {
@@ -413,7 +435,7 @@ describe('connect', () => {
     await allow(undefined);
     expect(read.mock.calls).toEqual([[start, null]]);
     expect(health.connection).toBe('on');
-    expect(getConnection('a')).toEqual({ planId: 1, anchor: null, syncedAt: health.syncedAt, empty: true });
+    expect(getConnection('a')).toEqual({ planId: 1, anchor: null, syncedAt: health.syncedAt, version: 1, empty: true });
   });
 
   it('without a plan it only connects; the sync starts once a plan exists', async () => {

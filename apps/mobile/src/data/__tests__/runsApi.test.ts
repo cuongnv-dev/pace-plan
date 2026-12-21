@@ -115,6 +115,17 @@ describe('linkRuns', () => {
     expect(db.from).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['works', { data: [{ id: 1 }] }],
+    ['fails too', NETWORK],
+  ])('the picked run fails after the other gave the session up: that one gets it back, tried once (%s)', async (_, again) => {
+    const back = fakeQuery(again);
+    for (const q of [fakeQuery({ data: [{ id: 1 }] }), fakeQuery(NETWORK), back]) db.from.mockReturnValueOnce(q as never);
+    expect(await linkRuns('u1', [{ ...released, freeRun: false }, chosen])).toEqual({ ok: false, error: 'network' });
+    expect(back.calls.slice(0, 3)).toEqual([['update', [{ session_id: 5, free_run: false }]], ['eq', ['user_id', 'u1']], ['eq', ['health_uuid', 'a']]]);
+    expect(db.from).toHaveBeenCalledTimes(3);
+  });
+
   it('sends nothing for an empty list', async () => {
     expect(await linkRuns('u1', [])).toEqual({ ok: true });
     expect(db.from).not.toHaveBeenCalled();

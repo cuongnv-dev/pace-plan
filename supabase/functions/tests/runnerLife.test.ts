@@ -202,10 +202,11 @@ class Life {
     const { first, last } = planDays(plan);
     expect(await syncHealth(this.id, { id, first, last }, full)).toMatchObject({ ok: true });
 
-    // iOS reports deletions only after an anchor, and a new plan or a full read starts without one.
-    const anchored = !full && this.syncedPlan === id;
+    // This Health reports deletions only after an anchor. A full read asks for them too; a new plan starts without one.
+    const samePlan = this.syncedPlan === id;
+    const anchored = !full && samePlan;
     const gone: StoredRun[] = [];
-    if (anchored) {
+    if (samePlan) {
       for (const c of this.changes.slice(this.reported)) {
         const uuid = c.uuid.toLowerCase();
         const run = this.runs.get(uuid);

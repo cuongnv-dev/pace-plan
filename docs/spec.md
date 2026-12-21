@@ -288,7 +288,7 @@ Computed over the last 3 weeks (week 0 excluded). [CHOSEN unless noted] Completi
   - Matching: the only run of a session's day is tied to it; with several the runner picks one (7.6). Other runs are free runs.
   - First connection in the middle of a plan: read runs from the plan's first day (owner 2026-12-19).
   - When: when the app opens, when it returns to the front, and with a button. No background sync (owner 2026-12-19).
-  - "Đồng bộ ngay" reads everything again from the plan's first day; automatic syncs read only what changed.
+  - "Đồng bộ ngay" reads everything again from the plan's first day, and the deletions since the last sync; automatic syncs read only what changed.
   - A return to the front while a sync runs is not lost: one more sync follows.
   - iOS never says that access is off. When a sync that read everything finds no run, the Apple Health screen says where to look, also when runs are stored.
   - After race day new runs are not stored until the next plan. Today and the Apple Health screen say so.

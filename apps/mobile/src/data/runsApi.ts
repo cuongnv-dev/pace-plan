@@ -20,7 +20,10 @@ const PAGE = 1000;
 /** The ids of a delete travel in the URL, which the server refuses above about 8 KB (200 ids). */
 const DELETE_GROUP = 100;
 
-/** The runs from `from` on, oldest first. RLS keeps it to the signed-in user. */
+/**
+ * The runs from `from` on, oldest first. RLS keeps it to the signed-in user.
+ * shortcut: a row added or removed between two pages can repeat or skip one until the next load; page by the last row's start and id if runners pass 1,000 runs
+ */
 export async function loadRuns(from: IsoDate): Promise<{ ok: true; runs: RunLog[] } | { ok: false; error: DataError }> {
   const runs: RunLog[] = [];
   for (let at = 0; ; at += PAGE) {
@@ -75,20 +78,21 @@ export async function moveAnswers(userId: string, runs: RunLog[]): Promise<Write
   return res.error ? failure(res) : { ok: true };
 }
 
+const writeAnswer = (userId: string, uuid: string, sessionId: number | null, freeRun: boolean) =>
+  supabase.from('run_logs').update({ session_id: sessionId, free_run: freeRun }).eq('user_id', userId).eq('health_uuid', uuid).select('id');
+
 /**
  * Writes the runner's session answers on stored runs, in the order given: the released run first, or the session's
  * one-run index refuses the swap. It only updates: a run that a sync of another phone has deleted must not come back.
  */
 export async function linkRuns(userId: string, runs: RunLog[]): Promise<Write> {
-  for (const r of runs) {
-    const res = await supabase
-      .from('run_logs')
-      .update({ session_id: r.sessionId, free_run: r.freeRun })
-      .eq('user_id', userId)
-      .eq('health_uuid', r.uuid)
-      .select('id');
-    if (res.error) return failure(res);
-    if (!res.data.length) return { ok: false, error: 'failed' };
+  for (const [i, r] of runs.entries()) {
+    const res = await writeAnswer(userId, r.uuid, r.sessionId, r.freeRun);
+    if (!res.error && res.data.length) continue;
+    // The run before gave its session up for this one: it gets it back, tried once. If that fails too, the session has no
+    // run until the runner picks again. If only the answer was lost, this one holds the session and the index refuses it.
+    if (i > 0) await writeAnswer(userId, runs[i - 1].uuid, r.sessionId, false);
+    return res.error ? failure(res) : { ok: false, error: 'failed' };
   }
   return { ok: true };
 }
