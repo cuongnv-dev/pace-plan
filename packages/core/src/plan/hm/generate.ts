@@ -1,7 +1,7 @@
 import { RACE_DISTANCE_M } from '../../distances';
 import { pacesForVdot } from '../../paces';
 import { HM_Q_PER_WEEK, HM_RUNS, HM_SESSIONS, HM_WEEKS, type HmDayCode, type HmWeekSpec } from '../../rules';
-import { addDays, printedKm, sessionKm, weekday } from '../dates';
+import { addDays, lastWeekday, printedKm, sessionKm, weekday } from '../dates';
 import { addStridesNear, buildWeek0, easyCapKm, easyDays, easyFill, type EDay } from '../fill';
 import { KM_EPS, kmForMinutes, longRunKm, minEasyRunKm } from '../limits';
 import { easyRun } from '../templates';
@@ -22,8 +22,6 @@ const weekSpec = (native: number): HmWeekSpec => {
   return spec;
 };
 
-/** The last `weekdayNo` on or before `date`. */
-const lastWeekday = (date: IsoDate, weekdayNo: number): IsoDate => addDays(date, -((weekday(date) - weekdayNo + 7) % 7));
 /** Long-run day of plan week `i` (1-based) of `n`, counted back from week 22's, the last long run before the race weeks. */
 const longDay = (n: number, i: number, input: PlanInput): IsoDate =>
   addDays(lastWeekday(addDays(input.raceDate, -HM_RUNS.lastLongMinDaysBeforeRace), input.longRunDay), -7 * (n - 2 - i));

@@ -59,7 +59,7 @@ describe('generatePlan FM (Final 18 by km, Table 14.7)', () => {
     expect(validatePlan(plan, i)).toEqual([]);
     const all = plan.weeks.flatMap((w) => w.sessions);
     const wk2 = plan.weeks[1]?.sessions.filter((s) => s.kind !== 'easy').map((s) => s.date);
-    expect(wk2).toEqual(['2027-01-05']); // Tuesday
+    expect(wk2).toEqual(['2027-01-05', '2027-01-09']); // Tuesday, then book week 3 from Saturday
     for (const l of all.filter((s) => s.kind === 'long')) {
       expect(all.find((s) => s.date === addDays(l.date, -1) && s.kind === 'quality')).toBeUndefined();
     }

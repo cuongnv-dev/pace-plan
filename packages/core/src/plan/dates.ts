@@ -19,6 +19,9 @@ export const daysBetween = (a: IsoDate, b: IsoDate): number => Math.round((toMs(
 export const SUNDAY: Weekday = 6;
 export const weekday = (d: IsoDate): Weekday => ((new Date(toMs(d)).getUTCDay() + 6) % 7) as Weekday;
 
+/** The last `day` of the week on or before `date`. */
+export const lastWeekday = (date: IsoDate, day: Weekday): IsoDate => addDays(date, -((weekday(date) - day + 7) % 7));
+
 /** Session kinds that count as hard days for spacing (spec 7.3). */
 export const HARD_KINDS: readonly SessionKind[] = ['quality', 'long', 'test', 'race'];
 

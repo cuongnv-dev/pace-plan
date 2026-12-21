@@ -1,11 +1,11 @@
 import { pacesForVdot } from '../../paces';
 import { FM_2Q, FM_CYCLE4, FM_CYCLE5, FM_FINAL12 } from '../../rules';
-import { addDays, daysBetween, sessionKm, weekday } from '../dates';
+import { addDays, daysBetween, sessionKm } from '../dates';
 import { addStridesNear, bookEasyRun, buildWeek0, easyCapKm, easyDays, easyFill, type EDay } from '../fill';
 import { kmForMinutes, longestRecentKm, longRunKm, minEasyRunKm } from '../limits';
 import type { FmPlanId, IsoDate, Phase, Plan, PlanInput, Session, Week } from '../types';
 import { levelAt } from '../volume';
-import { fmCalendar, weeksToRace } from './calendar';
+import { fmCalendar, q1DateOf, weeksToRace } from './calendar';
 import { fmPlanOf, fmRaceSession } from './plan';
 import { fmSession, type FmCtx, type FmSession } from './sessions';
 import { TABLE_2Q, TABLE_4W, TABLE_F12, type Band2Q, type Cell, type RaceWeek2Q } from './tables';
@@ -43,6 +43,8 @@ export type FmSource = {
   race: (peak: number) => RaceWeek2Q;
 };
 
+/** Days after Q1 of each slot. */
+const SLOT_DAY: Record<FmSlotCell['slot'], number> = { long: 0, day4: FM_2Q.q2AfterQ1Days, day5: FM_CYCLE5.fastOffset };
 /** Phase field by VDOT block (label only, CHOSEN). */
 const BLOCK_PHASE: readonly Phase[] = ['II', 'III', 'IV'];
 type RaceDay = keyof RaceWeek2Q['minutes'];
@@ -67,8 +69,8 @@ export const generateTwoQ = (input: PlanInput, program: TwoQProgram): Plan => {
 };
 
 /**
- * FM plan from book weeks counted back from race day (Plans 2e-a…2e-c): week km min(p × P, staircase), sessions on the
- * long-run day and three days later, the race week by minutes, E runs fill the week.
+ * FM plan from book weeks (Plans 2e-a…2e-c): their sessions lie on one line of dates (`q1DateOf`), cut into calendar weeks that
+ * count back from the race and hold the week km min(p × P, staircase); the race week by minutes, E runs fill the week.
  */
 export const generateFm = (input: PlanInput, program: FmSource): Plan => {
   const runs = input.runsPerWeek;
@@ -89,12 +91,13 @@ export const generateFm = (input: PlanInput, program: FmSource): Plan => {
     const isBase = w > program.nativeWeeks;
     const end = addDays(cw.start, cw.days - 1);
     const winStart = addDays(input.raceDate, -7 * w);
-    const q1Date = addDays(winStart, (input.longRunDay - weekday(winStart) + 7) % 7);
+    const q1Date = q1DateOf(w, input);
     const longCap = (date: IsoDate, weekKm: number) =>
       longRunKm({ goal: 'FM', fmPlan: program.id, weekKm, eSlowSecPerKm: paces.E.slow, longestRecentKm: longestRecentKm(longs, date, input) });
     const sessions: Session[] = [];
     let km: number;
     let noQ = false;
+    let hasBook = false;
 
     if (w === 1) {
       // Race week: E runs by the book's minutes on the days kept by runs/week, day 5 the band's Q2 cell.
@@ -110,15 +113,17 @@ export const generateFm = (input: PlanInput, program: FmSource): Plan => {
       km = Math.floor(sessions.reduce((a, s) => a + sessionKm(s), 0));
       sessions.push(fmRaceSession(input.raceDate));
     } else {
-      const cells = isBase ? undefined : program.week(w, peak);
-      noQ = !!cells?.noQ;
+      // The days of this calendar week belong to book week `w` and, from its next long-run day on, to `w` − 1.
+      const books = [w, w - 1].filter((b) => b > 1).map((b) => ({ b, q1: q1DateOf(b, input), cells: b > program.nativeWeeks ? undefined : program.week(b, peak) }));
+      const cells = books[0]?.cells;
+      // The E-only book week is this calendar week when most of its days are here.
+      noQ = books.some(({ q1, cells: c }) => !!c?.noQ && Math.abs(daysBetween(winStart, q1)) <= 3);
       km = cells ? Math.floor(Math.min(cells.p * peak, level(cw.index))) : level(cw.index);
       if (cw.days < 7) km = Math.floor((km * cw.days) / 7);
       const strides = w > FM_2Q.strides.noneFromWeek && !cells?.noStrides;
       const eDay = (date: IsoDate, withStrides: boolean): EDay => ({ date, strides: withStrides, count: FM_2Q.strides.count, durationS: FM_2Q.strides.durationS });
-      const after = (days: number) => addDays(winStart, (daysBetween(winStart, q1Date) + days) % 7);
-      const slotDate = { long: q1Date, day4: after(FM_2Q.q2AfterQ1Days), day5: after(FM_CYCLE5.fastOffset) };
-      const qs = (cells?.sessions ?? []).map((c) => [slotDate[c.slot], c] as const).filter(([d]) => d >= cw.start && d <= end);
+      const qs = books.flatMap(({ q1, cells: c }) => (c?.sessions ?? []).map((s) => [addDays(q1, SLOT_DAY[s.slot]), s] as const)).filter(([d]) => d >= cw.start && d <= end);
+      hasBook = qs.length > 0;
 
       // The week's sessions: the book cells, then E runs filling what is left of `km`.
       const out: Session[] = [];
@@ -132,9 +137,13 @@ export const generateFm = (input: PlanInput, program: FmSource): Plan => {
       const taken = new Set(qs.map(([d]) => d));
       const free = Array.from({ length: cw.days }, (_, i) => addDays(cw.start, i)).filter((d) => !taken.has(d));
       easyDays(free, q1Date, runs - qs.length).forEach((d) => eRuns.push(eDay(d, false)));
-      // Strides on the E days nearest Q1 + 1 and Q1 + 6 [DANIELS p320, p355].
-      const offsets = strides ? FM_2Q.strides.q1Offsets.slice(0, isBase ? FM_2Q.baseWeekStridesDays : undefined) : [];
-      offsets.forEach((o, i) => addStridesNear(eRuns, addDays(q1Date, o), cells?.strides?.[i] ?? FM_2Q.strides.count));
+      // Strides on the E days nearest Q1 + 1 and Q1 + 6 of each book week [DANIELS p320, p355].
+      for (const { b, q1, cells: c } of books) {
+        if (b <= FM_2Q.strides.noneFromWeek || c?.noStrides) continue;
+        FM_2Q.strides.q1Offsets.map((o) => addDays(q1, o)).forEach((d, i) => {
+          if (d >= winStart && d <= end) addStridesNear(eRuns, d, c?.strides?.[i] ?? FM_2Q.strides.count);
+        });
+      }
       const used = out.reduce((a, s) => a + sessionKm(s), 0);
       const longRef = out.find((s) => s.kind === 'long') ?? longs.at(-1);
       const built = [...out, ...easyFill(km - used, eRuns, minE, easyCapKm(longRef, input))];
@@ -145,7 +154,7 @@ export const generateFm = (input: PlanInput, program: FmSource): Plan => {
     }
 
     sessions.sort((a, b) => a.date.localeCompare(b.date));
-    const phase = isBase ? 'I' : (BLOCK_PHASE[block] ?? 'IV');
+    const phase = isBase && !hasBook ? 'I' : (BLOCK_PHASE[block] ?? 'IV');
     weeks.push({ index: cw.index, phase, start: cw.start, days: cw.days, km, recovery: noQ, taper: w <= FM_2Q.taperFromWeek, sessions, vdot });
   }
 

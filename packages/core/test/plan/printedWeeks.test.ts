@@ -103,13 +103,16 @@ const differences = (input: PlanInput & { fmPlan: Printed }, plan: Plan): string
   const out: string[] = [];
   const n = NATIVE[input.fmPlan];
   const peak = stair(input.currentKmPerWeek, input.runsPerWeek, n);
+  // One line of dates: Q1 of book week 2 on the last long-run day at least 14 days before the race, the other weeks count back from it.
+  let lastQ1 = 14;
+  while (weekday(addDays(input.raceDate, -lastQ1)) !== input.longRunDay) lastQ1++;
+  const line = Array.from({ length: n - 1 }, (_, i) => i + 2).flatMap((b) => bookWeek(input.fmPlan, b, peak).sessions.map((s) => ({ ...s, date: addDays(input.raceDate, s.day - lastQ1 - 7 * (b - 2)) })));
   if (plan.peakKm !== peak || plan.weeks.length !== n) out.push(`peak ${plan.peakKm}, expected ${peak}; ${plan.weeks.length} weeks`);
   for (const week of plan.weeks) {
     const w = n + 1 - week.index;
     const book = bookWeek(input.fmPlan, w, peak);
     const paces = pacesForVdot(input.vdot + book.vdot);
     const start = addDays(input.raceDate, -7 * w);
-    const q1 = (input.longRunDay - weekday(start) + 7) % 7;
     const diff = (what: string, got: unknown, want: unknown) => {
       if (JSON.stringify(got) !== JSON.stringify(want)) out.push(`week ${w} to race, ${what}\n  book ${JSON.stringify(want)}\n  plan ${JSON.stringify(got)}`);
     };
@@ -126,7 +129,7 @@ const differences = (input: PlanInput & { fmPlan: Printed }, plan: Plan): string
         kept.sort((a, b) => b - a).map((d) => [d, text({ z: 'E', m: halfKmUp(minutes[d] ?? 0, paces.E.slow), s: (minutes[d] ?? 0) * 60, rest: '' })]));
       continue;
     }
-    diff('Q', hard, lines(book.sessions.map((s) => ({ date: addDays(start, (q1 + s.day) % 7), line: bookLine(s.cell, paces, s.raceSlot) }))));
+    diff('Q', hard, lines(line.filter((s) => s.date >= start && s.date < addDays(start, 7)).map((s) => ({ date: s.date, line: bookLine(s.cell, paces, s.raceSlot) }))));
     diff('E only on the other days', easy.filter((s) => s.steps[0]?.zone !== 'E' || s.steps.slice(1).some((st) => st.zone !== 'R' || st.durationS !== 20 || st.distanceM)), []);
     if (easy.length + hard.length > input.runsPerWeek) out.push(`week ${w}: ${easy.length + hard.length} runs`);
     const total = week.sessions.reduce((sum, s) => sum + sessionKm(s), 0);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addDays, daysBetween, generatePlan, HARD_KINDS, weekday, zoneKm,
+  addDays, daysBetween, generatePlan, HARD_KINDS, pacesForVdot, sessionMinutes, weekday, zoneKm,
   type FmPlanId, type Plan, type PlanInput, type Session, type Weekday,
 } from '../../src/index';
 
@@ -102,36 +102,69 @@ describe('FM: every race weekday × long-run day', () => {
   /** Zone, reps and minutes of a session, without the km the volume sets. */
   const shape = (s: Session) => `${s.kind} ${s.steps.map((x) => `${x.repeat ?? 1}${x.zone}${x.durationS ?? ''}`).join('+')}`;
 
-  it.each(PLANS)('$fmPlan: one session a day, 2 E days between hard ones, and each book week holds the sessions it holds when the long run is on the race weekday', ({ fmPlan, km, maxWeeks }) => {
+  it.each(PLANS)('$fmPlan: one line of dates: every book session stands as many days earlier as the long-run day is before the race weekday', ({ fmPlan, km, maxWeeks }) => {
     const problems: string[] = [];
     for (const r of DAYS) for (const days of lengths(maxWeeks)) {
       const plan = (longRunDay: Weekday) => {
         const input = profile({ goal: 'FM', fmPlan, raceDate: addDays(MONDAY, r), longRunDay, currentKmPerWeek: km, longestRunKm: Math.round(km * 0.3) }, days);
         return { input, plan: generatePlan(input) };
       };
-      const book = trainingWeeks(plan(r).plan);
+      const sameDay = daysOf(plan(r).plan);
       for (const longRunDay of DAYS) {
         const { input, plan: p } = plan(longRunDay);
         const all = daysOf(p);
         const dates = all.map((s) => s.date);
         if (new Set(dates).size !== dates.length) problems.push(`two sessions a day ${label(input)}`);
         // Basic weeks 18–10 are the A–E days, a day apart (Table 14.2); the 5-week cycle runs T and R / I on consecutive days (Table 14.5).
-        const spaced = hard(all).filter((s) => fmPlan !== 'basic' || s.before <= 63);
+        const earlier = (r - longRunDay + 7) % 7;
+        const spaced = hard(all).filter((s) => fmPlan !== 'basic' || s.before <= 63 + earlier);
         for (const [k, s] of spaced.entries()) {
           const prev = spaced[k - 1];
           const gap = prev ? prev.before - s.before : 9;
           const tThenFast = fmPlan === 'cycle5' && !!prev && zonesOf(prev) === 'T' && ['I', 'R', 'IR'].includes(zonesOf(s));
           if (gap < 3 && !(tThenFast && gap === 1)) problems.push(`hard on day -${prev?.before} and -${s.before} ${label(input)}`);
         }
-        // A partial first week keeps only its own days.
-        for (const [k, w] of trainingWeeks(p).entries()) {
-          if (w.days < 7) continue;
-          const want = hard(daysOf({ ...p, weeks: [book[k] as Plan['weeks'][number]] })).map(shape).sort();
-          const got = hard(daysOf({ ...p, weeks: [w] })).map(shape).sort();
-          if (want.join() !== got.join()) problems.push(`week ${w.index}: ${got.join(' | ')} instead of ${want.join(' | ')} ${label(input)}`);
+        // Race week counts back from the race; the book weeks before it move together.
+        const week1 = trainingWeeks(p)[0] as Plan['weeks'][number];
+        const first = daysBetween(week1.start, input.raceDate); // week 0 before it is E only
+        const partial = (before: number) => week1.days < 7 && before > daysBetween(addDays(week1.start, week1.days), input.raceDate);
+        const book = hard(sameDay).map((s) => ({ ...s, before: s.before > 7 ? s.before + earlier : s.before })).filter((s) => s.before <= first);
+        const seen = (s: Session) => (fmPlan === 'cycle5' || fmPlan === 'basic' ? `${s.kind} ${zonesOf(s)}` : shape(s));
+        for (const b of book) {
+          const s = all.find((x) => x.before === b.before);
+          // The 5-week cycle sizes its sessions by the week's km: under its floor in a short first week, an E run with strides.
+          if (fmPlan === 'cycle5' && partial(b.before) && s?.kind === 'easy') continue;
+          if (!s || seen(s) !== seen(b)) problems.push(`day -${b.before}: ${s ? seen(s) : 'nothing'} instead of ${seen(b)} ${label(input)}`);
+        }
+        for (const s of hard(all)) {
+          if (!book.some((b) => b.before === s.before) && !partial(s.before)) problems.push(`not in the book: ${seen(s)} on day -${s.before} ${label(input)}`);
         }
       }
     }
     none(problems);
   }, TIMEOUT_MS);
+
+  it.each(PLANS)('$fmPlan, Sunday race and Saturday long run: the last book week starts 15 days before the race, and from there no two runs of 90 min on consecutive days', ({ fmPlan, km }) => {
+    const input = profile({ goal: 'FM', fmPlan, raceDate: addDays(MONDAY, 6), longRunDay: 5, currentKmPerWeek: km, longestRunKm: Math.round(km * 0.3) }, 7 * 17);
+    const plan = generatePlan(input);
+    // Final 18 km has one session in book week 2, the 4-week cycle none: its last ones are in week 3.
+    const last = { basic: [15, 12], '2Q': [15, 12], cycle5: [15, 12], final12: [15, 12], final18Time: [15, 12], final18: [19, 12], cycle4: [22, 19] }[fmPlan as string];
+    expect(hard(daysOf(plan)).map((s) => s.before).filter((d) => d > 7).slice(-2)).toEqual(last);
+    const long = plan.weeks.flatMap((w) => w.sessions.map((s) => ({ s, paces: pacesForVdot(w.vdot ?? input.vdot) })))
+      .filter(({ s, paces }) => s.kind !== 'race' && daysBetween(s.date, input.raceDate) <= 15 && sessionMinutes(s, paces).max >= 90).map(({ s }) => s.date);
+    // Final 18 by time fills 130 km with six runs a week, every one near 90 min.
+    if (fmPlan !== 'final18Time') expect(long.filter((d) => long.includes(addDays(d, 1)))).toEqual([]);
+  });
+
+  it('Basic runs A to E in the printed order for every race weekday and long-run day (Table 14.2)', () => {
+    const problems: string[] = [];
+    for (const r of DAYS) for (const longRunDay of DAYS) {
+      const input = profile({ goal: 'FM', fmPlan: 'basic', raceDate: addDays(MONDAY, r), longRunDay, runsPerWeek: 5, currentKmPerWeek: 30, longestRunKm: 10 }, 7 * 18);
+      const all = daysOf(generatePlan(input));
+      const day = 14 + ((r - longRunDay + 7) % 7) + 7 * (15 - 2); // first day of book week 15, whose A, C and E differ
+      const reps = all.filter((s) => s.before <= day && s.before > day - 7).map((s) => `${day - s.before}: ${s.steps[0]?.repeat} × ${(s.steps[0]?.durationS ?? 0) / 60}`);
+      if (reps.join() !== ['1: 4 × 5', '2: 4 × 5', '3: 10 × 2', '5: 10 × 2', '6: 5 × 4'].join()) problems.push(`race ${r}, long run ${longRunDay}: ${reps}`);
+    }
+    none(problems);
+  });
 });

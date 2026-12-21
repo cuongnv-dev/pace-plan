@@ -81,7 +81,7 @@ describe('generatePlan FM (2Q, Table 14.3)', () => {
 
   it('keeps Q1 on a Saturday long-run day before a Sunday race, and stays valid for a Wednesday race', () => {
     const sat = { ...base, longRunDay: 5 as const };
-    expect(hardDates(generatePlan(sat).weeks[0])).toEqual(['2026-12-29', '2027-01-02']); // Q2 wraps: Sat + 3 → Tue
+    expect(hardDates(generatePlan(sat).weeks[0])).toEqual(['2026-12-29', '2027-01-02']); // Q2 of book week 18, then Q1 of week 17: its own Q1 was the Saturday before the plan
     const wed = { ...base, raceDate: '2027-04-28' };
     expect(validatePlan(generatePlan(wed), wed)).toEqual([]);
   });

@@ -305,7 +305,8 @@ export const HM_RUNS = {
  * FM 2Q program (Daniels Table 14.3): at most 2 Q a week, 18 native weeks, 1 mile = 1.609 km, training VDOT offset by weeks to race
  * ([from weeks-to-race, offset]: 18–13 −2, 12–7 −1, 6–1 0), Q2 three days after Q1, 6 × 20 s strides on the E days
  * Q1 + 1 and Q1 + 6 (none from week 2), race-week runs kept in `raceWeekKeep` order (days before race; order CHOSEN),
- * 2 stride days in a base week, the band's race-week Q2 cell on day 5, `taper` label from week 2 (CHOSEN).
+ * the last Q1 (book week 2) on the long-run day, the last one at least 14 days before the race (CHOSEN, owner 2026-12-21), the band's
+ * race-week Q2 cell on day 5, `taper` label from week 2 (CHOSEN).
  * [DANIELS p319–334; offsets p321; strides p320] spec 7.3
  */
 export const FM_2Q = {
@@ -314,9 +315,9 @@ export const FM_2Q = {
   mileKm: 1.609,
   vdotOffset: [[13, -2], [7, -1], [1, 0]],
   q2AfterQ1Days: 3,
+  lastQ1MinDaysBeforeRace: 14,
   strides: { count: 6, durationS: 20, q1Offsets: [1, 6], noneFromWeek: 2 },
   raceWeekKeep: [7, 5, 6, 4, 3, 1, 2],
-  baseWeekStridesDays: 2,
   raceWeekQ2Day: 5,
   taperFromWeek: 2,
 } as const;

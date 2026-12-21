@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDays, easyRun, generatePlan, minEasyRunKm, pacesForVdot, qualitySession, sessionKm, validatePlan,
-  type Plan, type PlanInput, type Session, type SessionKind, type Step, type Week,
+  type Plan, type PlanInput, type Session, type SessionKind, type Step, type Week, type Weekday,
 } from '../../src/index';
 
 const START = '2027-01-04'; // Monday
@@ -28,6 +28,9 @@ const week = (i: number, km: number, days: Day[] = CLEAN): Week => {
 };
 const plan = (weeks: Week[], goal: Plan['goal'] = 'HM'): Plan => ({ goal, raceDate: input.raceDate, weeks, peakKm: 44, maxLongRunKm: 9 });
 const rules = (p: Plan) => validatePlan(p, input).map((v) => v.rule);
+/** `sessionsOverWeek` of an FM week that is book week 2: race and long runs on Mondays, race week after it. */
+const tooBig = (weeks: Week[], fmPlan: Plan['fmPlan'] = '2Q') =>
+  validatePlan({ ...plan([...weeks, week(1, 40, [])], 'FM'), raceDate: addDays(START, 14), fmPlan }, { ...input, longRunDay: 0 }).map((v) => v.rule).filter((r) => r === 'sessionsOverWeek');
 
 describe('validatePlan', () => {
   it('accepts a clean hand-made plan', () => {
@@ -125,15 +128,15 @@ describe('validatePlan', () => {
   it('lets the FM plans with printed T blocks run them over 20 min; the 5-week cycle only in its last 3 weeks (owner 2026-12-20)', () => {
     const t25: Day[] = [[1, 'quality', [{ zone: 'T', distanceM: Math.round((1500 / P.T) * 1000) }]], ...CLEAN.slice(1)];
     const four = [0, 1, 2, 3].map((i) => week(i, 100, t25));
-    const weeksOver = (fmPlan: Plan['fmPlan']) => validatePlan({ ...plan(four, 'FM'), fmPlan }, input).map((v) => [v.week, v.rule]);
+    const weeksOver = (fmPlan: Plan['fmPlan']) => validatePlan({ ...plan(four, 'FM'), raceDate: addDays(START, 27), fmPlan }, input).map((v) => [v.week, v.rule]);
     for (const id of ['2Q', 'cycle4', 'final18', 'final12'] as const) expect(weeksOver(id)).toEqual([]);
     expect(weeksOver('cycle5')).toEqual([[1, 'qualityLimit']]);
     for (const id of ['basic', 'final18Time'] as const) expect(weeksOver(id)).toHaveLength(4);
   });
 
   it('finds a full week shorter than its printed Q and long sessions; first days and the race week are not checked (owner 2026-12-20)', () => {
-    const big: Day[] = [[2, 'quality', [{ zone: 'E', distanceM: 5000 }, { zone: 'T', distanceM: 10000 }]], [6, 'long', easyRun(26, false)]];
-    const check = (w: Week, fmPlan: Plan['fmPlan'] = '2Q') => rules({ ...plan([w], 'FM'), fmPlan }).filter((r) => r === 'sessionsOverWeek');
+    const big: Day[] = [[0, 'long', easyRun(26, false)], [3, 'quality', [{ zone: 'E', distanceM: 5000 }, { zone: 'T', distanceM: 10000 }]]];
+    const check = (w: Week, fmPlan: Plan['fmPlan'] = '2Q') => tooBig([w], fmPlan);
     expect(check(week(0, 40, big))).toEqual(['sessionsOverWeek']);
     expect(check(week(0, 41, big))).toEqual([]);
     expect(check({ ...week(0, 20, big), days: 4 })).toEqual([]);
@@ -141,11 +144,29 @@ describe('validatePlan', () => {
     expect(check(week(0, 40, big), 'basic')).toEqual([]);
   });
 
+  it('FM: that check counts the sessions of a book week, also when the calendar cuts it; an E run must still fit (owner 2026-12-21)', () => {
+    // Long run on Saturday, race on Monday: a calendar week holds the Q2 of one book week and the Q1 of the next.
+    const t15 = (km: number): Step[] => [{ zone: 'E', distanceM: (km - 10) * 1000 }, { zone: 'T', distanceM: 10000 }];
+    const weeks = (q2Km: number, extra: Day[] = []) => [week(0, 60, [[5, 'long', easyRun(23, false)]]), week(1, 37, [[1, 'quality', t15(q2Km)], ...extra, [5, 'long', easyRun(23, false)]]), week(2, 60, [[1, 'quality', t15(14)]]), week(3, 60, [])];
+    const found = (list: Week[]) => validatePlan({ ...plan(list, 'FM'), raceDate: addDays(START, 28), fmPlan: '2Q' }, { ...input, longRunDay: 5, longestRunKm: 23 }).map((v) => [v.week, v.rule]);
+    expect(found(weeks(14))).toEqual([]); // 23 + 14 km in the book week of 37 km
+    expect(found(weeks(15))).toEqual([[2, 'sessionsOverWeek']]);
+    expect(found(weeks(14, [[3, 'easy', easyRun(6, false)]]))).toEqual([[2, 'weekOverKm']]);
+  });
+
+  it('FM: a recovery week may end with the next Q1, and holds no other Q (owner 2026-12-21)', () => {
+    const recovery = (o: number, longRunDay: Weekday) =>
+      validatePlan({ ...plan([{ ...week(0, 80, [[o, 'quality', [{ zone: 'T', distanceM: 5000 }]]]), recovery: true }], 'FM'), fmPlan: 'cycle4' }, { ...input, longRunDay }).map((v) => v.rule);
+    expect(recovery(5, 5)).toEqual([]);
+    expect(recovery(2, 5)).toEqual(['qualityPerWeek']);
+    expect(recovery(0, 0)).toEqual(['qualityPerWeek']);
+  });
+
   it('that check leaves out the timed jogs and the jog after the last rep, so no runner loses a plan by them (owner 2026-12-21)', () => {
     const jogs: Step = { zone: 'I', distanceM: 1000, repeat: 5, recoveryS: 180, recoveryM: 500, recovery: 'jog' };
     const reps: Step = { zone: 'R', distanceM: 200, repeat: 4, recoveryM: 200 };
     const over = (km: number, steps: Step[]) =>
-      rules({ ...plan([week(0, km, [[2, 'quality', steps], [6, 'long', easyRun(26, false)]])], 'FM'), fmPlan: '2Q' }).filter((r) => r === 'sessionsOverWeek');
+      tooBig([week(0, km, [[0, 'long', easyRun(26, false)], [3, 'quality', steps]])]);
     expect(over(33, [...easyRun(2, false), jogs])).toEqual([]); // 33 km, and 2 km of jogs
     expect(over(32, [...easyRun(2, false), jogs])).toEqual(['sessionsOverWeek']);
     expect(over(31, [reps, { zone: 'T', distanceM: 3600 }])).toEqual([]); // 26 + 1.4 + 3.6 km, and 0.2 km after the last rep
