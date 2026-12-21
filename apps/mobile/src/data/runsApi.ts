@@ -32,6 +32,7 @@ export async function loadRuns(from: IsoDate): Promise<{ ok: true; runs: RunLog[
       date: r.run_date,
       distanceM: r.distance_m,
       durationS: r.duration_s,
+      endedAt: null, // not stored yet
       avgHr: r.avg_hr,
       sessionId: r.session_id,
       freeRun: r.free_run,

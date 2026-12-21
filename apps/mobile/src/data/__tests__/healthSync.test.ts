@@ -27,7 +27,7 @@ const run = (uuid: string, day: number, over: Partial<HealthRun> = {}): HealthRu
   uuid, startMs: new Date(2027, 0, day, 6).getTime(), durationS: 3000, distanceM: 10000, avgHr: 150, ...over,
 });
 const stored = (uuid: string, day: number): RunLog => ({
-  uuid, startedAt: new Date(2027, 0, day, 6).toISOString(), date: `2027-01-0${day}`, distanceM: 10000, durationS: 3000, avgHr: 150, sessionId: null, freeRun: false,
+  uuid, startedAt: new Date(2027, 0, day, 6).toISOString(), date: `2027-01-0${day}`, distanceM: 10000, durationS: 3000, endedAt: null, avgHr: 150, sessionId: null, freeRun: false,
 });
 const reads = (runs: HealthRun[], deleted: string[] = [], anchor = 'a2') => read.mockResolvedValueOnce({ runs, deleted, anchor });
 const signedInAs = (id: string | null) => jest.mocked(storedSession).mockReturnValue((id && { user: { id } }) as never);

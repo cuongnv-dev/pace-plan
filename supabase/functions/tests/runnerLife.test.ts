@@ -235,7 +235,7 @@ class Life {
     const held = [...this.runs.values()].find((r) => this.tie(r) === sessionId);
     expect(await linkRuns(this.id, chooseRun(this.data.runs, run, sessionId))).toEqual({ ok: true });
 
-    if (held) Object.assign(held, { tied: null, free: true });
+    if (held) Object.assign(held, { tied: null, free: held.uuid === uuid }); // a tap on the tied run releases it for good
     if (held?.uuid !== uuid) Object.assign(this.runs.get(uuid) as StoredRun, { tied: sessionId, free: false });
     await this.check();
   }
@@ -312,7 +312,7 @@ class Life {
     expect(byId((rows.data ?? []).map((r) => ({ uuid: r.health_uuid, date: r.run_date, hr: r.avg_hr, tied: r.session_id, free: r.free_run }))), why)
       .toEqual(byId([...this.runs.values()].map((r) => ({ uuid: r.uuid, date: r.date, hr: r.avgHr, tied: r.tied, free: r.free }))));
     expect(data.runs, why).toEqual(this.seen().map((r) => ({
-      uuid: r.uuid, startedAt: new Date(r.startMs).toISOString(), date: r.date, distanceM: r.distanceM, durationS: r.durationS, avgHr: r.avgHr, sessionId: this.tie(r), freeRun: r.free,
+      uuid: r.uuid, startedAt: new Date(r.startMs).toISOString(), date: r.date, distanceM: r.distanceM, durationS: r.durationS, endedAt: null, avgHr: r.avgHr, sessionId: this.tie(r), freeRun: r.free,
     })));
     const ties = data.runs.flatMap((r) => r.sessionId ?? []);
     expect(new Set(ties).size, why).toBe(ties.length);
@@ -458,10 +458,10 @@ describe('stories', () => {
     expect(answers(life)).toEqual({ [a]: 'free', [b]: null });
     await life.tap(a);
     await life.tap(b);
-    expect(answers(life)).toEqual({ [a]: 'free', [b]: session });
+    expect(answers(life)).toEqual({ [a]: null, [b]: session });
     life.allowHeartRate(151);
     await life.sync(true);
-    expect(answers(life)).toEqual({ [a]: 'free', [b]: session });
+    expect(answers(life)).toEqual({ [a]: null, [b]: session });
     expect(life.data.runs.map((r) => r.avgHr)).toEqual([151, 151]);
     // The upload sent again after its answer was lost: what is stored stays.
     expect(await addRuns(life.id, life.data.runs.map((r) => ({ ...r, avgHr: null })))).toEqual({ ok: true });

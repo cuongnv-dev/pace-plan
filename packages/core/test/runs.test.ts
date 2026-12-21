@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { chooseRun, newRuns, matchSingleRuns, weekRunKm, type RunLog } from '../src/index';
+import { chooseRun, keepAnswers, newRuns, matchSingleRuns, weekRunKm, type RunLog } from '../src/index';
 
 const run = (over: Partial<RunLog> = {}): RunLog => ({
-  uuid: 'a', startedAt: '2027-01-04T23:00:00.000Z', date: '2027-01-05', distanceM: 8000, durationS: 2700, avgHr: 148, sessionId: null, freeRun: false, ...over,
+  uuid: 'a', startedAt: '2027-01-04T23:00:00.000Z', date: '2027-01-05', distanceM: 8000, durationS: 2700, endedAt: null, avgHr: 148, sessionId: null, freeRun: false, ...over,
 });
 const at = (hhmm: string) => `2027-01-04T${hhmm}:00.000Z`;
 
@@ -20,6 +20,17 @@ describe('newRuns', () => {
     expect(newRuns([], [run({ uuid: 'w', startedAt: at('22:45'), durationS: 900 }), run()])).toHaveLength(2));
   it('exactly half of the shorter run is still two runs', () =>
     expect(newRuns([run()], [run({ uuid: 'b', startedAt: at('23:35'), durationS: 1200 })])).toHaveLength(1));
+
+  // A watch run 23:00–00:10 with 40 minutes of running; another app wrote its last 20 minutes as a run of its own (A78).
+  const paused = { durationS: 2400, endedAt: '2027-01-05T00:10:00.000Z' };
+  const second = run({ uuid: 'b', startedAt: at('23:50'), durationS: 1200, avgHr: null, distanceM: 4000 });
+  it('a run with a long pause lasts until its end: its second half from another app is not new', () => {
+    expect(newRuns([run(paused)], [second])).toEqual([]);
+    expect(newRuns([], [second, run(paused)]).map((r) => r.uuid)).toEqual(['a']);
+    expect(newRuns([run(paused)], [{ ...second, endedAt: '2027-01-05T00:10:00.000Z' }])).toEqual([]);
+  });
+  it('without an end, as in runs stored before, the run lasts its duration', () =>
+    expect(newRuns([run({ ...paused, endedAt: null })], [second])).toHaveLength(1));
 });
 
 describe('matchSingleRuns', () => {
@@ -42,10 +53,36 @@ describe('matchSingleRuns', () => {
 describe('chooseRun', () => {
   const held = run({ sessionId: 7 });
   const other = run({ uuid: 'b' });
-  it('moves the session to the other run, releasing the first one first', () =>
-    expect(chooseRun([held, other], other, 7)).toEqual([run({ freeRun: true }), run({ uuid: 'b', sessionId: 7 })]));
+  it('moves the session to the other run, freeing the session of the first one first', () =>
+    expect(chooseRun([held, other], other, 7)).toEqual([run(), run({ uuid: 'b', sessionId: 7 })]));
+  it('a run swapped out by a corrected pick is tied by itself once it is the only one left (B24)', () => {
+    const [left] = chooseRun([held, other], other, 7);
+    expect(matchSingleRuns({ '2027-01-05': 7 }, [left as RunLog])).toEqual([held]);
+  });
   it('choosing the matched run again releases it', () =>
     expect(chooseRun([held, other], held, 7)).toEqual([run({ freeRun: true })]));
+});
+
+describe('keepAnswers', () => {
+  const again = run({ uuid: 'new', distanceM: 8010 });
+  const other = run({ uuid: 'other', startedAt: at('12:00') });
+  it('a run written again takes the answer of the deleted one: a pick and a release (A79)', () => {
+    for (const answer of [{ sessionId: 7 }, { freeRun: true }]) {
+      expect(keepAnswers([run(answer)], [again, other])).toEqual([{ ...again, ...answer }, other]);
+    }
+  });
+  it('without an answer, or without a deleted run, the added runs have none', () => {
+    expect(keepAnswers([run()], [again])).toEqual([again]);
+    expect(keepAnswers([], [again])).toEqual([again]);
+  });
+  it('gives a session to one run only when a run comes back in two parts', () => {
+    const parts = [run({ uuid: 'p1', durationS: 1300 }), run({ uuid: 'p2', startedAt: at('23:22'), durationS: 1300 })];
+    expect(keepAnswers([run({ sessionId: 7 })], parts).map((r) => r.sessionId)).toEqual([7, null]);
+  });
+  it('two deleted parts that come back as one: the answered part counts', () => {
+    const parts = [run({ uuid: 'p1', durationS: 1300 }), run({ uuid: 'p2', startedAt: at('23:22'), durationS: 1300, sessionId: 7 })];
+    expect(keepAnswers(parts, [again])).toEqual([{ ...again, sessionId: 7 }]);
+  });
 });
 
 describe('weekRunKm', () => {

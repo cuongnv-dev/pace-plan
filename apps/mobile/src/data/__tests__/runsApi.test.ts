@@ -7,7 +7,7 @@ import { addRuns, deleteRuns, fillHeartRates, linkRuns, loadRuns } from '../runs
 
 const db = jest.mocked(supabase);
 const NETWORK = { data: null, error: { message: 'FetchError: Network request failed', code: '' }, status: 0 };
-const run: SyncedRun = { uuid: 'a', startedAt: '2027-01-04T07:00:00.000Z', date: '2027-01-04', distanceM: 8000, durationS: 2700, avgHr: 150 };
+const run: SyncedRun = { uuid: 'a', startedAt: '2027-01-04T07:00:00.000Z', date: '2027-01-04', distanceM: 8000, durationS: 2700, endedAt: null, avgHr: 150 };
 const row = { user_id: 'u1', health_uuid: 'a', started_at: '2027-01-04T07:00:00.000Z', run_date: '2027-01-04', distance_m: 8000, duration_s: 2700, avg_hr: 150 };
 
 beforeEach(() => jest.clearAllMocks());

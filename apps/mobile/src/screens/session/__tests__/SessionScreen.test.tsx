@@ -243,7 +243,7 @@ describe('SessionScreen: "Buổi đã chạy"', () => {
     await open([{ uuid: 'a', distanceM: 8000, sessionId: ID }, { uuid: 'b', distanceM: 3000 }]);
     const [a, b] = stored;
     await fireEvent.press(row(3));
-    const freeA = { ...a, sessionId: null, freeRun: true };
+    const freeA = { ...a, sessionId: null, freeRun: false }; // swapped out, not released: only a tap on the tied run does that
     expect(link).toHaveBeenLastCalledWith('u1', [freeA, { ...b, sessionId: ID, freeRun: false }]);
     expect([state(8), state(3)]).toEqual([[false, false], [true, true]]);
     expect(track).toHaveBeenCalledTimes(1);
@@ -304,7 +304,7 @@ describe('SessionScreen: "Buổi đã chạy"', () => {
     expect(screen.getByText(FAILED)).toBeOnTheScreen();
     expect(state(8)).toEqual([true, true]);
     await fireEvent.press(row(3));
-    expect(link).toHaveBeenLastCalledWith('u1', [{ ...a, sessionId: null, freeRun: true }, { ...b, sessionId: ID }]);
+    expect(link).toHaveBeenLastCalledWith('u1', [{ ...a, sessionId: null, freeRun: false }, { ...b, sessionId: ID }]);
     expect(state(3)).toEqual([true, true]);
     expect(screen.queryByText(FAILED)).toBeNull();
   });

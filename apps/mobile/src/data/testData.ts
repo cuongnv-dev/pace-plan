@@ -12,6 +12,7 @@ export const runLog = (patch: Partial<RunLog> = {}): RunLog => ({
   date: '2026-12-16',
   distanceM: 8200,
   durationS: 2700,
+  endedAt: null,
   avgHr: 148,
   sessionId: null,
   freeRun: false,

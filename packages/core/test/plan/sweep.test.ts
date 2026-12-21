@@ -194,7 +194,7 @@ describe(`core under random runner profiles (seed ${SEED}, ${N} profiles)`, () =
         const startedAt = new Date(start).toISOString();
         return {
           uuid: `run-${rnd() < 0.1 ? 0 : k}`, startedAt, date: startedAt.slice(0, 10),
-          distanceM: int(rnd, 500, 42_195), durationS: int(rnd, 60, 4 * 3600), avgHr: rnd() < 0.5 ? null : int(rnd, 90, 200),
+          distanceM: int(rnd, 500, 42_195), durationS: int(rnd, 60, 4 * 3600), endedAt: null, avgHr: rnd() < 0.5 ? null : int(rnd, 90, 200),
         };
       });
       const kept = newRuns([], runs);
