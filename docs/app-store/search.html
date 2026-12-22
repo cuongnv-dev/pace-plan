@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- Search results image, 3840 x 2560. Apple's safe area: 2168 x 1030 at (836, 765). Rendered by frame.sh. -->
+<html lang="vi">
+<meta charset="utf-8">
+<link rel="stylesheet" href="phone.css">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body { position: relative; width: 3840px; height: 2560px; overflow: hidden; background: #C6F432; }
+  svg { position: absolute; inset: 0; }
+  h1 { position: absolute; inset: 0; top: 1290px; bottom: auto; transform: translateY(-50%); text-align: center; font: 700 256px/1.18 'Bai Jamjuree'; letter-spacing: -7px; color: #0C0D0A; }
+  .at { position: absolute; top: 330px; width: 1161px; height: 2500px; }
+  .at .phone { left: 0; transform: none; }
+</style>
+<body>
+<svg width="3840" height="2560" fill="none">
+  <g id="track"></g>
+</svg>
+<h1>Giáo án riêng<br>cho ngày đua<br>của bạn</h1>
+<div class="at" style="left: -45px; transform: rotate(-7deg) scale(.8)"><div class="phone"><img src="1-today.png"><div class="island"></div></div></div>
+<div class="at" style="right: -45px; transform: rotate(7deg) scale(.8)"><div class="phone"><img src="2-session.png"><div class="island"></div></div></div>
+<script>
+  // The same lanes as in the screenshots, here in shades of the lime.
+  const path = 'M-300 2300 C 700 2500 1500 2350 2300 1500 S 3500 100 4200 -200';
+  document.getElementById('track').innerHTML = [[1500, '#DDFB78'], [1484, '#B7E526'], [900, '#DDFB78'], [884, '#B7E526'], [300, '#DDFB78'], [284, '#A9D71E']]
+    .map(([w, c]) => `<path d="${path}" stroke="${c}" stroke-width="${w}"/>`).join('');
+</script>

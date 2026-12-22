@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- One App Store image per load: frame.html?n=1..4, viewport 1320 x 2868. Rendered by frame.sh. -->
+<html lang="vi">
+<meta charset="utf-8">
+<link rel="stylesheet" href="phone.css">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body { position: relative; width: 1320px; height: 2868px; overflow: hidden; background: #E9EBE4; }
+  .track { position: absolute; top: 0; }
+  h1 {
+    position: absolute; left: 0; right: 0; height: 735px; padding-top: 30px;
+    display: flex; align-items: center; justify-content: center;
+    font: 700 148px/1.2 'Bai Jamjuree'; letter-spacing: -3px; text-align: center; white-space: pre-line; color: #0C0D0A;
+  }
+</style>
+<body>
+<script>
+  const SHOTS = [
+    { img: '3-plan', text: 'Giáo án đến\nđúng ngày đua' },
+    { img: '1-today', text: 'Mỗi ngày biết\nchạy bài gì' },
+    { img: '2-session', text: 'Pace rõ ràng\ncho từng đoạn', captionBelow: true },
+    { img: '4-plan-choice', text: 'Gợi ý giáo án\ncho marathon' },
+  ];
+  const n = Number(new URLSearchParams(location.search).get('n')) - 1;
+  const { img, text, captionBelow } = SHOTS[n];
+
+  // One running track across all four images, so it continues when the runner swipes. Lanes are the same path, each stroke narrower.
+  const path = 'M-200 2500 C 500 2300 700 500 1450 420 C 2150 340 2250 2330 3240 2330 C 4150 2330 4050 420 5500 380';
+  const lanes = [[790, '#fff'], [778, '#DADDD2'], [474, '#fff'], [462, '#DADDD2'], [164, '#fff'], [152, '#C6F432']];
+  document.body.innerHTML = `
+    <svg class="track" style="left:${-1320 * n}px" width="5280" height="2868" fill="none">
+      ${lanes.map(([w, c]) => `<path d="${path}" stroke="${c}" stroke-width="${w}"/>`).join('')}
+    </svg>
+    <h1 style="${captionBelow ? 'bottom:20px' : 'top:0'}">${text}</h1>
+    <div class="phone" style="${captionBelow ? 'bottom:752px' : 'top:735px'}">
+      <img src="${img}.png"><div class="island"></div>
+      <i class="key" style="left:-13px;top:420px;height:96px"></i>
+      <i class="key" style="left:-13px;top:580px;height:170px"></i>
+      <i class="key" style="left:-13px;top:785px;height:170px"></i>
+      <i class="key" style="right:-13px;top:640px;height:270px"></i>
+    </div>`;
+</script>

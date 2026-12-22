@@ -177,7 +177,7 @@ Before external testers get this build, the legal reader sees the new privacy te
 
 ### The App Store page
 
-Texts, review notes and decisions: `docs/superpowers/plans/2026-12-22-plan-7-app-store-release.md`. The screenshots are in `docs/app-store/` (1320 x 2868, iPhone 18 Pro Max, an invented runner). They show neither "VDOT" nor "Jack Daniels": the store page does not use those names (owner 2026-12-22). To take them again, run `.maestro/qa/store.yml` on the build of `npm run e2e`, with the status bar set by `xcrun simctl status_bar <udid> override --time 9:41`; Maestro saves them under `~/.maestro/tests/`.
+Texts, review notes and decisions: `docs/superpowers/plans/2026-12-22-plan-7-app-store-release.md`. The screenshots are in `docs/app-store/` (1320 x 2868, iPhone 18 Pro Max, an invented runner). They show neither "VDOT" nor "Jack Daniels": the store page does not use those names (owner 2026-12-22). To take them again, run `.maestro/qa/store.yml` on the build of `npm run e2e`, with the status bar set by `xcrun simctl status_bar <udid> override --time 9:41`; Maestro saves them under `~/.maestro/tests/`. The images with a title and a phone frame are in `docs/app-store/framed/` (`large` and `medium`, one per slot of App Store Connect); `docs/app-store/frame.sh` makes them again, and the titles are in `frame.html`. The same script makes `framed/header.png` (from `header.html`) for the Header slot and `framed/search.png` (from `search.html`) for Search Results.
 
 ### What the owner did once
 
