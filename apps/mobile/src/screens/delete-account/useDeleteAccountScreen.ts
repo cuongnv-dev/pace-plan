@@ -33,7 +33,7 @@ export function useDeleteAccountScreen() {
     if (res.ok || !mounted.current) return; // signed out: the guard moves the route, and a second tap must stay blocked
     busy.current = false;
     setDeleting(false);
-    setError(t(res.error === 'network' ? 'errors.saveNetwork' : 'deleteAccount.failed'));
+    if (res.error !== 'cancelled') setError(t(res.error === 'network' ? 'errors.saveNetwork' : 'deleteAccount.failed'));
   };
 
   return { deleting, error, onDelete, onKeep: () => (router.canGoBack() ? router.back() : router.replace('/profile')) };
