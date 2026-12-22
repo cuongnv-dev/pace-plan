@@ -1,0 +1,18 @@
+# QA only, run by path: the App Store screenshots (docs/release.md, "The App Store page"). An invented runner with a marathon plan.
+# maestro test -e E2E_TOKEN=<token of a user without data> .maestro/qa/store.yml
+appId: com.cuongnv.paceplan
+---
+- runFlow: marathon.yml # also takes "plans-top", the plan choice
+- waitForAnimationToEnd
+- takeScreenshot: store-plan
+- scrollUntilVisible: # week 1 can be easy runs only
+    element: ".*Threshold.*"
+    centerElement: true
+- tapOn: ".*Threshold.*"
+- assertVisible: "Bài tập"
+- waitForAnimationToEnd
+- takeScreenshot: store-session
+- tapOn: "Đóng"
+- tapOn: "Hôm nay"
+- waitForAnimationToEnd
+- takeScreenshot: store-today

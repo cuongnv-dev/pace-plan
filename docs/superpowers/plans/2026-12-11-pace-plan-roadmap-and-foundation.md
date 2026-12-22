@@ -54,6 +54,7 @@ Each plan below is written as its own file under `docs/superpowers/plans/` when 
 | 4. M1 release — `2026-12-19-plan-4-m1-release.md` | EAS Build/Update, TestFlight, Maestro E2E for the main flow, Sentry, PostHog events (spec 12) | Approved 2026-12-19, in progress | Apple Developer account; Sentry/PostHog projects; terms and privacy policy read by someone who knows Vietnamese data law; privacy policy also on a public web page |
 | 5. Apple Health sync — `2026-12-19-plan-5-apple-health-sync.md` | Section 8 HealthKit native module + matching; 7.6 | Code done 2026-12-19, database and TestFlight build too. Open: real-phone checks | Schema change approved (Task 2); a phone with real runs |
 | Full app test and its fixes — `2026-12-21-full-app-test.md`, `2026-12-21-fix-test-findings.md`, `2026-12-21-test-question-decisions.md` | All of M1 and step 7 | Built 2026-12-21 | — |
+| 7. Public App Store release — `2026-12-22-plan-7-app-store-release.md` | Version 1.0.0 in Vietnam, Apple token revocation (7.10) | Approved 2026-12-22, in progress | — |
 | 5b. Run evaluation and feasibility | 7.5 (M2 rows); 7.7, 7.8, 7.9; the feel question; Ch.9 table gate | — | Plan 5 done; Schema for HRmax approved; Ch.9 table verified or dropped |
 | 6. M2 AI coach | Section 9: 9a → 9b → 9c (cut 9c then 9b if late) | — | App Review 5.1.3 read; agent tools + eval scenarios designed |
 
