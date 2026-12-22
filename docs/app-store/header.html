@@ -1,0 +1,122 @@
+<!doctype html>
+<!-- Product page header, 3840 x 1646. Apple's safe area: 1646 x 661 at (1097, 493). Rendered by frame.sh. -->
+<html lang="vi">
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: 'Bai Jamjuree'; font-weight: 700; src: url('../../node_modules/@expo-google-fonts/bai-jamjuree/700Bold/BaiJamjuree_700Bold.ttf'); }
+  * { margin: 0; }
+  body { width: 3840px; height: 1646px; overflow: hidden; background: #000; }
+  canvas { display: block; }
+</style>
+<canvas width="3840" height="1646"></canvas>
+<script>
+(async () => {
+  await document.fonts.load("700 100px 'Bai Jamjuree'");
+  const W = 3840, H = 1646, CX = W / 2, HORIZON = 760;
+  const ctx = document.querySelector('canvas').getContext('2d');
+  const FONT = (px) => `700 ${px}px 'Bai Jamjuree'`;
+  const LANES = 9, GATE = 74; // GATE: rows between the horizon and the foot of the race-day gate
+  const laneWidth = (row) => row * 1.12;
+  // The track bends a little and comes back to the middle at the gate.
+  const bend = (row) => (row < GATE ? 0 : -105 * Math.sin((Math.PI * (row - GATE)) / (H - HORIZON - GATE)) ** 1.2);
+
+  // Weeks to race day, painted on the lane. from/to are rows below the horizon.
+  const paint = (text, small) => {
+    const c = new OffscreenCanvas(1000, 1000), g = c.getContext('2d');
+    g.textAlign = 'center'; g.fillStyle = '#000';
+    g.font = FONT(small ? 640 : 900); g.fillText(text, 500, small ? 560 : 820);
+    if (small) { g.font = FONT(250); g.fillText(small, 500, 880); }
+    return g.getImageData(0, 0, 1000, 1000).data;
+  };
+  const marks = [
+    { from: 402, to: 850, px: paint('18', 'tuần') },
+    { from: 226, to: 350, px: paint('12') },
+    { from: 148, to: 200, px: paint('6') },
+    { from: 100, to: 130, px: paint('1') },
+  ];
+
+  const mix = (a, b, t) => a + (b - a) * t;
+  const clamp = (v) => Math.min(1, Math.max(0, v));
+  const NIGHT = [5, 6, 5], GLOW = [196, 214, 160], INFIELD = [13, 15, 11], TRACK = [33, 36, 29], LINE = [236, 240, 226], LIME = [198, 244, 50], INK = [8, 9, 6];
+
+  const ground = (x, row) => {
+    const w = laneWidth(row), u = (x - CX - bend(row)) / w; // u: lanes from the middle of the lime lane
+    const edge = Math.abs(u);
+    let c = INFIELD;
+    if (edge < LANES / 2 + 0.03) {
+      const toLine = 0.5 - Math.abs((((u + 0.5) % 1) + 1) % 1 - 0.5); // 0 on a line, 0.5 mid lane
+      c = toLine < 0.024 ? LINE : edge < 0.5 ? LIME : TRACK;
+      if (edge < 0.5) {
+        for (const m of marks) {
+          if (row < m.from || row >= m.to) continue;
+          const v = (1 / m.from - 1 / row) / (1 / m.from - 1 / m.to); // even along the ground, not on screen
+          const i = (Math.floor(v * 1000) * 1000 + Math.floor((u / 0.94 + 0.5) * 1000)) * 4 + 3;
+          if (m.px[i] > 127) c = INK;
+        }
+      }
+      if (row > GATE - 5 && row < GATE + 5 && edge < LANES / 2) c = (Math.floor(u * 4) + (row > GATE ? 1 : 0)) & 1 ? INK : LINE;
+    }
+    return c;
+  };
+
+  const img = ctx.createImageData(W, H), N = 4;
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const o = (y * W + x) * 4, row = y - HORIZON;
+      let r = 0, g = 0, b = 0;
+      if (row < 1) {
+        // Floodlight haze behind the gate, wide and low.
+        const d = Math.hypot((x - CX) / 1500, (y - HORIZON) / 520), t = 0.62 * Math.exp(-d * d * 3.2) + 0.1 * Math.exp((y - HORIZON) / 130);
+        [r, g, b] = [0, 1, 2].map((k) => mix(NIGHT[k], GLOW[k], t) + (rnd() - 0.5) * 7);
+      } else {
+        for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+          const c = ground(x + (i + 0.5) / N, row + (j + 0.5) / N);
+          r += c[0]; g += c[1]; b += c[2];
+        }
+        r /= N * N; g /= N * N; b /= N * N;
+        const side = Math.abs(x - CX - bend(row)) / laneWidth(row), onLime = side < 0.526;
+        const spill = onLime ? 0 : 0.2 * Math.exp(-(side - 0.5) * 2.2); // the lime lane lights the lanes next to it
+        const lamp = Math.exp(-Math.hypot((x - CX) / 1300, row / 300) * 1.7) * (onLime ? 0.12 : 0.34); // the haze falls on the track
+        const shade = onLime ? 1 - 0.09 * clamp(row / 886) ** 2 : 1 - 0.45 * clamp(Math.abs(x - CX) / CX) ** 1.5;
+        const grain = (rnd() - 0.5) * (onLime ? 14 : 13) * clamp(0.3 + row / 300);
+        r = (r + LIME[0] * spill) * shade + GLOW[0] * lamp + grain;
+        g = (g + LIME[1] * spill) * shade + GLOW[1] * lamp + grain;
+        b = (b + LIME[2] * spill) * shade + GLOW[2] * lamp + grain;
+      }
+      img.data[o] = r; img.data[o + 1] = g; img.data[o + 2] = b; img.data[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  // Lights of the crowd beside the track, in the colors of the training zones.
+  ctx.globalCompositeOperation = 'lighter';
+  const ZONES = ['#64D2FF', '#BF5AF2', '#FFD60A', '#FF9F0A', '#FF6FD8', '#FFFFFF', '#C6F432', '#FFFFFF', '#FFF1CC', '#FFFFFF'];
+  for (let i = 0; i < 150; i++) {
+    const side = i % 2 ? 1 : -1, far = rnd() ** 0.8, x = CX + side * (520 + far * 1450), size = 7 + far * 32 * (0.5 + rnd());
+    ctx.globalAlpha = 0.1 + rnd() * 0.3; ctx.fillStyle = ZONES[Math.floor(rnd() * ZONES.length)];
+    ctx.filter = `blur(${size / 9}px)`;
+    ctx.beginPath(); ctx.arc(x, HORIZON - 14 - rnd() * (26 + far * 130), size, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1; ctx.filter = 'none'; ctx.globalCompositeOperation = 'source-over';
+
+  // The race-day gate: an inflated arch in the color of the lane.
+  const half = 392, foot = HORIZON + GATE + 4, top = 496, thick = 150;
+  const arch = new Path2D(`M${CX - half - 60} ${foot} L${CX - half - 30} ${top + 120} Q${CX - half - 14} ${top} ${CX - half + 110} ${top} H${CX + half - 110} Q${CX + half + 14} ${top} ${CX + half + 30} ${top + 120} L${CX + half + 60} ${foot} H${CX + half - 36} L${CX + half - 62} ${top + thick + 30} Q${CX + half - 66} ${top + thick} ${CX + half - 100} ${top + thick} H${CX - half + 100} Q${CX - half + 66} ${top + thick} ${CX - half + 62} ${top + thick + 30} L${CX - half + 36} ${foot} Z`);
+  ctx.save(); ctx.shadowColor = 'rgb(198 244 50 / .55)'; ctx.shadowBlur = 110; ctx.fillStyle = '#C6F432'; ctx.fill(arch); ctx.restore();
+  ctx.save(); ctx.clip(arch);
+  const beam = ctx.createLinearGradient(0, top, 0, foot);
+  beam.addColorStop(0, '#EBFFA6'); beam.addColorStop(0.12, '#CDF93C'); beam.addColorStop(0.45, '#BDEB2B'); beam.addColorStop(1, '#A9D71E');
+  ctx.fillStyle = beam; ctx.fillRect(0, top, W, foot - top);
+  // Round the legs: light on the outer side, shade on the inner one.
+  for (const s of [-1, 1]) {
+    const leg = ctx.createLinearGradient(CX + s * (half + 60), 0, CX + s * (half - 90), 0);
+    leg.addColorStop(0, 'rgb(255 255 255 / .35)'); leg.addColorStop(0.35, 'rgb(255 255 255 / 0)'); leg.addColorStop(1, 'rgb(40 60 0 / .4)');
+    ctx.fillStyle = leg; ctx.save(); ctx.beginPath(); ctx.rect(CX + s * (half - 90) - (s < 0 ? 200 : 0), top + thick, 200, 400); ctx.clip(); ctx.filter = 'blur(6px)'; ctx.fillRect(CX + s * half - 200, top + thick + 6, 400, 400); ctx.restore();
+  }
+  ctx.restore();
+  ctx.fillStyle = '#0C0D0A'; ctx.font = FONT(122); ctx.textAlign = 'center'; ctx.letterSpacing = '-2px';
+  ctx.fillText('Ngày đua', CX, top + 112);
+})();
+</script>

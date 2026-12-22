@@ -17,9 +17,9 @@
 
 | # | Question | Decision |
 | --- | --- | --- |
-| D1 | Legal reading of terms and privacy (gate of Plan 4, not marked done) | Do it before "Submit". The owner may drop the gate, knowingly: runs and heart rate are stored in Sydney |
+| D1 | Legal reading of terms and privacy (gate of Plan 4) | Dropped by the owner 2026-12-22: no longer a gate for the release |
 | D2 | "VDOT" and Jack Daniels' book. Guideline 5.2.1 forbids protected third-party material without permission; the app shows VDOT on many screens and plans follow the book's printed sessions | Keep the app as it is with its "not affiliated" text, and keep both names out of the store name, subtitle, keywords, description and screenshots' captions. This lowers the risk, it does not remove it: Apple or the rights holder can still object. Only permission or a legal opinion settles it |
-| D3 | Supabase plan (Plan 4, D7: paid before a public launch; Free pauses after low activity and has no daily backups) | Upgrade before release. Backups then exist: check that their age stays within the 30 days the privacy page promises |
+| D3 | Supabase plan (Plan 4, D7 said paid before a public launch) | Stay on Free for the release, upgrade when there are many users (owner 2026-12-22). Until then: Supabase pauses the project after 7 days of low activity, and there are no daily backups (`docs/release.md`, "Free plan") |
 | D4 | Countries | Vietnam only: the app is in Vietnamese. More countries later is a setting |
 | D5 | Release after approval | Manual, so the owner picks the moment |
 | D6 | Apple account deletion: the Apple sheet is cancelled, or Apple's server fails | Cancelled: nothing is deleted, the runner stays signed in. Apple fails: delete the account anyway and report the failure, because the deletion promise comes first |
@@ -30,11 +30,11 @@ Apple: apps with Sign in with Apple "should use the Sign in with Apple REST API 
 
 **Files:** `apps/mobile/src/auth/auth.ts`, `apps/mobile/src/screens/delete-account/*`, `supabase/functions/delete-account/index.ts`, their tests, `docs/release.md`.
 
-- [ ] **Owner:** in the Apple Developer portal create a "Sign in with Apple" key for `com.cuongnv.paceplan`; set the key, key id and team id as function secrets on the cloud project. They never enter the repo or the chat.
+- [x] **Owner:** in the Apple Developer portal create a "Sign in with Apple" key for `com.cuongnv.paceplan`; set the key, key id and team id as function secrets on the cloud project. They never enter the repo or the chat.
 - [x] Tests first. App: an Apple account asks Apple for a fresh `authorizationCode` and sends it; cancelled means no call; a Google account sees no Apple sheet.
 - [x] Function: with a code, exchange it at Apple, check that it belongs to the caller's Apple identity, revoke, then delete the user. Without a code (Google, or the app version now on phones) it deletes as today.
 - [x] All checks, `npm run test:functions`, `npm run e2e --workspace apps/mobile`.
-- [ ] After the owner's yes: deploy `delete-account`. Then on a phone, delete a test account made with Apple: PacePlan is gone from Settings > Apple Account > Sign in with Apple.
+- [x] After the owner's yes: deploy `delete-account`. Then on a phone, delete a test account made with Apple: PacePlan is gone from Settings > Apple Account > Sign in with Apple. Deployed, and tested by the owner on build 6, 2026-12-22.
 
 ## Task 2: Website, on release day
 
@@ -47,20 +47,27 @@ Moved 2026-12-22: the site says the app is on the App Store and its store button
 ## Task 3: Screenshots
 
 - [x] Four plain screenshots in `docs/app-store/`, from the simulator with an invented runner: Today, session detail, Plan, plan choice. Not the Pace tab (it shows "VDOT" in large type) and not the review step (it names Jack Daniels): D2. iPhone 18 Pro Max, one of the sizes Apple lists for the large display (1320 x 2868, 1290 x 2796 or 1260 x 2736), PNG without transparency. Apple's page also names the medium display as required and says larger ones are scaled down: take a second set only if App Store Connect asks.
+- [x] Framed images (asked by the owner 2026-12-22): a title in the app's font, a phone frame and a running track across the four images. `docs/app-store/frame.sh` makes them from the plain screenshots into `docs/app-store/framed/`. They replaced the plain ones in both slots of App Store Connect on 2026-12-22.
+- [x] Header (3840 x 1646) and search results image (3840 x 2560), asked by the owner 2026-12-22: `framed/header.png` and `framed/search.png`, also made by `frame.sh`. Key content is inside Apple's safe areas. Uploaded to App Store Connect on 2026-12-22.
 
 ## Task 4: Final build
 
-- [ ] Task 1 merged, clean `develop`, all checks and E2E pass.
-- [ ] After the owner's yes, build and send **by hand** (`docs/release.md`, "To force a new build"). Task 1 changes only JavaScript, so the release workflow would publish an update, and a reviewer's first launch would still run the old code of build 5.
+- [x] Task 1 merged, clean `develop`, all checks and E2E pass.
+- [x] After the owner's yes, build and send **by hand** (`docs/release.md`, "To force a new build"). Task 1 changes only JavaScript, so the release workflow would publish an update, and a reviewer's first launch would still run the old code of build 5.
 - [ ] The owner checks this build from TestFlight: Apple and Google sign-in, create a plan, sync, delete the account.
 
 ## Task 5: App Store Connect
 
-- [ ] **Owner:** Google Cloud > OAuth consent screen is "In production". In "Testing" only listed users can sign in with Google. Not visible from the repo.
-- [ ] Name, subtitle, keywords, description, Support URL, Privacy Policy URL, category Health & Fitness, copyright, price free, Vietnam (texts below).
-- [ ] Privacy label: the same list as `ios.privacyManifests` in `app.json`. Age rating questionnaire, answered by the owner.
-- [ ] Review notes and contact (below). Choose the build from Task 4 and manual release.
-- [ ] After the owner's yes on the finished page: "Submit for Review".
+- [x] **Owner:** Google Cloud > Audience is "In production" (2026-12-22). In "Testing" only listed users can sign in with Google.
+- [x] Name, subtitle, keywords, description, Support URL, Privacy Policy URL, category Health & Fitness, copyright, price free, Vietnam (texts below). Saved as a draft 2026-12-22; Mac and Vision Pro availability are off, because the app is made and tested for iPhone only.
+- [x] Screenshots: `docs/app-store/framed/medium` (1206 x 2622) in the required medium display slot, `framed/large` (1320 x 2868) in the large one.
+- [x] Privacy label: the same 11 types as `ios.privacyManifests` in `app.json`, published 2026-12-22 (Photos or Videos added).
+- [x] Age rating: 9+, shown as 12+ in Vietnam by Apple; answers approved by the owner 2026-12-22. "Health or Wellness Topics" is Yes, everything else No or None. The terms set no minimum age.
+- [x] App Compliance > Regulated Medical Devices: declared "not a regulated medical device", the owner's answer 2026-12-22.
+- [x] Review notes (below), build 6, manual release.
+- [x] **Owner:** contact name, phone and email for App Review.
+- [x] Content rights: "does not contain, show, or access third-party content", the owner's answer 2026-12-22.
+- [x] After the owner's yes on the finished page: "Submit for Review". Submitted 2026-12-22 at 13:25: version 1.0.0, build 6, status "Waiting for Review".
 - [ ] Approved: the owner presses release. Then Task 2, and the status in the spec, the roadmap and `docs/release.md`.
 
 ## Store texts (draft)
@@ -92,6 +99,6 @@ The Pace tab works without an account: enter 10 km and 50:00 to see training pac
 
 ## Not in this plan
 
-- Other languages, iPad, Android, paid features, an app preview video, designed screenshot frames.
+- Other languages, iPad, Android, paid features, an app preview video.
 - Apple's server-to-server notifications.
 - The external TestFlight beta and the interviews of spec 12: still useful, no longer a gate.
