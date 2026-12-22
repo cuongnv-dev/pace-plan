@@ -15,6 +15,12 @@ export type GoalLabel = 'conservative' | 'achievable' | 'ambitious' | 'unrealist
  */
 const VDOT_EPS = 1e-3;
 
+/** VDOT gains over N training weeks that bound an achievable and an ambitious goal: N/6 and N/4, × 1.5 below VDOT 40 (spec 7.4). */
+export const goalGaps = (vdot: number, n: number): { achievable: number; ambitious: number } => {
+  const factor = vdot < GOAL_GAP.lowVdot ? GOAL_GAP.lowVdotFactor : 1;
+  return { achievable: (n / GOAL_GAP.achievableDivisor) * factor, ambitious: (n / GOAL_GAP.ambitiousDivisor) * factor };
+};
+
 /**
  * Goal label from `gap = VDOT_goal − VDOT_now` against N/6 and N/4 (× 1.5 below VDOT 40). An unrealistic goal
  * gets the time at VDOT_now + the achievable threshold (spec 7.4), in whole seconds rounded up: down is a harder goal.
@@ -22,9 +28,7 @@ const VDOT_EPS = 1e-3;
 export const goalCheck = (input: PlanInput, n: number): { label: GoalLabel; suggestedTimeS?: number } => {
   const distanceM = RACE_DISTANCE_M[input.goal];
   const gap = vdotFromResult(distanceM, input.goalTimeS) - input.vdot;
-  const factor = input.vdot < GOAL_GAP.lowVdot ? GOAL_GAP.lowVdotFactor : 1;
-  const achievable = (n / GOAL_GAP.achievableDivisor) * factor;
-  const ambitious = (n / GOAL_GAP.ambitiousDivisor) * factor;
+  const { achievable, ambitious } = goalGaps(input.vdot, n);
   if (gap <= VDOT_EPS) return { label: 'conservative' };
   if (gap <= achievable + VDOT_EPS) return { label: 'achievable' };
   if (gap <= ambitious + VDOT_EPS) return { label: 'ambitious' };

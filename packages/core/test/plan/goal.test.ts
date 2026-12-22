@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, checkMinimums, hmBlockKm, generatePlan, goalCheck, raceTimeForVdot, type Plan, type PlanInput } from '../../src/index';
+import { addDays, checkMinimums, hmBlockKm, generatePlan, goalCheck, goalGaps, raceTimeForVdot, type Plan, type PlanInput } from '../../src/index';
 
 const HM = 21097.5;
 const input: PlanInput = {
@@ -15,6 +15,13 @@ const input: PlanInput = {
 };
 const withGap = (gap: number, vdot = 45): PlanInput => ({ ...input, vdot, goalTimeS: raceTimeForVdot(HM, vdot + gap) });
 const plan = (peakKm: number): Plan => ({ goal: 'FM', raceDate: input.raceDate, weeks: [], peakKm, maxLongRunKm: 0 });
+
+describe('goalGaps', () => {
+  it('gives the achievable (N/6) and ambitious (N/4) VDOT gains, × 1.5 below VDOT 40', () => {
+    expect(goalGaps(45, 12)).toEqual({ achievable: 2, ambitious: 3 });
+    expect(goalGaps(39.5, 12)).toEqual({ achievable: 3, ambitious: 4.5 });
+  });
+});
 
 describe('goalCheck (N = 12: N/6 = 2, N/4 = 3)', () => {
   it('labels the gap between the goal VDOT and the current VDOT', () => {
