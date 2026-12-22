@@ -11,6 +11,7 @@ Training rules and their sources: docs/research/daniels-rules.md. Every threshol
 ## Repo map
 
 - apps/mobile: Expo app (screens, navigation, Supabase client, components, hooks, ...)
+- apps/web: static site (Vite) that introduces the app; runs the real core and reuses the app's texts and legal pages
 - packages/core: pure Typescript, no UI or Supabase import. VDOT, pace, plan generation, run evaluation, plan feasibility, agent proposal validation live here.
 - supabase/: migration and RLS policies
 - docs/: spec and other docs for agents; docs/research/: training-rule research

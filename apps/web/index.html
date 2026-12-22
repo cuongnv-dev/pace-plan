@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PacePlan: giáo án half và full marathon từ kết quả chạy của bạn</title>
+<meta name="description" content="PacePlan là app miễn phí cho iPhone. Nhập một kết quả chạy, app tính pace tập và xếp giáo án từng ngày đến cuộc đua half marathon hoặc marathon, theo công thức chạy bộ của Jack Daniels.">
+<meta name="theme-color" content="#C6F432">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<a class="skip" href="#noi-dung">Đến nội dung</a>
+<div class="hero">
+<header class="top wrap">
+<a class="brand" href="./"><svg class="mark" viewBox="171 229 670 566" aria-hidden="true"><path d="M264 314 280.2 230H840.2L824 314Z"/><path d="M240.9 434 257.1 350H727.1L710.9 434Z"/><path d="M217.8 554 234 470H614L597.8 554Z"/><path d="M194.7 674 210.9 590H500.9L484.7 674Z"/><path d="M171.6 794 187.8 710H387.8L371.6 794Z"/></svg> PacePlan</a>
+<nav aria-label="Trong trang"><a href="#app">Xem app</a><a href="#phuong-phap">Phương pháp</a><a href="#hoi-dap">Hỏi đáp</a><a class="store mini" data-store><small>Tải miễn phí trên</small>App Store</a></nav>
+</header>
+<div class="lead wrap">
+<div class="lead-text">
+<p class="eyebrow">App giáo án chạy bộ cho iPhone</p>
+<h1>Giáo án half và full marathon, tính từ một kết quả chạy của bạn.</h1>
+<p>PacePlan tính pace tập theo công thức chạy bộ của Jack Daniels và xếp từng buổi chạy đến ngày đua. Buổi chạy tự đồng bộ từ Apple Health.</p>
+<div class="get"><a class="store" data-store><small>Tải miễn phí trên</small>App Store</a><span class="store soon"><small>Sắp có trên</small>Google Play</span></div>
+<p class="lead-note"><a href="#thu">Điền thử ngay bên dưới</a></p>
+</div>
+<div class="duo">
+<div class="glass back"><img class="screen" src="./img/pace.webp" width="804" height="1955" alt="Màn hình Pace của app: VDOT 42,1 và pace từng vùng, Easy 5:41 đến 6:22 mỗi km"><img class="status" src="./img/status.webp" alt="" width="804" height="116"><span class="island"></span><div class="bottom"><div class="tabs"><img src="./img/tab-pace.webp" alt="" width="720" height="124"></div></div></div>
+<div class="glass front"><img class="screen" src="./img/today.webp" width="804" height="1801" alt="Màn hình Hôm nay của app: tuần 11, bài Interval 9,4 km với khởi động, phần chính và thả lỏng"><img class="status" src="./img/status.webp" alt="" width="804" height="116"><span class="island"></span><div class="bottom"><div class="tabs"><img src="./img/tab-today.webp" alt="" width="720" height="124"></div></div></div>
+</div>
+</div>
+</div>
+<main id="noi-dung">
+
+<section class="ask" id="thu">
+<div class="wrap">
+<h2>Điền thử với một kết quả chạy của bạn:</h2>
+<form id="demo" class="say" autocomplete="off" novalidate>
+<p>Tôi chạy <span class="slot"><select name="race" aria-label="Cự ly đã chạy"><option value="5K">5K</option><option value="10K" selected>10K</option><option value="HM">half marathon</option><option value="FM">marathon</option></select></span>, hết <span class="slot"><input name="time" value="47:54" inputmode="numeric" maxlength="8" aria-label="Thời gian chạy, phút và giây" aria-describedby="demo-error"></span>, mỗi tuần <span class="keep"><span class="slot"><input name="km" value="40" inputmode="numeric" maxlength="3" aria-label="Số km mỗi tuần" aria-describedby="demo-error"></span> km</span> và tập <span class="keep"><span class="slot"><select name="runs" aria-label="Số buổi mỗi tuần"><option>3</option><option>4</option><option selected>5</option><option>6</option></select></span> buổi một tuần.</span></p>
+<p>Tôi muốn chạy <span class="slot"><select name="goal" aria-label="Cự ly muốn chạy"><option value="HM">half marathon</option><option value="FM">marathon</option></select></span> sau <span class="keep"><span class="slot"><select name="weeks" aria-label="Số tuần đến ngày đua"></select></span> tuần.</span></p>
+<p id="demo-error" class="say-error" role="alert"></p>
+</form>
+</div>
+</section>
+
+<section class="plan" aria-label="Giáo án của bạn">
+<div class="wrap">
+<p id="summary" class="summary" aria-live="polite"></p>
+<dl id="paces" class="paces"></dl>
+</div>
+<div class="range-box"><fieldset id="range" class="range"><legend class="sr">Chọn một tuần của giáo án</legend></fieldset></div>
+<div class="wrap week" id="week"></div>
+<p class="wrap assume">Bản thử này đặt sẵn vài điều: bạn đã chạy đều từ 6 tuần, có tập bài tốc độ, bài dài nhất gần đây bằng 30% số km mỗi tuần, chạy dài vào Chủ Nhật. Khi sử dụng app, bạn sẽ tự điền các thông tin đó.</p>
+</section>
+
+<section class="tour" id="app">
+<div class="wrap tour-in">
+<div class="tour-head">
+<h2>Thử app ngay tại đây</h2>
+<p>Đây là ảnh chụp từ app thật, với dữ liệu của một người chạy mẫu. Cuộn và bấm như trên máy.</p>
+</div>
+<div class="phone" id="phone"></div>
+<div class="stops" id="stops"></div>
+</div>
+</section>
+
+<section class="steps">
+<div class="wrap">
+<h2>Tạo giáo án trong bốn bước</h2>
+<p class="steps-eg">Ví dụ: chạy 90 km mỗi tuần trong 6 buổi, có tập chạy nhanh, đã chạy đều hơn 6 tuần, nhắm marathon 2:58:00 ngày 21/03/2027.</p>
+</div>
+<ol class="reel" tabindex="0" aria-label="Bốn bước tạo giáo án">
+<li><img src="./img/step-goal.webp" width="804" height="1748" loading="lazy" alt="Màn hình Tạo giáo án: đã chọn FM, ngày đua 21 tháng 3 năm 2027, mục tiêu 2:58:00"><h3>Chọn cự ly và ngày đua</h3><p>Half marathon hoặc marathon, cách hôm nay từ 12 đến 26 tuần.</p></li>
+<li><img src="./img/step-runner.webp" width="804" height="1748" loading="lazy" alt="Màn hình Hồ sơ người chạy: 90 km mỗi tuần, buổi dài nhất 30 km, 6 buổi, chạy dài Chủ Nhật, có tập chạy nhanh"><h3>Nhập các thông tin cách tập hiện tại</h3><p>Số km mỗi tuần, buổi dài nhất, số buổi bạn chạy được và ngày bạn muốn chạy dài.</p></li>
+<li><img src="./img/step-choice.webp" width="804" height="1748" loading="lazy" alt="Màn hình Chọn giáo án: giáo án Hai buổi chính mỗi tuần được gợi ý, tổng 1.145 km, tuần cao nhất 101 km"><h3>Chọn kiểu giáo án</h3><p>Với marathon, app gợi ý kiểu hợp với bạn và nói rõ vì sao. Bạn vẫn chọn được kiểu khác.</p></li>
+<li><img src="./img/step-review.webp" width="804" height="1748" loading="lazy" alt="Màn hình Xem lại giáo án: 13 tuần, cao nhất 101 km mỗi tuần, mục tiêu vừa sức, và ô xác nhận"><h3>Xem lại rồi lưu</h3><p>App cho biết mục tiêu có vừa sức không, và cảnh báo khi số km hay số buổi mỗi tuần còn thấp.</p></li>
+</ol>
+</section>
+
+<section class="why" id="phuong-phap">
+<div class="wrap why-in">
+<h2>Theo công thức chạy bộ của Jack Daniels</h2>
+<div class="why-text">
+<p>Jack Daniels là huấn luyện viên chạy bộ người Mỹ, tác giả cuốn Daniels’ Running Formula. PacePlan xếp bài theo các giáo án trong sách của ông.</p>
+<p>Pace tính từ VDOT, con số đo sức chạy hiện tại của bạn. Mỗi vùng pace ghi rõ dùng để làm gì, ví dụ Threshold giúp giữ tốc độ khá nhanh được lâu hơn. Mỗi bài trong giáo án có lời khuyên ngắn đi kèm.</p>
+<p>Các mốc để gợi ý giáo án và cảnh báo mục tiêu quá cao phần lớn do PacePlan đặt ra. App nói rõ điều đó trong mục Phương pháp tập.</p>
+</div>
+<h2>Dữ liệu chạy của bạn</h2>
+<div class="why-text">
+<p>PacePlan chỉ đọc buổi chạy từ Apple Health và không ghi gì vào đó. Bạn ngừng đồng bộ được bất cứ lúc nào.</p>
+<p>Chúng tôi không bán dữ liệu và không dùng dữ liệu cho quảng cáo. Khi bạn xóa tài khoản, dữ liệu bị xóa khỏi cơ sở dữ liệu ngay.</p>
+<p><a href="./privacy/">Đọc chính sách quyền riêng tư</a></p>
+</div>
+</div>
+</section>
+
+<section class="faq" id="hoi-dap">
+<div class="wrap why-in">
+<h2>Hỏi đáp</h2>
+<div class="faq-list"><!--faq--></div>
+</div>
+</section>
+
+<section class="end">
+<div class="wrap">
+<h2>Nhập kết quả chạy gần nhất, nhận giáo án đến ngày đua.</h2>
+<div class="get"><a class="store" data-store><small>Tải miễn phí trên</small>App Store</a><span class="store soon"><small>Sắp có trên</small>Google Play</span></div>
+</div>
+</section>
+</main>
+<footer class="foot">
+<div class="wrap foot-in">
+<p class="foot-name"><svg class="mark" viewBox="171 229 670 566" aria-hidden="true"><path d="M264 314 280.2 230H840.2L824 314Z"/><path d="M240.9 434 257.1 350H727.1L710.9 434Z"/><path d="M217.8 554 234 470H614L597.8 554Z"/><path d="M194.7 674 210.9 590H500.9L484.7 674Z"/><path d="M171.6 794 187.8 710H387.8L371.6 794Z"/></svg> PacePlan</p>
+<p class="foot-note">App cho iPhone có trên App Store, bản Android sắp có trên Google Play. Góp ý hoặc câu hỏi, viết cho <a href="mailto:paceplanapp@gmail.com">paceplanapp@gmail.com</a>.</p>
+<ul class="foot-links"><li><a href="./privacy/">Chính sách quyền riêng tư</a></li><li><a href="./terms/">Điều khoản sử dụng</a></li><li><a href="./health/">Lưu ý sức khỏe</a></li></ul>
+<p class="foot-legal">PacePlan dựa trên phương pháp Jack Daniels nhưng không liên kết với Jack Daniels hay đơn vị nào sở hữu tên VDOT. Pace và giáo án là ước tính, không thay cho huấn luyện viên hay lời khuyên y tế.</p>
+</div>
+</footer>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>
