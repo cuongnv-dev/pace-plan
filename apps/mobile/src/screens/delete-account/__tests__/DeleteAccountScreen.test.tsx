@@ -84,4 +84,14 @@ describe('DeleteAccountScreen', () => {
     expect(remove).toHaveBeenCalledTimes(2);
     expect(screen.queryByText(text)).toBeNull();
   });
+
+  it('closing the Apple sheet shows no error, and the button works again', async () => {
+    remove.mockResolvedValueOnce({ ok: false, error: 'cancelled' });
+    await render(<DeleteAccountScreen />);
+    await fireEvent.press(deleteButton());
+    expect(deleteButton()).toBeEnabled();
+    expect(screen.queryByText('Không xóa được tài khoản. Thử lại nhé.')).toBeNull();
+    await fireEvent.press(deleteButton());
+    expect(remove).toHaveBeenCalledTimes(2);
+  });
 });

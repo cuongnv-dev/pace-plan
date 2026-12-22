@@ -2,6 +2,8 @@
 // cascades from auth.users. The service role key is read here only, inside the Edge Function runtime.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
+import { revokeAppleToken } from './apple.ts';
+
 // Set by the Edge Function runtime; a missing one is a deploy bug, so fail at start, not per request.
 function env(name: string): string {
   const value = Deno.env.get(name);
@@ -28,6 +30,17 @@ Deno.serve(async (req) => {
     if ([400, 401, 403].includes(error.status ?? 0)) return new Response(null, { status: 401 });
     console.error('delete-account: sign-in check failed', error.status);
     return new Response(null, { status: 503 });
+  }
+
+  // Sent by the app for an account that signs in with Apple. Whatever Apple answers, the account is deleted (owner 2026-12-22).
+  const appleCode = (await req.json().catch(() => null))?.appleCode;
+  if (typeof appleCode === 'string') {
+    const appleUser = data.user.identities?.find((i) => i.provider === 'apple')?.identity_data?.sub;
+    try {
+      await revokeAppleToken(appleCode, appleUser);
+    } catch (e) {
+      console.error('delete-account: Apple token not revoked', e instanceof Error ? e.message : '');
+    }
   }
 
   const admin = createClient(url, serviceRoleKey, { auth: { persistSession: false } });

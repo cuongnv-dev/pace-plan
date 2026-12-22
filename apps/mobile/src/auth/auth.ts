@@ -117,11 +117,27 @@ export async function leaveIfAccountGone(): Promise<void> {
   Alert.alert(i18n.t('errors.accountGone'));
 }
 
-export type DeleteAccountResult = { ok: true } | { ok: false; error: 'network' | 'failed' };
+export type DeleteAccountResult = { ok: true } | { ok: false; error: SignInError };
+
+/** A fresh code from Apple's sheet: with it the server ends "Sign in with Apple" for this app. */
+async function freshAppleCode(): Promise<{ appleCode?: string } | 'cancelled'> {
+  try {
+    const { authorizationCode } = await AppleAuthentication.signInAsync();
+    return authorizationCode ? { appleCode: authorizationCode } : {};
+  } catch (error) {
+    if ((error as { code?: string }).code === 'ERR_REQUEST_CANCELED') return 'cancelled';
+    // Apple failing must not keep the account alive: it is deleted without the code (owner 2026-12-22).
+    reportFailure('auth', { code: fixedCode(error) });
+    return {};
+  }
+}
 
 /** Deletes the account and all its data on the server (spec 7.10), then signs out. On failure the user stays signed in. */
 export async function deleteAccount(): Promise<DeleteAccountResult> {
-  const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
+  const withApple = storedSession()?.user.app_metadata?.providers?.includes('apple');
+  const apple = withApple ? await freshAppleCode() : {};
+  if (apple === 'cancelled') return { ok: false, error: 'cancelled' };
+  const { error } = await supabase.functions.invoke('delete-account', { method: 'POST', ...(apple.appleCode ? { body: apple } : {}) });
   if (error) {
     // The account may be gone all the same: only the answer was lost, now or on an earlier try.
     if (!(await accountGone())) {

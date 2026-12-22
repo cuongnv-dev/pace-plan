@@ -294,4 +294,40 @@ describe('deleteAccount', () => {
     expect(forgetSession).not.toHaveBeenCalled();
     expect(forgetInstall).not.toHaveBeenCalled();
   });
+
+  describe('of an account that signs in with Apple', () => {
+    beforeEach(() => {
+      jest.mocked(storedSession).mockReturnValue({ user: { id: 'u1', app_metadata: { providers: ['google', 'apple'] } } } as never);
+      apple.signInAsync.mockResolvedValue({ authorizationCode: 'code-1' } as never);
+      invoke.mockResolvedValue({ data: null, error: null } as never);
+    });
+    afterEach(() => jest.mocked(storedSession).mockReset());
+
+    it('sends a fresh Apple code, so the server can revoke the token', async () => {
+      await expect(deleteAccount()).resolves.toEqual({ ok: true });
+      expect(invoke).toHaveBeenCalledWith('delete-account', { method: 'POST', body: { appleCode: 'code-1' } });
+    });
+
+    it('deletes nothing and stays signed in when the runner closes the Apple sheet', async () => {
+      apple.signInAsync.mockRejectedValue(appleError('ERR_REQUEST_CANCELED'));
+      await expect(deleteAccount()).resolves.toEqual({ ok: false, error: 'cancelled' });
+      expect(invoke).not.toHaveBeenCalled();
+      expect(forgetSession).not.toHaveBeenCalled();
+    });
+
+    it('deletes the account without a code when Apple fails, and reports it', async () => {
+      apple.signInAsync.mockRejectedValue(appleError('ERR_REQUEST_FAILED'));
+      await expect(deleteAccount()).resolves.toEqual({ ok: true });
+      expect(invoke).toHaveBeenCalledWith('delete-account', { method: 'POST' });
+      expect(reportFailure).toHaveBeenCalledWith('auth', { code: 'ERR_REQUEST_FAILED' });
+    });
+  });
+
+  it('shows no Apple sheet to an account that signs in with Google only', async () => {
+    jest.mocked(storedSession).mockReturnValueOnce({ user: { id: 'u1', app_metadata: { providers: ['google'] } } } as never);
+    invoke.mockResolvedValue({ data: null, error: null } as never);
+    await expect(deleteAccount()).resolves.toEqual({ ok: true });
+    expect(apple.signInAsync).not.toHaveBeenCalled();
+    expect(invoke).toHaveBeenCalledWith('delete-account', { method: 'POST' });
+  });
 });

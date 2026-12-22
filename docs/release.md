@@ -66,6 +66,16 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<project ref>.supabase.
 
 It answers 401 only when Supabase Auth refuses the token, and 503 when Auth itself fails: then the runner stays signed in and can try again.
 
+For an account that signs in with Apple the app first asks Apple for a fresh code, and the function uses it to revoke the Apple token before it deletes the user (Apple asks for this). If Apple fails, or a secret below is missing, the account is deleted all the same and the function log says `Apple token not revoked` (owner 2026-12-22).
+
+The secrets come from the "Sign in with Apple" key in the Apple Developer portal (Certificates, Identifiers & Profiles > Keys, primary App ID `com.cuongnv.paceplan`). Apple lets you download the `.p8` file once: keep it outside the repo. Only the owner types this, with their own file and ids:
+
+```bash
+npx supabase secrets set APPLE_KEY="$(cat <path to AuthKey_….p8>)" APPLE_KEY_ID=<key id> APPLE_TEAM_ID=<team id>
+```
+
+Check on a phone: delete a test account made with Apple. PacePlan is then gone from Settings > your name > Sign in with Apple, and the function log has no such line.
+
 ### Sign-in settings
 
 Push only `supabase/cloud/supabase/config.jsonc`, never `supabase/config.jsonc`: the second one describes the local stack and would change settings that have nothing to do with sign-in. The Google client id and secret come from `supabase/.env` (gitignored).
@@ -164,6 +174,10 @@ Before external testers get this build, the legal reader sees the new privacy te
 - [ ] The same with a pause of 30 minutes or more in the run: still once, and its time leaves the pause out.
 - [ ] Turn on airplane mode during a sync, then go online: nothing is missing or doubled.
 - [ ] Sentry and PostHog show no km, time, heart rate or date.
+
+### The App Store page
+
+Texts, review notes and decisions: `docs/superpowers/plans/2026-12-22-plan-7-app-store-release.md`. The screenshots are in `docs/app-store/` (1320 x 2868, iPhone 18 Pro Max, an invented runner). They show neither "VDOT" nor "Jack Daniels": the store page does not use those names (owner 2026-12-22). To take them again, run `.maestro/qa/store.yml` on the build of `npm run e2e`, with the status bar set by `xcrun simctl status_bar <udid> override --time 9:41`; Maestro saves them under `~/.maestro/tests/`.
 
 ### What the owner did once
 

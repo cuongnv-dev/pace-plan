@@ -304,7 +304,7 @@ Computed over the last 3 weeks (week 0 excluded). [CHOSEN unless noted] Completi
 
 - Disclaimer with a required checkbox **every time** a plan is created; store the acceptance time.
 - Do not use the "VDOT" name or logo as branding; the app says "based on the Jack Daniels method".
-- Account deletion is immediate and permanent, including all data, after a confirmation screen.
+- Account deletion is immediate and permanent, including all data, after a confirmation screen. An account that signs in with Apple first sees Apple's sheet, so the server can revoke the Apple token; closing the sheet deletes nothing, and a failure at Apple does not stop the deletion (owner 2026-12-22).
 - The optional runner-profile fields (sex, weight, height, birth year) are health and personal data: the App Store privacy label lists them, they are never sent to analytics (section 10), and they live in a `profiles` table with owner-only RLS (owner 2026-12-14).
 - The privacy manifest and the App Store label declare the profile picture of a Google sign-in: linked to the account, for app functionality, no tracking (owner 2026-12-21).
 - No copy of the runners' data is to be kept. A dump by hand is deleted within 30 days [CHOSEN], as the privacy page says ("Lưu trong bao lâu") (owner 2026-12-21, no number given).
