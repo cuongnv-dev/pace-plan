@@ -45,7 +45,7 @@ None. The app is free and has nothing to buy.
 
 # Reply on guideline 5.1.1(iv)
 
-Apple's message of 2026-12-29, build 6 rejected. Draft: not sent, waits for the owner's yes and for build 7.
+Apple's message of 2026-12-29, build 6 rejected. Sent 2026-12-29 at 15:38, with build 7.
 
 ## Text
 
