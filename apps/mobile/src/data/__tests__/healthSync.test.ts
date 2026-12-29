@@ -124,11 +124,11 @@ describe('what is read', () => {
     expect(read.mock.calls.map(([, anchor]) => anchor)).toEqual([null, 'a1', 'a2']);
   });
 
-  it.each([null, 'later' as const])('not connected (%s): reads nothing', async (connection) => {
-    setConnection('u1', connection);
+  it('not connected: reads nothing', async () => {
+    setConnection('u1', null);
     expect(await syncHealth('u1', PLAN)).toEqual({ ok: true, changed: false });
     expect(read).not.toHaveBeenCalled();
-    expect(getConnection('u1')).toBe(connection);
+    expect(getConnection('u1')).toBeNull();
   });
 });
 

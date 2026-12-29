@@ -240,14 +240,15 @@ describe('routes', () => {
     expect(router.canDismiss()).toBe(false);
   });
 
-  it('"Để sau" on the Apple Health screen goes back to Profile, opened once by a double tap', async () => {
+  it('Apple Health, opened once by a double tap, goes back to Profile after the question of iOS', async () => {
     signedIn({ access_token: 't', user: { id: 'u1' } } as Session);
     await renderRouter(APP_DIR, { initialUrl: '/profile' });
     const row = await screen.findByRole('button', { name: /Apple Health/ });
     await fireEvent.press(row);
     await fireEvent.press(row);
     expect(screen).toHavePathname('/apple-health');
-    await fireEvent.press(screen.getByRole('button', { name: 'Để sau' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Tiếp tục' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Đóng' }));
     expect(screen).toHavePathname('/profile');
     expect(router.canDismiss()).toBe(false);
   });

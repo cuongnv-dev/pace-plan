@@ -8,20 +8,19 @@ import { useAppleHealthScreen } from './useAppleHealthScreen';
 
 export default function AppleHealthScreen() {
   const { t } = useTranslation();
-  const { connected, planStatus, onRetry, lastSync, hint, error, syncing, onConnect, onLater, onSyncNow, onStop, onClose } = useAppleHealthScreen();
+  const { connected, planStatus, onRetry, lastSync, hint, error, syncing, onConnect, onSyncNow, onStop, onClose } = useAppleHealthScreen();
   if (!connected) {
     return (
       <View style={styles.screen}>
         <ScrollView contentContainerStyle={styles.content}>
           <ScreenHeader title={t('appleHealth.title')} description={t('appleHealth.consent')} />
           <AppText tone="muted">{t('appleHealth.watches')}</AppText>
-          <AppText tone="muted">{t('appleHealth.range')}</AppText>
           <AppText tone="muted">{t('appleHealth.noDistance')}</AppText>
         </ScrollView>
         <ActionBar>
           {error ? <FieldError text={error} /> : null}
-          <Button label={t('appleHealth.connect')} onPress={onConnect} />
-          <Button label={t('appleHealth.later')} onPress={onLater} variant="secondary" />
+          {/* App Review 5.1.1(iv): a neutral label, and no button that puts the question of iOS off. */}
+          <Button label={t('appleHealth.continue')} onPress={onConnect} />
         </ActionBar>
       </View>
     );

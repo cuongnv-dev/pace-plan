@@ -83,7 +83,6 @@ describe('ProfileScreen', () => {
 
   it.each([
     ['none', 'Chưa kết nối'],
-    ['later', 'Chưa kết nối'],
     ['on', 'Đã kết nối'],
   ])('the Apple Health row (%s) says "%s" and opens its screen, with or without the plan data', async (connection, text) => {
     mockHealth.connection = connection;

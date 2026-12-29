@@ -14,7 +14,7 @@ export type SyncResult = { ok: true; changed: boolean } | { ok: false; error: Da
 /** The connection, if it is still on and this account is still the signed-in one: the database answers for whoever is. */
 function current(userId: string) {
   const connection = getConnection(userId);
-  return connection === 'later' || storedSession()?.user.id !== userId ? null : connection;
+  return storedSession()?.user.id !== userId ? null : connection;
 }
 
 /** The version of what a sync stores. 1: the end of a run. A connection of an older app reads everything once more. */

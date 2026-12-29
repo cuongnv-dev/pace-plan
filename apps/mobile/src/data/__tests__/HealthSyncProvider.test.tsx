@@ -107,17 +107,6 @@ describe('not connected', () => {
     expect(health).toMatchObject({ ...OFF, available: true });
   });
 
-  it('"later" is remembered, and reads nothing', async () => {
-    const view = await open('a');
-    await act(async () => health.later());
-    await returnToFront();
-    expect(health.connection).toBe('later');
-    expect(read).not.toHaveBeenCalled();
-    await view.unmount();
-    await open('a');
-    expect(health.connection).toBe('later');
-  });
-
   it('a second account is not connected because the first one is (Review Focus 5)', async () => {
     setConnection('a', ON);
     const view = await open('a');
