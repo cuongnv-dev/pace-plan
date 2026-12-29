@@ -72,8 +72,8 @@ Moved 2026-12-22: the site says the app is on the App Store and its store button
 - [x] After the owner's yes: "Update Review", then "Resubmit to App Review". Resubmitted 2026-12-23 at 10:19: version 1.0.0, build 6, status "Waiting for Review".
 - [x] After the owner's yes: asked Apple about the review, sent 2026-12-28 at 09:39 with the "App Review Status" form of Apple Developer Support, case 103055864591. The status was still "In Review" (seen first on 2026-12-25). While a version is in review, the App Review page has no reply box.
 - [x] Apple rejected build 6 on 2026-12-29 at 13:43, guideline 5.1.1(iv): before the permission sheet of iOS, the Apple Health screen had a "Kết nối" button (use "Continue" or "Next") and "Để sau" (the user must always reach the sheet). Fix approved by the owner the same day: one button "Tiếp tục", no "Để sau", and no more advice to choose all data when iOS asks for a time range.
-- [ ] Build 7 with that fix, by hand (`docs/release.md`, "To force a new build"): the release workflow would only publish an update to build 6, and App Review could still see the old screen. The owner tries it on the iPhone.
-- [ ] After the owner's yes: choose build 7 in version 1.0.0, reply to Apple, resubmit.
+- [x] Build 7 with that fix (PR 58), by hand (`docs/release.md`, "To force a new build"): the release workflow would only publish an update to build 6, and App Review could still see the old screen. In TestFlight 2026-12-29; the owner tried it and said it works.
+- [x] After the owner's yes: build 7 chosen in version 1.0.0, reply sent and resubmitted 2026-12-29 at 15:38, status "Waiting for Review". Text: `docs/app-store/review-reply.md`.
 - [ ] Approved: the owner presses release. Then Task 2, and the status in the spec, the roadmap and `docs/release.md`.
 
 ## Store texts (draft)
