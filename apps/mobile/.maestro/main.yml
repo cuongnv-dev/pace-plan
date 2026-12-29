@@ -75,7 +75,7 @@ appId: com.cuongnv.paceplan
     element: "Kết nối Apple Health.*"
     centerElement: true # at rest the row can sit under the tab bar
 - tapOn: "Kết nối Apple Health.*"
-- tapOn: "Kết nối"
+- tapOn: "Tiếp tục"
 - assertVisible: ".*Đồng bộ lần cuối.*"
 - tapOn: "Đóng"
 - scrollUntilVisible:

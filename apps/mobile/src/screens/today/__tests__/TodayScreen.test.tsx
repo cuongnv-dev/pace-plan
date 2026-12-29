@@ -213,7 +213,6 @@ describe('TodayScreen', () => {
     });
 
     it.each([
-      ['after "Để sau"', { available: true, connection: 'later' }],
       ['once connected', { available: true, connection: 'on' }],
       ['on a device without Apple Health', { available: false, connection: 'none' }],
     ])('is not there %s', async (_n, health) => {

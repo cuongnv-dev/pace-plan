@@ -10,7 +10,7 @@ const mockRouter = { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() 
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 let mockPlanData: { status: string; data: object | null; reload: jest.Mock };
 jest.mock('@/data/PlanDataProvider', () => ({ usePlanData: () => mockPlanData }));
-const actions = { connect: jest.fn(async () => {}), later: jest.fn(), stop: jest.fn(), syncNow: jest.fn(async () => {}) };
+const actions = { connect: jest.fn(async () => {}), stop: jest.fn(), syncNow: jest.fn(async () => {}) };
 let mockHealth: object;
 jest.mock('@/data/HealthSyncProvider', () => ({ useHealthSync: () => mockHealth }));
 const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
@@ -53,46 +53,29 @@ describe('not connected', () => {
     mockHealth = OFF;
   });
 
-  it('says what is read and where it is stored, and asks iOS only after "Kết nối"', async () => {
+  it('says what is read and where it is stored, and asks iOS only after "Tiếp tục"', async () => {
     await render(<AppleHealthScreen />);
     expect(screen.getByRole('header', { name: 'Apple Health' })).toBeOnTheScreen();
     expect(screen.getByText(CONSENT)).toBeOnTheScreen();
     expect(screen.getByText('Dùng Garmin hoặc COROS? Hãy bật ghi vào Apple Health trong ứng dụng của đồng hồ.')).toBeOnTheScreen();
-    expect(screen.getByText('Nếu iOS hỏi khoảng thời gian, hãy chọn toàn bộ dữ liệu. PacePlan vẫn chỉ đọc các buổi chạy từ ngày đầu giáo án.')).toBeOnTheScreen();
     expect(screen.getByText(NO_DISTANCE)).toBeOnTheScreen();
     expect(actions.connect).not.toHaveBeenCalled();
-    await fireEvent.press(button('Kết nối'));
+    await fireEvent.press(button('Tiếp tục'));
     expect(actions.connect).toHaveBeenCalledTimes(1);
     expect(mockRouter.back).not.toHaveBeenCalled();
   });
 
-  it('"Để sau" is remembered and closes the screen', async () => {
+  it('leads to the question of iOS and nowhere else: one neutral button, no way to put it off (App Review 5.1.1(iv))', async () => {
     await render(<AppleHealthScreen />);
-    await fireEvent.press(button('Để sau'));
-    expect(actions.later).toHaveBeenCalledTimes(1);
-    expect(actions.connect).not.toHaveBeenCalled();
-    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole('button')).toEqual([button('Tiếp tục')]);
+    expect(screen.queryByText(/chọn toàn bộ dữ liệu/)).toBeNull();
   });
 
-  it('opened from a link, with nothing to go back to, closing goes to the profile tab', async () => {
-    mockRouter.canGoBack.mockReturnValueOnce(false);
-    await render(<AppleHealthScreen />);
-    await fireEvent.press(button('Để sau'));
-    expect(mockRouter.replace).toHaveBeenCalledWith('/profile');
-  });
-
-  it('after "Để sau" the runner can still connect here', async () => {
-    mockHealth = { ...OFF, connection: 'later' };
-    await render(<AppleHealthScreen />);
-    await fireEvent.press(button('Kết nối'));
-    expect(actions.connect).toHaveBeenCalledTimes(1);
-  });
-
-  it('a failed request for access says so, with "Kết nối" to try again', async () => {
+  it('a failed request for access says so, with "Tiếp tục" to try again', async () => {
     mockHealth = { ...OFF, error: 'failed' };
     await render(<AppleHealthScreen />);
     expect(screen.getByText('Không kết nối được Apple Health. Thử lại nhé.')).toBeOnTheScreen();
-    expect(button('Kết nối')).toBeEnabled();
+    expect(button('Tiếp tục')).toBeEnabled();
   });
 });
 
@@ -103,11 +86,18 @@ describe('connected', () => {
     expect(screen.getByText(LAST_SYNC)).toBeOnTheScreen();
     expect(screen.getByText(NO_DISTANCE)).toBeOnTheScreen();
     for (const text of [CONSENT, NO_RUNS, EMPTY, FINISHED, NO_PLAN]) expect(screen.queryByText(text)).toBeNull();
-    expect(queryButton('Kết nối')).toBeNull();
+    expect(queryButton('Tiếp tục')).toBeNull();
     await fireEvent.press(button('Đồng bộ ngay'));
     expect(actions.syncNow).toHaveBeenCalledTimes(1);
     await fireEvent.press(button('Đóng'));
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('opened from a link, with nothing to go back to, closing goes to the profile tab', async () => {
+    mockRouter.canGoBack.mockReturnValueOnce(false);
+    await render(<AppleHealthScreen />);
+    await fireEvent.press(button('Đóng'));
+    expect(mockRouter.replace).toHaveBeenCalledWith('/profile');
   });
 
   it.each([

@@ -31,9 +31,14 @@ it('without a device id there is no connection and none is stored', () => {
 });
 
 it('belongs to one account, and null removes it', () => {
-  setConnection('a', 'later');
+  setConnection('a', ON);
   expect(getConnection('b')).toBeNull();
   setConnection('a', null);
+  expect(getConnection('a')).toBeNull();
+});
+
+it('"later", stored by the builds before 7, counts as not connected', () => {
+  localStorage.setItem('health:phone-1:a', '"later"');
   expect(getConnection('a')).toBeNull();
 });
 

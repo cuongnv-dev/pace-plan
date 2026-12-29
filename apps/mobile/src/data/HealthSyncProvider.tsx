@@ -13,14 +13,13 @@ import { usePlanData } from './PlanDataProvider';
 
 type HealthSync = {
   available: boolean;
-  connection: 'none' | 'later' | 'on';
+  connection: 'none' | 'on';
   syncing: boolean;
   error: DataError | null;
   syncedAt: string | null;
   /** The last sync read everything and found no run: access may be off. */
   empty: boolean;
   connect: () => Promise<void>;
-  later: () => void;
   stop: () => void;
   /** Reads everything again from the plan's first day. */
   syncNow: () => Promise<void>;
@@ -34,7 +33,6 @@ const HealthSyncContext = createContext<HealthSync>({
   syncedAt: null,
   empty: false,
   connect: async () => {},
-  later: () => {},
   stop: () => {},
   syncNow: async () => {},
 });
@@ -51,7 +49,7 @@ export function HealthSyncProvider({ userId, children }: { userId: string | null
   const [state, setState] = useState(() => initial(userId));
   if (state.userId !== userId) setState(initial(userId));
   const patch = (p: Partial<State>) => setState((prev) => (prev.userId === userId ? { ...prev, ...p } : prev));
-  const on = state.stored !== null && state.stored !== 'later' ? state.stored : null;
+  const on = state.stored;
   const connected = on !== null;
 
   const running = useRef<Promise<SyncResult> | null>(null);
@@ -163,19 +161,18 @@ export function HealthSyncProvider({ userId, children }: { userId: string | null
     }
     const before = getConnection(userId);
     // A double tap must not forget what the first sync stored.
-    if (before === null || before === 'later') store({ planId: null, anchor: null, syncedAt: null });
+    if (before === null) store({ planId: null, anchor: null, syncedAt: null });
     else patch({ stored: before, error: null }); // not seen before if iOS had no device id when the app opened
   };
 
   const value: HealthSync = {
     available: isAvailable(),
-    connection: on ? 'on' : state.stored === 'later' ? 'later' : 'none',
+    connection: on ? 'on' : 'none',
     syncing: connected && state.syncing,
     error: state.error,
     syncedAt: on?.syncedAt ?? null,
     empty: on?.empty ?? false,
     connect,
-    later: () => store('later'),
     stop: () => store(null),
     syncNow: () => run(true),
   };

@@ -16,7 +16,7 @@ export function useAppleHealthScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { status, data, reload } = usePlanData();
-  const { connection, syncing, error, syncedAt, empty, connect, later, stop, syncNow } = useHealthSync();
+  const { connection, syncing, error, syncedAt, empty, connect, stop, syncNow } = useHealthSync();
   const today = useToday();
   const [synced, setSynced] = useState(false); // a sync ran while this screen was open
   if (syncing && !synced) setSynced(true);
@@ -54,10 +54,6 @@ export function useAppleHealthScreen() {
     error: error && t(error === 'network' ? 'errors.saveNetwork' : connected ? 'appleHealth.syncFailed' : 'appleHealth.connectFailed'),
     syncing,
     onConnect: connect,
-    onLater: () => {
-      later();
-      onClose();
-    },
     onSyncNow: hasPlan ? syncNow : undefined,
     onStop: () =>
       Alert.alert(t('appleHealth.stopTitle'), t('appleHealth.stopNote'), [

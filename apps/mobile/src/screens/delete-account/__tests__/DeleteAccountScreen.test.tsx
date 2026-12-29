@@ -46,11 +46,12 @@ describe('DeleteAccountScreen', () => {
   });
 
   it('the Apple Health connection leaves the phone with the account, and only then', async () => {
-    setConnection('u1', 'later');
+    const connection = { planId: 1, anchor: 'a1', syncedAt: null };
+    setConnection('u1', connection);
     remove.mockResolvedValueOnce({ ok: false, error: 'failed' });
     await render(<DeleteAccountScreen />);
     await fireEvent.press(deleteButton());
-    expect(getConnection('u1')).toBe('later');
+    expect(getConnection('u1')).toEqual(connection);
     await fireEvent.press(deleteButton());
     expect(getConnection('u1')).toBeNull();
   });

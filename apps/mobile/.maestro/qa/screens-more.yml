@@ -48,7 +48,7 @@ appId: com.cuongnv.paceplan
 - tapOn: "Kết nối Apple Health.*"
 - waitForAnimationToEnd
 - takeScreenshot: 32-health-off
-- tapOn: "Kết nối"
+- tapOn: "Tiếp tục"
 - assertVisible: ".*Đồng bộ lần cuối.*"
 - waitForAnimationToEnd
 - takeScreenshot: 33-health-on
