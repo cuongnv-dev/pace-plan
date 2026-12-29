@@ -2,7 +2,7 @@
 
 ## Cloud Supabase
 
-The app on runners' phones uses the Supabase project `pace-plan` (Sydney, Free plan). Set up and checked on 2026-12-19: a Google sign-in, a saved plan and an account deletion, after which no row and no user was left.
+The app on runners' phones uses the Supabase project `pace-plan` (Sydney, Pro plan since 2026-12-28). Set up and checked on 2026-12-19: a Google sign-in, a saved plan and an account deletion, after which no row and no user was left.
 
 `db` and `migration` commands use the **local** database unless they get `--remote`. Never run `test:db`, `test:functions` or the E2E flows against the cloud: they create and delete accounts.
 
@@ -94,9 +94,13 @@ Without `--workdir supabase/cloud`, the full local file would go to the cloud. I
 
 Supabase Auth can write an audit log, with emails, into the database (`auth.audit_log_entries`), and account deletion does not clean it. It is off in our project (checked 2026-12-19: 0 rows after a sign-up and a deletion). Keep Authentication > Audit Logs > "Write audit logs to the database" off: with it on, the sentence "xóa dữ liệu khỏi cơ sở dữ liệu ngay" on the privacy page becomes false. See https://supabase.com/docs/guides/auth/audit-logs.md.
 
-### Free plan
+### Pro plan
 
-Supabase pauses a Free project after 7 days of low activity. It emails the owner about a week before; opening the project in the dashboard prevents it, and **Resume project** brings it back within 90 days. If sign-in stops working for everyone, look at the dashboard first. There are no daily backups. `npx supabase db dump --remote --data-only -f <file outside the repo>` copies the runners' data by hand, also the data of runners who later delete their account. So the rule is to keep no copy (owner 2026-12-21). The privacy page ("Lưu trong bao lâu") promises that data stays in a backup for at most 30 days: delete the file within 30 days after the dump. The number is [CHOSEN]: the owner gave none.
+The organization went from Free to Pro on 2026-12-28, paid by a $75 credit that expires on 2027-03-31. The fourth month (from about 2027-03-28) is charged to the owner's card, $25 a month: decide around 2027-03-20 to keep Pro or go back to Free. The Spend Cap is on by default. The project still runs on Nano compute; Micro costs nothing more but restarts the database for about a minute, so it waits until Apple has approved 1.0.0.
+
+Pro never pauses the project and makes daily backups, kept 7 days. Back on Free, Supabase pauses a project after 7 days of low activity (it emails the owner before; **Resume project** in the dashboard brings it back) and makes no backups. If sign-in stops working for everyone, look at the dashboard first.
+
+`npx supabase db dump --remote --data-only -f <file outside the repo>` copies the runners' data by hand, also the data of runners who later delete their account. So the rule is to keep no copy (owner 2026-12-21). The privacy page ("Lưu trong bao lâu") promises that data stays in a backup for at most 30 days: delete the file within 30 days after the dump. The number is [CHOSEN]: the owner gave none.
 
 ## Release with EAS
 
